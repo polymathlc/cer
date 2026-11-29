@@ -236,6 +236,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(sideways, false, 'nothing scrolls sideways');
     await shot(page, 'report-page-' + label, { fullPage: true });
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'diagnostic-report', label: 'report-' + label, minTargets: 4, shots: process.env.TOUR_SHOTS || '' });
     assert.deepEqual(errors, []);
     await context.close();
   });

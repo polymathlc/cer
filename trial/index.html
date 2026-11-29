@@ -689,7 +689,7 @@
 
 // Shown to the signed-in admin in the footer, so a deploy can be checked.
 // Bump it on every change to this page.
-const TRIAL_PAGE_VERSION = 'v1.8.0';
+const TRIAL_PAGE_VERSION = 'v1.9.0';  // v1.9.0: the families' yellow Tutorial button (../student/tour.js)
 // 🎥 The Join Zoom button at the top (v1.2.0). A lesson with its own Zoom link (admin, Classes & Zoom)
 // uses that one; otherwise this, the centre's class Zoom. Keep equal to CLASS_ZOOM_URL in
 // student/student-account.js (a test checks).
@@ -1850,5 +1850,35 @@ route();
 // 🔑 A saved admin password session opens the panel straight away (until it ends).
 if (pwSessionOn()) applyAdmin();
 </script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'trial',
+    name: 'your trial lesson',
+    // Staff on the admin side have their own tutorial tab.
+    showButton: function () { var a = document.getElementById('admin-section'); return !(a && a.offsetParent !== null); },
+    steps: [
+      { title: 'Welcome! 👋', text: 'This page books your **free online trial lesson** and opens it on the day. Let me show you what to tap.' },
+      { target: '#gate-form', title: 'Type your access code', text: 'Type the **access code** the centre sent you, then tap **Continue**.' },
+      { target: '#level-chips', tap: true, title: 'Choose the level', text: 'Tap your child\'s **level** in school.', tapText: 'Tap your child\'s level.' },
+      { target: '#subject-chips', tap: true, title: 'Choose the subject', text: 'Tap **Maths** or **Science**.', tapText: 'Tap Maths or Science.' },
+      { target: '#month-tabs', tap: true, title: 'Choose the month', text: 'Tap a month to see its lessons.', tapText: 'Tap a month.' },
+      { target: '#sessions', tap: true, title: 'Choose a lesson', text: 'Tap the **day and time** that suits you.', tapText: 'Tap a lesson time.' },
+      { target: '#f-student', title: 'Your details', text: 'Fill in your child\'s name, your name, email and WhatsApp number, so we can send you the lesson link.' },
+      { target: '#submit-btn', title: 'Book it', text: 'Tap here to book. We email you the lesson link straight away.' },
+      { target: '#link-form', title: 'Open your lesson', text: 'Type the details you booked with, so the page can open your lesson.' },
+      { target: '#lesson-booked', title: 'Your lesson', text: 'The day and time of your trial lesson.' },
+      { target: '#live-box', title: 'Join the lesson', text: 'At lesson time, tap the **live lesson** button. It opens the lesson with the worksheet on your screen.' },
+      { target: ['#zoom-box', '#zoom-top'], title: 'Zoom (backup)', text: 'If the live lesson does not open, use **Zoom** instead. It is the same lesson.' },
+      { target: '#sheets', title: 'The worksheets', text: 'The worksheets for the lesson are here. Open or print them before class.' },
+      { target: '#book-another', title: 'Another child?', text: 'Tap here to book a trial for another child.' },
+      { target: '.wa-btn', title: 'Need help?', text: 'Tap **WhatsApp** to message the centre.' }
+    ]
+  });
+</script>
+<!-- /tutorial -->
 </body>
 </html>

@@ -452,7 +452,7 @@
 
 // Shown to the signed-in teacher in the footer, so a deploy can be checked.
 // Bump it on every change to this page.
-const DIAGNOSTIC_PAGE_VERSION = 'v1.1.1';
+const DIAGNOSTIC_PAGE_VERSION = 'v1.2.0';  // v1.2.0: the yellow Tutorial button (../student/tour.js)
 // A family's referral code (Polymath Office v1.17.0): from ?ref= on this page, or
 // kept on this device by /schedule/?ref=…, sent with the booking. Staff confirm
 // the enrolment in the Office before anybody gets a reward.
@@ -1359,5 +1359,30 @@ loadConfig(false);
 firebaseReady();
 maybeAdminFromHash();
 </script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'diagnostic',
+    name: 'the free diagnostic test',
+    showButton: function () { return !/^#admin/.test(location.hash) && !document.querySelector('.admin-bar:not([hidden]), #admin-panel:not([hidden])'); },
+    steps: (function () {
+      function parentOf(selector) { return function () { var el = document.querySelector(selector); return el && el.parentElement; }; }
+      return [
+        { title: 'Free diagnostic test 📝', text: 'Book a free test that shows your child\'s strengths and weak topics. You get a report with a study plan. Here is how to book.' },
+        { target: parentOf('.chip[data-subject]'), tap: true, title: 'Choose the subject', text: 'Tap **Maths** or **Science**.', tapText: 'Tap Maths or Science.' },
+        { target: '#f-level', title: 'Choose the level', text: 'Choose your child\'s level in school.' },
+        { target: parentOf('.month-tab'), tap: true, title: 'Choose the month', text: 'Tap a month to see its test sessions.', tapText: 'Tap a month.' },
+        { target: '.session', tap: true, title: 'Choose a session', text: 'Tap the **day and time** that suits you.', tapText: 'Tap a session.' },
+        { target: '#f-parent', title: 'Your details', text: 'Type your name, your email and your child\'s name.' },
+        { target: '#submit-btn', title: 'Book the test', text: 'Tap **Book free diagnostic test**. We email you the details.' },
+        { target: '.wa-btn', title: 'Questions?', text: 'Tap **WhatsApp** to message us.' }
+      ];
+    })()
+  });
+</script>
+<!-- /tutorial -->
 </body>
 </html>

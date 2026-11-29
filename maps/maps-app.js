@@ -19,7 +19,7 @@ import {
 } from '../mindmap/mindmap-core.mjs?v=1.3.0';
 import { renderQuestionHtml, questionHasAnswer } from '../mindmap/mindmap-questions.js?v=1.3.0';
 
-export const MAPS_PAGE_VERSION = '1.0.0';
+export const MAPS_PAGE_VERSION = '1.1.0';  // 1.1.0: the yellow Tutorial button (index.html, ../student/tour.js)
 const ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/mapsLibrary';
 const WHATSAPP = 'https://wa.me/6596450588';
 const SEEN_KEY = 'polymath-maps:seen';

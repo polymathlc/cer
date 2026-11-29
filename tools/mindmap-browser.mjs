@@ -81,6 +81,7 @@ try {
     await page.click('#zoomFit');
     await page.waitForTimeout(500);
     await shot(page, 'student-built');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'mindmap', label: 'mm', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
 
     // The question picker shows only this student's levels (P3–P4) and nothing held back.
     await page.click('.mm-node.is-root');
@@ -277,6 +278,7 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'no sideways scrolling on a phone');
     await shot(page, 'phone');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'mindmap', label: 'mm-phone', minTargets: 5, shots: process.env.TOUR_SHOTS || '' });
     assert.deepEqual(errors, []);
     await ctx.close();
   }

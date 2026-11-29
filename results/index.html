@@ -134,7 +134,7 @@
 import * as S from '../office/school-results-core.mjs?v=1.0.0';
 
 const ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/schoolResults';
-const PAGE_VERSION = '1.0.0';
+const PAGE_VERSION = '1.1.0';  // 1.1.0: the yellow Tutorial button (../student/tour.js)
 const q = new URLSearchParams(location.search);
 const FAMILY = (q.get('f') || '').trim();
 const TOKEN = (q.get('k') || '').trim();
@@ -350,5 +350,24 @@ document.addEventListener('change', e => {
 })();
 window.PolymathResults = { P, ACT, version: PAGE_VERSION };
 </script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'results',
+    name: 'school results',
+    steps: [
+      { title: 'Your child\'s school results 🏫', text: 'Tell us your child\'s school marks and grades. It helps us see the progress since joining Polymath.' },
+      { target: '[data-a="add"]', tap: true, title: 'Add a result', text: 'Tap **+ Add a result** to type a test or exam mark from school.', tapText: 'Tap + Add a result.' },
+      { target: '#form', title: 'Fill it in', text: 'Choose the exam and the subject, and type the mark your child got.' },
+      { target: '[data-a="save"]', title: 'Save it', text: 'Tap **Save result**. Tap **Cancel** if you change your mind.' },
+      { target: '[data-a="edit"]', title: 'Change a result', text: 'Made a typing mistake? Tap **Edit** to change it, or ✕ to remove it.' },
+      { target: '#wa', title: 'Questions?', text: 'Tap **WhatsApp us** to message the centre.' }
+    ]
+  });
+</script>
+<!-- /tutorial -->
 </body>
 </html>

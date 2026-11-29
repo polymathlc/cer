@@ -289,6 +289,7 @@ try {
     assert.match(await page.textContent('.tt-legend'), /Math.*Science.*Master Class.*Full.*No lessons/);
     await assertFits(page, 'desktop');
     await shot(page, 'timetable-desktop', { fullPage: true });
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'schedule', label: 'sched', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
     assert.deepEqual(errors, []);
     await context.close();
   });
@@ -364,6 +365,7 @@ try {
     assert.match(await page.textContent('#trial-note'), /3 business days in advance.*Monday class is Mon 19 Oct\./);
     assert.equal(await page.isVisible('#enrol-note'), false);
     await shot(page, 'booking-desktop');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'schedule', label: 'sched-book', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
     await page.fill('#b-parent', 'Tan Mei Ling');
     await page.fill('#b-child', 'Ethan');
     await page.selectOption('#b-level', 'Primary 5');
@@ -428,7 +430,7 @@ try {
   await check('the teacher previews the timetable and sees the page version', async () => {
     const { context, page, errors } = await openPage({ admin: true });
     assert.equal(await page.getAttribute('#view-day', 'aria-pressed'), 'true', 'The teacher still starts on the editing view.');
-    assert.equal(await page.textContent('#page-version'), 'Schedule page v1.8.0');
+    assert.equal(await page.textContent('#page-version'), 'Schedule page v1.9.0');
     assert.ok(await page.isVisible('#page-version'));
     await page.click('#view-week');
     assert.match(await page.textContent('#schedule-grid'), /This is the weekly timetable parents see/);

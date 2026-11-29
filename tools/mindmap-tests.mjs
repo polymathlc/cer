@@ -241,7 +241,7 @@ test('the page: noindex, the access gate last, the module, and no keys beyond th
   assert.ok(app.includes('e.source === frame.contentWindow'));
   // The same version everywhere.
   assert.ok(read('mindmap/mindmap-core.mjs').includes(`MINDMAP_VERSION = '1.3.0'`));
-  assert.ok(page.includes('>v1.3.0<'));
+  assert.ok(page.includes('>v1.4.0<'));
 });
 
 test('the access lists match the gate', () => {

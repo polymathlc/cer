@@ -280,14 +280,14 @@
 
 <footer>
   <span>Polymath Learning Centre · <a href="https://wa.me/6596450588">WhatsApp +65 9645 0588</a></span><br>
-  <span class="version" id="version">v1.1.0</span>
+  <span class="version" id="version">v1.2.0</span>
 </footer>
 
 <script>
 (function () {
   'use strict';
 
-  var VERSION = 'v1.1.0';
+  var VERSION = 'v1.2.0';  // v1.2.0: the yellow Tutorial button (../student/tour.js)
   // Ans Key's own address: the students' sign-in lives on this origin.
   var ANSKEY_LIVE = 'https://polymathlc.github.io/anskey/?live';
   // The public mirror the live class writes ({open, slot, startedAt, letIn}). It decides nothing.
@@ -558,5 +558,27 @@
   }
 })();
 </script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'live',
+    name: 'Live lesson',
+    steps: [
+      { title: 'Join your live lesson 🔴', text: 'This page takes you into your online lesson. Let me show you the buttons.' },
+      { target: '#status', title: 'Is the lesson open?', text: 'This tells you if the lesson is **open now**. If you are early, just wait: the page lets you in by itself.' },
+      { target: '#trialBox', title: 'Your trial lesson', text: 'Your trial lesson details are here.' },
+      { target: '#joinButton', title: 'Join the lesson', text: 'At lesson time, tap **Join live lesson**. Then find your name and tap **Join**.' },
+      { target: '#pinButton', title: 'Got a PIN?', text: 'If your teacher gave you a 4-number PIN, tap **I have a PIN** and type it in.' },
+      { target: '#altRow a[href*="/student"]', title: 'Zoom instead', text: 'You can also join on **Zoom** from My Polymath. It is the same lesson.' },
+      { target: 'table.compare', title: 'Live or Zoom?', text: 'Both are the same lesson. **Live** also shows the worksheet and questions on your screen, and sends your parent a report.' },
+      { target: 'ol.steps', title: 'Before you join', text: 'Charge your device, use headphones and press **Allow** when it asks for the camera and microphone.' },
+      { target: 'main details summary', tap: true, title: 'Need help?', text: 'Tap a question to see its answer.', tapText: 'Tap the glowing question.' }
+    ]
+  });
+</script>
+<!-- /tutorial -->
 </body>
 </html>

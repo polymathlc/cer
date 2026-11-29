@@ -210,6 +210,7 @@ let studentDb = null;
   await page.waitForFunction(() => /3 videos/.test((document.querySelector('.tl-item.is-current [data-action="video"]') || {}).textContent || ''));
   check('student: a new recording and edit date appear live', true);
   await page.screenshot({ path: path.join(shots, '04-student.png'), fullPage: true });
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'online', label: 'online', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
 
   // 🎬📅 The recordings beside the worksheet, by the day of the class.
   const dayChips = await page.$$eval('.tl-item.is-current .tl-day', (els) => els.map((e) => ({ day: e.dataset.day, text: e.textContent })));
@@ -292,6 +293,7 @@ let studentDb = null;
   check('answer keys tab: kept in the address', (await page.evaluate(() => location.hash)) === '#answers');
   check('day band: the Answer keys tab shows the same day band', JSON.stringify(await bandOf()) === JSON.stringify(wsBand));
   await page.screenshot({ path: path.join(shots, '04i-tab-answer-keys.png'), fullPage: true });
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'online', label: 'online-keys', minTargets: 2, shots: process.env.TOUR_SHOTS || '' });
 
   await page.click('#st-tab-videos');
   await page.waitForFunction(() => document.querySelector('#st-tab-videos[aria-selected="true"]') && document.querySelector('.st-row'));
@@ -330,6 +332,8 @@ let studentDb = null;
   check('student phone: Download and Print are big and on the screen', (await page.$$eval('.st-row .st-btn', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 0.5 && b.height >= 44; }))));
   check('student phone: the worksheets fit with no sideways scroll', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
   await page.screenshot({ path: path.join(shots, '04k-phone-worksheets.png'), fullPage: true });
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'online', label: 'online-phone', minTargets: 7, shots: process.env.TOUR_SHOTS || '', tapThrough: true, expect: ['Open an answer key', 'Back to worksheets'] });
+  check('tutorial: tapping the glowing tabs walks Answer keys and Videos and ends back on Worksheets', (await page.getAttribute('#st-tab-worksheets', 'aria-selected')) === 'true');
   // 📅 Scrolled down a long list, the day band stays in view just under the tabs.
   await page.evaluate(() => window.scrollTo(0, document.querySelector('.st-rows .st-row:last-child').getBoundingClientRect().top + window.scrollY - 300));
   await page.waitForTimeout(150);
