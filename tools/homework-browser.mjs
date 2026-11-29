@@ -62,6 +62,7 @@ try {
     ok(/not<\/b> tell you the answer/.test(await page.innerHTML('.promise')), 'it promises hints, not answers');
     await page.waitForTimeout(400);
     await shot(page, 'ask-desktop');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'homework', label: 'hw-ask', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
     await page.setInputFiles('#fileInput', SAMPLE);
     await page.waitForSelector('#preview:not([hidden])');
     ok((await page.getAttribute('#previewImage', 'src')).startsWith('data:image/jpeg;base64,'), 'the photo is shrunk to a JPEG');
@@ -84,6 +85,7 @@ try {
     ok((await page.textContent('.step[data-step="2"] .step-goal')).startsWith('Opens when you finish step 1'), 'step 2 waits its turn');
     same(await page.textContent('#allowanceLine'), '14 photo questions left today', 'the allowance counts down');
     await shot(page, 'coach-desktop', true);
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'homework', label: 'hw-coach', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
 
     await page.click('.step[data-step="1"] .btn-hint');
     same(await page.$$eval('.step[data-step="1"] .hint', els => els.length), 2, 'a second hint, only when asked');
@@ -125,6 +127,7 @@ try {
     await page.waitForSelector('#app:not([hidden]) #takePhotoButton');
     await page.waitForTimeout(400);
     await shot(page, 'ask-phone');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'homework', label: 'hw-ask-phone', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
     ok(await noSideways(page), 'no sideways scroll on a phone');
     await page.setInputFiles('#cameraInput', SAMPLE);
     await page.waitForSelector('#preview:not([hidden])');
@@ -174,6 +177,7 @@ try {
     await page.waitForSelector('#signinScreen:not([hidden])');
     same(await page.isVisible('#app'), false, 'nothing of the app before sign-in');
     await shot(page, 'signin-desktop');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'homework', label: 'hw-signin', minTargets: 2, shots: process.env.TOUR_SHOTS || '' });
     await ctx.close();
   }
 } finally {

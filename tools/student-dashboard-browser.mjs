@@ -133,8 +133,9 @@ const same = (actual, expected, message) => { assert.equal(actual, expected, mes
   const { context, page, errors } = await open();
   await page.goto(SITE + '/student/');
   await page.waitForSelector('.tile-grid .app-tile');
-  same(await page.textContent('#versionBadge'), 'v1.11.0', 'the dashboard is the new version');
+  same(await page.textContent('#versionBadge'), 'v1.12.0', 'the dashboard is the new version');
   await shot(page, 'dashboard-computer');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'student', label: 'student', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
 
   const tiles = await page.$$eval('.tile-grid .app-tile', links => links.map(link => ({
     app: link.dataset.app,
@@ -193,6 +194,7 @@ const same = (actual, expected, message) => { assert.equal(actual, expected, mes
   await page.goto(SITE + '/student/');
   await page.waitForSelector('.tile-grid .app-tile');
   await shot(page, 'dashboard-phone');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'student', label: 'student-phone', minTargets: 5, shots: process.env.TOUR_SHOTS || '' });
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'no sideways scroll on a phone');
   await page.tap('.app-tile[data-app="math"]');
   await page.waitForURL(APPS + '/math/');

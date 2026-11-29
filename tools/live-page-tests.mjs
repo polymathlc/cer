@@ -18,8 +18,8 @@ const CODE = 'famA_sA1.2.AbCdEfGhIjKlMnOp';
 
 test('the page is a hidden student page with its version shown', () => {
   assert.match(page, /<meta name="robots" content="noindex">/);
-  assert.equal(L.version, 'v1.1.0');
-  assert.match(page, /id="version">v1\.1\.0</);
+  assert.equal(L.version, 'v1.2.0');
+  assert.match(page, /id="version">v1\.2\.0</);
   const sitemap = fs.readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
   assert.doesNotMatch(sitemap, /polymathlc\.com\.sg\/live/, 'not in the sitemap');
 });

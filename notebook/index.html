@@ -11,7 +11,8 @@
 <link rel="apple-touch-icon" href="../student/assets/app-icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://us-central1-mathgen--app.cloudfunctions.net">
 <!--
-  📒 MY MISTAKE NOTEBOOK — polymathlc.com.sg/notebook  (v1.0.0, 20 Nov 2026, Zhi Kai)
+  📒 MY MISTAKE NOTEBOOK — polymathlc.com.sg/notebook  (v1.1.0; v1.0.0 20 Nov 2026, Zhi Kai)
+  v1.1.0 (30 Nov 2026): the yellow Tutorial button, bottom left (../student/tour.js).
   ----------------------------------------------------------------------------------
   "We make sure the same mistake never happens twice."
 
@@ -316,11 +317,36 @@
 <div class="sheet" id="sheet" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<footer class="site-footer">© Polymath Learning Centre · polymathlc.com.sg/notebook <span class="version">v1.0.0</span></footer>
+<footer class="site-footer">© Polymath Learning Centre · polymathlc.com.sg/notebook <span class="version">v1.1.0</span></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="notebook-app.js?v=1.0.0"></script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'notebook',
+    name: 'Mistake Notebook',
+    steps: [
+      { title: 'Welcome to your Mistake Notebook! 📒', text: 'The questions you got wrong in worksheets and live lessons are collected here, so you can **redo** them and learn from them.' },
+      { target: '#app [data-act="google"]', title: 'Sign in', text: 'Tap **Sign in with Google**. Use the same account as your other Polymath apps.' },
+      { target: '#app .signin-form', title: 'Type your username and password', text: 'Type the username and password from the centre, then tap **Sign in**.' },
+      { target: '.kids', title: 'Choose your child', text: 'Got more than one child at Polymath? Tap a name to see that child\'s notebook.' },
+      { target: '.stats', title: 'Your numbers', text: 'How many questions are still **to redo**, how many you **fixed**, and how many you have **mastered**.' },
+      { target: ['.week [data-act="quiz"]', '.week'], title: 'This week\'s quiz', text: 'Every week you get a short quiz of your mistakes. Tap **Start the quiz** and try them again.' },
+      { target: '.chips:not(.chips-2)', title: 'Which questions to show', text: '**To redo** shows the ones still to do. **Fixed** and **Mastered** show the ones you got right later.' },
+      { target: '.chips-2', title: 'Where the mistake came from', text: 'Show only **worksheet** or **live lesson** mistakes, or only **Maths** or **Science**.' },
+      { target: '.items .item', title: 'One mistake', text: 'Each card is one question you got wrong, with your answer.' },
+      { target: '.items .item [data-act="redo"]', title: 'Redo it', text: 'Tap **Redo it** to try this question again.' },
+      { target: '.items .item [data-act="reveal"]', title: 'Show the answer', text: 'Tap **Show answer** only after you have tried it yourself!' },
+      { target: '[data-act="sign-out"]', title: 'Sign out', text: 'Sharing a phone or computer? Tap **Sign out** when you finish.' }
+    ]
+  });
+</script>
+<!-- /tutorial -->
 <!-- 🔒 The student access gate: the same pop-up as in every other student app. Source: polymathlc/cer student/access-gate.js -->
 <script defer src="../student/access-gate.js?v=1.2.0" data-app="notebook"></script>
 </body>

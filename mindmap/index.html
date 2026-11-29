@@ -10,7 +10,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../student/assets/app-icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../student/assets/app-icons/apple-touch-icon.png">
 <!--
-  POLYMATH MIND MAP — polymathlc.com.sg/mindmap   (v1.3.0, November 2026)
+  POLYMATH MIND MAP — polymathlc.com.sg/mindmap   (v1.4.0, November 2026)
+  v1.4.0 (30 Nov 2026): a yellow Tutorial (?) button in the top bar (../student/tour.js).
   ------------------------------------------------------------------------
   A mind-mapping tool for Polymath students and teachers, with four AI features:
 
@@ -634,7 +635,7 @@ button { cursor: pointer; }
         </div>
       </div>
       <button class="btn btn-small btn-icon" id="printBtn" type="button" aria-label="Print the map" data-tooltip="Print (A4)">🖨</button>
-      <span class="version-badge" id="versionBadge" hidden>v1.3.0</span>
+      <span class="version-badge" id="versionBadge" hidden>v1.4.0</span>
       <span class="user-chip" id="userChip"><span id="userName"></span><span class="avatar" id="userAvatar"></span></span>
     </div>
   </header>
@@ -707,6 +708,38 @@ button { cursor: pointer; }
 <input type="file" id="imageFileInput" accept="image/*" hidden>
 
 <script type="module" src="mindmap-app.js?v=1.3.0"></script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'mindmap',
+    name: 'Mind Map',
+    // The bottom-left corner is the voice panel's microphone here, so the button sits in the top bar.
+    button: { mount: '#mapsBtn', where: 'before', compact: true },
+    steps: [
+      { title: 'Welcome to Mind Map! 🧠', text: 'Build a mind map of a topic, with pictures, notes and practice questions. Here are the buttons you need.' },
+      { target: '#googleSignIn', title: 'Sign in', text: 'Tap **Sign in with Google**. Use the same account as your other Polymath apps.' },
+      { target: '#usernameForm', title: 'Or use your centre username', text: 'Got a username and password from the centre? Type them here and tap **Sign in**.' },
+      { target: '#mapTitle', title: 'Name your map', text: 'Tap here and type the name of your topic, for example **Plants**.' },
+      { target: '#mapsBtn', title: 'Your maps', text: 'Tap **My maps** to open a map you made before, or to start a new one.' },
+      { target: '#nodes .node.is-selected', title: 'A topic box', text: 'Each box is one idea. Tap a box to choose it, then use the buttons on the left.' },
+      { target: '#toolChild', title: 'Add a sub-topic', text: 'Tap ➕ to add a smaller idea under the box you chose.' },
+      { target: '#toolSibling', title: 'Add a topic beside it', text: 'Tap this to add another idea next to the one you chose.' },
+      { target: '#toolNote', title: 'Sticky note', text: 'Tap 📝 to add a sticky note anywhere on your map.' },
+      { target: '#toolImage', title: 'Add a picture', text: 'Tap 🖼 to add a picture. The computer can draw one for you, or you can upload your own.' },
+      { target: '#toolQuestion', title: 'Practice questions', text: 'Tap ❓ to add practice questions about this topic. Answer them right on your map.' },
+      { target: '#toolExpand', title: 'Ideas from the computer', text: 'Tap ✨ and the computer suggests sub-topics for the box you chose.' },
+      { target: ['#micBtn', '#toolVoice'], title: 'Talk to build your map', text: 'Tap 🎙 and say what you want, like **"add a sub-topic called roots"**.' },
+      { target: '#toolUndo', title: 'Oops? Undo', text: 'Made a mistake? Tap ↶ to undo it.' },
+      { target: '#zoomFit', title: 'See the whole map', text: 'Tap ⤢ to fit the whole map on your screen. Use − and + to zoom.' },
+      { target: '#shareBtn', title: 'Share your map', text: 'Tap **Share** to copy a link to your map for your teacher or friends.' },
+      { target: '#printBtn', title: 'Print', text: 'Tap 🖨 to print your map on A4 paper.' }
+    ]
+  });
+</script>
+<!-- /tutorial -->
 <!-- 🔐 Student access gate (v1.1.0): students must be approved at polymathlc.com.sg/student/#admin before
      using this app, exactly as in every other student app. Source: polymathlc/cer student/access-gate.js -->
 <script defer src="../student/access-gate.js?v=1.2.0" data-app="mindmap"></script>

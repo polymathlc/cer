@@ -82,7 +82,7 @@
 <script src="../report-core.js"></script>
 <script>
 // Bump on every change to this page (shown to anyone in the footer line).
-const REPORT_PAGE_VERSION = 'v1.0.0';
+const REPORT_PAGE_VERSION = 'v1.1.0';  // v1.1.0: the yellow Tutorial button (../../student/tour.js)
 const REPORT_API = 'https://us-central1-mathgen--app.cloudfunctions.net/diagnosticReport';
 const R = window.DiagnosticReport;
 
@@ -127,5 +127,28 @@ async function loadReport() {
 }
 loadReport();
 </script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'diagnostic-report',
+    name: 'your child\'s report',
+    steps: (function () {
+      function linkStarting(words) { return function () { return Array.prototype.filter.call(document.querySelectorAll('#report a'), function (a) { return a.textContent.trim().indexOf(words) === 0; })[0]; }; }
+      return [
+        { title: 'Your child\'s report 📊', text: 'This report shows how your child did in the diagnostic test, and what to work on next.' },
+        { target: '#report h2', title: 'Read it section by section', text: 'Scroll down to see the score for each topic, the strong and weak topics, and a study plan.' },
+        { target: '#report table', title: 'Topic by topic', text: 'Each row is one topic. It shows how your child did in it.' },
+        { target: linkStarting('Enrol'), title: 'Enrol', text: 'Ready to start? Tap here to choose a class and enrol.' },
+        { target: linkStarting('Book a trial'), title: 'Try a lesson first', text: 'Not sure yet? Book a trial lesson first.' },
+        { target: '#print-btn', title: 'Print or save', text: 'Tap here to print the report, or save it as a PDF.' },
+        { target: '.top-actions .wa', title: 'Questions?', text: 'Tap **WhatsApp us** to talk to us about the report.' }
+      ];
+    })()
+  });
+</script>
+<!-- /tutorial -->
 </body>
 </html>

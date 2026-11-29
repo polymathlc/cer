@@ -1267,8 +1267,47 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="lesson-clock.js?v=1.20.0"></script>
 <script src="portal-core.js?v=1.21.0"></script>
-<script src="portal.js?v=1.21.0"></script>
+<script src="portal.js?v=1.22.0"></script>
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Worksheets" data-app-key="online" data-app-icon="assets/app-icons/icon-192.png" data-accent="#00695C" data-sw="sw.js" data-floating="auto"></script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'online',
+    name: 'Polymath Worksheets',
+    // An admin managing classes does not need the student tour (a student-view preview does).
+    showButton: function () {
+      var role = document.getElementById('userRole');
+      return !(role && role.textContent === 'Admin' && !document.querySelector('.st-tabs'));
+    },
+    steps: [
+      { title: 'Welcome to Worksheets! 📚', text: 'Here you find your class **worksheets**, **answer keys** and **lesson videos**. Let me show you where everything is.' },
+      { target: '.hero .actions', title: 'Sign in', text: 'Tap **Continue with Google** (or sign in with email). Use the account you use for your other Polymath apps.' },
+      { target: '.subject-filter', title: 'Maths or Science?', text: 'Tap **Maths** or **Science** to see only that subject. Tap it again to see everything.' },
+      { target: '.st-tabs', title: 'Four tabs', text: '**Worksheets**, **Answer keys**, **Videos** and **Timeline**. Tap a tab to switch what you see.' },
+      { target: '#st-tab-worksheets', tap: true, when: function () { return !document.querySelector('#st-tab-worksheets[aria-selected="true"]'); },
+        title: 'Open Worksheets', text: 'Tap **Worksheets** to see your worksheets.', tapText: 'Tap the glowing Worksheets tab.' },
+      { target: ['.st-row.is-now', '.st-row.is-next', '#studentPanel .st-row'], when: function () { return !!document.querySelector('#st-tab-worksheets[aria-selected="true"]'); },
+        title: 'This lesson\'s worksheet', text: 'Each row is one worksheet. The tag **This lesson** shows today\'s worksheet, and **Next lesson** is the one after.' },
+      { target: ['.st-row.is-now .st-acts', '#studentPanel .st-row .st-acts'], when: function () { return !!document.querySelector('#st-tab-worksheets[aria-selected="true"]'); },
+        title: 'Download, print or open', text: '**Download** saves the worksheet on your device. **Print** prints it. **Open** shows it on the screen.' },
+      { target: '.my-class-box', title: 'Tick your own class', text: 'Tick **My class?** on your own class. Your class then always stays at the top.' },
+      { target: '#st-tab-answers', tap: true, title: 'Answer keys', text: 'Answer keys appear here **after** each lesson. Tap **Answer keys** to have a look.', tapText: 'Tap the glowing Answer keys tab.' },
+      { target: '#studentPanel .st-row .st-btn-main', when: function () { return !!document.querySelector('#st-tab-answers[aria-selected="true"]'); },
+        title: 'Open an answer key', text: 'Tap this button to see the answers your teacher went through in class.' },
+      { target: '#st-tab-videos', tap: true, title: 'Lesson videos', text: 'Missed a lesson, or want to watch it again? The recordings are in **Videos**. Tap it.', tapText: 'Tap the glowing Videos tab.' },
+      { target: '#studentPanel .st-btn-play', when: function () { return !!document.querySelector('#st-tab-videos[aria-selected="true"]'); },
+        title: 'Watch the lesson', text: 'Tap **Play** to watch the lesson recording.' },
+      { target: '#st-tab-worksheets', tap: true, when: function () { return !document.querySelector('#st-tab-worksheets[aria-selected="true"]'); },
+        title: 'Back to worksheets', text: 'Tap **Worksheets** to go back to your worksheets.', tapText: 'Tap the glowing Worksheets tab.' },
+      { target: '#userChip', title: 'Your account', text: 'This shows who is signed in. **Sign out** is here too, if you share the device.' },
+      { target: '.header-actions [data-pwa-install]', title: 'Put it on your phone', text: 'Tap **Install app** to add Worksheets to your home screen.' }
+    ]
+  });
+</script>
+<!-- /tutorial -->
 <!-- 🔐 Polymath student access (v1.0.0): the enrolment pop-up every Polymath app shares. A signed-in student is
      blocked here until an admin approves them at polymathlc.com.sg/student/#admin. Source: polymathlc/cer student/access-gate.js -->
 <script defer src="../student/access-gate.js?v=1.2.0" data-app="online"></script>

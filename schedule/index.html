@@ -936,7 +936,7 @@ const auth = firebase.auth();
 
 // Shown to the signed-in teacher in the footer, so a deploy can be checked.
 // Bump it on every change to this page.
-const SCHEDULE_PAGE_VERSION = 'v1.8.0';
+const SCHEDULE_PAGE_VERSION = 'v1.9.0';  // v1.9.0: the yellow Tutorial button (../student/tour.js)
 
 // ─── Referral links (Polymath Office v1.17.0) ───
 // A family's link is /schedule/?ref=CODE. The code is kept on this device for
@@ -2962,5 +2962,38 @@ if (location.hash === '#timetable') openTimetableFromLink();
 else renderSchedule();
 </script>
 <script src="sample-materials.js"></script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'schedule',
+    name: 'the class schedule',
+    showButton: function () { return !document.body.classList.contains('admin-mode') && !/^#admin/.test(location.hash); },
+    steps: (function () {
+      function bookingOpen() { var f = document.getElementById('b-parent'); return !!(f && f.offsetParent !== null); }
+      function notBooking() { return !bookingOpen(); }
+      function parentOf(selector) { return function () { var el = document.querySelector(selector); return el && el.parentElement; }; }
+      return [
+        { title: 'Welcome! 👋', text: 'This page shows all our classes. Find a class that suits your child and book it here. Let me show you how.', when: notBooking },
+        { title: 'Booking a class', text: 'Let me help you fill in this booking form.', when: bookingOpen },
+        { target: '#b-parent', when: bookingOpen, title: 'Your name and your child\'s', text: 'Type your name and your child\'s name.' },
+        { target: '#b-level', when: bookingOpen, title: 'Level and how to attend', text: 'Choose your child\'s level, and **Physical** (at the centre) or **Online**.' },
+        { target: '#b-email', when: bookingOpen, title: 'Email and WhatsApp', text: 'We send the confirmation to this email and WhatsApp number.' },
+        { target: '#b-ref', when: bookingOpen, title: 'Referral code (if you have one)', text: 'A friend at Polymath gave you a code? Type it here. Otherwise leave it empty.' },
+        { target: parentOf('#pay-card'), when: bookingOpen, title: 'How to pay', text: 'Tap **Card** to pay by card, or **PayNow** to scan a QR code with your banking app.' },
+        { target: '#booking-submit', when: bookingOpen, title: 'Book it', text: 'Tap here to book. You get a confirmation by email.' },
+        { target: parentOf('.tab[data-tab="sample-materials"]'), when: notBooking, title: 'Three pages', text: '**Schedule** shows the classes. **Sample Materials** shows our worksheets. **Products** sells books and packs.' },
+        { target: parentOf('#view-week'), when: notBooking, title: 'Choose how to see the classes', text: 'See the classes **by level and subject**, as a **weekly timetable**, or **day by day**.' },
+        { target: parentOf('.lv-chip'), when: notBooking, tap: true, title: 'Your child\'s level', text: 'Tap your child\'s level to see only those classes.', tapText: 'Tap your child\'s level.' },
+        { target: parentOf('#f-subject'), when: notBooking, title: 'More filters', text: 'Choose the **subject**, **regular** or **Master Class**, and **online** or **physical**.' },
+        { target: ['.tt-class', '.slot:not(.dim)'], when: notBooking, title: 'Tap a class', text: 'Tap a class to see its details and to **book** it.' },
+        { target: '#whatsapp-btn', when: notBooking, title: 'Questions?', text: 'Tap **WhatsApp** to message us. We are happy to help you choose.' }
+      ];
+    })()
+  });
+</script>
+<!-- /tutorial -->
 </body>
 </html>

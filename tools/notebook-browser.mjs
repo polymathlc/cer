@@ -166,6 +166,7 @@ try {
   assert.ok((await page.textContent('.week')).includes('0 of 8 questions done'));
   ok('desktop: the notebook opens with Amy\'s 8 mistakes from worksheets and live lessons, and an 8-question quiz');
   await shot(page, 'desktop-notebook', { fullPage: false });
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'notebook', label: 'nb', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
   await shot(page, 'desktop-notebook-full', { fullPage: true });
 
   // No answers on the cards until asked for; Show answer shows one (and the quiz still counts).
@@ -269,6 +270,7 @@ try {
   const wide = await p2.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(wide <= 0, 'nothing wider than the phone screen (' + wide + 'px)');
   await shot(p2, 'phone-notebook');
+  await (await import('./tour-check.mjs')).tourCheck(p2, { id: 'notebook', label: 'nb-phone', minTargets: 5, shots: process.env.TOUR_SHOTS || '' });
   await p2.evaluate(() => window.scrollTo(0, document.querySelector('.list').offsetTop - 60));
   await shot(p2, 'phone-list');
   // A redo of an open one on the phone: the sheet comes up from the bottom.

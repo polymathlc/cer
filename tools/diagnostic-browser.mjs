@@ -81,6 +81,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
     const first = await page.$$eval('.session', els => els.map(e => e.dataset.slot + ' ' + e.dataset.date).slice(0, 4));
     assert.deepEqual(first, ['TUE-1 2026-12-08', 'TUE-3 2026-12-08', 'WED-3 2026-12-09', 'THU-3 2026-12-10']);
     if (SHOTS) { await mkdir(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, 'diagnostic-' + label + '.png'), fullPage: true }); }
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'diagnostic', label: 'diag-' + label, minTargets: 5, shots: process.env.TOUR_SHOTS || '' });
 
     // Submitting without a subject is refused in words.
     await page.click('#submit-btn');

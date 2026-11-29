@@ -142,6 +142,7 @@ try {
     assert.equal(await page.locator('.map-card .lock.is-open').count(), 0, 'every card is locked when signed out');
     assert.match(await page.textContent('#heroSubscribe'), /S\$9\.90/);
     await shot(page, 'landing-desktop');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'maps', label: 'maps-landing', minTargets: 4, shots: process.env.TOUR_SHOTS || '' });
     await shot(page, 'landing-desktop-full', true);
     await page.click('.map-card[data-map="heat"]');
     await page.waitForSelector('.modal');
@@ -161,6 +162,7 @@ try {
     assert.equal(await page.locator('.map-card .lock.is-open').count(), teasers.length);
     await page.waitForTimeout(500);
     await shot(page, 'subscribed-desktop');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'maps', label: 'maps-sub', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
 
     // Open a map: nodes, branches, a question to answer and an app to use.
     await page.click('.map-card[data-map="heat"]');
@@ -180,6 +182,7 @@ try {
     await page.click('#zoomFit');
     await page.waitForTimeout(200);
     await shot(page, 'viewer-desktop');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'maps', label: 'maps-viewer', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
     // Fold a branch, then everything.
     await page.click('#foldAll');
     assert.ok(await page.locator('.viewer .mm-node').count() < heatMap.nodes.length);
@@ -251,6 +254,7 @@ try {
     const service = fakeService();
     const { page, errors, ctx } = await open(browser, service, { phone: true });
     await shot(page, 'landing-phone');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'maps', label: 'maps-phone', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflow <= 0, 'no sideways scrolling on a phone');
     await page.locator('#library').scrollIntoViewIfNeeded();
@@ -263,6 +267,7 @@ try {
     await page.waitForSelector('.viewer:not([hidden]) .mm-node.is-root');
     await page.waitForTimeout(400);
     await shot(page, 'viewer-phone');
+  await (await import('./tour-check.mjs')).tourCheck(page, { id: 'maps', label: 'maps-viewer-phone', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
     assert.deepEqual(errors, []);
     await ctx.close();
   }

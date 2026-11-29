@@ -733,7 +733,7 @@ let deliveryFee = 0;
 // shop_settings/config.cardPayments: false hides "Pay by card"; missing means on.
 // createShopCheckout refuses card checkouts too while it is false.
 let cardEnabled = true;
-const PRODUCTS_PAGE_VERSION = 'v1.6.0';
+const PRODUCTS_PAGE_VERSION = 'v1.7.0';  // v1.7.0: the yellow Tutorial button (../student/tour.js)
 const WHATSAPP_NUMBER = '6596450588';
 // Card payments (shop-function/, codebase polymath-shop). Prices are always worked
 // out again on the server; the page only sends product ids and quantities.
@@ -2540,5 +2540,25 @@ resumeCardReturn();
     .catch(function () {});
 })();
 </script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'products',
+    name: 'the Polymath shop',
+    showButton: function () { return !/^#admin/.test(location.hash); },
+    steps: [
+      { title: 'The Polymath shop 📘', text: 'Buy our books, worksheets and revision packs here. Let me show you how.' },
+      { target: '#search', title: 'Find something', text: 'Type a word, like **P5 Science**, to find a product.' },
+      { target: '#sort', title: 'Sort', text: 'Show the newest first, or sort by price.' },
+      { target: '#grid .card .card-img', title: 'See more', text: 'Tap a picture to see more photos, videos and details.' },
+      { target: '#grid .card .card-actions', title: 'Add to cart', text: 'Choose how many with **−** and **+**, then tap **Add to cart**.' },
+      { target: '#cart-btn', title: 'Your cart', text: 'Tap **Cart** to check your order and pay by **PayNow** or **card**.' }
+    ]
+  });
+</script>
+<!-- /tutorial -->
 </body>
 </html>

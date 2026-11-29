@@ -327,6 +327,7 @@ try {
   const body = await parent.textContent('body');
   assert.ok(!body.includes('tan@example.com') && !body.includes('91110001'), 'no contact details on the page');
   await shot(parent, '07-parent-page');
+  await (await import('./tour-check.mjs')).tourCheck(parent, { id: 'results', label: 'results', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
   ok('the parent\'s link shows their children, the charts and before/after');
 
   // Add Chloe's first result; a wrong one first.
@@ -406,6 +407,8 @@ try {
   let width = await pp.evaluate(() => document.documentElement.scrollWidth);
   assert.ok(width <= 390 + 1, 'the parent page fits a phone (' + width + 'px)');
   await shot(pp, '09-phone-parent', { fullPage: false });
+  await (await import('./tour-check.mjs')).tourCheck(pp, { id: 'results', label: 'results-phone', minTargets: 4, shots: process.env.TOUR_SHOTS || '', tapThrough: true, expect: ['Fill it in', 'Save it'] });
+  await pp.click('[data-a="cancel"]');
   await pp.locator('.kid', { hasText: 'Chloe Tan' }).locator('[data-a="add"]').click();
   await pp.locator('#f-exam').selectOption('WA3');
   await pp.locator('#form').scrollIntoViewIfNeeded();

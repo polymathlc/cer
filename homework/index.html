@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" type="image/png" sizes="32x32" href="../student/assets/app-icons/favicon-32.png">
 <!--
-  POLYMATH HOMEWORK HELPER — polymathlc.com.sg/homework  (v1.0.0, November 2026)
+  POLYMATH HOMEWORK HELPER — polymathlc.com.sg/homework  (v1.1.0, November 2026)
+  v1.1.0 (30 Nov 2026): the yellow Tutorial button, bottom left (../student/tour.js).
   ------------------------------------------------------------------------------
   "Stuck on a question?" for enrolled students, opened from the Homework Helper
   tile on My Polymath (/student). The student snaps a photo of ONE question;
@@ -447,6 +448,35 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 <div class="photo-view" id="photoView" hidden><img id="photoViewImage" alt="Your photo of the question"></div>
 
 <script type="module" src="homework-app.js?v=1.0.0"></script>
+<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+     through this page, putting a glowing border around one real button at a time. Shared script:
+     polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
+<script defer src="../student/tour.js?v=1.0.0"></script>
+<script>
+(window.polymathTours = window.polymathTours || []).push({
+    id: 'homework',
+    name: 'Homework Helper',
+    steps: [
+      { title: 'Welcome to Homework Helper! 🦉', text: 'Stuck on a question? Take a photo and I give you **hints**, step by step, so you can solve it yourself. Here is how.' },
+      { target: '#googleSignIn', title: 'Sign in', text: 'Tap **Sign in with Google**. Use the same account as your other Polymath apps.' },
+      { target: '#usernameForm', title: 'Or use your centre username', text: 'Got a username and password from the centre? Type them here and tap **Sign in**.' },
+      { target: '#takePhotoButton', title: 'Take a photo', text: 'Tap **Take a photo** and take a picture of **one** question. Keep the page flat, in good light.' },
+      { target: '#choosePhotoButton', title: 'Already have a photo?', text: 'Tap **Choose a photo** to pick one from your gallery or files.' },
+      { target: '#dropZone', title: 'On a computer', text: 'You can also drag a picture here, or paste a screenshot with **Ctrl+V**.' },
+      { target: '#childChips', title: 'Who is asking?', text: 'Tap the name of the child who is doing the question.' },
+      { target: '#noteInput', title: 'Tell me more (you can skip this)', text: 'Type which question it is and what you have tried. It helps me give better hints.' },
+      { target: '#getHintsButton', title: 'Get your first hint', text: 'Tap **Get my first hint**. I read the question in about half a minute.' },
+      { target: '#questionCard', title: 'Check the question', text: 'This is the question I read from your photo. Not right? Tap **New question** and take the photo again.' },
+      { target: '#stepsList', title: 'Hints, one step at a time', text: 'Try each step yourself. Need help? Tap **Show another hint**. Done a step? Tap **I have done this step**.' },
+      { target: '#replyInput', title: 'Check your answer', text: 'Type your working or your answer here, then tap **Check**. I tell you if you are on the right track.' },
+      { target: '#quickReplies', title: 'Still confused?', text: 'Tap one of these if you do not understand the question or the hint.' },
+      { target: '#newQuestionButton', title: 'Next question', text: 'Tap **New question** when you want help with another question.' },
+      { target: '#recentCard', title: 'Your recent questions', text: 'The questions you asked before are here, so you can open them again.' },
+      { target: '#signOutButton', title: 'Sign out', text: 'Sharing a phone or computer? Tap **Sign out** when you finish.' }
+    ]
+  });
+</script>
+<!-- /tutorial -->
 <!-- 🔐 Student access approval: the same pop-up as every Polymath app — an account is enrolled and approved
      before using this app. Source: polymathlc/cer student/access-gate.js -->
 <script defer src="../student/access-gate.js?v=1.2.0" data-app="homework"></script>
