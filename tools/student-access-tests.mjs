@@ -712,8 +712,11 @@ test('🔴 Live (My Polymath v1.11.0): beside Join Zoom for the same people, wit
   assert.ok(DASHBOARD.includes('id="liveButton" href="#"'), 'no link in the page until the script shows it');
   assert.match(DASHBOARD, /id="liveButton"[^>]*\shidden\s/, 'hidden at first');
   assert.match(DASHBOARD, /id="joinNote" hidden/);
-  assert.ok(DASHBOARD.indexOf('id="zoomButton"') < DASHBOARD.indexOf('id="liveButton"'), 'right beside Join Zoom');
-  assert.match(DASHBOARD, /Both take you into the same lesson\. <b>Live<\/b> also tracks how you do/);
+  assert.ok(DASHBOARD.indexOf('id="liveButton"') < DASHBOARD.indexOf('id="zoomButton"'), 'v1.14.0: Live lesson comes first, Zoom is the backup after it');
+  assert.match(DASHBOARD, /<span>Live lesson<\/span>/, 'v1.14.0: the button is called Live lesson');
+  assert.match(DASHBOARD, /Zoom <span class="button-zoom-backup">\(backup\)<\/span>/, 'v1.14.0: Zoom is labelled the backup');
+  assert.match(DASHBOARD, /It is the main way to attend class/);
+  assert.match(DASHBOARD, /the small <b>Zoom \(backup\)<\/b> button next to it takes you into the same lesson/);
   // The same rule shows both (renderZoom sets both from one `on`).
   assert.match(ACCOUNT_SOURCE, /liveButton\.hidden = !on;/);
   assert.match(ACCOUNT_SOURCE, /if \(joinNote\) joinNote\.hidden = !on;/);

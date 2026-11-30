@@ -56,7 +56,8 @@
   var CLASS_ZOOM_URL = 'https://us02web.zoom.us/j/3179638363?pwd=htVM9aAllMVNjlLQO06F4How4m4Iml.1';
   // 🔴 Live (v1.11.0, Zhi Kai 17 Nov 2026): the same lesson, joined inside Ans Key's live class
   // through polymathlc.com.sg/live, which tracks how the child does for a parent's report. Shown
-  // beside Join Zoom to exactly the same people (canJoinZoom), with a line saying either works.
+  // beside Join Zoom to exactly the same people (canJoinZoom). v1.14.0 of the dashboard (1 Dec 2026):
+  // it is called "Live lesson" and is the main button; Zoom is a small backup button after it.
   var LIVE_LESSON_URL = 'https://polymathlc.com.sg/live/';
   function canJoinZoom(signedIn, gate) {
     if (!signedIn) return false;
@@ -511,7 +512,7 @@
     var on = canJoinZoom(user, gateState) && !wantsAdmin();
     zoomButton.hidden = !on;
     zoomButton.setAttribute('href', on ? CLASS_ZOOM_URL : '#');
-    // 🔴 Live sits beside it for the same people, and the note says either way works.
+    // 🔴 Live lesson (the main way in) shows for the same people, and the note says Zoom is the backup.
     if (liveButton) {
       liveButton.hidden = !on;
       liveButton.setAttribute('href', on ? LIVE_LESSON_URL : '#');

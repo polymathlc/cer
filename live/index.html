@@ -224,15 +224,15 @@
     </a>
     <div class="alt" id="altRow">
       <a class="chip" id="pinButton" href="https://polymathlc.github.io/anskey/?live&amp;pin" rel="noopener">🔢 I have a PIN</a>
-      <a class="chip" href="https://polymathlc.com.sg/student/">🏠 My Polymath (Zoom is there too)</a>
+      <a class="chip" href="https://polymathlc.com.sg/student/">🏠 My Polymath (Zoom backup is there)</a>
     </div>
     <p class="hint" id="hint">The lesson opens a little before it starts. If you are early, the page waits and lets you in by itself.</p>
   </section>
 
-  <h2>Live or Zoom?</h2>
-  <p class="section-lead" id="compareLead">Both get you into the same lesson with the same teacher. Use whichever works for you — <b>Live</b> also keeps track of how you do, so your parent gets a progress report after class.</p>
+  <h2>Live lesson or Zoom?</h2>
+  <p class="section-lead" id="compareLead"><b>Live lesson is the main way to attend class.</b> It keeps track of how you do, so your parent gets a progress report after class. <b>Zoom is only the backup</b>: use it if Live lesson does not work. Both are the same lesson with the same teacher.</p>
   <table class="compare">
-    <thead><tr><th scope="col"></th><th scope="col">Live</th><th scope="col">Zoom</th></tr></thead>
+    <thead><tr><th scope="col"></th><th scope="col">Live lesson</th><th scope="col">Zoom (backup)</th></tr></thead>
     <tbody>
       <tr><th scope="row">See and hear the lesson</th><td class="yes">✓</td><td class="yes">✓</td></tr>
       <tr><th scope="row">Worksheet and questions on your screen</th><td class="yes">✓</td><td class="no">—</td></tr>
@@ -280,14 +280,14 @@
 
 <footer>
   <span>Polymath Learning Centre · <a href="https://wa.me/6596450588">WhatsApp +65 9645 0588</a></span><br>
-  <span class="version" id="version">v1.2.0</span>
+  <span class="version" id="version">v1.3.0</span>
 </footer>
 
 <script>
 (function () {
   'use strict';
 
-  var VERSION = 'v1.2.0';  // v1.2.0: the yellow Tutorial button (../student/tour.js)
+  var VERSION = 'v1.3.0';  // v1.3.0: Live lesson is the main way in, Zoom is the backup (wording). v1.2.0: the yellow Tutorial button (../student/tour.js)
   // Ans Key's own address: the students' sign-in lives on this origin.
   var ANSKEY_LIVE = 'https://polymathlc.github.io/anskey/?live';
   // The public mirror the live class writes ({open, slot, startedAt, letIn}). It decides nothing.
@@ -572,8 +572,8 @@
       { target: '#trialBox', title: 'Your trial lesson', text: 'Your trial lesson details are here.' },
       { target: '#joinButton', title: 'Join the lesson', text: 'At lesson time, tap **Join live lesson**. Then find your name and tap **Join**.' },
       { target: '#pinButton', title: 'Got a PIN?', text: 'If your teacher gave you a 4-number PIN, tap **I have a PIN** and type it in.' },
-      { target: '#altRow a[href*="/student"]', title: 'Zoom instead', text: 'You can also join on **Zoom** from My Polymath. It is the same lesson.' },
-      { target: 'table.compare', title: 'Live or Zoom?', text: 'Both are the same lesson. **Live** also shows the worksheet and questions on your screen, and sends your parent a report.' },
+      { target: '#altRow a[href*="/student"]', title: 'Zoom (backup)', text: 'Only if the live lesson does not work: My Polymath has a small **Zoom** button. It is the same lesson.' },
+      { target: 'table.compare', title: 'Live lesson or Zoom?', text: '**Live lesson** is the main way to attend class. It shows the worksheet and questions on your screen, and sends your parent a report. Zoom is only the backup.' },
       { target: 'ol.steps', title: 'Before you join', text: 'Charge your device, use headphones and press **Allow** when it asks for the camera and microphone.' },
       { target: 'main details summary', tap: true, title: 'Need help?', text: 'Tap a question to see its answer.', tapText: 'Tap the glowing question.' }
     ]
