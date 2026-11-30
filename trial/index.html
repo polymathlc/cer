@@ -52,10 +52,14 @@
   .wa-btn svg { width:18px; height:18px; fill:currentColor; flex:0 0 auto; }
   /* Join Zoom (v1.2.0, Zhi Kai 17 Nov 2026): the class Zoom at the top of the page, once a family is in
      (after the access code or a class link, never on the code screen) and for the admins. */
-  .zoom-top { display:inline-flex; align-items:center; gap:7px; background:var(--zoom); color:#fff; border-radius:999px; padding:8px 14px;
-    font-weight:700; font-size:14px; text-decoration:none; white-space:nowrap; box-shadow:0 2px 8px rgba(11,92,255,.28); }
-  .zoom-top:hover { background:#0848c9; }
-  .zoom-top svg { width:18px; height:18px; flex:0 0 auto; }
+  /* v1.11.0 (Zhi Kai 1 Dec 2026): the live lesson is the main way into class, so the top Zoom button is now a
+     small quiet outline "Zoom (backup)": grey words, a thin border, no shadow. Still there, never the main action. */
+  .zoom-top { display:inline-flex; align-items:center; gap:6px; background:transparent; color:#55606b; border:1px solid #d5dde0; border-radius:999px; padding:6px 11px;
+    font-weight:600; font-size:13px; text-decoration:none; white-space:nowrap; }
+  .zoom-top:hover { background:#f5f8ff; color:var(--zoom); border-color:#c7d7fe; }
+  .zoom-top svg { width:15px; height:15px; flex:0 0 auto; color:var(--zoom); }
+  .zoom-top .zoom-backup { font-weight:500; opacity:.85; }
+  @media (max-width:520px) { .zoom-top .zoom-backup { display:none; } }
 
   .wrap { max-width:980px; margin:0 auto; padding:24px 16px 80px; }
 
@@ -322,10 +326,10 @@
   <div class="topbar-inner">
     <a class="brand" href="../"><img src="../assets/branding/polymath-learning-centre.png" alt="Polymath Learning Centre logo"><div class="brand-name">Polymath<span>Learning Centre</span></div></a>
     <div class="topbar-contact">
-      <!-- 🎥 Join Zoom (v1.2.0): shown by setZoomTop() once a family is past the access code -->
-      <a class="zoom-top hidden" id="zoom-top" href="#" target="_blank" rel="noopener" aria-label="Join the class on Zoom" title="Join the class on Zoom">
+      <!-- 🎥 Zoom (v1.2.0; a small backup button since v1.11.0): shown by setZoomTop() once a family is past the access code -->
+      <a class="zoom-top hidden" id="zoom-top" href="#" target="_blank" rel="noopener" aria-label="Backup: join the class on Zoom" title="Backup: join the class on Zoom if the live lesson does not work">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z" fill="currentColor"/></svg>
-        <span>Join Zoom</span>
+        <span>Zoom <span class="zoom-backup">(backup)</span></span>
       </a>
       <a class="wa-btn" href="https://wa.me/6596450588" target="_blank" rel="noopener" aria-label="WhatsApp us at +65 9645 0588" title="WhatsApp +65 9645 0588">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12.04 21.5h-.01a9.46 9.46 0 0 1-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.44 9.44 0 0 1-1.45-5.03c0-5.22 4.25-9.47 9.49-9.47a9.4 9.4 0 0 1 6.7 2.78 9.41 9.41 0 0 1 2.77 6.7c0 5.23-4.25 9.47-9.48 9.47zm8.06-17.53A11.33 11.33 0 0 0 12.04.63C5.76.63.65 5.74.65 12.02c0 2 .52 3.96 1.52 5.69L.55 23.6l6.04-1.58a11.36 11.36 0 0 0 5.44 1.39h.01c6.28 0 11.39-5.11 11.39-11.39 0-3.04-1.18-5.9-3.33-8.05z"/></svg>
@@ -499,7 +503,7 @@
           <tr><td>Access code</td><td>A one-time code like ABCD-2345. The parent types it on this page, then picks a date and time themselves. One code = one booking.</td><td>When the parent wants to choose the date themselves.</td></tr>
           <tr><td>Page link</td><td>The parent's own page for a booking: their lesson, Zoom and worksheets. It is in their emails.</td><td>A parent lost the email. Copy it from <b>Bookings &amp; visits</b>.</td></tr>
           <tr><td>Live link</td><td>The child's way into the live lesson. Works only on the lesson day, opens 15 minutes before the start. <b>Use this first.</b></td><td>On the lesson day, if the parent cannot find it. Copy it from <b>Bookings &amp; visits</b>.</td></tr>
-          <tr><td>Zoom link</td><td>The class on Zoom. It is the <b>backup</b> if the live link does not work.</td><td>Only if the live link fails. The blue <b>Join Zoom</b> button at the top is the centre's class Zoom.</td></tr>
+          <tr><td>Zoom link</td><td>The class on Zoom. It is the <b>backup</b> if the live link does not work.</td><td>Only if the live link fails. The small <b>Zoom (backup)</b> button at the top is the centre's class Zoom.</td></tr>
           <tr><td>Admin login</td><td>The button at the bottom of the page that opened this panel for you. It lasts 12 hours on this device.</td><td>Staff only. Never share the password with parents.</td></tr>
         </tbody>
       </table>
@@ -689,7 +693,7 @@
 
 // Shown to the signed-in admin in the footer, so a deploy can be checked.
 // Bump it on every change to this page.
-const TRIAL_PAGE_VERSION = 'v1.10.0';  // v1.10.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+const TRIAL_PAGE_VERSION = 'v1.11.0';  // v1.11.0: the top Zoom button is a small "Zoom (backup)"; the live lesson is the main way in. v1.10.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
 //   v1.9.0: the families' yellow Tutorial button (../student/tour.js)
 // 🎥 The Join Zoom button at the top (v1.2.0). A lesson with its own Zoom link (admin, Classes & Zoom)
 // uses that one; otherwise this, the centre's class Zoom. Keep equal to CLASS_ZOOM_URL in
@@ -897,8 +901,8 @@ function show(view) {
   currentView = view;
   setZoomTop();
   const heroes = {
-    'gate-view': ['Online trial lesson · Zoom', 'Join a Polymath class online', "Choose your child's level and a lesson that suits you. You get the Zoom link and the worksheets the class is using, so your child can join straight in."],
-    'book-view': ['Online trial lesson · Zoom', 'Book your online trial lesson', 'Lessons follow our weekly class timetable. Pick the one that suits you.'],
+    'gate-view': ['Online trial lesson · Live', 'Join a Polymath class online', "Choose your child's level and a lesson that suits you. You get a live lesson link (with Zoom as a backup) and the worksheets the class is using, so your child can join straight in."],
+    'book-view': ['Online trial lesson · Live', 'Book your online trial lesson', 'Lessons follow our weekly class timetable. Pick the one that suits you.'],
     'link-view': ['Your class · Zoom', 'Your Polymath class', 'Everything your child needs for the lesson: the Zoom link and the worksheets.'],
     'lesson-view': ['Your trial lesson', 'See you in class!', 'Your live lesson link, the Zoom link (the backup) and the worksheets are below. They follow the class, so check this page again the day before.']
   }[view];
@@ -1339,7 +1343,7 @@ const TOUR_STEPS = [
   { tab: 'bookings', spot: '#pane-bookings', title: 'Bookings & visits: who is coming',
     body: '<p>Everyone who booked or opened a class link is here. On each row you can copy their <b>Page link</b> or <b>Live link</b>, <b>email the Zoom link and worksheets</b> again, or <b>send a reminder</b>.</p><p>After the lesson, mark it <b>Attended</b> or <b>No-show</b>.</p>' },
   { tab: 'bookings', title: 'Live link first, Zoom as backup',
-    body: '<ul><li><b>Live link</b>: the child\'s way into the lesson. Works only on the lesson day, from 15 minutes before. <b>Use this first.</b></li><li><b>Zoom link</b>: the backup if the live link does not work. The blue <b>Join Zoom</b> button at the top is the centre\'s class Zoom.</li><li><b>Page link</b>: the family\'s own page with their lesson and worksheets, also in their emails.</li></ul>' },
+    body: '<ul><li><b>Live link</b>: the child\'s way into the lesson. Works only on the lesson day, from 15 minutes before. <b>Use this first.</b></li><li><b>Zoom link</b>: the backup if the live link does not work. The small <b>Zoom (backup)</b> button at the top is the centre\'s class Zoom.</li><li><b>Page link</b>: the family\'s own page with their lesson and worksheets, also in their emails.</li></ul>' },
   { tab: 'tutorial', spot: '#admin-tabs', title: 'Leave these alone, and where to find help',
     body: '<p><b>Classes &amp; Zoom</b> and <b>Password</b> change things for every family, so please ask Zhi Kai first.</p><p>Everything from this walkthrough is written out in the <b>🎓 Tutorial</b> tab. On a shared computer, press <b>Sign out</b> when you finish.</p>' }
 ];

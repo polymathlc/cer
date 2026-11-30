@@ -495,7 +495,8 @@ await step('the Science-only family\'s My Polymath: the Math tile is locked and 
   // 🔴 Live (v1.11.0) beside it, with the line that says either works.
   assert.equal(await page.getAttribute('#liveButton', 'href'), 'https://polymathlc.com.sg/live/');
   assert.equal(await page.isHidden('#liveButton'), false);
-  assert.match(await page.textContent('#joinNote'), /Both take you into the same lesson/);
+  assert.match(await page.textContent('#joinNote'), /main way to attend class/);
+  assert.match(await page.textContent('#liveButton'), /Live lesson/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390, 'the header still fits a phone');
   if (shots) await page.screenshot({ path: path.join(shots, 'student-science-only-phone.png'), fullPage: false });
   await page.context().close();

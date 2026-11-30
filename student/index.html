@@ -7,7 +7,9 @@
 <title>My Polymath — Student Dashboard | Polymath Learning Centre</title>
 <meta name="description" content="Every Polymath Learning Centre app in one place: Science, Science PSLE, Math, Answer Keys, Study Buddy, Rewards, Worksheets, Chinese, English, Mind Map and the Homework Helper.">
 <!--
-  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.13.0)
+  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.14.0)
+  LIVE LESSON FIRST (v1.14.0, 1 Dec 2026, Zhi Kai): the live lesson is now the main way to attend class.
+  The red "Live lesson" button comes first and is solid; Zoom is a small grey "Zoom (backup)" button after it.
   TUTORIAL (v1.12.0, 30 Nov 2026): a yellow Tutorial button (bottom left) walks a family through the
   page one glowing button at a time. The shared script is tour.js in this folder; the steps are at the end.
   ------------------------------------------------------------------------
@@ -239,17 +241,31 @@
   .button-icon svg { width: 18px; height: 18px; }
   /* 🎥 Join Zoom (v1.10.0, Zhi Kai 17 Nov 2026): the class Zoom, top of the page, for a signed-in
      approved family, staff and the admins (student-account.js shows it). Zoom blue so it reads as Zoom. */
-  .button-zoom { background: #0B5CFF; border-color: #0B5CFF; color: #FFFFFF; }
-  .button-zoom:hover { background: #0848C9; }
-  .button-zoom svg { width: 18px; height: 18px; flex-shrink: 0; }
-  /* A phone keeps just the camera (a round 40px button like Print), so the header never scrolls sideways. */
-  @media (max-width: 520px) { .button-zoom .button-zoom-words { display: none; } .button-zoom { width: 40px; height: 40px; padding: 0; justify-content: center; } }
+  /* v1.14.0 (Zhi Kai 1 Dec 2026): Zoom is now only the BACKUP, so it is a small quiet outline button
+     after Live lesson: grey words, no shadow, a thin border. Still easy to find, never the main action. */
+  .button-zoom { background: transparent; border-color: var(--border-subtle, #D9DEE3); color: var(--text-secondary, #55606B); box-shadow: none; font-weight: 600; font-size: 0.8125rem; padding: 7px 12px; }
+  .button-zoom:hover { background: var(--bg-tertiary, #F3F5F7); color: #0B5CFF; border-color: #B9C8F5; box-shadow: none; }
+  .button-zoom svg { width: 16px; height: 16px; flex-shrink: 0; color: #0B5CFF; }
+  .button-zoom .button-zoom-backup { font-weight: 500; opacity: .85; }
+  /* A phone keeps just the camera (a small round 36px button), so the header never scrolls sideways. */
+  @media (max-width: 520px) { .button-zoom .button-zoom-words { display: none; } .button-zoom { width: 36px; height: 36px; padding: 0; justify-content: center; } }
   /* 🔴 Live (v1.11.0, Zhi Kai 17 Nov 2026): the same lesson inside Ans Key's live class, with performance
      tracking for parents. Beside Join Zoom, for the same people. A red dot so it reads as "live". */
-  .button-live { background: #FFFFFF; border-color: #E0483E; color: #B3261E; }
-  .button-live:hover { background: #FFF3F1; }
-  .live-dot { width: 10px; height: 10px; border-radius: 50%; background: #E0483E; box-shadow: 0 0 0 3px rgba(224,72,62,.18); flex-shrink: 0; }
-  @media (max-width: 520px) { .button-live { padding: 0 12px; height: 40px; } }
+  /* v1.14.0: "Live lesson" is the MAIN way into class now, so it is a solid red button that comes first. */
+  .button-live { background: #D93A30; border-color: #D93A30; color: #FFFFFF; box-shadow: 0 2px 10px rgba(217,58,48,.28); }
+  .button-live:hover { background: #B92E25; border-color: #B92E25; }
+  .live-dot { width: 10px; height: 10px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(255,255,255,.35); flex-shrink: 0; animation: live-pulse 1.8s ease-in-out infinite; }
+  @keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(255,255,255,.35); } 50% { box-shadow: 0 0 0 5px rgba(255,255,255,.12); } }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+  @media (max-width: 520px) { .button-live { padding: 0 14px; height: 40px; } }
+  /* v1.14.0: "Live lesson" is longer than "Live", so on a phone, once it shows, Install app keeps only its
+     icon and Print steps aside (printing a tile list is a computer job). The header never scrolls sideways. */
+  @media (max-width: 520px) {
+    .header-actions:has(#liveButton:not([hidden])) { gap: 6px; }
+    .header-actions:has(#liveButton:not([hidden])) [data-pwa-install] { width: 40px; height: 40px; padding: 0; justify-content: center; }
+    .header-actions:has(#liveButton:not([hidden])) [data-pwa-install] span:last-child { display: none; }
+    .header-actions:has(#liveButton:not([hidden])) #printButton { display: none; }
+  }
   /* The line under the greeting that says either button gets you into the lesson. */
   .join-note {
     display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 12px 14px;
@@ -665,14 +681,15 @@
     </span>
   </a>
   <div class="header-actions">
-    <!-- 🎥 Join Zoom (v1.10.0): hidden until student-account.js knows the visitor is approved, staff or an admin -->
-    <a class="button button-zoom" id="zoomButton" href="#" target="_blank" rel="noopener" hidden aria-label="Join the class on Zoom" title="Join the class on Zoom">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z" fill="currentColor"/></svg>
-      <span class="button-zoom-words">Join Zoom</span>
+    <!-- 🔴 Live lesson (v1.11.0, renamed and made the main button in v1.14.0): the lesson inside Ans Key's live class,
+         with performance tracking. Hidden until student-account.js knows the visitor is approved, staff or an admin. -->
+    <a class="button button-live" id="liveButton" href="#" target="_blank" rel="noopener" hidden aria-label="Join your live lesson" title="Join your live lesson: the worksheet and questions are on your screen, and your parent gets a report">
+      <span class="live-dot" aria-hidden="true"></span><span>Live lesson</span>
     </a>
-    <!-- 🔴 Live (v1.11.0): the same lesson inside Ans Key's live class, with performance tracking; same people as Zoom -->
-    <a class="button button-live" id="liveButton" href="#" target="_blank" rel="noopener" hidden aria-label="Join the live lesson (with performance tracking)" title="Join the live lesson in Ans Key — tracks your answers so your parent gets a report">
-      <span class="live-dot" aria-hidden="true"></span><span>Live</span>
+    <!-- 🎥 Zoom (v1.10.0; a small backup button since v1.14.0): the same people as Live lesson -->
+    <a class="button button-zoom" id="zoomButton" href="#" target="_blank" rel="noopener" hidden aria-label="Backup: join the class on Zoom" title="Backup: join the class on Zoom if Live lesson does not work">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z" fill="currentColor"/></svg>
+      <span class="button-zoom-words">Zoom <span class="button-zoom-backup">(backup)</span></span>
     </a>
     <a class="button button-accent" id="adminButton" href="#admin" hidden title="Approve students and change their access">
       <span class="count-badge" hidden>0</span><span>Approve students</span>
@@ -691,8 +708,8 @@
     <div class="greeting-eyebrow" id="greetingLine">Welcome back</div>
     <h1 class="page-title" id="pageTitle">Your Polymath apps</h1>
     <p class="page-subtitle">Tap a tile to open it. You only need to sign in once — every app knows you.</p>
-    <!-- 🔴 v1.11.0: shown with the Zoom and Live buttons -->
-    <p class="join-note" id="joinNote" hidden><span aria-hidden="true">🎥</span><span><b>Joining your lesson?</b> Use either button at the top: <b>Join Zoom</b> or <b>Live</b>. Both take you into the same lesson. <b>Live</b> also tracks how you do — when you joined, your answers, how quickly you answer and whether you stay on the lesson screen — so your parent gets a progress report after class. <a href="https://polymathlc.com.sg/live/" target="_blank" rel="noopener">More about Live</a></span></p>
+    <!-- 🔴 v1.11.0, reworded in v1.14.0: shown with the Live lesson and Zoom buttons -->
+    <p class="join-note" id="joinNote" hidden><span aria-hidden="true">🔴</span><span><b>Joining your lesson?</b> Tap the red <b>Live lesson</b> button at the top. It is the main way to attend class: the worksheet and questions are on your screen, and your parent gets a progress report after class. If Live lesson does not work, the small <b>Zoom (backup)</b> button next to it takes you into the same lesson. <a href="https://polymathlc.com.sg/live/" target="_blank" rel="noopener">More about Live lesson</a></span></p>
     <div class="account-card" id="accountCard" hidden aria-live="polite"></div>
   </section>
 
@@ -898,14 +915,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.13.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.14.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.13.0';  // v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.14.0';  // v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
@@ -1017,8 +1034,8 @@
       { target: '#accountCard .signin-form', signIn: true, title: 'Type your username and password', text: 'Type the username and password from the centre, then tap **Sign in**.', tapText: 'Tap the glowing box to type.' },
       { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you your apps.' },
       { target: '#accountCard .account-who', title: 'You are signed in', text: 'This shows which account is signed in. Check that it is the right child (or parent).' },
-      { target: '#zoomButton', title: 'Join Zoom', text: 'At lesson time, tap **Join Zoom** to join your online class.' },
-      { target: '#liveButton', title: 'Live lesson', text: 'Tap **Live** to join the same lesson inside Polymath. Your answers are saved, so your parent gets a progress report after class.' },
+      { target: '#liveButton', title: 'Join your lesson', text: 'At lesson time, tap the red **Live lesson** button. This is the main way to attend class: the worksheet is on your screen and your parent gets a progress report after class.' },
+      { target: '#zoomButton', title: 'Zoom (backup)', text: 'If Live lesson does not work, tap the small **Zoom** button next to it. It is the same lesson.' },
       { target: '.app-tile[data-app="online"]', title: 'Your worksheets', text: '**Start here.** Your class worksheets, answer keys and lesson videos are all inside **Worksheets**.' },
       { target: '#tileGrid', title: 'Practice apps', text: 'Practice for **Science**, **Maths**, **English** and **Chinese**. Tap a tile to open it.' },
       { target: '.app-tile[data-app="homework"]', title: 'Stuck on homework?', text: 'Open **Homework Helper**, take a photo of the question and get hints, one step at a time.' },
