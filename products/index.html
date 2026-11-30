@@ -733,7 +733,8 @@ let deliveryFee = 0;
 // shop_settings/config.cardPayments: false hides "Pay by card"; missing means on.
 // createShopCheckout refuses card checkouts too while it is false.
 let cardEnabled = true;
-const PRODUCTS_PAGE_VERSION = 'v1.7.0';  // v1.7.0: the yellow Tutorial button (../student/tour.js)
+const PRODUCTS_PAGE_VERSION = 'v1.8.0';  // v1.8.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+//   v1.7.0: the yellow Tutorial button (../student/tour.js)
 const WHATSAPP_NUMBER = '6596450588';
 // Card payments (shop-function/, codebase polymath-shop). Prices are always worked
 // out again on the server; the page only sends product ids and quantities.
@@ -2540,15 +2541,34 @@ resumeCardReturn();
     .catch(function () {});
 })();
 </script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.0.0"></script>
+<script defer src="../student/tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'products',
     name: 'the Polymath shop',
-    showButton: function () { return !/^#admin/.test(location.hash); },
+    // The shop's admin side (products, card payments, orders) has its own tour.
+    isAdmin: '#admin-tabs',
+    adminName: 'the shop (admin)',
+    adminSteps: (function () {
+      function view(name) { return function () { var v = document.getElementById('view-' + name); return !!(v && v.offsetParent !== null); }; }
+      return [
+        { title: 'The shop, admin side 🛠', text: 'Here you add products, switch card payments on or off and follow the orders. Let me show you where.' },
+        { target: '#admin-chip', title: 'Signed in as admin', text: 'You are signed in as the shop\'s admin.' },
+        { target: '#admin-tabs', title: 'Three tabs', text: '**Shop** is what parents see. **Manage products** and **Orders** are for you.' },
+        { target: '#admin-tabs [data-view="manage"]', tap: true, when: function () { return !view('manage')(); }, title: 'Manage products', text: 'Tap **Manage products**.', tapText: 'Tap the glowing tab.' },
+        { target: '#card-pay-card', when: view('manage'), title: 'Card payments on or off', text: '**Hide card payment** leaves only PayNow. **Show card payment** brings card back.' },
+        { target: '#delivery-fee-card', when: view('manage'), title: 'Delivery fee', text: 'The delivery fee added to every order. Tap **Save** after changing it.' },
+        { target: '#product-form-card', when: view('manage'), title: 'Add a product', text: 'Name, price, stock, photos and videos. Tap a product below to change it.' },
+        { target: '#admin-tabs [data-view="orders"]', tap: true, when: function () { return !view('orders')(); }, title: 'Orders', text: 'Tap **Orders** to see what parents bought.', tapText: 'Tap the glowing tab.' },
+        { target: '#order-chips', when: view('orders'), title: 'Paid or waiting', text: 'Show the orders still waiting for payment, the paid ones or all of them.' },
+        { target: '#order-search', when: view('orders'), title: 'Find an order', text: 'Type a name, email or order number.' },
+        { target: '#orders-list', when: view('orders'), title: 'One order', text: 'Check the PayNow transfer, then tap **Mark paid**: the parent gets a receipt by email. Card orders are paid already.' },
+        { target: '#admin-tabs [data-view="shop"]', tap: true, when: function () { return !view('shop')(); }, title: 'Back to the shop', text: 'Tap **Shop** to see the page as parents do.', tapText: 'Tap the glowing tab.' }
+      ];
+    })(),
     steps: [
       { title: 'The Polymath shop 📘', text: 'Buy our books, worksheets and revision packs here. Let me show you how.' },
       { target: '#search', title: 'Find something', text: 'Type a word, like **P5 Science**, to find a product.' },

@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" type="image/png" sizes="32x32" href="../student/assets/app-icons/favicon-32.png">
 <!--
-  POLYMATH HOMEWORK HELPER — polymathlc.com.sg/homework  (v1.1.0, November 2026)
+  POLYMATH HOMEWORK HELPER — polymathlc.com.sg/homework  (v1.2.0, November 2026)
+  v1.2.0 (30 Nov 2026): the tutorial waits through sign-in, then shows the signed-in page (tour.js v1.1.0).
   v1.1.0 (30 Nov 2026): the yellow Tutorial button, bottom left (../student/tour.js).
   ------------------------------------------------------------------------------
   "Stuck on a question?" for enrolled students, opened from the Homework Helper
@@ -448,18 +449,20 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 <div class="photo-view" id="photoView" hidden><img id="photoViewImage" alt="Your photo of the question"></div>
 
 <script type="module" src="homework-app.js?v=1.0.0"></script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.0.0"></script>
+<script defer src="../student/tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'homework',
     name: 'Homework Helper',
+    signedIn: '#signOutButton',
     steps: [
       { title: 'Welcome to Homework Helper! 🦉', text: 'Stuck on a question? Take a photo and I give you **hints**, step by step, so you can solve it yourself. Here is how.' },
-      { target: '#googleSignIn', title: 'Sign in', text: 'Tap **Sign in with Google**. Use the same account as your other Polymath apps.' },
-      { target: '#usernameForm', title: 'Or use your centre username', text: 'Got a username and password from the centre? Type them here and tap **Sign in**.' },
+      { target: '#googleSignIn', signIn: true, title: 'Sign in', text: 'Tap **Sign in with Google**. Use the same account as your other Polymath apps.' },
+      { target: '#usernameForm', signIn: true, title: 'Or use your centre username', text: 'Got a username and password from the centre? Type them here and tap **Sign in**.', tapText: 'Tap the glowing box to type.' },
+      { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you how to ask about a question.' },
       { target: '#takePhotoButton', title: 'Take a photo', text: 'Tap **Take a photo** and take a picture of **one** question. Keep the page flat, in good light.' },
       { target: '#choosePhotoButton', title: 'Already have a photo?', text: 'Tap **Choose a photo** to pick one from your gallery or files.' },
       { target: '#dropZone', title: 'On a computer', text: 'You can also drag a picture here, or paste a screenshot with **Ctrl+V**.' },

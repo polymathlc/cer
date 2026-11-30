@@ -4,7 +4,8 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.22.0';  // v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
+  var APP_VERSION = 'v1.23.0';  // v1.23.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+  //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
   // Who runs the portal. Anyone else signs in as a student or a parent.

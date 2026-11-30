@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="../student/assets/app-icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://us-central1-mathgen--app.cloudfunctions.net">
 <!--
-  📒 MY MISTAKE NOTEBOOK — polymathlc.com.sg/notebook  (v1.1.0; v1.0.0 20 Nov 2026, Zhi Kai)
+  📒 MY MISTAKE NOTEBOOK — polymathlc.com.sg/notebook  (v1.2.0; v1.0.0 20 Nov 2026, Zhi Kai)
   v1.1.0 (30 Nov 2026): the yellow Tutorial button, bottom left (../student/tour.js).
   ----------------------------------------------------------------------------------
   "We make sure the same mistake never happens twice."
@@ -317,23 +317,26 @@
 <div class="sheet" id="sheet" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
-<footer class="site-footer">© Polymath Learning Centre · polymathlc.com.sg/notebook <span class="version">v1.1.0</span></footer>
+<footer class="site-footer">© Polymath Learning Centre · polymathlc.com.sg/notebook <span class="version">v1.2.0</span></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="notebook-app.js?v=1.0.0"></script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.0.0"></script>
+<script defer src="../student/tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'notebook',
     name: 'Mistake Notebook',
+    signedIn: '[data-act="sign-out"]',
     steps: [
       { title: 'Welcome to your Mistake Notebook! 📒', text: 'The questions you got wrong in worksheets and live lessons are collected here, so you can **redo** them and learn from them.' },
-      { target: '#app [data-act="google"]', title: 'Sign in', text: 'Tap **Sign in with Google**. Use the same account as your other Polymath apps.' },
-      { target: '#app .signin-form', title: 'Type your username and password', text: 'Type the username and password from the centre, then tap **Sign in**.' },
+      { target: '#app [data-act="google"]', signIn: true, title: 'Sign in', text: 'Tap **Sign in with Google**. Use the same account as your other Polymath apps.' },
+      { target: '#app .signin-form', signIn: true, title: 'Type your username and password', text: 'Type the username and password from the centre, then tap **Sign in**.', tapText: 'Tap the glowing box to type.' },
+      { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you your notebook.' },
+      { target: '.admin-bar', title: 'Staff: any student\'s notebook', text: 'Choose a student here to see their notebook as they do. Redoing a question here counts for them.' },
       { target: '.kids', title: 'Choose your child', text: 'Got more than one child at Polymath? Tap a name to see that child\'s notebook.' },
       { target: '.stats', title: 'Your numbers', text: 'How many questions are still **to redo**, how many you **fixed**, and how many you have **mastered**.' },
       { target: ['.week [data-act="quiz"]', '.week'], title: 'This week\'s quiz', text: 'Every week you get a short quiz of your mistakes. Tap **Start the quiz** and try them again.' },

@@ -1,5 +1,5 @@
 /*
-  POLYMATH GUIDED TUTORIAL  (tour.js v1.0.0, 30 November 2026)
+  POLYMATH GUIDED TUTORIAL  (tour.js v1.1.0, 30 November 2026)
   =============================================================
   One script, shared by every student and parent page, exactly like
   access-gate.js and email-sign-in.js. It puts a "Tutorial" button on the page.
@@ -14,7 +14,7 @@
   students to click, to guide them how to use each website".
 
   HOW A PAGE USES IT
-      <script defer src="../student/tour.js?v=1.0.0"></script>
+      <script defer src="../student/tour.js?v=1.1.0"></script>
       <script>
         (window.polymathTours = window.polymathTours || []).push({
           id: 'homework',                 // remembers "seen" per page on this device
@@ -49,7 +49,35 @@
              phones and computers.
     padding  extra space around the glow, in px (default 8).
     scroll   false → do not scroll the element into view.
+    signIn   true → a "tap it" step on a sign-in button or form (v1.1.0). The
+             tap goes through and the tour WAITS, out of the way, while the
+             user signs in (a small "carry on signing in" bar at the bottom).
+             Once the tour's signedIn test is true it comes back by itself and
+             carries on with the signed-in page. A Google sign-in that reloads
+             the page (redirect) is picked up again for 10 minutes.
+    waitFor  the same for any other wait: a function; the tour waits after the
+             tap until it returns true.  waitText  the words on the bar.
+    afterSignIn true → shown only right after such a wait ("You are in!").
+    title and text may also be functions (worked out when the step shows).
   A step list should end with a centred "All done" card; one is added if not.
+
+  A TOUR (besides id, name, steps, button, hint)                    v1.1.0
+    signedIn   CSS selector(s) or a function: is someone signed in now?
+               Pages with a sign-in say how to tell, so the tour knows which
+               part of the page the user is in.
+    isAdmin    CSS selector(s) or a function: is this the centre's admin view?
+    adminSteps the steps shown instead of `steps` when isAdmin is true when
+               the tour starts (or right after a sign-in wait), so staff get a
+               tour of the admin tools rather than no tutorial at all.
+    adminName  the name on the admin tour's first card.
+  "AFTER LOGGING IN THE TUTORIAL STOPS" (Zhi Kai, 30 Nov 2026), fixed in v1.1.0:
+  • A tour started signed out waits through the sign-in and goes on (signIn).
+  • Somebody who saw the signed-out tour (or signs in without it) gets the
+    tip bubble once more: "You are signed in! Tap Tutorial to see what you can
+    do here now." The same once for the admin view. Each part of the page
+    (signed out, signed in, admin) is remembered separately on the device.
+  • A tour that ends while still signed out says to tap Tutorial again after
+    signing in.
 
   WHAT IT NEVER DOES
   • It never presses a button by itself, never changes the page's data and
@@ -71,12 +99,13 @@
     stop()        close the running tour
     next(), back()
     isRunning()
+    isWaiting()   true while the tour waits for a sign-in
     version
 */
 (function () {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   if (window.PolymathTour && window.PolymathTour.version) {
     // Loaded twice (two tags, or a page and an embedded widget): keep the first copy.
     return;
@@ -84,6 +113,8 @@
 
   var STORE_SEEN = 'polymath-tour-seen-';
   var STORE_HINT = 'polymath-tour-hint-closed-';
+  var STORE_WAIT = 'polymath-tour-waiting';      // sessionStorage: a tour waiting for a sign-in
+  var WAIT_KEEP_MS = 10 * 60 * 1000;             // a redirect sign-in is picked up for 10 minutes
   var Z_BUTTON = 9980;           // just under the install button (9990); a page's own pop-ups cover it
   var Z_TOUR = 2147483000;
   var PHONE_WIDTH = 640;
@@ -102,6 +133,17 @@
       if (value === null) window.localStorage.removeItem(key);
       else window.localStorage.setItem(key, value);
     } catch (e) { /* private mode or blocked storage: the tour still works, it just forgets */ }
+    return null;
+  }
+
+  // The same for sessionStorage (this tab only): a tour waiting for a sign-in
+  // that reloads the page.
+  function sessionStore(key, value) {
+    try {
+      if (value === undefined) return window.sessionStorage.getItem(key);
+      if (value === null) window.sessionStorage.removeItem(key);
+      else window.sessionStorage.setItem(key, value);
+    } catch (e) { /* blocked storage: a redirect sign-in then just ends the tour */ }
     return null;
   }
 
@@ -169,11 +211,38 @@
 
   function stepAllowed(step) {
     if (!step) return false;
+    if (step.afterSignIn && !(running && running.didWait)) return false;
     if (typeof step.when === 'function') {
       try { if (!step.when()) return false; } catch (e) { return false; }
     }
     if (!step.target) return true;          // a centred card is always allowed
     return !!findTarget(step.target);
+  }
+
+  // A tour's signedIn / isAdmin test: CSS selector(s) (true when one of them
+  // is on the screen) or a function. Never throws.
+  function test(rule) {
+    if (!rule) return false;
+    try {
+      if (typeof rule === 'function') return !!rule();
+      return !!findTarget(rule);
+    } catch (e) { return false; }
+  }
+
+  // Which part of the page the user is in: '' (a page without a sign-in),
+  // 'out' (signed out), 'in' (signed in) or 'admin'.
+  function stageOf(tour) {
+    if (tour.isAdmin && tour.adminSteps && test(tour.isAdmin)) return 'admin';
+    if (!tour.signedIn) return '';
+    return test(tour.signedIn) ? 'in' : 'out';
+  }
+
+  function seenKey(tour, stage) {
+    return STORE_SEEN + tour.id + (stage === 'in' || stage === 'admin' ? '-' + stage : '');
+  }
+
+  function hintKey(tour, stage) {
+    return STORE_HINT + tour.id + (stage === 'in' || stage === 'admin' ? '-' + stage : '');
   }
 
   /* ─────────────── styles ─────────────── */
@@ -197,7 +266,7 @@
       '.pt-floating{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:' + Z_BUTTON + '}',
       '.pt-floating.pt-right{left:auto;right:max(14px,env(safe-area-inset-right))}',
       '.pt-floating.pt-top{bottom:auto;top:max(14px,env(safe-area-inset-top))}',
-      '@media print{.pt-button,.pt-hint,.pt-layer{display:none!important}}',
+      '@media print{.pt-button,.pt-hint,.pt-layer,.pt-wait{display:none!important}}',
 
       /* The first-visit hint bubble */
       '.pt-hint{position:fixed;z-index:' + Z_BUTTON + ';max-width:min(270px,calc(100vw - 28px));box-sizing:border-box;',
@@ -213,7 +282,21 @@
 
       /* The tour layer */
       '.pt-layer{position:fixed;inset:0;z-index:' + Z_TOUR + ';pointer-events:none}',
-      '.pt-layer [hidden],.pt-button[hidden]{display:none!important}',
+      '.pt-layer [hidden],.pt-button[hidden],.pt-layer[hidden],.pt-wait [hidden]{display:none!important}',
+
+      /* v1.1.0: the bar shown while the tour waits for a sign-in */
+      '.pt-wait{position:fixed;z-index:' + (Z_BUTTON + 2) + ';left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));margin:0 auto;',
+      'box-sizing:border-box;width:fit-content;max-width:min(620px,calc(100vw - 24px));display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;',
+      'background:#1F2937;color:#fff;border-radius:16px;padding:10px 12px 10px 14px;box-shadow:0 12px 32px rgba(0,0,0,.3);',
+      'font:500 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;animation:pt-pop .3s ease both}',
+      '.pt-wait b{color:#FFC93C}',
+      '.pt-wait .pt-wait-words{flex:1 1 220px;min-width:0}',
+      '.pt-wait .pt-wait-dot{display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:#FFC93C;vertical-align:1px;animation:pt-blink 1.2s ease-in-out infinite}',
+      '.pt-wait .pt-wait-row{display:flex;gap:6px;margin-left:auto}',
+      '.pt-wait button{all:unset;box-sizing:border-box;min-height:38px;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:700;font-size:14.5px;background:rgba(255,255,255,.12);color:#fff;-webkit-tap-highlight-color:transparent}',
+      '.pt-wait button:hover{background:rgba(255,255,255,.2)}',
+      '.pt-wait button:focus-visible{outline:3px solid #FFC93C;outline-offset:2px}',
+      '@keyframes pt-blink{0%,100%{opacity:1}50%{opacity:.25}}',
       '.pt-block{position:fixed;pointer-events:auto;background:transparent;touch-action:none}',
       '.pt-hole{position:fixed;border-radius:14px;pointer-events:none;',
       'box-shadow:0 0 0 4px #FFC93C,0 0 0 8px rgba(255,201,60,.45),0 0 0 200vmax rgba(15,23,42,.62);',
@@ -251,7 +334,7 @@
       '@keyframes pt-pulse{0%,100%{box-shadow:0 0 0 4px #FFC93C,0 0 0 8px rgba(255,201,60,.45),0 0 0 200vmax rgba(15,23,42,.62)}',
       '50%{box-shadow:0 0 0 5px #FFC93C,0 0 0 16px rgba(255,201,60,.18),0 0 0 200vmax rgba(15,23,42,.62)}}',
       '@keyframes pt-tapme{0%,100%{transform:translate(0,0)}50%{transform:translate(-4px,-8px)}}',
-      '@media (prefers-reduced-motion: reduce){.pt-hole,.pt-card{transition:none}.pt-hole.pt-tap,.pt-finger,.pt-card.pt-enter,.pt-hint{animation:none}}'
+      '@media (prefers-reduced-motion: reduce){.pt-hole,.pt-card{transition:none}.pt-hole.pt-tap,.pt-finger,.pt-card.pt-enter,.pt-hint,.pt-wait,.pt-wait .pt-wait-dot{animation:none}}'
     ].join('');
     var style = document.createElement('style');
     style.id = 'polymath-tour-style';
@@ -322,7 +405,11 @@
           if (mount) { button.remove(); tour.buttonEl = null; placeButton(tour); }
         }
         tour.buttonEl.hidden = false;
-        maybeHint(tour);
+        // v1.1.0: the tip follows the part of the page the user is in (a new
+        // "You are signed in!" tip replaces a stale one, and so on).
+        var wanted = hintFor(tour);
+        if (tour.hintEl && (!wanted || tour.hintEl.getAttribute('data-key') !== wanted.key)) removeHint(tour);
+        maybeHint(tour, wanted);
       } else if (tour.buttonEl) {
         tour.buttonEl.hidden = true;
         removeHint(tour);
@@ -334,19 +421,46 @@
     if (tour.hintEl) { tour.hintEl.remove(); tour.hintEl = null; }
   }
 
-  function maybeHint(tour) {
-    if (tour.hint === false || tour.hintEl || running) return;
-    if (store(STORE_HINT + tour.id) || store(STORE_SEEN + tour.id)) return;
+  // Which tip (if any) the button should carry now:
+  //  • never been in the tutorial and never closed the tip → "New here?";
+  //  • signed in (or in the admin view) for the first time since → one more
+  //    tip for that part of the page, until it is opened or closed.
+  function hintFor(tour) {
+    if (tour.hint === false) return null;
+    var stage = stageOf(tour);
+    var staged = stage === 'in' || stage === 'admin';
+    var seenAny = store(STORE_SEEN + tour.id) || store(seenKey(tour, 'in')) || store(seenKey(tour, 'admin'));
+    if (!seenAny && !store(STORE_HINT + tour.id)) {
+      return { key: STORE_HINT + tour.id, stage: stage,
+        text: stage === 'admin' ? (tour.adminHint || 'New here? Tap **Tutorial** for a tour of the admin tools.')
+          : (tour.hintText || 'New here? Tap **Tutorial** for a quick tour of this page.') };
+    }
+    if (staged && !store(seenKey(tour, stage)) && !store(hintKey(tour, stage))) {
+      return { key: hintKey(tour, stage), stage: stage,
+        text: stage === 'admin' ? (tour.adminHint || 'Tap **Tutorial** for a tour of the admin tools.')
+          : (tour.signedInHint || 'You are signed in! Tap **Tutorial** to see what you can do here now.') };
+    }
+    return null;
+  }
+
+  function maybeHint(tour, wanted) {
+    if (tour.hintEl || running) return;
+    if (wanted === undefined) wanted = hintFor(tour);
+    if (!wanted) return;
     var button = tour.buttonEl;
     if (!button || !isVisible(button)) return;
     var hint = document.createElement('div');
     hint.className = 'pt-hint';
     hint.setAttribute('role', 'note');
-    hint.innerHTML = '<span>' + richText(tour.hintText || 'New here? Tap **Tutorial** for a quick tour of this page.') + '</span>' +
+    hint.setAttribute('data-key', wanted.key);
+    hint.innerHTML = '<span>' + richText(wanted.text) + '</span>' +
       '<button type="button" class="pt-hint-close" aria-label="Close this tip">✕</button>';
     hint.querySelector('.pt-hint-close').addEventListener('click', function (event) {
       event.stopPropagation();
-      store(STORE_HINT + tour.id, '1');
+      // Closing a tip closes it for this part of the page too, so a signed-in
+      // user who closes "New here?" is not shown "You are signed in!" next.
+      store(wanted.key, '1');
+      if (wanted.stage === 'in' || wanted.stage === 'admin') store(hintKey(tour, wanted.stage), '1');
       removeHint(tour);
     });
     hint.addEventListener('click', function (event) {
@@ -429,20 +543,41 @@
     card.classList.add('pt-enter');
   }
 
-  function normaliseSteps(tour) {
-    var steps = (tour.steps || []).filter(Boolean).slice();
+  // The step list for this start: the admin tour for the admin view, the
+  // normal one otherwise, with the "All done" card at the end. A sign-in step
+  // is a "tap it" step that waits for the tour's signedIn test.
+  function normaliseSteps(tour, admin) {
+    var list = admin && Array.isArray(tour.adminSteps) ? tour.adminSteps : tour.steps;
+    var steps = (list || []).filter(Boolean).map(function (step) {
+      var copy = {};
+      for (var key in step) if (Object.prototype.hasOwnProperty.call(step, key)) copy[key] = step[key];
+      if (copy.signIn) {
+        copy.tap = true;
+        if (typeof copy.waitFor !== 'function') copy.waitFor = function () { return test(tour.signedIn); };
+        if (!copy.tapText) copy.tapText = 'Tap the glowing button to sign in.';
+        if (!copy.waitText) copy.waitText = '**Sign in now.** The tutorial carries on by itself once you are in.';
+      }
+      return copy;
+    });
     var last = steps[steps.length - 1];
     if (!last || last.target || !last.final) {
       steps.push({
         final: true,
         title: tour.doneTitle || 'All done! 🎉',
-        text: tour.doneText || 'You can tap **Tutorial** any time to see this again.'
+        text: function () {
+          // Still signed out at the end (the sign-in step was skipped): say
+          // how to see the rest.
+          if (tour.signedIn && !admin && !test(tour.signedIn)) {
+            return tour.doneTextSignedOut || 'Once you have signed in, tap **Tutorial** again: it shows you everything inside.';
+          }
+          return tour.doneText || 'You can tap **Tutorial** any time to see this again.';
+        }
       });
     }
     return steps;
   }
 
-  function start(id) {
+  function start(id, resume) {
     var tour = null;
     if (id) tours.forEach(function (t) { if (t.id === id) tour = t; });
     if (!tour) tour = tours[0];
@@ -450,26 +585,41 @@
     if (running) stop(false);
     addStyles();
     removeHint(tour);
+    var stage = stageOf(tour);
     store(STORE_SEEN + tour.id, String(Date.now()));
+    if (stage === 'in' || stage === 'admin') store(seenKey(tour, stage), String(Date.now()));
+    var admin = resume ? !!resume.admin : stage === 'admin';
+    var resumeAt = resume ? resume.index : -1;
 
     var layer = buildLayer();
     document.body.appendChild(layer);
     running = {
       tour: tour,
-      steps: normaliseSteps(tour),
+      steps: normaliseSteps(tour, admin),
+      admin: admin,
       index: -1,
       history: [],
       layer: layer,
       el: null,
       lastFocus: document.activeElement,
       raf: 0,
-      tapHandler: null
+      tapHandler: null,
+      waiting: null,       // { index, since } while the tour waits for a sign-in
+      didWait: false,      // a sign-in wait has just ended (afterSignIn steps)
+      waitEl: null
     };
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', schedulePosition, { passive: true });
     window.addEventListener('scroll', schedulePosition, { passive: true, capture: true });
     if (typeof tour.onStart === 'function') { try { tour.onStart(); } catch (e) { /* page hook only */ } }
-    if (!goTo(firstAllowed(0, 1), true)) stop(false);
+    if (resumeAt >= 0 && running.steps[resumeAt] && typeof running.steps[resumeAt].waitFor === 'function') {
+      // Back after a sign-in that reloaded the page: go on waiting at that step.
+      running.index = resumeAt;
+      pauseForWait(running.steps[resumeAt]);
+    } else if (!goTo(firstAllowed(0, 1), true)) {
+      stop(false);
+      return false;
+    }
     loop();
     return true;
   }
@@ -525,10 +675,11 @@
     var dots = '';
     for (var d = 1; d <= counts.total; d += 1) dots += '<i class="' + (d === counts.position ? 'on' : (d < counts.position ? 'done' : '')) + '"></i>';
     layer.querySelector('.pt-dots').innerHTML = counts.total <= 14 ? dots : '';
-    var title = step.title || '';
-    if (counts.position === 1 && !step.target && running.tour.name && !step.title) title = 'Welcome to ' + running.tour.name + '!';
+    var title = words(step.title);
+    var name = running.admin && running.tour.adminName ? running.tour.adminName : running.tour.name;
+    if (counts.position === 1 && !step.target && name && !title) title = 'Welcome to ' + name + '!';
     layer.querySelector('.pt-title').textContent = title;
-    layer.querySelector('.pt-text').innerHTML = richText(step.text || '');
+    layer.querySelector('.pt-text').innerHTML = richText(words(step.text));
     var tapNote = layer.querySelector('.pt-tapnote');
     var wantsTap = !!(step.tap && running.el);
     tapNote.hidden = !wantsTap;
@@ -561,6 +712,14 @@
     }, 30);
     if (typeof step.onShow === 'function') { try { step.onShow(running.el); } catch (e) { /* page hook only */ } }
     return true;
+  }
+
+  // A step's title or text: plain words, or a function worked out now.
+  function words(value) {
+    if (typeof value === 'function') {
+      try { value = value(); } catch (e) { value = ''; }
+    }
+    return value == null ? '' : String(value);
   }
 
   function firstAllowedAfter(index) {
@@ -615,6 +774,15 @@
       if (!el.contains(event.target)) return;
       detachTap();
       var index = running.index;
+      if (typeof step.waitFor === 'function') {
+        // A sign-in (v1.1.0): the tap goes on to the page (it opens Google's
+        // window or puts the cursor in the form) and the tour steps aside at
+        // once, so every box of the sign-in can be used. It comes back when
+        // waitFor says the user is in.
+        if (safeCall(step.waitFor)) { setTimeout(function () { if (running && running.index === index) next(); }, step.tapDelay || 450); return; }
+        pauseForWait(step);
+        return;
+      }
       setTimeout(function () {
         if (!running || running.index !== index) return;
         var nextIndex = firstAllowed(index + 1, 1);
@@ -626,6 +794,96 @@
     running.tapHandler = handler;
   }
 
+  function safeCall(fn) {
+    try { return !!fn(); } catch (e) { return false; }
+  }
+
+  /* ─────────────── waiting for a sign-in (v1.1.0) ─────────────── */
+
+  function pauseForWait(step) {
+    if (!running) return;
+    detachTap();
+    running.waiting = { index: running.index, since: Date.now() };
+    running.layer.hidden = true;
+    showWaitBar(step);
+    // A Google sign-in may reload the page (redirect on some phones): note
+    // where we were, for this tab only, so the tour picks up again.
+    sessionStore(STORE_WAIT, JSON.stringify({ id: running.tour.id, index: running.index, admin: !!running.admin, at: Date.now(), path: window.location.pathname }));
+  }
+
+  function showWaitBar(step) {
+    hideWaitBar();
+    var bar = document.createElement('div');
+    bar.className = 'pt-wait';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('data-polymath-tour-wait', '');
+    bar.innerHTML = '<span class="pt-wait-words"><span class="pt-wait-dot" aria-hidden="true"></span>' +
+      richText(words(step.waitText) || '**Go ahead.** The tutorial carries on by itself afterwards.') + '</span>' +
+      '<span class="pt-wait-row">' +
+        '<button type="button" data-pt="again">Show me again</button>' +
+        '<button type="button" data-pt="stop">Stop tutorial</button>' +
+      '</span>';
+    bar.querySelector('[data-pt="again"]').addEventListener('click', function (event) {
+      event.stopPropagation();
+      if (!running || !running.waiting) return;
+      var index = running.waiting.index;
+      endWait();
+      running.layer.hidden = false;
+      goTo(index, false);
+    });
+    bar.querySelector('[data-pt="stop"]').addEventListener('click', function (event) {
+      event.stopPropagation();
+      stop(true);
+    });
+    document.body.appendChild(bar);
+    running.waitEl = bar;
+  }
+
+  function hideWaitBar() {
+    if (running && running.waitEl) { running.waitEl.remove(); running.waitEl = null; }
+  }
+
+  function endWait() {
+    if (!running) return;
+    running.waiting = null;
+    hideWaitBar();
+    sessionStore(STORE_WAIT, null);
+  }
+
+  // Called from the tour's loop while it waits: is the user in yet? (And no
+  // access pop-up in front of the page: that makes the page inert.)
+  function checkWait() {
+    var waiting = running.waiting;
+    var step = running.steps[waiting.index];
+    if (!step || typeof step.waitFor !== 'function') { stop(false); return; }
+    if (document.body && document.body.hasAttribute('inert')) return;
+    if (!safeCall(step.waitFor)) {
+      waiting.okSince = 0;
+      return;
+    }
+    // Signed in: give the page a moment to draw its signed-in view.
+    if (!waiting.okSince) waiting.okSince = Date.now();
+    if (Date.now() - waiting.okSince < 700) return;
+    var from = waiting.index;
+    endWait();
+    running.didWait = true;
+    var tour = running.tour;
+    if (!running.admin && stageOf(tour) === 'admin') {
+      // An admin signed in: the admin tour takes over.
+      running.steps = normaliseSteps(tour, true);
+      running.admin = true;
+      running.history = [];
+      running.index = -1;
+      from = -1;
+    }
+    store(seenKey(tour, stageOf(tour)), String(Date.now()));
+    removeHint(tour);
+    running.layer.hidden = false;
+    var nextIndex = firstAllowed(from + 1, 1);
+    if (nextIndex < 0) { stop(true); return; }
+    goTo(nextIndex, from >= 0);
+  }
+
   function detachTap() {
     if (running && running.tapHandler) {
       document.removeEventListener('click', running.tapHandler, true);
@@ -635,13 +893,14 @@
 
   function next() {
     if (!running) return;
+    if (running.waiting) { endWait(); running.layer.hidden = false; }
     var nextIndex = firstAllowed(running.index + 1, 1);
     if (nextIndex < 0) { stop(true); return; }
     goTo(nextIndex, true);
   }
 
   function back() {
-    if (!running) return;
+    if (!running || running.waiting) return;
     while (running.history.length) {
       var previous = running.history.pop();
       if (stepAllowed(running.steps[previous])) { goTo(previous, false); return; }
@@ -652,6 +911,8 @@
     if (!running) return;
     var tour = running.tour;
     detachTap();
+    hideWaitBar();
+    sessionStore(STORE_WAIT, null);
     cancelAnimationFrame(running.raf);
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('resize', schedulePosition);
@@ -664,7 +925,8 @@
   }
 
   function onKey(event) {
-    if (!running) return;
+    // While the tour waits for a sign-in the keyboard belongs to the page.
+    if (!running || running.waiting) return;
     if (event.key === 'Escape') { event.preventDefault(); stop(true); }
     else if (event.key === 'ArrowRight' && !isTyping(event)) { event.preventDefault(); next(); }
     else if (event.key === 'ArrowLeft' && !isTyping(event)) { event.preventDefault(); back(); }
@@ -701,13 +963,14 @@
   // a header that shrinks on scroll). Cheap: one getBoundingClientRect a frame.
   function loop() {
     if (!running) return;
-    keepInView();
-    position();
+    if (running.waiting) checkWait();
+    else { keepInView(); position(); }
+    if (!running) return;
     running.raf = requestAnimationFrame(function () { setTimeout(loop, 120); });
   }
 
   function position() {
-    if (!running) return;
+    if (!running || running.waiting) return;
     var layer = running.layer;
     var step = running.steps[running.index];
     var hole = layer.querySelector('.pt-hole');
@@ -864,7 +1127,23 @@
     }
     tours.push(config);
     refreshSoon();
+    resumeIfWaiting(config);
     return config;
+  }
+
+  // A tour that was waiting for a sign-in when the page reloaded (Google's
+  // redirect sign-in) goes on waiting, in this tab, for up to 10 minutes.
+  function resumeIfWaiting(tour) {
+    var raw = sessionStore(STORE_WAIT);
+    if (!raw) return;
+    var record = null;
+    try { record = JSON.parse(raw); } catch (e) { record = null; }
+    if (!record || record.id !== tour.id) return;
+    sessionStore(STORE_WAIT, null);
+    if (record.path !== window.location.pathname || !(Date.now() - record.at < WAIT_KEEP_MS)) return;
+    setTimeout(function () {
+      if (!running && document.body) start(tour.id, { index: record.index, admin: record.admin });
+    }, 300);
   }
 
   var refreshTimer = 0;
@@ -912,14 +1191,17 @@
     next: next,
     back: back,
     isRunning: function () { return !!running; },
+    isWaiting: function () { return !!(running && running.waiting); },
     // For tests only (tools/tour-check.mjs): what the running tour shows now.
     _state: function () {
       if (!running) return null;
       var step = running.steps[running.index];
-      return { id: running.tour.id, index: running.index, title: step.title || '', final: !!step.final, tap: !!step.tap,
-        target: running.el ? describe(running.el) : '', steps: running.steps.length };
+      return { id: running.tour.id, index: running.index, title: words(step.title), final: !!step.final, tap: !!step.tap,
+        target: running.el ? describe(running.el) : '', steps: running.steps.length,
+        waits: typeof step.waitFor === 'function', waiting: !!running.waiting, admin: !!running.admin };
     },
     _tours: function () { return tours.map(function (t) { return t.id; }); },
+    _stage: function (id) { var t = null; tours.forEach(function (x) { if (x.id === id) t = x; }); return t ? stageOf(t) : null; },
     _isVisible: isVisible,
     _findTarget: findTarget
   };

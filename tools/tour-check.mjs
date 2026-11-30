@@ -58,14 +58,15 @@ export async function tourCheck(page, options) {
     // The yellow "Tap the glowing button" note shows on "tap it" steps only.
     const noteShown = await page.locator('.pt-card .pt-tapnote').isVisible();
     assert.equal(noteShown, !!(state.tap && state.target), label + ': the "tap the glowing button" note matches the step at "' + g.title + '"');
-    seen.push({ title: g.title, text: g.text, target: state.target, tap: state.tap, final: state.final });
+    seen.push({ title: g.title, text: g.text, target: state.target, tap: state.tap, final: state.final, admin: !!state.admin });
     if (log) console.log('   tour ' + label + ' ' + String(seen.length).padStart(2) + '. ' + (state.target ? '[' + state.target + '] ' : '[centre] ') + g.title);
     await shot(String(seen.length).padStart(2, '0'));
     if (state.final) {
       await page.locator('.pt-card [data-pt="next"]').click();
       break;
     }
-    if (tapThrough && state.tap && state.target) {
+    // A sign-in step (state.waits) is never tapped here: that would really sign in.
+    if (tapThrough && state.tap && state.target && !state.waits) {
       // Do what the card asks: tap the glowing button itself. The tap must reach
       // the page (the glow is a hole in the dimmed layer) and move the tour on.
       const before = state.index;

@@ -7,7 +7,7 @@
 <title>My Polymath — Student Dashboard | Polymath Learning Centre</title>
 <meta name="description" content="Every Polymath Learning Centre app in one place: Science, Science PSLE, Math, Answer Keys, Study Buddy, Rewards, Worksheets, Chinese, English, Mind Map and the Homework Helper.">
 <!--
-  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.12.0)
+  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.13.0)
   TUTORIAL (v1.12.0, 30 Nov 2026): a yellow Tutorial button (bottom left) walks a family through the
   page one glowing button at a time. The shared script is tour.js in this folder; the steps are at the end.
   ------------------------------------------------------------------------
@@ -898,14 +898,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.12.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.13.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.12.0';
+    var DASHBOARD_VERSION = 'v1.13.0';  // v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
@@ -979,20 +979,43 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="student-account.js?v=1.11.0"></script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="tour.js?v=1.0.0"></script>
+<script defer src="tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'student',
     name: 'My Polymath',
-    // Admins approving students at #admin do not need the student tour.
-    showButton: function () { return !/^#admin/.test(location.hash); },
+    // v1.1.0: the tour waits while you sign in, then shows the signed-in page.
+    signedIn: '#accountCard .account-who',
+    // The centre's approval page (#admin) has its own tour.
+    isAdmin: '#adminView',
+    adminName: 'student approvals',
+    adminSteps: (function () {
+      function parentOf(selector) { return function () { var el = document.querySelector(selector); return el && el.parentElement; }; }
+      function summary(words) { return function () { return Array.prototype.filter.call(document.querySelectorAll('#adminView summary'), function (s) { return s.textContent.indexOf(words) === 0; })[0]; }; }
+      return [
+        { title: 'Approving students 🛂', text: 'Here you let students and parents into the Polymath apps, and choose what each one can open. Let me show you the buttons.' },
+        { target: parentOf('[data-admin="filter"]'), title: 'Who is waiting', text: '**Waiting** lists the new sign-ups to approve. **Approved**, **Paused** and **All** show the others.' },
+        { target: '#adminSearch', title: 'Find a family', text: 'Type a parent\'s or child\'s name, or an email, to find them.' },
+        { target: parentOf('[data-admin="level"]'), title: 'By level', text: 'Tap a level to list only those students.' },
+        { target: parentOf('[data-admin="subject"]'), title: 'By subject', text: 'Tap **Maths** or **Science** to list only the students of that subject.' },
+        { target: parentOf('[data-admin-select="group"]'), title: 'Group and sort', text: '**Show** groups the list (by level, by class…). **Sort** puts it in the order you want.' },
+        { target: parentOf('[data-admin="view"]'), title: 'Cards or table', text: '**Cards** shows one card per family. **Table** fits many on one screen.' },
+        { target: summary('Students by level'), title: 'Students by level', text: 'How many children are in each level and subject. Tap a number to list exactly those children.' },
+        { target: '[data-admin="approve"]', title: 'Approve', text: 'Tap **Approve** to let this student in. Their apps open at once.' },
+        { target: '[data-admin="edit"]', title: 'Change subjects and classes', text: 'Tap **Edit** to choose the level, the subjects (Maths and Science apps) and the /online classes this student sees.' },
+        { target: '[data-admin="revoke"]', title: 'Pause', text: '**Pause** stops a student\'s access for now (for example when they withdraw). You can approve them again later.' },
+        { target: '[data-admin="delete"]', title: 'Delete', text: '**Delete** removes a request for good. Use it for spam or a double sign-up.' },
+        { target: '#adminButton', title: 'Back to the apps', text: 'Tap **Back to apps** to see My Polymath as a student does.' }
+      ];
+    })(),
     steps: [
       { title: 'Welcome to My Polymath! 👋', text: 'This is the home page for **all** your Polymath apps. This quick tour shows you what each button does. Tap **Next** to start.' },
-      { target: '#accountCard .signin-actions', title: 'First, sign in', text: 'Tap **Sign in with Google**, or **Username & password** if the centre gave you one. You only sign in **once**: every Polymath app then knows you.' },
-      { target: '#accountCard .signin-form', title: 'Type your username and password', text: 'Type the username and password from the centre, then tap **Sign in**.' },
+      { target: '#accountCard .signin-actions', signIn: true, title: 'First, sign in', text: 'Tap **Sign in with Google**, or **Username & password** if the centre gave you one. You only sign in **once**: every Polymath app then knows you.' },
+      { target: '#accountCard .signin-form', signIn: true, title: 'Type your username and password', text: 'Type the username and password from the centre, then tap **Sign in**.', tapText: 'Tap the glowing box to type.' },
+      { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you your apps.' },
       { target: '#accountCard .account-who', title: 'You are signed in', text: 'This shows which account is signed in. Check that it is the right child (or parent).' },
       { target: '#zoomButton', title: 'Join Zoom', text: 'At lesson time, tap **Join Zoom** to join your online class.' },
       { target: '#liveButton', title: 'Live lesson', text: 'Tap **Live** to join the same lesson inside Polymath. Your answers are saved, so your parent gets a progress report after class.' },
@@ -1003,6 +1026,7 @@
       { target: '.app-tile[data-app="notebook"]', title: 'Your mistakes, to redo', text: 'The **Mistake Notebook** collects the questions you got wrong, so you can try them again each week.' },
       { target: '[data-section="self"]', title: 'More apps for you', text: 'Study Buddy, Mind Map and Rewards are here too. A tile with a 🔒 lock opens once the centre turns it on for you.' },
       { target: ['.header-actions [data-pwa-install]', '.help-card [data-pwa-install]'], title: 'Put it on your phone', text: 'Tap **Install app** to add My Polymath to your home screen. It then opens like a normal app.' },
+      { target: '#adminButton', title: 'Approve students (staff only)', text: 'Tap **Approve students** to let new families in. That page has its own tutorial.' },
       { target: '[data-tour-button="student"]', title: 'Need help again?', text: 'Tap this yellow **Tutorial** button any time. Every Polymath page has one.' }
     ]
   });

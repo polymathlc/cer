@@ -192,6 +192,83 @@ try {
     await tourCheck(page, { id: 'trial', label: 'trial-lesson-' + label, minTargets: 3, shots: SHOTS && path.join(SHOTS, 'steps'),
       expect: ['Join the lesson', 'Zoom (backup)'] });
     ok(label + ' trial: the lesson page has its tutorial');
+    // 🧭 v1.1.0: the staff side has a tutorial too (the button used to be hidden there).
+    await page.evaluate(() => {
+      document.getElementById('lesson-view').classList.add('hidden');
+      document.getElementById('admin-section').classList.remove('hidden');
+    });
+    const adminSeen = await tourCheck(page, { id: 'trial', label: 'trial-admin-' + label, minTargets: 6, tapThrough: true, shots: SHOTS && path.join(SHOTS, 'steps'),
+      expect: ['Make a class link', 'Who booked', 'The staff tutorial', 'The full walkthrough'] });
+    assert.ok(adminSeen.every(s => s.admin), 'trial admin: the admin tour, not the families\' one');
+    assert.ok(adminSeen.some(s => s.title === 'Step by step'), 'trial admin: tapping the Tutorial tab opens it and the tour carries on there');
+    ok(label + ' trial: the staff side has its own tutorial');
+    assert.deepEqual(tourErrors(errors), []);
+    await context.close();
+  }
+
+  /* ───────── /trial: the access code works like a sign-in: the tour waits for it (v1.1.0) ───────── */
+  {
+    const { context, page, errors } = await openPage(PHONE, '/trial/');
+    await page.waitForSelector('#gate-form');
+    await page.click('[data-tour-button="trial"]');
+    await page.waitForSelector('.pt-layer .pt-card');
+    await page.evaluate(() => window.PolymathTour.next());
+    await page.waitForTimeout(700);
+    const st = await page.evaluate(() => window.PolymathTour._state());
+    assert.equal(st.title, 'Type your access code');
+    assert.ok(st.waits, 'the access-code step waits for the code');
+    await page.locator('#gate-form input').first().click();   // through the glow, into the box
+    await page.waitForTimeout(150);
+    assert.ok(await page.evaluate(() => window.PolymathTour.isWaiting()), 'the tour steps aside while the code is typed');
+    await page.keyboard.type('ABC123');
+    assert.equal(await page.locator('#gate-form input').first().inputValue(), 'ABC123', 'the box takes the typing while the tour waits');
+    assert.match(await page.textContent('.pt-wait'), /Type your code and tap Continue/);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'steps', 'trial-code-waiting.png') });
+    // "Show me again" brings the step back; tapping into the box steps aside again.
+    await page.click('.pt-wait [data-pt="again"]');
+    await page.waitForTimeout(300);
+    assert.equal((await page.evaluate(() => window.PolymathTour._state())).title, 'Type your access code');
+    assert.equal(await page.locator('.pt-wait').count(), 0);
+    await page.locator('#gate-form input').first().click();
+    await page.waitForTimeout(150);
+    assert.ok(await page.evaluate(() => window.PolymathTour.isWaiting()));
+    // The code is accepted: the booking form shows and the tour comes back by itself.
+    await page.evaluate(() => {
+      document.getElementById('gate-view').classList.add('hidden');
+      document.getElementById('book-view').classList.remove('hidden');
+      document.querySelectorAll('#book-view .hidden').forEach(el => el.classList.remove('hidden'));
+      const level = document.getElementById('level-chips');
+      if (!level.children.length) level.innerHTML = '<button type="button" class="chip">Primary 5</button>';
+    });
+    await page.waitForFunction(() => { const s = window.PolymathTour._state(); return s && !s.waiting && /You are in/.test(s.title); }, null, { timeout: 6000 });
+    await page.evaluate(() => window.PolymathTour.next());
+    await page.waitForTimeout(300);
+    assert.equal((await page.evaluate(() => window.PolymathTour._state())).title, 'Choose the level', 'it carries on with the booking form');
+    await page.evaluate(() => window.PolymathTour.stop());
+    assert.equal(await page.locator('.pt-layer, .pt-wait').count(), 0);
+    ok('phone trial: the tour waits while the access code is typed, then carries on with the booking form');
+    assert.deepEqual(tourErrors(errors), []);
+    await context.close();
+  }
+
+  /* ───────── A Google sign-in that reloads the page (redirect): the tour picks up again (v1.1.0) ───────── */
+  {
+    const { context, page, errors } = await openPage(DESK, '/trial/');
+    await page.waitForSelector('#gate-form');
+    await page.evaluate(() => { window.PolymathTour.start('trial'); window.PolymathTour.next(); });
+    await page.waitForTimeout(700);
+    await page.locator('#gate-form input').first().click();
+    await page.waitForTimeout(150);
+    assert.ok(await page.evaluate(() => window.PolymathTour.isWaiting()));
+    await page.reload();
+    await page.waitForFunction(() => window.PolymathTour && window.PolymathTour.isWaiting(), null, { timeout: 6000 });
+    assert.ok(await page.locator('.pt-wait').isVisible(), 'after the reload the tour is still waiting, with its bar');
+    await page.click('.pt-wait [data-pt="stop"]');
+    assert.equal(await page.locator('.pt-layer, .pt-wait').count(), 0, 'Stop tutorial closes it');
+    await page.reload();
+    await page.waitForTimeout(1200);
+    assert.equal(await page.evaluate(() => window.PolymathTour.isRunning()), false, 'a stopped tour does not come back');
+    ok('desktop trial: a reload while waiting keeps the tour waiting; Stop ends it for good');
     assert.deepEqual(tourErrors(errors), []);
     await context.close();
   }
@@ -208,6 +285,25 @@ try {
     await tourCheck(page, { id: 'products', label: 'products-' + label, minTargets: 4, shots: SHOTS && path.join(SHOTS, 'steps'),
       expect: ['Find something', 'Add to cart', 'Your cart'] });
     ok(label + ' products: the shop has its tutorial');
+    assert.deepEqual(tourErrors(errors), []);
+    await context.close();
+  }
+
+  /* ───────── /products#admin: the shop's admin side has its own tutorial (v1.1.0) ───────── */
+  {
+    const context = await browser.newContext(DESK);
+    await wire(context, shop);
+    await context.addInitScript(() => { window.__initialUser = { uid: 'admin-1', email: 'chungzhikai@gmail.com', displayName: 'Zhi Kai' }; });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.goto(BASE + '/products/#admin');
+    await page.waitForSelector('#admin-tabs:not(.hidden)', { timeout: 10000 });
+    const seen = await tourCheck(page, { id: 'products', label: 'products-admin', minTargets: 6, tapThrough: true, shots: SHOTS && path.join(SHOTS, 'steps'),
+      expect: ['Card payments on or off', 'Add a product', 'One order', 'Back to the shop'] });
+    assert.ok(seen.every(s => s.admin), 'products admin: the admin tour');
+    assert.ok(await page.locator('#view-shop').isVisible(), 'products admin: the tour ends back on the shop');
+    ok('desktop products admin: Manage products and Orders are walked through');
     assert.deepEqual(tourErrors(errors), []);
     await context.close();
   }

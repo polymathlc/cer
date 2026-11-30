@@ -1267,24 +1267,57 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="lesson-clock.js?v=1.20.0"></script>
 <script src="portal-core.js?v=1.21.0"></script>
-<script src="portal.js?v=1.22.0"></script>
+<script src="portal.js?v=1.23.0"></script>
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Worksheets" data-app-key="online" data-app-icon="assets/app-icons/icon-192.png" data-accent="#00695C" data-sw="sw.js" data-floating="auto"></script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.0.0"></script>
+<script defer src="../student/tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'online',
     name: 'Polymath Worksheets',
-    // An admin managing classes does not need the student tour (a student-view preview does).
-    showButton: function () {
+    // v1.1.0: the tour waits while you sign in, then carries on inside.
+    signedIn: '#userChip',
+    // The admin side (classes, worksheets, invitations) has its own tour;
+    // "Preview student view" shows the student one.
+    isAdmin: function () {
       var role = document.getElementById('userRole');
-      return !(role && role.textContent === 'Admin' && !document.querySelector('.st-tabs'));
+      return !!(role && role.textContent === 'Admin' && !document.querySelector('.st-tabs') && !document.querySelector('.preview-bar'));
     },
+    adminName: 'Polymath Online (admin)',
+    adminSteps: (function () {
+      function parentOf(selector) { return function () { var el = document.querySelector(selector); return el && el.parentElement; }; }
+      function onCourse() { return !!document.querySelector('[data-action="close-course"]'); }
+      function tabOn(tab) { return function () { return !onCourse() && !!document.querySelector('[data-action="tab"][data-tab="' + tab + '"][aria-selected="true"]'); }; }
+      return [
+        { title: 'Polymath Online, admin side 🛠', text: 'Here you set up each class: its worksheets, where the class is, and who can see it. Let me show you round.', when: function () { return !onCourse(); } },
+        { title: 'One class 🗂', text: 'This is one class. Let me show you its buttons.', when: onCourse },
+        { target: '.stats', when: tabOn('overview'), title: 'At a glance', text: 'How many classes, worksheets released, students and parents, and invitations still waiting.' },
+        { target: parentOf('[data-action="class-view"]'), title: 'See the classes your way', text: '**By level**, **By subject** or as a **Timetable**. The page remembers your choice.' },
+        { target: parentOf('[data-action="class-filter"]'), title: 'Filter', text: 'Show only one level or one subject.' },
+        { target: '[data-action="new-course"]', when: function () { return !onCourse(); }, title: 'New class', text: 'Tap **+ New class** to make a class: level, subject, day and time.' },
+        { target: '.course-tile', tap: true, title: 'Open a class', text: 'Tap a class to upload its worksheets and move it along.', tapText: 'Tap the glowing class.' },
+        { target: '.control-strip', when: onCourse, title: 'Where the class is', text: 'Which worksheet the class is on, and how far worksheets are **released** to students. Students always get 3 ahead.' },
+        { target: '[data-action="finish-current"]', title: 'Finished a worksheet?', text: 'Tap this after the lesson: the next worksheet becomes current and loads into Ans Key.' },
+        { target: '#dropzone', title: 'Upload worksheets', text: 'Drop the class\'s PDFs here (or tap to choose them). They go in teaching order, by name.' },
+        { target: '[data-action="browse-anskey"]', title: 'Take worksheets from Ans Key', text: 'Pick worksheets already in Ans Key, with their answer keys and videos.' },
+        { target: '.seq-row', title: 'One worksheet', text: 'Rename it, move it up or down, view or replace its PDF, or link its answer key from Ans Key.' },
+        { target: '[data-action="preview-course"]', title: 'See it as a student', text: 'Shows this class exactly as a student sees it.' },
+        { target: '[data-action="edit-course"]', title: 'Change or copy the class', text: '**Edit** changes its name and time. **Duplicate** makes a copy for another time slot.' },
+        { target: '[data-action="close-course"]', tap: true, title: 'Back to all classes', text: 'Tap here to go back to the list of classes.', tapText: 'Tap the glowing back button.' },
+        { target: '[data-action="tab"][data-tab="people"]', tap: true, when: function () { return !onCourse(); }, title: 'Students and parents', text: 'Invite families and see who has joined. Tap **Students & parents**.', tapText: 'Tap the glowing tab.' },
+        { target: '#inviteForm', when: tabOn('people'), title: 'Invite a family', text: 'Type their emails and the child\'s name, pick the level and subjects, then tap **Send invitation**. They get an email with a link.' },
+        { target: '[data-action="copy-link"]', when: tabOn('people'), title: 'Copy or resend', text: '**Copy link** to send it on WhatsApp, or **Resend** the email.' },
+        { target: '[data-action="tab"][data-tab="overview"]', tap: true, when: function () { return !onCourse() && !tabOn('overview')(); }, title: 'Back to the overview', text: 'Tap **Overview** to go back.', tapText: 'Tap the glowing tab.' },
+        { target: '[data-action="preview-start"]', title: 'Preview the student view', text: 'Tap **Preview student view** to see Worksheets as a student of any level. Tap **Tutorial** there for the student tour.' },
+        { target: '#userChip', title: 'Your account', text: 'You are signed in as **Admin**. **Sign out** is here.' }
+      ];
+    })(),
     steps: [
       { title: 'Welcome to Worksheets! 📚', text: 'Here you find your class **worksheets**, **answer keys** and **lesson videos**. Let me show you where everything is.' },
-      { target: '.hero .actions', title: 'Sign in', text: 'Tap **Continue with Google** (or sign in with email). Use the account you use for your other Polymath apps.' },
+      { target: '.hero .actions', signIn: true, title: 'Sign in', text: 'Tap **Continue with Google** (or sign in with email). Use the account you use for your other Polymath apps.' },
+      { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you your worksheets, answer keys and videos.' },
       { target: '.subject-filter', title: 'Maths or Science?', text: 'Tap **Maths** or **Science** to see only that subject. Tap it again to see everything.' },
       { target: '.st-tabs', title: 'Four tabs', text: '**Worksheets**, **Answer keys**, **Videos** and **Timeline**. Tap a tab to switch what you see.' },
       { target: '#st-tab-worksheets', tap: true, when: function () { return !document.querySelector('#st-tab-worksheets[aria-selected="true"]'); },

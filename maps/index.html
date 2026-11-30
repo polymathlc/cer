@@ -18,7 +18,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../student/assets/app-icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../student/assets/app-icons/apple-touch-icon.png">
 <!--
-  MR CHUNG'S MAPS — polymathlc.com.sg/maps   (v1.1.0, November 2026)
+  MR CHUNG'S MAPS — polymathlc.com.sg/maps   (v1.2.0, November 2026)
   v1.1.0 (30 Nov 2026): the yellow Tutorial button, bottom left (../student/tour.js).
   -------------------------------------------------------------------
   The library of mind maps Mr Chung publishes from /mindmap (📌), sold as a small
@@ -462,17 +462,18 @@ footer.site-footer { border-top: 1px solid var(--border-subtle); padding: 24px 1
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script type="module" src="./maps-app.js?v=1.1.0"></script>
+<script type="module" src="./maps-app.js?v=1.2.0"></script>
 <!-- ✉️ "Sign in with email" next to the Google button: create an account, sign in, reset a forgotten password, confirm the email. Source: polymathlc/cer student/email-sign-in.js -->
 <script defer src="../student/email-sign-in.js?v=1.0.0"></script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.0.0"></script>
+<script defer src="../student/tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'maps',
     name: "Mr Chung's Maps",
+    signedIn: '#userChip',
     steps: (function () {
       function viewerOpen() { var v = document.getElementById('viewer'); return !!(v && !v.hidden && v.getBoundingClientRect().height > 0); }
       function onPage() { return !viewerOpen(); }
@@ -483,11 +484,14 @@ footer.site-footer { border-top: 1px solid var(--border-subtle); padding: 24px 1
         { when: viewerOpen, target: '#zoomFit', title: 'See the whole map', text: 'Tap this to fit the whole map on your screen again.' },
         { when: viewerOpen, target: '#foldAll', title: 'Fold and unfold', text: 'Tap this to fold the map into its big ideas, or open every branch.' },
         { when: viewerOpen, target: '#viewerClose', title: 'Close the map', text: 'Tap here to go back to the library.' },
-        { when: onPage, target: '#headerSignIn', title: 'Sign in', text: 'Tap **Sign in** first. Polymath students and parents use the same account as the other Polymath apps.' },
+        { when: onPage, target: '#headerSignIn', signIn: true, title: 'Sign in', text: 'Tap **Sign in** first. Polymath students and parents use the same account as the other Polymath apps.' },
+        { when: onPage, afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you the maps.' },
+        { when: onPage, target: '#userChip', title: 'Your account', text: 'This shows who is signed in, and whether you are a Polymath student or a subscriber.' },
         { when: onPage, target: '#heroSubscribe', title: 'Subscribe or open', text: 'Not a Polymath student? Tap here to subscribe. Once you can use the maps, this button opens the library.' },
         { when: onPage, target: '#accountPanel', title: 'Your subscription', text: 'Your subscription is shown here. **Update card** or **Cancel** any time.' },
         { when: onPage, target: '#search', title: 'Find a topic', text: 'Type a topic, like **heat** or **fractions**, to find its map quickly.' },
         { when: onPage, target: '#mapGrid .map-card', title: 'Open a map', text: 'Tap a map to open it. 🔒 maps open after you sign in or subscribe.' },
+        { when: onPage, target: '#adminSection', title: 'Staff tools', text: 'Only staff see this. Tap **Show subscribers and price** to see who subscribed, and to change the price (then **Save price**).' },
         { when: onPage, target: '#faq', title: 'Questions?', text: 'Answers to common questions are here, like how to cancel.' }
       ];
     })()

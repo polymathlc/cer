@@ -150,6 +150,10 @@ await check('the teacher enters the marks, builds the report and sends it to the
   await page.waitForSelector('#admin-section:not(.hidden)');
   await page.click('#admin-filter [data-filter="all"]');
   await page.waitForSelector('text=📝 Results');
+  // 🧭 v1.1.0: staff get a tutorial of the bookings list too (it was hidden for admins).
+  const adminTour = await (await import('./tour-check.mjs')).tourCheck(page, { id: 'diagnostic', label: 'diag-admin', minTargets: 6, shots: process.env.TOUR_SHOTS || '',
+    expect: ['Type the results', 'Attended or not', 'Download'] });
+  assert.ok(!adminTour.some(s => /Choose a session/.test(s.title)), 'the admin tour is not the parents\' booking tour');
   await page.click('text=📝 Results');
   await page.waitForSelector('#rep-bg .topic-row');
   const names = await page.$$eval('#rep-topics [data-k="t-name"]', els => els.map(e => e.value));

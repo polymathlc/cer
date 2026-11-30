@@ -146,6 +146,22 @@ let db;
 }
 
 let studentDb = null;
+/* ---- 🧭 The admin's own tutorial (v1.1.0: the button used to be hidden for admins) ---- */
+{
+  const { page, context, errors } = await open({ user: admin, docs: db });
+  await page.waitForSelector('.course-tile');
+  const seen = await (await import('./tour-check.mjs')).tourCheck(page, { id: 'online', label: 'online-admin', minTargets: 10, shots: process.env.TOUR_SHOTS || '', tapThrough: true,
+    expect: ['New class', 'Open a class', 'Where the class is', 'Upload worksheets', 'Back to all classes', 'Invite a family', 'Preview the student view'] });
+  check('admin tutorial: every step is from the admin tour', seen.every((s) => s.admin));
+  check('admin tutorial: it never shows the student steps', !seen.some((s) => /Four tabs|Tick your own class/.test(s.title)));
+  check('admin tutorial: tapping the glowing class opens it, and the back button closes it', seen.some((s) => s.title === 'Open a class' && s.tapped) && seen.some((s) => s.title === 'Back to all classes' && s.tapped));
+  check('admin tutorial: it ends back on the overview', (await page.locator('[data-action="tab"][data-tab="overview"][aria-selected="true"]').count()) === 1 && !(await page.$('[data-action="close-course"]')));
+  db = await page.evaluate(() => window.__fake.db);
+  check('admin tutorial: no script errors', errors.length === 0);
+  if (errors.length) console.log(errors);
+  await context.close();
+}
+
 /* ---- The student joins through the link ---- */
 {
   const inviteId = Object.keys(db).find((p) => p.startsWith('onlineInvites/')).split('/')[1];
@@ -319,6 +335,68 @@ let studentDb = null;
   studentDb = await page.evaluate(() => window.__fake.db);
   check('student: no script errors', errors.length === 0);
   if (errors.length) console.log(errors);
+  await context.close();
+}
+
+/* ---- 🧭 "After logging in the tutorial stops" (Zhi Kai, 30 Nov 2026): it now waits
+   through the sign-in and carries on with the signed-in page (tour.js v1.1.0) ---- */
+for (const width of [1280, 390]) {
+  const label = width < 600 ? 'phone' : 'computer';
+  const { page, context, errors } = await open({ user: null, docs: studentDb, width });
+  await page.waitForSelector('[data-tour-button="online"]');
+  check('sign-in tutorial (' + label + '): a new visitor gets the "New here?" tip', /New here/.test(await page.textContent('.pt-hint')));
+  await page.click('[data-tour-button="online"]');
+  await page.waitForSelector('.pt-layer .pt-card');
+  await page.evaluate(() => window.PolymathTour.next());
+  await page.waitForTimeout(700);
+  let st = await page.evaluate(() => window.PolymathTour._state());
+  check('sign-in tutorial (' + label + '): the second step glows around the sign-in and asks for a tap', st.title === 'Sign in' && st.tap && st.waits && (await page.locator('.pt-tapnote').isVisible()));
+  if (process.env.TOUR_SHOTS) await page.screenshot({ path: path.join(process.env.TOUR_SHOTS, 'signin-' + label + '-1-tap.png') });
+  await page.click('[data-action="sign-in"]');   // the real Google button, through the glow
+  await page.waitForTimeout(150);
+  check('sign-in tutorial (' + label + '): after the tap the tour steps aside and waits', await page.evaluate(() => window.PolymathTour.isWaiting()) && await page.locator('.pt-layer').isHidden());
+  check('sign-in tutorial (' + label + '): a small bar says it carries on after signing in', /carries on by itself/.test(await page.textContent('.pt-wait')));
+  const bar = await page.locator('.pt-wait').boundingBox();
+  check('sign-in tutorial (' + label + '): the bar fits on the screen', bar && bar.x >= 0 && bar.x + bar.width <= width + 1);
+  if (process.env.TOUR_SHOTS) await page.screenshot({ path: path.join(process.env.TOUR_SHOTS, 'signin-' + label + '-2-waiting.png') });
+  // While it waits the page is the user's: the keyboard and the page's buttons work.
+  await page.keyboard.press('ArrowRight');
+  check('sign-in tutorial (' + label + '): the arrow keys do not move a waiting tour', (await page.evaluate(() => window.PolymathTour._state().index)) === st.index);
+  // Google's window finishes: the student is in.
+  await page.evaluate(() => window.__fake.signIn({ uid: 'stu-1', email: 'ethan.t@gmail.com', displayName: 'Ethan Tan', photoURL: '' }));
+  await page.waitForFunction(() => { const s = window.PolymathTour._state(); return s && !s.waiting && /You are in/.test(s.title); }, null, { timeout: 8000 });
+  check('sign-in tutorial (' + label + '): signed in, it comes back by itself with "You are in!"', await page.locator('.pt-layer').isVisible() && !(await page.$('.pt-wait')));
+  if (process.env.TOUR_SHOTS) await page.screenshot({ path: path.join(process.env.TOUR_SHOTS, 'signin-' + label + '-3-back.png') });
+  const titles = [];
+  for (let guard = 0; guard < 30; guard += 1) {
+    await page.waitForTimeout(120);
+    st = await page.evaluate(() => window.PolymathTour._state());
+    if (!st) break;
+    titles.push(st.title);
+    if (st.final) { check('sign-in tutorial (' + label + '): the last card is the normal one', /any time/.test(await page.textContent('.pt-text'))); await page.evaluate(() => window.PolymathTour.next()); break; }
+    await page.evaluate(() => window.PolymathTour.next());
+  }
+  check('sign-in tutorial (' + label + '): it carries on through the signed-in page (' + titles.length + ' more steps)', titles.includes('Four tabs') && titles.includes('Your account') && titles.length >= 6);
+  check('sign-in tutorial (' + label + '): nothing of it is left behind', (await page.locator('.pt-layer, .pt-wait').count()) === 0);
+  check('sign-in tutorial (' + label + '): no script errors', errors.length === 0);
+  if (errors.length) console.log(errors);
+  await context.close();
+}
+
+/* ---- 🧭 Saw the tutorial signed out, then signed in some other way: one more tip ---- */
+{
+  const { page, context, errors } = await open({ user: null, docs: studentDb, width: 390 });
+  await page.waitForSelector('[data-tour-button="online"]');
+  await page.evaluate(() => { window.PolymathTour.start('online'); window.PolymathTour.stop(); });
+  await page.waitForTimeout(1400);
+  check('signed-in tip: no tip while still signed out once the tour was seen', (await page.locator('.pt-hint').count()) === 0);
+  await page.evaluate(() => window.__fake.signIn({ uid: 'stu-1', email: 'ethan.t@gmail.com', displayName: 'Ethan Tan', photoURL: '' }));
+  await page.waitForSelector('.pt-hint', { timeout: 5000 });
+  check('signed-in tip: after signing in it says the tutorial now shows the signed-in page', /You are signed in/.test(await page.textContent('.pt-hint')));
+  await page.click('.pt-hint-close');
+  await page.waitForTimeout(1400);
+  check('signed-in tip: closed, it stays closed', (await page.locator('.pt-hint').count()) === 0);
+  check('signed-in tip: no script errors', errors.length === 0);
   await context.close();
 }
 
