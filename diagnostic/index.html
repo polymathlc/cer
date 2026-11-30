@@ -452,7 +452,8 @@
 
 // Shown to the signed-in teacher in the footer, so a deploy can be checked.
 // Bump it on every change to this page.
-const DIAGNOSTIC_PAGE_VERSION = 'v1.2.0';  // v1.2.0: the yellow Tutorial button (../student/tour.js)
+const DIAGNOSTIC_PAGE_VERSION = 'v1.3.0';  // v1.3.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+//   v1.2.0: the yellow Tutorial button (../student/tour.js)
 // A family's referral code (Polymath Office v1.17.0): from ?ref= on this page, or
 // kept on this device by /schedule/?ref=…, sent with the booking. Staff confirm
 // the enrolment in the Office before anybody gets a reward.
@@ -1359,15 +1360,33 @@ loadConfig(false);
 firebaseReady();
 maybeAdminFromHash();
 </script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.0.0"></script>
+<script defer src="../student/tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'diagnostic',
     name: 'the free diagnostic test',
-    showButton: function () { return !/^#admin/.test(location.hash) && !document.querySelector('.admin-bar:not([hidden]), #admin-panel:not([hidden])'); },
+    // The bookings list for staff has its own tour.
+    isAdmin: '#admin-section',
+    adminName: 'diagnostic bookings',
+    adminSteps: (function () {
+      function onclick(name) { return function () { return document.querySelector('#admin-section [onclick^="' + name + '"]'); }; }
+      function button(words) { return function () { return Array.prototype.filter.call(document.querySelectorAll('#admin-list button'), function (b) { return b.textContent.indexOf(words) >= 0; }); }; }
+      return [
+        { title: 'Diagnostic bookings 🛠', text: 'Every diagnostic test booking is here. After the test you type the results and the parent gets a report.' },
+        { target: '#admin-stats', title: 'At a glance', text: 'How many tests are coming up, done and waiting for results.' },
+        { target: '#admin-filter', title: 'Coming up or past', text: 'Tap **Upcoming**, **Past** or **All**.' },
+        { target: '#admin-search', title: 'Find a booking', text: 'Type a parent\'s or child\'s name, or an email.' },
+        { target: '#admin-list > *', title: 'One booking', text: 'The child, the level, the subject and the session they booked.' },
+        { target: button('Results'), title: 'Type the results', text: 'After the test, tap **📝 Results** and type the marks per topic. That makes the parent\'s report and study plan.' },
+        { target: button('Attended'), title: 'Attended or not', text: 'Tap **Attended** when the child came. **Mark pending** undoes it.' },
+        { target: button('Cancel'), title: 'Cancel or delete', text: '**Cancel** keeps the booking but frees the seat. **Delete** removes it for good.' },
+        { target: onclick('downloadCsv'), title: 'Download', text: 'Tap **Download CSV** to open all bookings in Excel.' },
+        { target: onclick('adminSignOut'), title: 'Sign out', text: 'Tap **Sign out** when you finish.' }
+      ];
+    })(),
     steps: (function () {
       function parentOf(selector) { return function () { var el = document.querySelector(selector); return el && el.parentElement; }; }
       return [

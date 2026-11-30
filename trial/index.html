@@ -689,7 +689,8 @@
 
 // Shown to the signed-in admin in the footer, so a deploy can be checked.
 // Bump it on every change to this page.
-const TRIAL_PAGE_VERSION = 'v1.9.0';  // v1.9.0: the families' yellow Tutorial button (../student/tour.js)
+const TRIAL_PAGE_VERSION = 'v1.10.0';  // v1.10.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+//   v1.9.0: the families' yellow Tutorial button (../student/tour.js)
 // 🎥 The Join Zoom button at the top (v1.2.0). A lesson with its own Zoom link (admin, Classes & Zoom)
 // uses that one; otherwise this, the centre's class Zoom. Keep equal to CLASS_ZOOM_URL in
 // student/student-account.js (a test checks).
@@ -1850,19 +1851,42 @@ route();
 // 🔑 A saved admin password session opens the panel straight away (until it ends).
 if (pwSessionOn()) applyAdmin();
 </script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.0.0"></script>
+<script defer src="../student/tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'trial',
     name: 'your trial lesson',
-    // Staff on the admin side have their own tutorial tab.
-    showButton: function () { var a = document.getElementById('admin-section'); return !(a && a.offsetParent !== null); },
+    // v1.1.0: the access code works like a sign-in: the tour waits for it.
+    signedIn: function () { var g = document.getElementById('gate-form'); return !(g && window.PolymathTour._isVisible(g)); },
+    signedInHint: 'You are in! Tap **Tutorial** to see how to book and join your lesson.',
+    // Staff get a short tour of the admin side (it also has its own How to use walkthrough and Tutorial tab).
+    isAdmin: '#admin-section',
+    adminName: 'the trial page (admin)',
+    adminSteps: (function () {
+      function onclick(name) { return function () { return document.querySelector('#admin-section [onclick^="' + name + '"]'); }; }
+      return [
+        { title: 'Trial page, admin side 🛠', text: 'Here you make class links, give out access codes and see who booked. Let me show you where things are.' },
+        { target: '#admin-tabs', title: 'Six tabs', text: '**Class links**, **Bookings & visits**, **Access codes**, **Classes & Zoom**, **Password** and a staff **Tutorial**.' },
+        { target: '#link-make', title: 'Make a class link', text: 'Choose the class and tap **Make link**. Send the link to the parent: it opens two months of lessons.' },
+        { target: '#admin-tabs [data-tab="bookings"]', tap: true, title: 'Who booked', text: 'Tap **Bookings & visits** to see every booking and every opened class link.', tapText: 'Tap the glowing tab.' },
+        { target: '#pane-bookings', title: 'Bookings and visits', text: 'Check the level, class and month each parent chose.' },
+        { target: '#admin-tabs [data-tab="codes"]', tap: true, title: 'Access codes', text: 'Tap **Access codes** to make a one-time code for a new family.', tapText: 'Tap the glowing tab.' },
+        { target: '#pane-codes', title: 'One code per family', text: 'Each code works once. Send it with the page link.' },
+        { target: '#admin-tabs [data-tab="tutorial"]', tap: true, title: 'The staff tutorial', text: 'Tap **🎓 Tutorial** for a step-by-step guide to every job on this page.', tapText: 'Tap the glowing tab.' },
+        { target: '#pane-tutorial', title: 'Step by step', text: 'Read this once. Each job is explained with pictures.' },
+        { target: '#admin-tabs [data-tab="links"]', tap: true, title: 'Back to class links', text: 'Tap **Class links** to go back.', tapText: 'Tap the glowing tab.', when: function () { var t = document.querySelector('#admin-tabs [data-tab="links"]'); return !(t && t.classList.contains('on')); } },
+        { target: onclick('startTour'), title: 'The full walkthrough', text: 'Tap **How to use** for a longer walkthrough of the admin tools.' },
+        { target: onclick('adminSignOut'), title: 'Refresh or sign out', text: '**Refresh** loads the newest bookings. **Sign out** when you finish.' }
+      ];
+    })(),
     steps: [
       { title: 'Welcome! 👋', text: 'This page books your **free online trial lesson** and opens it on the day. Let me show you what to tap.' },
-      { target: '#gate-form', title: 'Type your access code', text: 'Type the **access code** the centre sent you, then tap **Continue**.' },
+      { target: '#gate-form', signIn: true, title: 'Type your access code', text: 'Type the **access code** the centre sent you, then tap **Continue**.',
+        tapText: 'Tap the glowing box to type your code.', waitText: '**Type your code and tap Continue.** The tutorial carries on by itself.' },
+      { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you how to book your lesson.' },
       { target: '#level-chips', tap: true, title: 'Choose the level', text: 'Tap your child\'s **level** in school.', tapText: 'Tap your child\'s level.' },
       { target: '#subject-chips', tap: true, title: 'Choose the subject', text: 'Tap **Maths** or **Science**.', tapText: 'Tap Maths or Science.' },
       { target: '#month-tabs', tap: true, title: 'Choose the month', text: 'Tap a month to see its lessons.', tapText: 'Tap a month.' },

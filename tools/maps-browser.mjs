@@ -245,6 +245,8 @@ try {
     await page.locator('#adminSection').scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     await shot(page, 'admin-desktop');
+    // 🧭 v1.1.0: staff see a tutorial step for their tools.
+    await (await import('./tour-check.mjs')).tourCheck(page, { id: 'maps', label: 'maps-admin', minTargets: 3, shots: process.env.TOUR_SHOTS || '', expect: ['Staff tools'] });
     assert.deepEqual(errors, []);
     await ctx.close();
   }

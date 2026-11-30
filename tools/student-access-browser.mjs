@@ -385,6 +385,10 @@ await step('an admin opens /student/#admin, sees the request waiting and approve
   assert.equal(await adminPage.locator('[data-apps-view]').first().isHidden(), true, 'the tiles step aside');
   assert.equal(await adminPage.evaluate(() => !!document.getElementById('polymath-access-gate')?.isConnected), false, 'an admin is never locked out');
   if (shots) await adminPage.screenshot({ path: path.join(shots, 'admin-dashboard.png'), fullPage: true });
+  // 🧭 v1.1.0: the approvals page has its own tutorial (the button used to be hidden for admins).
+  const adminTour = await (await import('./tour-check.mjs')).tourCheck(adminPage, { id: 'student', label: 'student-admin', minTargets: 6, shots: process.env.TOUR_SHOTS || '',
+    expect: ['Who is waiting', 'Find a family', 'Approve', 'Change subjects and classes'] });
+  assert.ok(!adminTour.some(s => /Practice apps/.test(s.title)), 'the admin tour is not the student tour');
   await card.locator('[data-admin="approve"]').click();
   await adminPage.waitForFunction(() => document.querySelector('.filter-chip.is-active span')?.textContent === '0');
   assert.equal(db.studentAccess.get('stu1').status, 'approved');

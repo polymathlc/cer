@@ -936,7 +936,8 @@ const auth = firebase.auth();
 
 // Shown to the signed-in teacher in the footer, so a deploy can be checked.
 // Bump it on every change to this page.
-const SCHEDULE_PAGE_VERSION = 'v1.9.0';  // v1.9.0: the yellow Tutorial button (../student/tour.js)
+const SCHEDULE_PAGE_VERSION = 'v1.10.0';  // v1.10.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+//   v1.9.0: the yellow Tutorial button (../student/tour.js)
 
 // ─── Referral links (Polymath Office v1.17.0) ───
 // A family's link is /schedule/?ref=CODE. The code is kept on this device for
@@ -2962,15 +2963,28 @@ if (location.hash === '#timetable') openTimetableFromLink();
 else renderSchedule();
 </script>
 <script src="sample-materials.js"></script>
-<!-- 🧭 Tutorial (tour.js v1.0.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
+<!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.0.0"></script>
+<script defer src="../student/tour.js?v=1.1.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'schedule',
     name: 'the class schedule',
-    showButton: function () { return !document.body.classList.contains('admin-mode') && !/^#admin/.test(location.hash); },
+    // The teacher's editing view has its own tour.
+    isAdmin: '#admin-schedule-banner',
+    adminName: 'the schedule (admin)',
+    adminSteps: [
+      { title: 'The schedule, admin side 🛠', text: 'Here you change the classes, fees and products that parents see, and follow the bookings. Let me show you where.' },
+      { target: '#admin-chip', title: 'Signed in as admin', text: 'You are in the editing view. **Sign out** is here.' },
+      { target: '#admin-schedule-banner', title: 'Edit, then save', text: 'Change the classes below. Parents keep seeing the old schedule until you tap **Save schedule**.' },
+      { target: '.slot .slot-edit', title: 'Change one class', text: 'Each box is one class slot. Change its subject, level, seats or note here.' },
+      { target: '#save-schedule-btn', title: 'Save schedule', text: 'Tap **Save schedule** to publish your changes to parents.' },
+      { target: '#admin-trial-card', title: 'Fees and trial settings', text: 'The page title, the description parents read, the fees and the trial lesson price.' },
+      { target: '#admin-bookings-card', title: 'Bookings and enrolments', text: 'Every booking and enrolment from this page, newest first, with how they paid.' },
+      { target: '#admin-product-card', title: 'Products', text: 'Add or change a product sold on this page.' },
+      { target: '#whatsapp-btn', title: 'Parents\' WhatsApp button', text: 'Parents tap this to message the centre.' }
+    ],
     steps: (function () {
       function bookingOpen() { var f = document.getElementById('b-parent'); return !!(f && f.offsetParent !== null); }
       function notBooking() { return !bookingOpen(); }
