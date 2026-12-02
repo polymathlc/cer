@@ -2,6 +2,27 @@
 
 Guidance for Claude when working in this repo.
 
+## ⏸️ Vouchers paused until February 2027 (v1.467.0)
+
+Owner asked (2026-12-02) for vouchers to switch off automatically, with a message that they resume in February 2027.
+It is a **date switch, not a flag**: `vouchersPausedFor(monthKey)` in `app.js` (beside `RPG_NO_PRIZE_MONTHS`) is true for
+month keys `2026-12` and `2027-01` (`voucherPauseFrom` / `voucherResumeMonth`), and everything comes back on its own from
+1 Feb 2027 with no admin step and no data change. To move the dates, change those two functions AND the copies in
+`fps.html` (`fpsVoucherPause`) and `reminders-function/index.js` (`vouchersPausedNow`, Singapore time), plus
+`voucherResumeLabel` and the static line `#voucherPauseLine` in `index.html`.
+- `rpgPrizeOffFor` returns true for every board in a paused month, so the month-end claim prompt, the 🎁 flyout badges and
+  the game boards' badges follow. `rpgPrizeBadge` / `rpgRowClass` / `rpgBoardNote` also check `vouchersPausedNow()` for
+  the all-time boards (Strike, Embers, Duel, All-Time grand prizes). `_computePrizeWinners` returns nobody for a paused
+  month (the hint under 🎁 Prize claims says so).
+- The 30-day streak voucher counter does not move while paused (`rpgNoteStreakActivity`), and Your Hero shows a paused line.
+- Encounter quests launched while paused carry `prize: 'bragging rights'`; `commOfferQuestPrize` then shows a toast and no
+  claim form. Quests created earlier keep their `$10 voucher`.
+- Copy that promised a voucher goes through `voucherCopy(normal, paused)` (TCG notes, Legends result, TCG board, Duel
+  help), `rpgApplyVoucherPauseBanner` (Leaderboard banner + subtitle) and `.voucher-promise` (Strike announcement).
+- Prizes earned BEFORE the pause stay claimable: November 2026 board winners (claimed in December) and streak cycles
+  already completed.
+- Checks: `node --test tools/voucher-pause-tests.mjs` (CI: `.github/workflows/voucher-pause.yml`).
+
 ## 📖 The answer book — explanations and keys in the teacher's own words (v1.466.0)
 
 `teacher-voice.js` (`window.TeacherVoice`) is **byte for byte the same file in polymathlc/anskey, tutor, cer and scan**;

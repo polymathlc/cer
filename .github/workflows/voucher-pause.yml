@@ -1,0 +1,19 @@
+name: Voucher pause
+on:
+  pull_request:
+    paths: ['app.js', 'index.html', 'fps.html', 'reminders-function/index.js', 'tools/voucher-pause-tests.mjs', '.github/workflows/voucher-pause.yml']
+  push:
+    branches: [main]
+    paths: ['app.js', 'index.html', 'fps.html', 'reminders-function/index.js', 'tools/voucher-pause-tests.mjs', '.github/workflows/voucher-pause.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Vouchers are off for Dec 2026 and Jan 2027, back on in Feb 2027
+        run: node --test tools/voucher-pause-tests.mjs
