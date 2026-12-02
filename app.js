@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.467.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.467.0';
+import { createGameInsightsController } from './game-insights.js?v=1.468.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.468.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4736,7 +4736,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.467.0';
+const APP_VERSION = 'v1.468.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7454,26 +7454,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.467.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.468.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.467.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.468.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.467.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.468.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.467.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.468.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.467.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.468.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -35132,6 +35132,7 @@ async function loadFromStorage() {
   populateTopicFilter();
   try { autoFixSweepSoon(); } catch (e) { /* the sweep is a convenience */ }
   qNoBackfill();   // 🔢 every question gets its number
+  voucherHoldSnapshot();   // ⏸️ keep the last paid month's winners for February's claims
   _scienceFeedPublishSummaries().catch(e => console.warn('Quality summary refresh', e));
 }
 
@@ -49270,6 +49271,7 @@ async function loadUsageDashboard() {
     } catch (e) { console.warn('prize claims load', e); _usagePrizeClaims = []; }
     // Also pull the leaderboard so EVERY winner shows — not only those who claimed.
     try { _usageBoardRows = await rpgFetchLeaderboard(true); } catch (e) { console.warn('prize board load', e); _usageBoardRows = null; }
+    await _loadVoucherHold();   // ⏸️ winners held through the voucher pause
     renderPrizeClaims();
     renderPracticeReminders();
     try { await renderActivityAudit(); } catch (e) { console.warn('activity audit', e); }
@@ -49572,10 +49574,10 @@ function _prizeQuestions(r, monthKey) {
   if (r.lastMonthKey === monthKey) return r.lastMonthQ || 0;
   return 0;
 }
-function _computePrizeWinners() {
-  const rows = _usageBoardRows;
+function _computePrizeWinners(boardRows, monthKey) {
+  const rows = boardRows || _usageBoardRows;
   if (!rows || !rows.length) return [];
-  const key = _prizeMonthKey();
+  const key = monthKey || _prizeMonthKey();
   const out = [];
   const push = (cat, ackSuffix, topN, valFn, resultFn) => {
     // A student banned from the board this prize is decided on cannot win it.
@@ -49586,7 +49588,8 @@ function _computePrizeWinners() {
       .forEach((x, i) => out.push({
         _winId: x.r.uid + '_' + key + ackSuffix,
         uid: x.r.uid, name: x.r.name || '', monthKey: key,
-        category: cat, rank: i + 1, result: resultFn(x.r, x.v)
+        category: cat, rank: i + 1, result: resultFn(x.r, x.v),
+        ackKey: key + ackSuffix, value: x.v
       }));
   };
   // A board listed in RPG_NO_PRIZE_MONTHS for this month simply has no winners
@@ -49623,6 +49626,47 @@ function _computePrizeWinners() {
   });
   return out;
 }
+// ⏸️ HELD PRIZES — the snapshot. While vouchers are paused, the month that
+// paid last (November 2026) is still on the board only during the first paused
+// month: each student's numbers roll over as they play on. So the admin's client
+// saves that month's winners ONCE into config/voucherHold, which is what
+// February's claims (rpgOfferHeldPrize) and the winners table read. Nothing is
+// overwritten once saved; deleting the doc in December makes it save again.
+let _usageVoucherHold = null;
+async function voucherHoldSnapshot() {
+  try {
+    if (!_isAdmin() || !vouchersPausedNow()) return null;
+    const held = voucherHeldMonth();
+    if (!held || rpgPrevMonthKey() !== held) return null;   // only while that month is the one just ended
+    const ref = doc(db, 'config', 'voucherHold');
+    const snap = await getDoc(ref);
+    if (snap.exists() && snap.data() && snap.data().monthKey === held) return (_usageVoucherHold = snap.data());
+    const rows = await rpgFetchLeaderboard(true);
+    if (!rows || !rows.length) return null;
+    const winners = _computePrizeWinners(rows, held).map(w => Object.assign({}, w, {
+      game: _prizeCategoryGame(w.category)
+    }));
+    if (!winners.length) return null;
+    const data = { monthKey: held, winners, claimsOpen: voucherResumeMonth(),
+      savedAt: new Date().toISOString(), savedBy: (currentUser && currentUser.email) || '' };
+    await setDoc(ref, data);
+    _usageVoucherHold = data;
+    return data;
+  } catch (e) { console.warn('voucher hold snapshot', e); return null; }
+}
+async function _loadVoucherHold() {
+  try {
+    const snap = await getDoc(doc(db, 'config', 'voucherHold'));
+    _usageVoucherHold = snap.exists() ? snap.data() : null;
+  } catch (e) { console.warn('voucher hold load', e); }
+  if (!_usageVoucherHold) await voucherHoldSnapshot();
+  return _usageVoucherHold;
+}
+function _prizeCategoryGame(cat) {
+  return ({ questions: 'the questions board', defenders: 'Science Defenders', raiders: 'Science Raiders',
+    spire: 'Science Spire', legends: 'Ember Legends', siege: 'Ember Siege', strike: 'Science Strike',
+    embers: 'Realm of Embers', duel: 'Ember Duel' })[cat] || cat;
+}
 function setPrizeMonth(which) {
   _usagePrizeMonth = which === 'cur' ? 'cur' : 'prev';
   _usagePrizeMonthPicked = true;   // an explicit choice is never overridden below
@@ -49646,7 +49690,8 @@ function renderPrizeClaims() {
   const hint = document.getElementById('usagePrizeHint');
   if (hint) hint.textContent = _prizeMonthName(shownKey)
     + (_usagePrizeMonth === 'cur' ? ' — still in progress, standings as they stand right now' : ' — the completed month')
-    + (vouchersPausedFor(shownKey) ? ' · ⏸️ vouchers paused this month (they resume in ' + voucherResumeLabel() + '), so no board has winners to award' : '');
+    + (vouchersPausedFor(shownKey) ? ' · ⏸️ vouchers paused this month (they resume in ' + voucherResumeLabel() + '), so no board has winners to award' : '')
+    + (vouchersPausedNow() ? ' · ⏸️ prizes already won are held: students can claim them from ' + voucherClaimsOpenLabel() : '');
   const _prizeLabel = c => c.category === 'defenders' ? '🧪 Defenders' : c.category === 'raiders' ? '👾 Raiders'
     : c.category === 'spire' ? '🃏 Spire' : c.category === 'strike' ? '🔫 Strike' : c.category === 'legends' ? '⚔️ Ember Legends' : c.category === 'siege' ? '🌋 Ember Siege'
     : c.category === 'duel' ? '🎴 Ember Duel'
@@ -49676,6 +49721,25 @@ function renderPrizeClaims() {
              category: w.category, rank: w.rank, phone: '', address: '', physical: false,
              status: 'unclaimed', _result: w.result, _claimed: false };
   });
+  // ⏸️ The winners held through the voucher pause (config/voucherHold), so the
+  // month they won is still listed after the board has rolled over.
+  const hold = _usageVoucherHold;
+  if (hold && hold.monthKey && hold.monthKey !== shownKey) {
+    const shownIds = {};
+    merged.forEach(m => { shownIds[m._id] = true; });
+    (hold.winners || []).forEach(w => {
+      if (!w || !w._winId || shownIds[w._winId]) return;
+      const c = claimsById[w._winId];
+      if (c) {
+        usedClaimIds[c._id] = true;
+        merged.push(Object.assign({}, c, { rank: w.rank, _result: _claimResult(c), _claimed: true, _held: true }));
+      } else {
+        merged.push({ _id: w._winId, uid: w.uid, name: w.name || '', email: '', monthKey: w.monthKey,
+          category: w.category, rank: w.rank, phone: '', address: '', physical: false,
+          status: 'unclaimed', _result: w.result || '—', _claimed: false, _held: true });
+      }
+    });
+  }
   _usagePrizeClaims.forEach(c => {
     if (usedClaimIds[c._id]) return;
     merged.push(Object.assign({}, c, { _result: _claimResult(c), _claimed: true }));
@@ -49702,8 +49766,11 @@ function renderPrizeClaims() {
     const statusCell = sent
       ? '<span style="color:var(--primary);font-weight:600;font-size:0.8rem;">✓ Sent</span>'
       : unclaimed
-        ? '<span style="color:var(--text-muted);font-size:0.78rem;">⏳ Not claimed</span>'
-        : `<button class="btn btn-outline" style="font-size:0.74rem;padding:4px 10px;" onclick="markPrizeSent('${escapeHtml(c._id)}')">Mark sent</button>`;
+        ? (vouchersPausedNow()
+          ? '<span style="color:var(--text-muted);font-size:0.78rem;">⏸️ Held · claims open ' + escapeHtml(voucherClaimsOpenLabel()) + '</span>'
+          : '<span style="color:var(--text-muted);font-size:0.78rem;">⏳ Not claimed</span>')
+        : `<button class="btn btn-outline" style="font-size:0.74rem;padding:4px 10px;" onclick="markPrizeSent('${escapeHtml(c._id)}')">Mark sent</button>`
+          + (vouchersPausedNow() ? '<div style="color:var(--text-muted);font-size:0.72rem;margin-top:2px;">⏸️ send from ' + escapeHtml(voucherClaimsOpenLabel()) + '</div>' : '');
     return `<tr${sent ? ' style="opacity:0.6;"' : ''}>
       <td style="font-weight:600;">${escapeHtml(c.name || '')}<div style="font-weight:400;color:var(--text-muted);font-size:0.78rem;">${escapeHtml(c.email || '')}</div></td>
       <td style="font-size:0.82rem;white-space:nowrap;">${escapeHtml(c.monthKey || '')}</td>
@@ -60509,6 +60576,35 @@ function voucherCopy(normalHtml, pausedHtml) {
   if (!vouchersPausedNow()) return normalHtml;
   return pausedHtml != null ? pausedHtml : `⏸️ <b>Vouchers are paused</b> and will resume in <b>${voucherResumeLabel()}</b>.`;
 }
+// ⏸️ HELD PRIZES (v1.468.0). The owner then asked (2026-12-02) that prizes
+// already EARNED before the pause are ALSO claimed only from February 2027:
+// November 2026 board winners, 30-day streaks already completed and encounter
+// quests won for a $10 voucher. Nothing is forfeited and nothing is deleted:
+//   • while paused, every place that would open the claim form calls
+//     _openPrizeClaim, which HOLDS the prize instead (rpgState.prizeHeld[ackKey]
+//     keeps the claim context + message) and tells the student the date;
+//   • submitPrizeClaim / claimPhysical refuse to write a prizeClaims doc while
+//     paused, so no claim can be made by any route until 1 Feb 2027;
+//   • the admin's client saves the held month's winners once, in December,
+//     into config/voucherHold (the board data rolls over, so in February the
+//     November ranking could not be worked out again). A student who never
+//     signs in during the pause is still offered their prize from it;
+//   • from 1 Feb 2027 rpgCheckPrizeClaim offers every held prize first, one at
+//     a time, exactly like a normal month-end claim. No admin step.
+function voucherClaimsOpenLabel() { return "1 " + voucherResumeLabel(); }
+// The last month that paid before the pause (its winners are the held ones).
+function voucherHeldMonth() {
+  const m = /^(\d{4})-(\d{2})$/.exec(voucherPauseFrom());
+  if (!m) return "";
+  const y = +m[1], mo = +m[2];
+  return mo === 1 ? (y - 1) + "-12" : y + "-" + String(mo - 1).padStart(2, "0");
+}
+function voucherHeldText() {
+  return "Prizes you have already won are kept for you and can be claimed from " + voucherClaimsOpenLabel() + ".";
+}
+// Board prizes a student claims through the month-end prompt (the all-time
+// boards and Spire are awarded by the admin from the winners table instead).
+const VOUCHER_HOLD_STUDENT_CATS = ["questions", "defenders", "raiders", "legends", "siege"];
 function rpgPrizeOffFor(tab, monthKey) {
   if (vouchersPausedFor(monthKey)) return true;   // ⏸️ every board pays nothing while vouchers are paused
   const months = RPG_NO_PRIZE_MONTHS[tab];
@@ -60637,7 +60733,13 @@ function rpgApplyVoucherPauseBanner() {
   const line = document.getElementById("voucherPauseLine");
   if (line) {
     line.style.display = paused ? "" : "none";
-    if (paused) line.innerHTML = `⏸️ <b>Vouchers are paused.</b> They will resume in <b>${voucherResumeLabel()}</b>. The boards still rank as usual, so keep practising and climbing.`;
+    if (paused) {
+      const held = rpgHeldPrizeCount();
+      line.innerHTML = `⏸️ <b>Vouchers are paused.</b> They will resume in <b>${voucherResumeLabel()}</b>. The boards still rank as usual, so keep practising and climbing. `
+        + (held
+          ? `🎟️ <b>You have ${held} prize${held === 1 ? "" : "s"} waiting</b>: claim ${held === 1 ? "it" : "them"} from <b>${voucherClaimsOpenLabel()}</b>.`
+          : `Prizes already won are kept and can be claimed from <b>${voucherClaimsOpenLabel()}</b>.`);
+    }
   }
   const sub = document.getElementById("rpgBoardSubtitle");
   if (sub) sub.textContent = paused
@@ -60785,6 +60887,10 @@ async function rpgCheckPrizeClaim() {
     if (_prizePromptShown || !rpgState || !currentUser || currentUser.role !== "student" || RPG_STORAGE_MODE !== "firestore") return;
     const prev = rpgPrevMonthKey();
     rpgState.prizeAck = rpgState.prizeAck || {};
+    // ⏸️ While vouchers are paused a winner's prize is HELD, not offered; once
+    // they are back, prizes held through the pause are offered first.
+    const paused = vouchersPausedNow();
+    if (!paused && await rpgOfferHeldPrize()) return;
     const rows = await rpgFetchLeaderboard(false);
     if (!rows) return;
     const cats = [
@@ -60809,6 +60915,7 @@ async function rpgCheckPrizeClaim() {
         const snap = await getDoc(doc(db, "prizeClaims", currentUser.uid + "_" + c.key));
         if (snap.exists()) { rpgState.prizeAck[c.key] = "claimed"; rpgSave(); continue; }
       } catch (_) {}
+      if (paused) { _showPrizeClaim(c, idx + 1, ranked[idx]); continue; }   // held: keep every win, open none
       _prizePromptShown = true;
       _showPrizeClaim(c, idx + 1, ranked[idx]);
       return; // one prompt at a time; others re-checked next sign-in
@@ -60820,14 +60927,11 @@ async function rpgCheckPrizeClaim() {
 // claim doc (uid_streak30_<cycle>) so a student can win it again.
 function rpgOfferStreakVoucher(cycle) {
   if (!rpgState || !currentUser || currentUser.role !== "student" || RPG_STORAGE_MODE !== "firestore") return;
-  _prizeClaimCtx = { ackKey: "streak30_" + cycle, monthKey: advToday(), rank: 0, value: 30, noun: "30-day practice streak", game: "", detail: "30-day 10-question streak", category: "streak" };
-  const el = id => document.getElementById(id);
-  if (el("prizeClaimMsg")) el("prizeClaimMsg").innerHTML =
-    `Incredible — you practised <b>10+ questions every day for 30 days straight</b>! Enter your details and we'll send your <b>$10 Popular voucher</b>.`;
-  if (el("prizePhone")) el("prizePhone").value = "";
-  if (el("prizeAddress")) el("prizeAddress").value = "";
-  if (el("prizeClaimOverlay")) el("prizeClaimOverlay").classList.add("active");
+  const ctx = { ackKey: "streak30_" + cycle, monthKey: advToday(), rank: 0, value: 30, noun: "30-day practice streak", game: "", detail: "30-day 10-question streak", category: "streak" };
+  const msg = `Incredible — you practised <b>10+ questions every day for 30 days straight</b>! Enter your details and we'll send your <b>$10 Popular voucher</b>.`;
+  if (!_openPrizeClaim(ctx, msg)) return false;   // ⏸️ held until vouchers resume
   _prizePromptShown = true;
+  return true;
 }
 async function rpgCheckStreakVoucher() {
   try {
@@ -60842,23 +60946,112 @@ async function rpgCheckStreakVoucher() {
         const snap = await getDoc(doc(db, "prizeClaims", currentUser.uid + "_" + ackKey));
         if (snap.exists()) { rpgState.prizeAck[ackKey] = "claimed"; rpgSave(); continue; }
       } catch (_) {}
-      rpgOfferStreakVoucher(c);
-      return;
+      if (rpgOfferStreakVoucher(c)) return;   // false while paused: held, look at the next cycle
     }
   } catch (e) { console.warn("streak voucher check", e); }
 }
+function _prizeOrdinal(rank) { return rank === 1 ? "1st" : rank === 2 ? "2nd" : rank === 3 ? "3rd" : rank + "th"; }
 function _showPrizeClaim(cat, rank, entry) {
-  _prizeClaimCtx = { ackKey: cat.key, monthKey: rpgPrevMonthKey(), rank, value: entry.v, noun: cat.noun, game: cat.game, detail: entry.detail || "" };
-  const ord = rank === 1 ? "1st" : rank === 2 ? "2nd" : rank === 3 ? "3rd" : rank + "th";
-  const el = id => document.getElementById(id);
-  const what = cat.key === rpgPrevMonthKey()
+  const monthKey = rpgPrevMonthKey();
+  const ctx = { ackKey: cat.key, monthKey, rank, value: entry.v, noun: cat.noun, game: cat.game, detail: entry.detail || "" };
+  const what = cat.key === monthKey
     ? `with <b>${entry.v}</b> question${entry.v === 1 ? "" : "s"} done — the <b>top 5</b>!`
     : `in <b>${escapeHtml(cat.game)}</b>${entry.detail ? ` (<b>${escapeHtml(entry.detail)}</b>)` : ""} — the <b>top ${cat.topN}</b>!`;
-  if (el("prizeClaimMsg")) el("prizeClaimMsg").innerHTML =
-    `You finished <b>${ord}</b> last month ${what} Enter your details and we'll send your <b>$10 Popular voucher</b>.`;
+  // The month is named (not "last month"), because a prize held through the
+  // voucher pause is shown again months later.
+  const msg = `You finished <b>${_prizeOrdinal(rank)}</b> in <b>${escapeHtml(_prizeMonthName(monthKey))}</b> ${what} Enter your details and we'll send your <b>$10 Popular voucher</b>.`;
+  return _openPrizeClaim(ctx, msg);
+}
+// The ONE door to the claim form. While vouchers are paused it never opens:
+// the prize is held (kept on the student's own save) and they are told when
+// they can claim it. Returns true only when the form really opened.
+function _openPrizeClaim(ctx, msgHtml) {
+  if (!ctx || !ctx.ackKey) return false;
+  if (vouchersPausedNow()) { rpgHoldPrize(ctx, msgHtml); return false; }
+  _prizeClaimCtx = ctx;
+  const el = id => document.getElementById(id);
+  if (el("prizeClaimMsg")) el("prizeClaimMsg").innerHTML = msgHtml || "";
   if (el("prizePhone")) el("prizePhone").value = "";
   if (el("prizeAddress")) el("prizeAddress").value = "";
   if (el("prizeClaimOverlay")) el("prizeClaimOverlay").classList.add("active");
+  return true;
+}
+const _prizeHeldTold = {};
+function rpgHoldPrize(ctx, msgHtml) {
+  if (!ctx || !ctx.ackKey || !rpgState) return;
+  rpgState.prizeHeld = rpgState.prizeHeld || {};
+  if (!rpgState.prizeHeld[ctx.ackKey]) {
+    rpgState.prizeHeld[ctx.ackKey] = { ctx: Object.assign({}, ctx), msg: String(msgHtml || ""), heldAt: new Date().toISOString() };
+    try { rpgSave(); } catch (_) {}
+  }
+  if (!_prizeHeldTold[ctx.ackKey]) {
+    _prizeHeldTold[ctx.ackKey] = 1;
+    try { showToast("🎟️ You've won a $10 Popular voucher! It is kept for you: claims open on " + voucherClaimsOpenLabel() + ".", "success"); } catch (_) {}
+  }
+  try { rpgApplyVoucherPauseBanner(); } catch (_) {}
+}
+// How many held prizes this student has not claimed yet.
+function rpgHeldPrizeCount() {
+  const held = (rpgState && rpgState.prizeHeld) || {};
+  const ack = (rpgState && rpgState.prizeAck) || {};
+  return Object.keys(held).filter(k => !ack[k]).length;
+}
+// The claim message for a winner read from the config/voucherHold snapshot.
+function _heldWinnerMsg(w) {
+  const what = w.category === "questions" ? "the questions board" : escapeHtml(w.game || w.category || "a board");
+  return `You finished <b>${_prizeOrdinal(w.rank || 1)}</b> on <b>${what}</b> in <b>${escapeHtml(_prizeMonthName(w.monthKey))}</b>`
+    + (w.result ? ` (<b>${escapeHtml(w.result)}</b>)` : "")
+    + `! Vouchers were paused, so we kept your prize for you. Enter your details and we'll send your <b>$10 Popular voucher</b>.`;
+}
+// From 1 Feb 2027: offer the first prize held through the pause. Returns true
+// when the claim form opened (one prompt at a time, like the month-end claim).
+async function rpgOfferHeldPrize() {
+  if (!rpgState || !currentUser || vouchersPausedNow()) return false;
+  rpgState.prizeHeld = rpgState.prizeHeld || {};
+  rpgState.prizeAck = rpgState.prizeAck || {};
+  const held = rpgState.prizeHeld, ack = rpgState.prizeAck;
+  // A winner who never signed in during the pause is found in the snapshot.
+  try {
+    const snap = await getDoc(doc(db, "config", "voucherHold"));
+    const data = snap.exists() ? snap.data() : null;
+    ((data && data.winners) || []).forEach(w => {
+      if (!w || w.uid !== currentUser.uid || !w.ackKey) return;
+      if (VOUCHER_HOLD_STUDENT_CATS.indexOf(w.category) < 0) return;
+      if (held[w.ackKey] || ack[w.ackKey]) return;
+      held[w.ackKey] = {
+        ctx: { ackKey: w.ackKey, monthKey: w.monthKey, rank: w.rank || 1, value: w.value || 0,
+               noun: w.category === "questions" ? "questions done" : (w.game || w.category), game: w.game || "",
+               detail: w.result || "", category: w.category },
+        msg: _heldWinnerMsg(w), heldAt: (data && data.savedAt) || new Date().toISOString()
+      };
+    });
+  } catch (e) { console.warn("held prizes snapshot", e); }
+  let changed = false;
+  for (const key of Object.keys(held)) {
+    if (ack[key]) { delete held[key]; changed = true; continue; }
+    try {
+      const snap = await getDoc(doc(db, "prizeClaims", currentUser.uid + "_" + key));
+      if (snap.exists()) { ack[key] = "claimed"; delete held[key]; changed = true; continue; }
+    } catch (_) {}
+    const h = held[key];
+    if (!h || !h.ctx) { delete held[key]; changed = true; continue; }
+    if (changed) { try { rpgSave(); } catch (_) {} }
+    if (!_openPrizeClaim(Object.assign({}, h.ctx, { ackKey: key }), h.msg)) return false;
+    _prizePromptShown = true;
+    return true;
+  }
+  if (changed) { try { rpgSave(); } catch (_) {} }
+  return false;
+}
+// ⏸️ No claim is written while vouchers are paused, whatever opened the form.
+function _prizeClaimRefusedWhilePaused() {
+  if (!vouchersPausedNow()) return false;
+  const ctx = _prizeClaimCtx;
+  const msgEl = document.getElementById("prizeClaimMsg");
+  _closePrizeClaim();
+  _prizePromptShown = false;
+  if (ctx) rpgHoldPrize(ctx, msgEl ? msgEl.innerHTML : "");
+  return true;
 }
 function _closePrizeClaim() {
   const o = document.getElementById("prizeClaimOverlay");
@@ -60867,6 +61060,7 @@ function _closePrizeClaim() {
 function dismissPrizeClaim() { _closePrizeClaim(); } // closes for now; re-prompts next sign-in
 async function submitPrizeClaim() {
   if (!_prizeClaimCtx || !currentUser) return;
+  if (_prizeClaimRefusedWhilePaused()) return;
   const phone = (document.getElementById("prizePhone").value || "").trim();
   const address = (document.getElementById("prizeAddress").value || "").trim();
   if (!phone || !address) { showToast("Please enter your contact number and address", "error"); return; }
@@ -60889,6 +61083,7 @@ async function submitPrizeClaim() {
     });
     rpgState.prizeAck = rpgState.prizeAck || {};
     rpgState.prizeAck[ctx.ackKey] = "claimed";
+    if (rpgState.prizeHeld) delete rpgState.prizeHeld[ctx.ackKey];
     rpgSave();
     _closePrizeClaim();
     _prizePromptShown = false;       // allow another category's prompt this session
@@ -60900,6 +61095,7 @@ async function submitPrizeClaim() {
 // instead of giving a mailing address.
 async function claimPhysical() {
   if (!_prizeClaimCtx || !currentUser) return;
+  if (_prizeClaimRefusedWhilePaused()) return;
   const phone = (document.getElementById("prizePhone").value || "").trim();
   const ctx = _prizeClaimCtx;
   try {
@@ -60920,6 +61116,7 @@ async function claimPhysical() {
     });
     rpgState.prizeAck = rpgState.prizeAck || {};
     rpgState.prizeAck[ctx.ackKey] = "claimed";
+    if (rpgState.prizeHeld) delete rpgState.prizeHeld[ctx.ackKey];
     rpgSave();
     _closePrizeClaim();
     _prizePromptShown = false;       // allow another category's prompt this session
@@ -61360,8 +61557,7 @@ function commOfferQuestPrize(quest) {
   const myScore = (isScore || isAuto) && quest.scores ? quest.scores[currentUser.uid] : null;
   const myPct = myScore ? Math.round(myScore.pct || 0) : null;
   const myTime = myScore && myScore.elapsedMs != null ? myScore.elapsedMs : (quest.winnerTimeMs != null ? quest.winnerTimeMs : null);
-  _prizeClaimCtx = { ackKey: 'enc_' + quest._id, monthKey: rpgMonthKey(), rank: 1, value: (isScore || isAuto ? (myPct != null ? myPct : quest.total || 0) : quest.count), noun: 'Encounter Quest', game: 'Encounter Quest', detail: (quest.title || 'Encounter Quest'), category: 'encounter' };
-  const el = id => document.getElementById(id);
+  const ctx = { ackKey: 'enc_' + quest._id, monthKey: rpgMonthKey(), rank: 1, value: (isScore || isAuto ? (myPct != null ? myPct : quest.total || 0) : quest.count), noun: 'Encounter Quest', game: 'Encounter Quest', detail: (quest.title || 'Encounter Quest'), category: 'encounter' };
   let how;
   if (isAuto) {
     how = quest.win === 'fastest' ? ('fastest to finish' + (myTime != null ? ' in <b>' + _fmtDuration(myTime) + '</b>' : '') + '!')
@@ -61372,12 +61568,10 @@ function commOfferQuestPrize(quest) {
   } else {
     how = 'first to finish ' + quest.count + ' questions!';
   }
-  if (el('prizeClaimMsg')) el('prizeClaimMsg').innerHTML =
-    '🏆 You won the <b>' + escapeHtml(quest.title || 'Encounter Quest') + '</b> — ' + how +
+  const msg = '🏆 You won the <b>' + escapeHtml(quest.title || 'Encounter Quest') + '</b> — ' + how +
     ' Enter your details and we\'ll send your <b>$10 Popular voucher</b>.';
-  if (el('prizePhone')) el('prizePhone').value = '';
-  if (el('prizeAddress')) el('prizeAddress').value = '';
-  if (el('prizeClaimOverlay')) el('prizeClaimOverlay').classList.add('active');
+  // ⏸️ A $10 quest won while vouchers are paused is held until they resume.
+  if (!_openPrizeClaim(ctx, msg)) return;
   showToast('🏆 You won the encounter quest!', 'success');
 }
 
@@ -64635,7 +64829,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.467.0';
+      f.src = 'science-legends.html?v=1.468.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -65992,7 +66186,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.467.0';
+  window.location.href = 'fps.html?v=1.468.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';

@@ -6,6 +6,9 @@ Every voucher (monthly boards, game boards, Strike, Realm of Embers, Ember Duel,
 streak and encounter quests) is switched off for December 2026 and January 2027, and students see that vouchers resume in
 February 2027. It turns back on by itself on 1 February 2027. Boards still rank, and no data was changed.
 
+Prizes already won before the pause (November 2026 winners, finished 30-day streaks, $10 quests) are kept and can be
+claimed only from 1 February 2027 (v1.468.0). The claim form opens for them by itself then.
+
 ## 📖 Explanations in the teacher's own words (v1.466.0)
 
 - Every answer Mr Chung writes on a worksheet in Ans Key is kept, word for word, with its question. When the portal's

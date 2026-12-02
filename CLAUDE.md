@@ -19,8 +19,17 @@ month keys `2026-12` and `2027-01` (`voucherPauseFrom` / `voucherResumeMonth`), 
   claim form. Quests created earlier keep their `$10 voucher`.
 - Copy that promised a voucher goes through `voucherCopy(normal, paused)` (TCG notes, Legends result, TCG board, Duel
   help), `rpgApplyVoucherPauseBanner` (Leaderboard banner + subtitle) and `.voucher-promise` (Strike announcement).
-- Prizes earned BEFORE the pause stay claimable: November 2026 board winners (claimed in December) and streak cycles
-  already completed.
+- **Prizes earned BEFORE the pause are held, and claimed only from 1 Feb 2027 (v1.468.0, owner's follow-up the same day).**
+  November 2026 board winners, completed streak cycles and $10 encounter quests won: nothing is forfeited or deleted.
+  `_openPrizeClaim(ctx, msg)` is the ONE door to the claim form (`_showPrizeClaim`, `rpgOfferStreakVoucher`,
+  `commOfferQuestPrize`, `rpgOfferHeldPrize` all go through it); while paused it calls `rpgHoldPrize` instead, which
+  keeps `{ctx, msg}` on the student's save under `rpgState.prizeHeld[ackKey]` and toasts the date.
+  `submitPrizeClaim` / `claimPhysical` refuse to write a `prizeClaims` doc while paused (`_prizeClaimRefusedWhilePaused`).
+  The November ranking rolls off the board as students play on, so the admin's client saves it once in December into
+  **`config/voucherHold`** (`voucherHoldSnapshot`, on admin load and on the Usage page; never overwritten). From
+  February `rpgCheckPrizeClaim` calls `rpgOfferHeldPrize` first (save + snapshot, students' categories only:
+  `VOUCHER_HOLD_STUDENT_CATS`), one prompt at a time, and the admin winners table lists the snapshot's winners
+  (status "⏸️ Held" while paused). Claims made on 1–2 Dec 2026, before this, exist; the table says send from Feb.
 - Checks: `node --test tools/voucher-pause-tests.mjs` (CI: `.github/workflows/voucher-pause.yml`).
 
 ## 📖 The answer book — explanations and keys in the teacher's own words (v1.466.0)
