@@ -906,7 +906,8 @@ test('hardcopy, payment type (monthly / package) and withdrawal', () => {
   assert.deepEqual(['2026-08', '2026-09', '2026-12', '2027-01'].map(p => C.familyIsBillable(pkg, p)), [true, false, false, true]);
   const gone = Object.assign({}, base, { withdrawn: true, lastMonth: '2026-11' });
   assert.deepEqual(['2026-11', '2026-12'].map(p => C.familyIsBillable(gone, p)), [true, false]);
-  assert.equal(C.familyIsBillable(gone), true, 'without a month: as before');
+  // Without a month it means this month, so the test must not depend on today's date.
+  assert.equal(C.familyIsBillable(Object.assign({}, gone, { lastMonth: '2099-12' })), true, 'without a month: as before');
   assert.equal([base].filter(C.familyIsBillable).length, 1, 'still works as a plain filter');
   // The record shows them.
   const rec = C.familyPaymentRecord(Object.assign({}, pkg, { withdrawn: true, lastMonth: '2026-10' }), [], [], { today: '2026-11-12', until: '2026-11' });
