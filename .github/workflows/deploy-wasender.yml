@@ -1,0 +1,92 @@
+name: Deploy WhatsApp sender phone
+
+# Publishes ONLY the isolated "polymath-wasender" Functions codebase (waSender,
+# the address the Office's WhatsApp sender phone asks for its next message) to
+# mathgen--app, then proves the live endpoint answers and refuses a wrong key.
+#
+# It uses the Admin SDK and the Office's own officeSettings documents, so no
+# Firestore rules change. No scheduled functions: the deploy account cannot
+# create Cloud Scheduler jobs. Needs the repository secret FIREBASE_SERVICE_ACCOUNT.
+# See wasender-function/README.md for the phone's setup.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wasender-function/**'
+      - 'tools/wasender-tests.mjs'
+      - '.github/workflows/deploy-wasender.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-wasender
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Only reviewed code on main is ever deployed, and never from a fork.
+    if: github.repository == 'polymathlc/cer' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FIREBASE_PROJECT: mathgen--app
+      FUNCTION_URL: https://us-central1-mathgen--app.cloudfunctions.net/waSender
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: wasender-function/functions/package-lock.json
+
+      - name: Install and test the function
+        run: |
+          npm ci --prefix wasender-function/functions --no-audit --no-fund
+          node --check wasender-function/functions/index.js
+          node --check wasender-function/functions/core.js
+          node --test tools/wasender-tests.mjs
+
+      - name: Prepare credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is missing."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          node -e 'const k=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(k.type!=="service_account"||!k.private_key) {console.error("FIREBASE_SERVICE_ACCOUNT is not a service-account JSON key."); process.exit(1);}' "$RUNNER_TEMP/firebase-sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-sa.json" >> "$GITHUB_ENV"
+
+      - name: Install the Firebase CLI
+        run: npm install -g firebase-tools --no-audit --no-fund
+
+      - name: Deploy the polymath-wasender codebase
+        run: firebase deploy --project "$FIREBASE_PROJECT" --config wasender-function/firebase.json --only functions:polymath-wasender:waSender --non-interactive --force
+
+      - name: Prove the live endpoint answers (and refuses a wrong key)
+        run: |
+          for i in $(seq 1 18); do
+            out=$(curl -s -w '\n%{http_code}' "$FUNCTION_URL?a=ping&k=not-the-real-key-000000000000000" --max-time 30 || true)
+            code=$(printf '%s' "$out" | tail -1)
+            body=$(printf '%s' "$out" | sed '$d')
+            if [ "$code" = "403" ] && printf '%s' "$body" | grep -q '"bad-key"'; then
+              echo "waSender is live and refuses a wrong key (attempt $i)."
+              exit 0
+            fi
+            echo "Attempt $i: HTTP $code; retrying in 10s."
+            sleep 10
+          done
+          echo "::error::$FUNCTION_URL did not answer as expected."
+          exit 1
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"

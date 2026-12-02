@@ -37,7 +37,7 @@ import {
   ANNOUNCE_STATUSES
 } from './office-core.mjs?v=1.17.0';
 
-export const WL_VERSION = '1.0.0';
+export const WL_VERSION = '1.1.0';
 export const LIST_KIND = 'walist';
 export const LIST_PREFIX = 'walist-';
 export const TITLE_MAX = 80;
@@ -83,8 +83,28 @@ export function cleanSent(raw) {
     if (!at) return;
     out[k] = {
       at, firstAt: msOf(v.firstAt) || at, n: Math.max(1, Math.floor(Number(v.n) || 1)),
-      by: String(v.by || ''), phone: String(v.phone || ''), how: v.how === 'mark' ? 'mark' : 'open'
+      by: String(v.by || ''), phone: String(v.phone || ''), how: ['mark', 'auto'].includes(v.how) ? v.how : 'open'
     };
+  });
+  return out;
+}
+// 🤖 v1.1.0: messages waiting for the sender phone, and those it could not send.
+export function cleanQueue(raw) {
+  const out = {};
+  Object.entries(raw || {}).forEach(([k, v]) => {
+    if (!v || typeof v !== 'object') return;
+    const phone = normalizeWhatsapp(v.phone);
+    const text = str(v.text, MESSAGE_MAX);
+    if (!phone || !text.trim()) return;
+    out[k] = { phone, text, name: str(v.name, NAME_MAX), at: msOf(v.at), by: String(v.by || ''), fails: Math.max(0, Math.floor(Number(v.fails) || 0)) };
+  });
+  return out;
+}
+export function cleanFailed(raw) {
+  const out = {};
+  Object.entries(raw || {}).forEach(([k, v]) => {
+    if (!v || typeof v !== 'object' || !msOf(v.at)) return;
+    out[k] = { at: msOf(v.at), error: str(v.error, 300), phone: String(v.phone || ''), name: str(v.name, NAME_MAX) };
   });
   return out;
 }
@@ -116,6 +136,7 @@ export function normalizeList(raw, id) {
     extra: cleanExtra(r.extra),
     removed, edits,
     sent: cleanSent(r.sent),
+    queue: cleanQueue(r.queue), failed: cleanFailed(r.failed), autoOn: !!r.autoOn,
     createdAt: msOf(r.createdAt) || (isListId(id) ? Number(String(id).slice(LIST_PREFIX.length)) : 0),
     createdBy: String(r.createdBy || ''),
     archived: !!r.archived,
@@ -203,7 +224,7 @@ export function listRows(list, families, ctx) {
         || (fam.students || []).filter(s => s.status !== 'left' && s.name).map(s => s.name),
       phone, noPhone: !phone, inFilter,
       removed: !!l.removed[key], edited: Object.prototype.hasOwnProperty.call(l.edits, key),
-      sent: l.sent[key] || null
+      sent: l.sent[key] || null, queued: l.queue[key] || null, failed: l.failed[key] || null
     };
     row.text = row.edited ? l.edits[key] : fillMessage(l.message, row);
     return row;
@@ -228,7 +249,7 @@ export function listRows(list, families, ctx) {
       key, familyId: '', extraId: x.id, extra: true, family: null, childOk: null,
       parentName: x.name, children: [], phone: x.phone, noPhone: !x.phone, inFilter: true,
       removed: !!l.removed[key], edited: Object.prototype.hasOwnProperty.call(l.edits, key),
-      sent: l.sent[key] || null
+      sent: l.sent[key] || null, queued: l.queue[key] || null, failed: l.failed[key] || null
     };
     row.text = row.edited ? l.edits[key] : fillMessage(l.message, row);
     rows.push(row);
@@ -255,26 +276,28 @@ export function rowState(r) {
   if (r.sent) return 'sent';
   if (r.removed) return 'removed';
   if (r.noPhone) return 'nophone';
+  if (r.queued) return 'queued';
   return 'todo';
 }
 export function listCounts(rows) {
-  const c = { total: 0, sent: 0, todo: 0, noPhone: 0, removed: 0, notInFilter: 0, marked: 0, twice: 0 };
+  const c = { total: 0, sent: 0, todo: 0, noPhone: 0, removed: 0, notInFilter: 0, marked: 0, twice: 0, queued: 0, auto: 0, failed: 0 };
   (rows || []).forEach(r => {
     const s = rowState(r);
     if (s === 'removed') { c.removed++; return; }
     c.total++;
-    if (s === 'sent') { c.sent++; if (r.sent.how === 'mark') c.marked++; if (r.sent.n > 1) c.twice++; if (!r.inFilter) c.notInFilter++; }
+    if (s === 'sent') { c.sent++; if (r.sent.how === 'mark') c.marked++; if (r.sent.how === 'auto') c.auto++; if (r.sent.n > 1) c.twice++; if (!r.inFilter) c.notInFilter++; }
     else if (s === 'nophone') c.noPhone++;
-    else c.todo++;
+    else if (s === 'queued') c.queued++;
+    else { c.todo++; if (r.failed) c.failed++; }
   });
   c.pct = c.total ? Math.round(c.sent / c.total * 100) : 0;
-  c.done = c.total > 0 && c.todo === 0;
+  c.done = c.total > 0 && c.todo === 0 && c.queued === 0;
   return c;
 }
 // To send first, A–Z; then the sent, the latest at the top.
 export function sortRows(rows) {
   const name = r => normText(r.parentName);
-  const order = { todo: 0, nophone: 1, sent: 2, removed: 3 };
+  const order = { todo: 0, queued: 1, nophone: 2, sent: 3, removed: 4 };
   return (rows || []).slice().sort((a, b) => {
     const sa = rowState(a), sb = rowState(b);
     if (sa !== sb) return order[sa] - order[sb];
@@ -292,7 +315,7 @@ export function showRows(rows, show, search) {
   const words = normText(search).split(' ').filter(Boolean);
   return (show === 'all' ? sortSteady(rows) : sortRows(rows)).filter(r => {
     const s = rowState(r);
-    if (show === 'todo' && s !== 'todo' && s !== 'nophone') return false;
+    if (show === 'todo' && s !== 'todo' && s !== 'nophone' && s !== 'queued') return false;
     if (show === 'sent' && s !== 'sent') return false;
     if (show !== 'all' && s === 'removed') return false;
     if (!words.length) return true;
@@ -387,7 +410,7 @@ export function filterCount(who) { return activeFamilyFilters(cleanWho(who).filt
 export function progressText(c) {
   if (!c.total) return 'Nobody on this list yet';
   if (c.done && !c.noPhone) return '✓ All ' + c.total + ' sent';
-  return c.sent + ' of ' + c.total + ' sent' + (c.todo ? ' · ' + c.todo + ' to go' : '') + (c.noPhone ? ' · ' + c.noPhone + ' without a number' : '');
+  return c.sent + ' of ' + c.total + ' sent' + (c.todo ? ' · ' + c.todo + ' to go' : '') + (c.queued ? ' · ' + c.queued + ' queued for the phone' : '') + (c.noPhone ? ' · ' + c.noPhone + ' without a number' : '');
 }
 // A list in the side list.
 export function listSummary(list, rows, now) {
@@ -408,9 +431,9 @@ export function listCsv(list, rows, now) {
   sortRows(rows).forEach(r => {
     const s = rowState(r);
     lines.push([r.parentName, listJoin(r.children || []), displayPhone(r.phone),
-      s === 'sent' ? 'Sent' : s === 'removed' ? 'Taken off' : s === 'nophone' ? 'No WhatsApp number' : 'Not sent',
+      s === 'sent' ? 'Sent' : s === 'removed' ? 'Taken off' : s === 'nophone' ? 'No WhatsApp number' : s === 'queued' ? 'Queued for the sender phone' : 'Not sent',
       r.sent ? absText(r.sent.at) : '', r.sent && r.sent.n > 1 ? absText(r.sent.firstAt) : '',
-      r.sent ? r.sent.n : '', r.sent ? whoText(r.sent.by) : '', r.sent ? (r.sent.how === 'mark' ? 'Marked by hand' : 'Opened WhatsApp') : '']);
+      r.sent ? r.sent.n : '', r.sent ? whoText(r.sent.by) : '', r.sent ? (r.sent.how === 'mark' ? 'Marked by hand' : r.sent.how === 'auto' ? 'Sender phone' : 'Opened WhatsApp') : '']);
   });
   return '﻿' + '# ' + listTitle(l) + '\n' + lines.map(row => row.map(esc).join(',')).join('\n') + '\n';
 }
@@ -428,3 +451,87 @@ export function listReport(list, rows, now) {
   return out.join('\n');
 }
 export { plural, displayPhone, normalizeWhatsapp };
+
+/* ─── 7. 🤖 The sender phone (v1.1.0) ───
+   officeSettings/waSender, shared with the waSender function
+   (wasender-function/functions/core.js, which owns the rules about pace). */
+export const SENDER_DOC = 'waSender';
+export const SENDER_URL = 'https://us-central1-mathgen--app.cloudfunctions.net/waSender';
+export const SENDER_DEFAULTS = Object.freeze({ cap: 60, startHour: 9, endHour: 21, gapMin: 30, gapMax: 90 });
+export const SENDER_LIMITS = Object.freeze({ cap: [1, 300], startHour: [0, 23], endHour: [1, 24], gapMin: [10, 3600], gapMax: [10, 7200] });
+export const ONLINE_MS = 7 * 60 * 1000;   // the phone checks in at least every 5 minutes
+const clampN = (v, [lo, hi], d) => { const n = Number(v); return Math.min(hi, Math.max(lo, Math.round(Number.isFinite(n) ? n : d))); };
+export function normalizeSender(raw) {
+  const r = raw || {};
+  const s = {
+    keyHash: /^[0-9a-f]{64}$/.test(String(r.keyHash || '')) ? String(r.keyHash) : '',
+    keyMadeAt: msOf(r.keyMadeAt), keyMadeBy: String(r.keyMadeBy || ''),
+    paused: !!r.paused, pauseReason: String(r.pauseReason || ''),
+    day: String(r.day || ''), sentToday: Math.max(0, Math.floor(Number(r.sentToday) || 0)),
+    nextAt: msOf(r.nextAt), lastSentAt: msOf(r.lastSentAt), lastSeenAt: msOf(r.lastSeenAt),
+    lastError: String(r.lastError || ''), failStreak: Math.max(0, Math.floor(Number(r.failStreak) || 0))
+  };
+  Object.keys(SENDER_DEFAULTS).forEach(k => { s[k] = clampN(r[k], SENDER_LIMITS[k], SENDER_DEFAULTS[k]); });
+  if (s.endHour <= s.startHour) s.endHour = Math.min(24, s.startHour + 1);
+  if (s.gapMax < s.gapMin) s.gapMax = s.gapMin;
+  return s;
+}
+export function cleanSenderSettings(d) {
+  const s = normalizeSender(d);
+  return { cap: s.cap, startHour: s.startHour, endHour: s.endHour, gapMin: s.gapMin, gapMax: s.gapMax };
+}
+const sgDayOf = ms => new Date(Number(ms) + SG).toISOString().slice(0, 10);
+export function hourText(h) {
+  const n = Number(h) % 24;
+  if (Number(h) === 24) return 'midnight';
+  return (n % 12 || 12) + ' ' + (n < 12 ? 'AM' : 'PM');
+}
+// The phone at a glance: { state: 'none'|'never'|'online'|'offline'|'paused', text, sentToday }
+export function senderStatus(raw, now) {
+  const s = normalizeSender(raw);
+  const n = now || Date.now();
+  const sentToday = s.day === sgDayOf(n) ? s.sentToday : 0;
+  const base = { sentToday, cap: s.cap, hours: hourText(s.startHour) + '–' + hourText(s.endHour) };
+  if (!s.keyHash) return Object.assign(base, { state: 'none', text: 'Not set up yet' });
+  if (s.paused) return Object.assign(base, { state: 'paused', text: 'Paused' + (s.pauseReason ? ': ' + s.pauseReason : '') });
+  if (!s.lastSeenAt) return Object.assign(base, { state: 'never', text: 'Waiting for the phone to check in for the first time' });
+  if (n - s.lastSeenAt <= ONLINE_MS) return Object.assign(base, { state: 'online', text: 'Phone online (checked in ' + whenText(s.lastSeenAt, n) + ')' });
+  return Object.assign(base, { state: 'offline', text: 'Phone not seen since ' + whenText(s.lastSeenAt, n) + ' — is it on, unlocked and on Wi-Fi?' });
+}
+// When the next queued message should go, in words.
+export function nextSendText(raw, now) {
+  const s = normalizeSender(raw);
+  const n = now || Date.now();
+  const st = senderStatus(raw, n);
+  if (st.state === 'paused' || st.state === 'none') return '';
+  const hour = new Date(n + SG).getUTCHours();
+  if (st.sentToday >= s.cap) return 'Today\'s ' + s.cap + ' are done: the rest go from ' + hourText(s.startHour) + ' tomorrow';
+  if (hour < s.startHour) return 'Sending starts at ' + hourText(s.startHour);
+  if (hour >= s.endHour) return 'Sending hours are over: the rest go from ' + hourText(s.startHour) + ' tomorrow';
+  if (s.nextAt > n) return 'Next one at about ' + timeText(s.nextAt);
+  return 'Next one as soon as the phone checks in';
+}
+// What to put in a list's queue: everyone still to send who has a number and a message.
+export function queueEntries(rows, opts) {
+  const o = opts || {};
+  const out = {};
+  (rows || []).forEach(r => {
+    if (rowState(r) !== 'todo' || !r.phone || !String(r.text || '').trim()) return;
+    out[r.key] = { phone: r.phone, text: r.text, name: r.parentName || '', at: (o.at || Date.now()), by: String(o.by || '') };
+  });
+  return out;
+}
+// How long the queue takes, at the middle of the gap, within the day's hours and cap.
+export function queueEstimate(n, raw) {
+  const s = normalizeSender(raw);
+  if (!n) return '';
+  const perDay = Math.min(s.cap, Math.floor((s.endHour - s.startHour) * 3600 / ((s.gapMin + s.gapMax) / 2)) + 1);
+  if (n > perDay) return 'about ' + Math.ceil(n / perDay) + ' days (' + perDay + ' a day)';
+  const mins = Math.max(1, Math.round(n * (s.gapMin + s.gapMax) / 2 / 60));
+  return mins < 60 ? 'about ' + mins + ' min' : 'about ' + (Math.round(mins / 6) / 10) + ' hours';
+}
+export function makeKey(randomBytes) {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  return Array.from(randomBytes || []).slice(0, 32).map(b => abc[b % abc.length]).join('');
+}
+export function senderLink(key) { return SENDER_URL + '?k=' + encodeURIComponent(key); }

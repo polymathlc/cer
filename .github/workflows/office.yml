@@ -10,10 +10,10 @@ name: Polymath Office
 
 on:
   pull_request:
-    paths: ['office/**', 'pay/**', 'tools/office-*', '.github/workflows/office.yml', 'schedule/index.html', 'products/index.html']
+    paths: ['office/**', 'pay/**', 'tools/office-*', 'wasender-function/functions/core.js', '.github/workflows/office.yml', 'schedule/index.html', 'products/index.html']
   push:
     branches: [main]
-    paths: ['office/**', 'pay/**', 'tools/office-*', '.github/workflows/office.yml', 'schedule/index.html', 'products/index.html']
+    paths: ['office/**', 'pay/**', 'tools/office-*', 'wasender-function/functions/core.js', '.github/workflows/office.yml', 'schedule/index.html', 'products/index.html']
 
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
           node --check office/lesson-updates.mjs
           node --check office/attendance-core.mjs
           node --check office/whatsapp-list.mjs
-          node --test tools/office-core-tests.mjs tools/office-referral-tests.mjs tools/office-rules-tests.mjs tools/office-autopilot-tests.mjs tools/office-lessons-tests.mjs tools/office-attendance-tests.mjs tools/office-walist-tests.mjs
+          node --test tools/office-core-tests.mjs tools/office-referral-tests.mjs tools/office-rules-tests.mjs tools/office-autopilot-tests.mjs tools/office-lessons-tests.mjs tools/office-attendance-tests.mjs tools/office-walist-tests.mjs tools/wasender-tests.mjs
 
       - name: Install the page libraries and Chromium
         run: |

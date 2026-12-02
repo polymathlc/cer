@@ -18,6 +18,7 @@ import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import * as PHONE from '../wasender-function/functions/core.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = process.env.OFFICE_SHOTS || join(ROOT, 'artifacts', 'office-walist');
@@ -96,6 +97,31 @@ function watch(page, label) {
 let passed = 0;
 const ok = name => { passed++; console.log('ok   ' + name); };
 const row = (page, parent) => page.locator('.wl-row', { hasText: parent });
+// 🤖 A stand-in for the sender phone and the waSender function: the real rules
+// (wasender-function/functions/core.js) run here on the page's own data, and their
+// writes go back through the page's Firestore, as the function's would.
+async function writePatch(page, docId, patch) {
+  const entries = Object.entries(patch).map(([k, v]) => [k, v === PHONE.DELETE ? null : v, v === PHONE.DELETE]);
+  await page.evaluate(({ docId, entries }) => {
+    const args = [];
+    entries.forEach(([path, val, del]) => { args.push(new firebase.firestore.FieldPath(...path.split('.')), del ? firebase.firestore.FieldValue.delete() : val); });
+    return firebase.firestore().collection('officeSettings').doc(docId).update(...args);
+  }, { docId, entries });
+}
+async function phoneTurn(page, report, at) {
+  const now = at || await page.evaluate(() => Date.now());
+  const st = await store(page);
+  const sender = st['officeSettings/waSender'];
+  const lists = Object.entries(st).filter(([k, v]) => k.startsWith('officeSettings/walist-') && v.autoOn).map(([k, v]) => PHONE.normalizeQueueList(v, k.split('/')[1]));
+  const d = PHONE.decideNext(sender, lists, now);
+  if (d.action !== 'send') return d;
+  await writePatch(page, 'waSender', PHONE.claimPatch(d, now));
+  const st2 = await store(page);
+  const r = PHONE.applyReport(st2['officeSettings/waSender'], st2['officeSettings/' + d.list], Object.assign({ list: d.list, key: d.key }, report || { ok: true }), now + 5000, 0.5);
+  await writePatch(page, 'waSender', r.senderPatch);
+  if (Object.keys(r.listPatch).length) await writePatch(page, d.list, r.listPatch);
+  return Object.assign({}, d, { result: r.result, now });
+}
 const textOf = url => new URL(url).searchParams.get('text');
 async function until(locator, re, gone) {
   for (let i = 0; i < 100; i++) {
@@ -347,6 +373,92 @@ try {
   await shot(ph, '08-phone-sent', { fullPage: false });
   await phoneCtx.close();
   ok('on a phone: the WhatsApp app link and a list that fits');
+
+  /* 13. 🤖 The sender phone: its link, a queue, a message it sends, one it cannot, and Stop. */
+  await page.locator('[data-wl="senderOpen"]').first().click();
+  await page.waitForSelector('#wl-sender');
+  assert.match(await page.locator('#wl-sender').innerText(), /Not set up yet/);
+  await page.locator('[data-wl="makeKey"]').click();
+  const linkText = await (await page.waitForSelector('#wl-keylink')).innerText();
+  assert.match(linkText, /^https:\/\/us-central1-mathgen--app\.cloudfunctions\.net\/waSender\?k=[A-Za-z0-9]{32}$/);
+  const phoneKey = new URL(linkText).searchParams.get('k');
+  let st = await store(page);
+  assert.equal(st['officeSettings/waSender'].keyHash, PHONE.hashKey(phoneKey), 'only the hash of the key is stored');
+  assert.ok(PHONE.keyMatches(phoneKey, st['officeSettings/waSender'].keyHash), 'the function accepts the key the Office made');
+  assert.equal(st['officeSettings/waSender'].cap, 60);
+  await page.locator('[data-wl="copyKey"]').click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), linkText);
+  await page.locator('#ws-cap').fill('40');
+  await page.locator('[data-wl="senderSave"]').click();
+  await page.waitForTimeout(300);
+  st = await store(page);
+  assert.equal(st['officeSettings/waSender'].cap, 40);
+  await page.locator('[data-wl="hideKey"]').click();
+  await shot(page, '09-sender-phone', { fullPage: false });
+  // Queue the one still to send.
+  await page.locator('[data-wl="queueAsk"]').click();
+  await until(page.locator('.wl-auto'), /Queue 1 message for the sender phone\?[\s\S]*at most 40 a day/);
+  await page.locator('[data-wl="queueAll"]').click();
+  await until(row(page, 'Mdm Ong'), /Waiting for the sender phone/);
+  await until(page.locator('.wl-send'), /4 of 6 sent · 1 queued for the phone/);
+  st = await store(page);
+  const qList = Object.entries(st).find(([k, v]) => k.startsWith('officeSettings/walist-') && v.autoOn);
+  assert.ok(qList, 'the list is marked as having a queue');
+  assert.equal(qList[1].queue.ong.text, 'Hi Mdm Ong, there are *no lessons* on Monday for the holiday. Ivan Ong will have a make-up class on Saturday. Thank you!');
+  assert.equal(qList[1].queue.ong.phone, '6591110005');
+  assert.match(await page.locator('.wl-auto').innerText(), /Waiting for the phone to check in for the first time/);
+  await shot(page, '10-queued', { fullPage: false });
+  // The phone's turn: it sends Mdm Ong's message and it is ticked here.
+  const t1 = await phoneTurn(page);
+  assert.equal(t1.action, 'send');
+  assert.equal(t1.url, 'https://wa.me/6591110005?text=' + encodeURIComponent(qList[1].queue.ong.text));
+  assert.equal(t1.pkg, 'com.whatsapp.w4b');
+  assert.equal(t1.result, 'sent');
+  await until(row(page, 'Mdm Ong'), /🤖 Sent by the sender phone/);
+  await until(page.locator('.wl-send'), /5 of 6 sent · 1 without a number/);
+  st = await store(page);
+  assert.equal(st[qList[0]].autoOn, false, 'the queue is finished');
+  assert.equal(st['officeSettings/waSender'].sentToday, 1);
+  assert.equal(st[qList[0]].sent.ong.how, 'auto');
+  assert.equal((await phoneTurn(page)).reason, 'empty', 'nothing more to send');
+  // Someone added by hand, queued, and the phone cannot send it twice: set aside for the admin.
+  await page.locator('[data-wl="addOpen"]').click();
+  await page.locator('#wl-add-name').fill('Test phone');
+  await page.locator('#wl-add-phone').fill('8123 4567');
+  await page.locator('[data-wl="addSave"]').click();
+  await until(row(page, 'Test phone'), /added by hand/);
+  await page.locator('[data-wl="queueAsk"]').click();
+  await page.locator('[data-wl="queueAll"]').click();
+  await until(row(page, 'Test phone'), /Waiting for the sender phone/);
+  let now0 = await page.evaluate(() => Date.now());
+  const f1 = await phoneTurn(page, { ok: false, error: 'Send button not found' }, now0 + 120000);
+  assert.equal(f1.result, 'retry');
+  await until(row(page, 'Test phone'), /1 try failed, trying again/);
+  const f2 = await phoneTurn(page, { ok: false, error: 'Send button not found' }, now0 + 240000);
+  assert.equal(f2.result, 'failed');
+  await until(row(page, 'Test phone'), /The sender phone could not send this[^\n]*Send button not found/);
+  assert.equal(await row(page, 'Test phone').locator('[data-wl="send"]').count(), 1, 'back to a 💬 button for the admin');
+  // Queued again, then Stop: the phone gets nothing.
+  await page.locator('[data-wl="queueAsk"]').click();
+  await page.locator('[data-wl="queueAll"]').click();
+  await until(row(page, 'Test phone'), /Waiting for the sender phone/);
+  await page.locator('[data-wl="stopQueue"]').click();
+  await until(row(page, 'Test phone'), /Waiting for the sender phone/, true);
+  assert.equal((await phoneTurn(page, null, now0 + 400000)).reason, 'empty');
+  // Queued, then sent by hand: the phone skips it.
+  await page.locator('[data-wl="queueAsk"]').click();
+  await page.locator('[data-wl="queueAll"]').click();
+  await until(row(page, 'Test phone'), /Waiting for the sender phone/);
+  await openChat(page, row(page, 'Test phone').locator('[data-wl="send"]'));
+  await until(row(page, 'Test phone'), /✓ Sent just now/);
+  assert.equal((await phoneTurn(page, null, now0 + 500000)).reason, 'empty', 'sent by hand while queued: the phone does not send it again');
+  // Pause and resume.
+  await page.locator('[data-wl="senderPause"]').first().click();
+  await until(page.locator('#wl-sender'), /Paused: Paused in the Office by Zhi Kai/);
+  await page.locator('[data-wl="senderResume"]').first().click();
+  await until(page.locator('#wl-sender'), /Paused/, true);
+  await shot(page, '11-sender-done', { fullPage: false });
+  ok('🤖 the sender phone: its link, a queue it sends and ticks, a failure set aside, Stop, sent by hand, pause');
 
   assert.deepEqual(errors, [], 'no page errors');
 } finally {
