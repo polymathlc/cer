@@ -799,6 +799,20 @@
   .wl-foot { margin-top:4px; flex-wrap:wrap; }
   .wl-del { display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; padding:4px 8px; border-radius:10px; background:var(--red-bg); border:1px solid var(--red-line); }
   #wl-saved { font-weight:600; }
+  .wl-auto { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:12px 0 0; padding:12px 14px; border:1px solid var(--line-2); border-radius:12px; background:var(--paper); }
+  .wl-auto.on { background:#eef6ff; border-color:#bcd7f5; }
+  .wl-auto .actions { margin:0; }
+  .wl-auto-st { color:var(--muted); margin-top:4px; }
+  .wl-dot.blue { background:#2f80ed; }
+  .wl-queueline { color:#1d4f91; font-weight:700; font-size:13.5px; margin-top:2px; }
+  .wl-failline { color:var(--amber); font-weight:700; font-size:13px; margin-top:2px; }
+  .wl-row.queued { background:linear-gradient(90deg, rgba(47,128,237,.06), transparent 60%); }
+  .wl-sender { margin-top:14px; }
+  .wl-h3 { font-size:14px; font-weight:800; margin:14px 0 6px; }
+  .wl-key code { display:block; margin-top:6px; padding:8px 10px; background:#fff; border:1px solid var(--line); border-radius:8px; font-size:12.5px; word-break:break-all; user-select:all; }
+  .wl-sender-form { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+  .wl-steps { margin:0 0 0 18px; line-height:1.6; }
+  .wl-steps li { margin-bottom:4px; }
   @media (max-width:1100px) { .wl-cards { grid-template-columns:minmax(0,1fr); } }
   @media (max-width:900px) {
     .wl-grid { grid-template-columns:minmax(0,1fr); }
@@ -935,7 +949,7 @@
 
 <!-- ⏰ The lesson clock (when a lesson is over), shared with Polymath Online -->
 <script src="../online/lesson-clock.js?v=1.15.0"></script>
-<script type="module" src="office-app.mjs?v=1.19.0"></script>
+<script type="module" src="office-app.mjs?v=1.20.0"></script>
 <!-- 📈 Weekly parent progress reports: the Reports tab (v1.16.0) -->
 <script type="module" src="weekly-reports.mjs?v=1.1.0"></script>
 <!-- 💬 Parent WhatsApp lesson updates: the Lessons tab (v1.18.0) -->
@@ -943,6 +957,6 @@
 <!-- 📊 School results before and after joining: the Results tab -->
 <script type="module" src="school-results.mjs?v=1.0.0"></script>
 <!-- 📲 Any message to a list of parents by WhatsApp, with who was sent and when -->
-<script type="module" src="whatsapp-list.mjs?v=1.0.0"></script>
+<script type="module" src="whatsapp-list.mjs?v=1.1.0"></script>
 </body>
 </html>

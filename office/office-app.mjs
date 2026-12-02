@@ -19,7 +19,8 @@
      💬 Lessons    (v1.18.0, lesson-updates.mjs) a WhatsApp to every parent after
                    each lesson: covered, how the child did, homework; one tap each
      📲 WhatsApp   (v1.19.0, whatsapp-list.mjs) any message to a list of parents,
-                   one tap each, with who was sent and when (officeSettings/walist-*)
+                   one tap each, with who was sent and when (officeSettings/walist-*);
+                   v1.20.0: 🤖 or sent by a spare Android "sender phone" (wasender-function/)
 
    Everything that decides a NUMBER or a SENTENCE lives in office-core.mjs, which
    the parents' page (pay/) and the monthly autopilot (tools/office-autopilot.mjs)
@@ -39,7 +40,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 import * as C from './office-core.mjs?v=1.17.0';
 
-const OFFICE_VERSION = 'v1.19.0';
+const OFFICE_VERSION = 'v1.20.0';
 
 /* ═══════════════ Firebase — the CER project ═══════════════ */
 firebase.initializeApp({

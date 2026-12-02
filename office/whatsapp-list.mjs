@@ -34,9 +34,9 @@
    Reads and writes officeSettings/walist-<ms> (kind 'walist'), so the office's
    Firestore rules already cover it (admins only) and need no change.
    ═══════════════════════════════════════════════════════════════════════════ */
-import * as WL from './whatsapp-list-core.mjs?v=1.0.0';
+import * as WL from './whatsapp-list-core.mjs?v=1.1.0';
 
-const WL_UI_VERSION = '1.0.0';
+const WL_UI_VERSION = '1.1.0';
 const O = window.PolymathOffice;
 const C = O.C;
 const db = firebase.firestore();
@@ -68,7 +68,10 @@ const R = {
   confirmDelete: '',  // listId waiting for "Yes, delete"
   creating: false,
   unsub: null, started: false,
-  local: {}           // listId → { sent:{}, removed:{}, edits:{} } shown before Firestore answers
+  local: {},          // listId → { sent:{}, removed:{}, edits:{}, queue:{} } shown before Firestore answers
+  // 🤖 v1.1.0: the sender phone
+  sender: WL.normalizeSender({}), senderRaw: {}, senderLoaded: false, senderUnsub: null,
+  senderOpen: false, senderDraft: null, newKey: '', confirmQueue: '', tick: 0
 };
 
 /* ─── Data ─── */
@@ -95,9 +98,17 @@ function start() {
     if (R.cur && !R.lists.some(l => l.id === R.cur) && !R.creating) R.cur = '';
     rerender();
   }, err => { R.error = (err && err.message) || 'could not be read'; R.loaded = true; rerender(); });
+  R.senderUnsub = listRef(WL.SENDER_DOC).onSnapshot(d => {
+    R.senderRaw = d.exists ? d.data() : {}; R.sender = WL.normalizeSender(R.senderRaw); R.senderLoaded = true; rerender();
+  }, err => { console.warn('sender phone', err); R.senderLoaded = true; rerender(); });
+  // "Checked in 2 min ago" and "next at" move with the clock.
+  clearInterval(R.tick);
+  R.tick = setInterval(() => { if (!document.hidden && O.S.view === 'whatsapp') rerender(); }, 30000);
 }
 function stop() {
   if (R.unsub) { try { R.unsub(); } catch (e) { /* gone */ } R.unsub = null; }
+  if (R.senderUnsub) { try { R.senderUnsub(); } catch (e) { /* gone */ } R.senderUnsub = null; }
+  clearInterval(R.tick);
   R.started = false;
 }
 firebase.auth().onAuthStateChanged(user => {
@@ -114,13 +125,14 @@ function curList() {
   if (!l) return null;
   const loc = R.local[l.id];
   if (!loc) return l;
-  const out = Object.assign({}, l, { sent: Object.assign({}, l.sent), removed: Object.assign({}, l.removed), edits: Object.assign({}, l.edits) });
+  const out = Object.assign({}, l, { sent: Object.assign({}, l.sent), removed: Object.assign({}, l.removed), edits: Object.assign({}, l.edits), queue: Object.assign({}, l.queue) });
+  Object.entries(loc.queue || {}).forEach(([k, v]) => { if (v) out.queue[k] = v; else delete out.queue[k]; });
   Object.entries(loc.sent || {}).forEach(([k, v]) => { if (v) out.sent[k] = v; else delete out.sent[k]; });
   Object.entries(loc.removed || {}).forEach(([k, v]) => { if (v) out.removed[k] = true; else delete out.removed[k]; });
   Object.entries(loc.edits || {}).forEach(([k, v]) => { if (v) out.edits[k] = v; else delete out.edits[k]; });
   return out;
 }
-function local(id) { return R.local[id] || (R.local[id] = { sent: {}, removed: {}, edits: {} }); }
+function local(id) { return R.local[id] || (R.local[id] = { sent: {}, removed: {}, edits: {}, queue: {} }); }
 function ctx() {
   return {
     schedule: O.S.schedule || { slots: {} }, invoices: O.S.invoices || [], payments: O.S.payments || [],
@@ -173,12 +185,17 @@ function markSent(key, how, phone) {
   const prev = l.sent[key] || null;
   const entry = WL.sentEntry(prev, { at: Date.now(), by: who(), phone: phone || (row && row.phone) || '', how });
   local(l.id).sent[key] = entry;
-  write(l.id, { sent: { [key]: entry } });
+  if (l.queue[key]) {
+    // Sent by hand while it waited for the phone: the phone must not send it too.
+    local(l.id).queue[key] = null;
+    const rest = Object.keys(l.queue).filter(k => k !== key).length;
+    write(l.id, Object.assign({ sent: { [key]: entry }, queue: { [key]: FV.delete() } }, rest ? {} : { autoOn: false }));
+  } else write(l.id, { sent: { [key]: entry } });
   return { prev, entry, row };
 }
 
 /* ─── The view ─── */
-const STATE_PILL = { sent: 'green', todo: 'amber', nophone: 'red', removed: 'grey' };
+const STATE_PILL = { sent: 'green', todo: 'amber', nophone: 'red', removed: 'grey', queued: 'blue' };
 function rowHtml(l, r) {
   const st = WL.rowState(r);
   const open = !!R.open[r.key];
@@ -196,9 +213,11 @@ function rowHtml(l, r) {
   let state = '';
   if (st === 'sent') {
     const s = r.sent;
-    state = '<div class="wl-sentline">✓ ' + (s.how === 'mark' ? 'Marked sent ' : 'Sent ') + esc(WL.whenText(s.at)) + (s.by ? ' · ' + esc(WL.whoText(s.by)) : '')
+    state = '<div class="wl-sentline">✓ ' + (s.how === 'mark' ? 'Marked sent ' : s.how === 'auto' ? '🤖 Sent by the sender phone ' : 'Sent ') + esc(WL.whenText(s.at)) + (s.by && s.how !== 'auto' ? ' · ' + esc(WL.whoText(s.by)) : '')
       + (s.n > 1 ? ' <span class="muted">· opened ' + s.n + '×, first ' + esc(WL.shortWhen(s.firstAt)) + '</span>' : '') + '</div>';
   } else if (st === 'removed') state = '<div class="small muted">Taken off this list</div>';
+  else if (st === 'queued') state = '<div class="wl-queueline">⏳ Waiting for the sender phone' + (r.queued.fails ? ' <span class="warn-t">(1 try failed, trying again)</span>' : '') + '</div>';
+  else if (r.failed) state = '<div class="wl-failline">⚠ The sender phone could not send this ' + esc(WL.whenText(r.failed.at)) + (r.failed.error ? ': ' + esc(r.failed.error) : '') + '. Send it yourself, or queue it again.</div>';
   let acts = '';
   if (st === 'todo') {
     acts += '<a class="btn wa small" href="' + esc(link) + '" target="polymath_whatsapp" rel="noopener" data-wl="send" data-k="' + esc(r.key) + '">💬 WhatsApp</a>';
@@ -206,6 +225,9 @@ function rowHtml(l, r) {
   } else if (st === 'sent') {
     if (link) acts += '<a class="btn ghost small" href="' + esc(link) + '" target="polymath_whatsapp" rel="noopener" data-wl="send" data-k="' + esc(r.key) + '" title="Opens the chat again">💬 Again</a>';
     acts += '<button class="btn ghost small" data-wl="unsend" data-k="' + esc(r.key) + '" title="Not sent after all">↶ Undo</button>';
+  } else if (st === 'queued') {
+    acts += '<a class="btn ghost small" href="' + esc(link) + '" target="polymath_whatsapp" rel="noopener" data-wl="send" data-k="' + esc(r.key) + '" title="Send it yourself now; the phone then skips it">💬 Myself</a>';
+    acts += '<button class="btn ghost small" data-wl="unqueue" data-k="' + esc(r.key) + '" title="The phone will not send it">✕ Unqueue</button>';
   } else if (st === 'nophone') {
     if (r.familyId && !r.gone) acts += '<button class="btn ghost small" data-act="openFamily" data-id="' + esc(r.familyId) + '">＋ Add number</button>';
   } else if (st === 'removed') {
@@ -304,7 +326,7 @@ function sendHtml(l, rows) {
   const next = WL.nextRow(rows, R.lastOpened);
   const shown = WL.showRows(rows, R.show, R.search);
   const seg = WL.SHOW.map(t => {
-    const n = t.key === 'todo' ? c.todo + c.noPhone : t.key === 'sent' ? c.sent : c.total + c.removed;
+    const n = t.key === 'todo' ? c.todo + c.queued + c.noPhone : t.key === 'sent' ? c.sent : c.total + c.removed;
     return '<button class="seg ' + (R.show === t.key ? 'on' : '') + '" data-wl="show" data-k="' + t.key + '" aria-pressed="' + (R.show === t.key) + '">' + esc(t.label) + ' <span class="n">' + n + '</span></button>';
   }).join('');
   const blocked = WL.messageProblems(messageOf(l)).some(p => p.level === 'block');
@@ -317,6 +339,7 @@ function sendHtml(l, rows) {
     + '<div class="wl-progress"><b>' + esc(WL.progressText(c)) + '</b></div>'
     + '<div class="meter" style="margin-top:6px;max-width:420px;"><span style="width:' + c.pct + '%"></span></div></div>'
     + '<div class="wl-next-wrap">' + nextBtn + '</div></div>'
+    + (blocked ? '' : autoHtml(l, rows, c))
     + (just ? '<div class="banner green" style="margin:12px 0 0;"><div class="big">✅</div><div><b>' + esc(just.parentName) + ': WhatsApp opened ' + esc(WL.whenText(just.sent.at)) + '.</b>Press send in WhatsApp, then come back here for the next one. If it did not go, press ↶ Undo on their row.</div></div>' : '')
     + '<div class="wl-tools"><div class="segs" role="group" aria-label="Show">' + seg + '</div>'
     + '<div class="search"><input type="search" placeholder="Search name, child or number" value="' + esc(R.search) + '" data-wl-in="search" data-keep="wl-search" aria-label="Search this list"></div></div>'
@@ -324,6 +347,66 @@ function sendHtml(l, rows) {
       : '<div class="muted small" style="padding:16px 4px;">' + (R.search ? 'Nobody matches the search.' : R.show === 'todo' ? (c.total ? '🎉 Nobody left to send.' : 'Nobody matches the filters. Change “Who gets it”.') : R.show === 'sent' ? 'Nobody sent yet.' : 'Nobody on this list.') + '</div>') + '</div>')
     + '</div>';
 }
+// 🤖 Send automatically: queue everyone still to send for the sender phone.
+function autoHtml(l, rows, c) {
+  const st = WL.senderStatus(R.senderRaw, Date.now());
+  const dot = { online: 'green', paused: 'red', offline: 'red', never: 'amber', none: 'grey' }[st.state];
+  if (st.state === 'none') {
+    if (!c.todo) return '';
+    return '<div class="wl-auto"><div><b>🤖 Let a phone send these for you</b><div class="small muted">A spare Android phone linked to the centre\'s WhatsApp can send the whole list by itself, at a human pace.</div></div>'
+      + '<button class="btn ghost small" data-wl="senderOpen">Set up the sender phone</button></div>';
+  }
+  const status = '<div class="small wl-auto-st"><span class="wl-dot ' + dot + '" style="display:inline-block;margin:0 6px 0 0;vertical-align:middle;"></span>' + esc(st.text)
+    + ' · ' + st.sentToday + ' of ' + st.cap + ' sent today · ' + esc(st.hours) + '</div>';
+  if (c.queued) {
+    const nx = WL.nextSendText(R.senderRaw, Date.now());
+    return '<div class="wl-auto on"><div><b>🤖 ' + C.plural(c.queued, 'message') + ' queued for the sender phone</b>'
+      + '<div class="small">' + esc([nx, 'all done in ' + WL.queueEstimate(c.queued, R.senderRaw)].filter(Boolean).join(' · ')) + '</div>' + status + '</div>'
+      + '<div class="actions">' + (st.state === 'paused' ? '<button class="btn small" data-wl="senderResume">▶ Resume</button>' : '<button class="btn ghost small" data-wl="senderPause">⏸ Pause the phone</button>')
+      + '<button class="btn ghost small" data-wl="stopQueue">⏹ Stop: send none of them</button></div></div>';
+  }
+  if (!c.todo) return st.state === 'paused' || st.state === 'offline' ? '<div class="wl-auto">' + status + '</div>' : '';
+  if (R.confirmQueue === l.id) {
+    return '<div class="wl-auto on"><div><b>Queue ' + C.plural(c.todo, 'message') + ' for the sender phone?</b>'
+      + '<div class="small">It sends one every ' + R.sender.gapMin + '–' + R.sender.gapMax + ' seconds, at most ' + R.sender.cap + ' a day, between ' + esc(st.hours) + ' Singapore time: ' + esc(WL.queueEstimate(c.todo, R.senderRaw)) + '. Each one is ticked here as it goes. You can stop it at any time.</div>' + status + '</div>'
+      + '<div class="actions"><button class="btn small" data-wl="queueAll">🤖 Yes, queue them</button><button class="btn ghost small" data-wl="queueNo">Cancel</button></div></div>';
+  }
+  return '<div class="wl-auto"><div><b>🤖 Send automatically</b><div class="small muted">The sender phone sends the ' + C.plural(c.todo, 'message') + ' still to send, one by one.</div>' + status + '</div>'
+    + '<button class="btn small" data-wl="queueAsk">🤖 Send the ' + c.todo + ' automatically</button></div>';
+}
+// 📱 The sender phone: its key, its pace and how it is doing.
+function senderHtml() {
+  const st = WL.senderStatus(R.senderRaw, Date.now());
+  const s = R.senderDraft || R.sender;
+  if (!R.senderOpen) {
+    return '<div class="actions" style="margin:14px 0 4px;"><button class="btn ghost small" data-wl="senderOpen">📱 Sender phone · ' + esc(st.state === 'none' ? 'not set up' : st.state === 'online' ? 'online' : st.state) + '</button></div>';
+  }
+  const num = (k, label, unit) => '<div class="field"><label for="ws-' + k + '">' + label + '</label><input id="ws-' + k + '" type="number" inputmode="numeric" min="' + WL.SENDER_LIMITS[k][0] + '" max="' + WL.SENDER_LIMITS[k][1] + '" value="' + esc(s[k]) + '" data-wl-in="sender" data-k="' + k + '" data-keep="ws-' + k + '">' + (unit ? '<div class="small muted">' + unit + '</div>' : '') + '</div>';
+  const link = R.newKey ? WL.senderLink(R.newKey) : '';
+  return '<div class="card wl-sender" id="wl-sender"><div class="wl-side-h"><h2 class="ann-h" style="margin:0;">📱 Sender phone</h2><button class="btn ghost small" data-wl="senderClose">Close</button></div>'
+    + '<p class="small muted" style="margin:6px 0 12px;">A spare Android phone, linked to the centre\'s WhatsApp Business, with the free <b>Automate</b> app. It asks this office for the next queued message, opens WhatsApp with it typed in, presses Send and ticks the parent off here. Keep it plugged in, on Wi-Fi and unlocked.</p>'
+    + '<div class="wl-auto-st small" style="margin-bottom:12px;"><b>' + esc(st.text) + '</b> · ' + st.sentToday + ' of ' + st.cap + ' sent today'
+    + (R.sender.lastSentAt ? ' · last sent ' + esc(WL.whenText(R.sender.lastSentAt)) : '') + (R.sender.lastError ? ' · <span class="warn-t">last problem: ' + esc(R.sender.lastError) + '</span>' : '')
+    + (st.state === 'paused' ? ' <button class="btn small" data-wl="senderResume">▶ Resume</button>' : st.state !== 'none' ? ' <button class="linkbtn" data-wl="senderPause">⏸ Pause</button>' : '') + '</div>'
+    + '<h3 class="wl-h3">1 · The phone\'s private link</h3>'
+    + (link
+      ? '<div class="banner amber" style="margin:0 0 8px;"><div class="big">🔑</div><div><b>Copy this link into the Automate flow now.</b>It is shown only once; it is the phone\'s password, so do not share it.<div class="wl-key"><code id="wl-keylink">' + esc(link) + '</code></div><div class="actions" style="margin-top:6px;"><button class="btn small" data-wl="copyKey">📋 Copy the link</button><button class="btn ghost small" data-wl="hideKey">Done</button></div></div></div>'
+      : '<div class="small" style="margin-bottom:8px;">' + (R.sender.keyHash ? 'Made ' + esc(WL.dateText(R.sender.keyMadeAt)) + (R.sender.keyMadeBy ? ' by ' + esc(WL.whoText(R.sender.keyMadeBy)) : '') + '. A new link stops the old one at once.' : 'No link yet: make one, then put it in the phone.') + '</div>'
+        + '<button class="btn ' + (R.sender.keyHash ? 'ghost ' : '') + 'small" data-wl="makeKey">🔑 ' + (R.sender.keyHash ? 'Make a new link' : 'Make the phone\'s link') + '</button>')
+    + '<h3 class="wl-h3">2 · Pace</h3>'
+    + '<div class="form wl-sender-form">' + num('cap', 'At most a day') + num('startHour', 'From (hour, 0–23)', hourWords(s.startHour)) + num('endHour', 'Until (hour, 1–24)', hourWords(s.endHour))
+    + num('gapMin', 'Shortest gap', 'seconds') + num('gapMax', 'Longest gap', 'seconds') + '</div>'
+    + '<div class="actions" style="margin-top:8px;"><button class="btn small" data-wl="senderSave"' + (R.senderDraft ? '' : ' disabled') + '>Save the pace</button></div>'
+    + '<h3 class="wl-h3">3 · Set up the phone (once)</h3>'
+    + '<ol class="small wl-steps">'
+    + '<li>On the spare Android phone install <b>WhatsApp Business</b>. Instead of a phone number, choose <b>Link as companion device</b> (⋮ menu on the first screen) and scan the QR code from the centre\'s phone (WhatsApp Business → ⋮ → Linked devices → Link a device).</li>'
+    + '<li>Install <b>Automate</b> by LlamaLab from the Play Store and give it the Accessibility permission when it asks.</li>'
+    + '<li>Make the flow from the <a href="https://claude.ai/artifact/Lsv9wGUqSNUh5sGMPTDcZQ" target="_blank" rel="noopener">sender phone setup guide</a>: ask the link for the next message → open it in WhatsApp Business → press Send → report back → repeat.</li>'
+    + '<li>Settings: no screen lock, screen stays on while charging (Developer options → Stay awake), battery optimisation off for Automate.</li>'
+    + '<li>Test: queue a list with only your own number on it (＋ Someone not in Families).</li></ol>'
+    + '</div>';
+}
+function hourWords(h) { return WL.hourText(h); }
 function footHtml(l) {
   const del = R.confirmDelete === l.id;
   return '<div class="actions wl-foot">'
@@ -358,7 +441,7 @@ function view() {
   if (!l) {
     return head + '<div class="wl-grid">' + side + '<div class="card"><div class="empty"><div class="big">📲</div><b>Send a message to many parents, without losing track</b>'
       + '<p>Write the message once, choose who gets it, then tap 💬 for each parent. Each tap opens WhatsApp with the message typed in and ticks them off with the time.</p>'
-      + '<div class="actions" style="justify-content:center;margin-top:16px;"><button class="btn big" data-wl="new">＋ New message</button></div></div></div></div>'
+      + '<div class="actions" style="justify-content:center;margin-top:16px;"><button class="btn big" data-wl="new">＋ New message</button></div></div>' + senderHtml() + '</div></div>'
       + '<div class="small muted" style="margin:14px 0 30px;text-align:right;">WhatsApp lists ' + WL_UI_VERSION + ' · rules ' + WL.WL_VERSION + '</div>';
   }
   const rows = rowsById[l.id];
@@ -366,7 +449,7 @@ function view() {
   const ready = String(messageOf(l)).replace(/^\s*hi\s*\{parent\}\s*,?\s*/i, '').trim().length > 0;
   return head + '<div class="wl-grid">' + side + '<div class="wl-body' + (ready ? ' ready' : '') + '">'
     + '<div class="wl-cards">' + composeHtml(l, rows) + whoHtml(l, rows) + '</div>'
-    + sendHtml(l, rows) + footHtml(l) + '</div></div>'
+    + sendHtml(l, rows) + footHtml(l) + senderHtml() + '</div></div>'
     + '<div class="small muted" style="margin:14px 0 30px;text-align:right;">WhatsApp lists ' + WL_UI_VERSION + ' · rules ' + WL.WL_VERSION + '</div>';
 }
 O.VIEWS.whatsapp = view;
@@ -534,6 +617,67 @@ const ACT = {
   unarchive() { const l = curList(); if (!l) return; write(l.id, { archived: false }, 'Back in your lists.'); },
   delete() { R.confirmDelete = R.cur; rerender(); },
   deleteNo() { R.confirmDelete = ''; rerender(); },
+  /* 🤖 The sender phone */
+  senderOpen() { R.senderOpen = true; rerender(); setTimeout(() => { const el = document.getElementById('wl-sender'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); },
+  senderClose() { R.senderOpen = false; R.senderDraft = null; R.newKey = ''; rerender(); },
+  async makeKey() {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    const key = WL.makeKey(bytes);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+    const keyHash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+    try {
+      await listRef(WL.SENDER_DOC).set(Object.assign({ keyHash, keyMadeAt: Date.now(), keyMadeBy: who(), updatedAt: FV.serverTimestamp(), updatedBy: who() },
+        R.sender.keyHash ? {} : WL.cleanSenderSettings({})), { merge: true });
+      R.newKey = key;
+      toast('A new link for the phone. Copy it now.', 'ok');
+    } catch (e) { failed('Could not make the link', e); }
+    rerender();
+  },
+  async copyKey() {
+    try { await navigator.clipboard.writeText(WL.senderLink(R.newKey)); toast('Link copied. Paste it into the Automate flow.', 'ok'); }
+    catch (e) { toast('Could not copy: select the link and copy it.', 'err'); }
+  },
+  hideKey() { R.newKey = ''; rerender(); },
+  async senderSave() {
+    const d = WL.cleanSenderSettings(Object.assign({}, R.sender, R.senderDraft || {}));
+    try { await listRef(WL.SENDER_DOC).set(Object.assign(d, { updatedAt: FV.serverTimestamp(), updatedBy: who() }), { merge: true }); R.senderDraft = null; toast('Saved: at most ' + d.cap + ' a day, ' + WL.hourText(d.startHour) + '–' + WL.hourText(d.endHour) + ', ' + d.gapMin + '–' + d.gapMax + ' s apart.', 'ok'); }
+    catch (e) { failed('Could not save', e); }
+    rerender();
+  },
+  senderPause() { listRef(WL.SENDER_DOC).set({ paused: true, pauseReason: 'Paused in the Office by ' + WL.whoText(who()), updatedAt: FV.serverTimestamp(), updatedBy: who() }, { merge: true }).then(() => toast('The phone is paused: nothing more goes until you resume.', 'ok')).catch(e => failed('Could not pause', e)); },
+  senderResume() { listRef(WL.SENDER_DOC).set({ paused: false, pauseReason: '', failStreak: 0, updatedAt: FV.serverTimestamp(), updatedBy: who() }, { merge: true }).then(() => toast('Resumed.', 'ok')).catch(e => failed('Could not resume', e)); },
+  queueAsk() { R.confirmQueue = R.cur; rerender(); },
+  queueNo() { R.confirmQueue = ''; rerender(); },
+  async queueAll() {
+    const l = curList(); if (!l) return;
+    R.confirmQueue = '';
+    if (R.msgDraft[l.id] != null) await saveMessageNow(l.id);
+    const entries = WL.queueEntries(rowsOf(curList()), { at: Date.now(), by: who() });
+    const n = Object.keys(entries).length;
+    if (!n) { toast('Nobody left to queue.', 'err'); rerender(); return; }
+    Object.entries(entries).forEach(([k, v]) => { local(l.id).queue[k] = v; });
+    const failedClear = {};
+    Object.keys(entries).forEach(k => { if (l.failed && l.failed[k]) failedClear[k] = FV.delete(); });
+    await write(l.id, Object.assign({ queue: entries, autoOn: true }, Object.keys(failedClear).length ? { failed: failedClear } : {}),
+      C.plural(n, 'message') + ' queued for the sender phone.');
+    rerender();
+  },
+  async stopQueue() {
+    const l = curList(); if (!l) return;
+    Object.keys(l.queue).forEach(k => { local(l.id).queue[k] = null; });
+    try { await listRef(l.id).update({ queue: FV.delete(), autoOn: false, updatedAt: FV.serverTimestamp(), updatedBy: who() }); toast('Stopped: the phone sends none of the rest.', 'ok'); }
+    catch (e) { failed('Could not stop', e); }
+    rerender();
+  },
+  unqueue(el) {
+    const l = curList(); if (!l) return;
+    const k = el.dataset.k;
+    local(l.id).queue[k] = null;
+    const rest = Object.keys(l.queue).filter(x => x !== k).length;
+    write(l.id, Object.assign({ queue: { [k]: FV.delete() } }, rest ? {} : { autoOn: false }), 'Taken out of the queue.');
+    rerender();
+  },
   async deleteYes() {
     const id = R.cur; if (!id) return;
     R.confirmDelete = '';
@@ -573,6 +717,11 @@ document.addEventListener('input', e => {
   else if (k === 'search') { R.search = el.value; rerender(); }
   else if (k === 'edit') R.editing[el.dataset.k] = el.value;
   else if (k === 'addName') R.addName = el.value;
+  else if (k === 'sender') {
+    const had = !!R.senderDraft;
+    R.senderDraft = Object.assign({}, R.senderDraft || {}, { [el.dataset.k]: el.value });
+    if (!had) rerender();   // the Save button wakes up
+  }
   else if (k === 'addPhone') { R.addPhone = el.value; if (R.addError) { R.addError = ''; } }
 });
 // Leaving the page while a message is still being saved.

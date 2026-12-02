@@ -160,3 +160,51 @@ test('the side list summary', () => {
   assert.equal(s.lastSent, '2 min ago (3:48 PM)');
   assert.equal(s.created, 'Wed 2 Dec');
 });
+
+/* ─── 🤖 v1.1.0: the sender phone ─── */
+test('queued and failed rows, and what goes in a queue', () => {
+  const l = list({ queue: { lim: { phone: '6591110002', text: 'Hi Mr Lim', at: 5, by: 'me' }, bad: { phone: '1', text: 'x' } }, failed: { tan: { at: NOW - 60000, error: 'Send button not found' } }, sent: { ong: { at: NOW - 1000, how: 'auto', by: 'sender phone' } }, autoOn: true });
+  assert.deepEqual(Object.keys(l.queue), ['lim'], 'a queue entry without a real number is dropped');
+  assert.equal(l.autoOn, true);
+  assert.equal(l.sent.ong.how, 'auto');
+  const rows = WL.listRows(l, families, ctx);
+  assert.equal(WL.rowState(rows.find(r => r.key === 'lim')), 'queued');
+  assert.equal(WL.rowState(rows.find(r => r.key === 'tan')), 'todo', 'failed on the phone: back to the admin');
+  assert.equal(rows.find(r => r.key === 'tan').failed.error, 'Send button not found');
+  const c = WL.listCounts(rows);
+  assert.deepEqual([c.sent, c.auto, c.queued, c.todo, c.failed, c.noPhone], [1, 1, 1, 1, 1, 1]);
+  assert.equal(c.done, false);
+  assert.equal(WL.progressText(c), '1 of 4 sent · 1 to go · 1 queued for the phone · 1 without a number');
+  assert.deepEqual(WL.showRows(rows, 'todo').map(r => r.key), ['tan', 'lim', 'goh'], 'still to send, then queued, then no number');
+  assert.equal(WL.nextRow(rows).key, 'tan', '▶ Next never offers one the phone is about to send');
+  const q = WL.queueEntries(rows, { at: 9, by: 'me' });
+  assert.deepEqual(q, { tan: { phone: '6591110001', text: 'Hi Mrs Tan, a note about Ethan and Chloe.', name: 'Mrs Tan', at: 9, by: 'me' } }, 'only those still to send, not the queued or sent');
+  assert.match(WL.listCsv(l, rows, NOW), /Mr Lim,Ryan,\+65 9111 0002,Queued for the sender phone/);
+  assert.match(WL.listCsv(l, rows, NOW), /Mr Ong,Ivan,\+65 9111 0001,Sent,[^\n]*,Sender phone/);
+});
+
+test('the sender phone at a glance', () => {
+  assert.equal(WL.senderStatus({}, NOW).state, 'none');
+  const key = { keyHash: 'a'.repeat(64) };
+  assert.equal(WL.senderStatus(key, NOW).state, 'never');
+  const on = WL.senderStatus(Object.assign({ lastSeenAt: NOW - 2 * 60000, day: '2026-12-02', sentToday: 12 }, key), NOW);
+  assert.deepEqual([on.state, on.text, on.sentToday, on.cap, on.hours], ['online', 'Phone online (checked in 2 min ago (3:48 PM))', 12, 60, '9 AM–9 PM']);
+  assert.equal(WL.senderStatus(Object.assign({ lastSeenAt: NOW - 3600000, day: '2026-12-01', sentToday: 12 }, key), NOW).sentToday, 0, 'yesterday\'s count');
+  assert.match(WL.senderStatus(Object.assign({ lastSeenAt: NOW - 3600000 }, key), NOW).text, /^Phone not seen since 1 min ago|^Phone not seen since today 2:50 PM/);
+  assert.match(WL.senderStatus(Object.assign({ paused: true, pauseReason: '3 failed' }, key), NOW).text, /^Paused: 3 failed/);
+  assert.equal(WL.nextSendText(Object.assign({ lastSeenAt: NOW, nextAt: NOW + 40000 }, key), NOW), 'Next one at about 3:50 PM');
+  assert.equal(WL.nextSendText(Object.assign({ lastSeenAt: NOW, day: '2026-12-02', sentToday: 60 }, key), NOW), 'Today\'s 60 are done: the rest go from 9 AM tomorrow');
+  assert.equal(WL.nextSendText(Object.assign({ lastSeenAt: NOW }, key), sg(2026, 12, 2, 22, 0)), 'Sending hours are over: the rest go from 9 AM tomorrow');
+  assert.equal(WL.nextSendText(Object.assign({ lastSeenAt: NOW, startHour: 10 }, key), sg(2026, 12, 2, 8, 0)), 'Sending starts at 10 AM');
+  assert.equal(WL.queueEstimate(10, {}), 'about 10 min');
+  assert.equal(WL.queueEstimate(150, {}), 'about 3 days (60 a day)');
+  assert.equal(WL.queueEstimate(0, {}), '');
+  const s = WL.normalizeSender({ cap: 0, startHour: 20, endHour: 3, gapMin: 90, gapMax: 30 });
+  assert.deepEqual([s.cap, s.startHour, s.endHour, s.gapMin, s.gapMax], [1, 20, 21, 90, 90]);
+  assert.deepEqual(WL.cleanSenderSettings({ cap: '45', startHour: '8', endHour: '20', gapMin: '40', gapMax: '120' }), { cap: 45, startHour: 8, endHour: 20, gapMin: 40, gapMax: 120 });
+  const k = WL.makeKey(new Uint8Array(32).map((_, i) => i * 7));
+  assert.match(k, /^[A-Za-z0-9]{32}$/);
+  assert.equal(WL.senderLink(k), 'https://us-central1-mathgen--app.cloudfunctions.net/waSender?k=' + k);
+  assert.equal(WL.hourText(0), '12 AM');
+  assert.equal(WL.hourText(24), 'midnight');
+});
