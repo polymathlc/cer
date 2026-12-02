@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.466.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.466.0';
+import { createGameInsightsController } from './game-insights.js?v=1.467.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.467.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4736,7 +4736,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.466.0';
+const APP_VERSION = 'v1.467.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7454,26 +7454,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.466.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.467.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.466.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.467.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.466.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.467.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.466.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.467.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.466.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.467.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -49592,6 +49592,9 @@ function _computePrizeWinners() {
   // A board listed in RPG_NO_PRIZE_MONTHS for this month simply has no winners
   // to award — the ranking still exists, the prize does not.
   const pays = tab => !rpgPrizeOffFor(tab, key);
+  // ⏸️ A month inside the voucher pause pays no board at all, the all-time
+  // ones (Strike, Embers, Duel) included.
+  if (vouchersPausedFor(key)) return out;
   push('questions', '', 5, r => _prizeQuestions(r, key), (r, v) => v + ' Q');
   if (pays('td'))
     push('defenders', '_td', 3, r => _prizeGameScore(r, 'td', key), r => _prizeGameLabel(r, 'td', key) || '—');
@@ -49642,7 +49645,8 @@ function renderPrizeClaims() {
     b.classList.toggle('active', b.dataset.prizemonth === _usagePrizeMonth));
   const hint = document.getElementById('usagePrizeHint');
   if (hint) hint.textContent = _prizeMonthName(shownKey)
-    + (_usagePrizeMonth === 'cur' ? ' — still in progress, standings as they stand right now' : ' — the completed month');
+    + (_usagePrizeMonth === 'cur' ? ' — still in progress, standings as they stand right now' : ' — the completed month')
+    + (vouchersPausedFor(shownKey) ? ' · ⏸️ vouchers paused this month (they resume in ' + voucherResumeLabel() + '), so no board has winners to award' : '');
   const _prizeLabel = c => c.category === 'defenders' ? '🧪 Defenders' : c.category === 'raiders' ? '👾 Raiders'
     : c.category === 'spire' ? '🃏 Spire' : c.category === 'strike' ? '🔫 Strike' : c.category === 'legends' ? '⚔️ Ember Legends' : c.category === 'siege' ? '🌋 Ember Siege'
     : c.category === 'duel' ? '🎴 Ember Duel'
@@ -49729,14 +49733,19 @@ async function markPrizeSent(id) {
 const REMINDER_DAYS = 3;
 function _practiceLink() { return location.origin + location.pathname + '#practice'; }
 function _reminderEmailTemplate() {
-  const subject = '🔬 Time to practise on Science Quest — win prizes!';
+  // ⏸️ While vouchers are paused the email promises none, and says when they return.
+  const paused = vouchersPausedNow();
+  const subject = paused ? '🔬 Time to practise on Science Quest!' : '🔬 Time to practise on Science Quest — win prizes!';
+  const prizeLines = paused
+    ? ['⏸️ ' + voucherPauseText()]
+    : ['🎟️ Practise 10+ questions a day for 30 days in a row to win a $10 Popular voucher.',
+       '🎁 The top 5 students each month (most questions done) also win a $10 Popular voucher each.'];
   const body = [
     'Hi!',
     '',
     "It's been a few days since your last Science Quest practice. Jump back in and answer a few questions to climb the leaderboard.",
     '',
-    '🎟️ Practise 10+ questions a day for 30 days in a row to win a $10 Popular voucher.',
-    '🎁 The top 5 students each month (most questions done) also win a $10 Popular voucher each.',
+    ...prizeLines,
     '',
     '👉 Practise now: ' + _practiceLink(),
     '',
@@ -58860,7 +58869,9 @@ function rpgQuestsHtml() {
   }).join("");
   const vc = s.vCount || 0;
   const todayQ = (s.dayKey === advToday()) ? Math.min(10, s.dayMarks || 0) : 0;
-  const voucherLine = `<div class="rpg-voucher-streak" title="Practise 10+ questions every day for 30 days in a row to win a $10 Popular voucher.">🎟️ <b>$10 voucher streak</b> · ${vc}/30 days &nbsp;·&nbsp; today ${todayQ}/10 questions
+  const voucherLine = vouchersPausedNow()
+    ? `<div class="rpg-voucher-streak paused" title="${escapeHtml(voucherPauseText())}">⏸️ <b>$10 voucher streak paused</b> · vouchers resume in <b>${voucherResumeLabel()}</b></div>`
+    : `<div class="rpg-voucher-streak" title="Practise 10+ questions every day for 30 days in a row to win a $10 Popular voucher.">🎟️ <b>$10 voucher streak</b> · ${vc}/30 days &nbsp;·&nbsp; today ${todayQ}/10 questions
     <div class="rpg-voucher-bar"><div class="rpg-voucher-fill" style="width:${Math.round((vc / 30) * 100)}%;"></div></div></div>`;
   return `<div class="rpg-quests"><div class="section-label" style="margin-top:14px;">Daily quests · 🔥 streak ${s.count || 0}${s.freezes ? ` (🧊×${s.freezes})` : ""}</div>${voucherLine}${rows}</div>`;
 }
@@ -58900,7 +58911,9 @@ function rpgNoteStreakActivity(correct) {
   }
   // $10 voucher streak: 10+ questions a day for 30 days straight. Tracked apart
   // from the 3-mark daily streak above so the harder goal has its own counter.
-  if ((s.dayMarks || 0) >= 10 && s.vLastDay !== advToday()) {
+  // ⏸️ Paused with every other voucher until February 2027: the counter does not
+  // move, so nobody completes a cycle while there is no voucher to give.
+  if (!vouchersPausedNow() && (s.dayMarks || 0) >= 10 && s.vLastDay !== advToday()) {
     s.vCount = (s.vLastDay === advYesterday()) ? (s.vCount || 0) + 1 : 1;
     s.vLastDay = advToday();
     s.vBest = Math.max(s.vBest || 0, s.vCount);
@@ -60467,7 +60480,37 @@ function rpgGameTopN(tab) { return tab === "legend" ? 5 : 3; }   // Siege and th
 // suppressed for the months listed here. Keyed by board tab
 // ("td" = Science Defenders, "spire" = Science Spire, "raid" = Science Raiders).
 const RPG_NO_PRIZE_MONTHS = { td: ["2026-08"], spire: ["2026-08"] };
+// ⏸️ VOUCHER PAUSE (v1.467.0). The owner asked (2026-12-02) for every voucher to
+// switch off by itself and for students to be told that vouchers resume in
+// February 2027. Every month key from VOUCHER_PAUSE_FROM up to, but not
+// including, VOUCHER_RESUME_MONTH pays nothing: no 🎁 badge, no prize row
+// highlight, no month-end claim, no winners in the admin table, no 30-day
+// streak voucher. From 1 Feb 2027 everything comes back with no admin step.
+// The boards keep ranking as usual and no data is touched. Prizes earned in a
+// month before the pause (November 2026 and earlier, and streak vouchers already
+// completed) can still be claimed and awarded.
+// Plain functions (hoisted), not consts, so code anywhere in this module can
+// call them before this line has been evaluated.
+function voucherPauseFrom() { return "2026-12"; }
+function voucherResumeMonth() { return "2027-02"; }
+function voucherResumeLabel() { return "February 2027"; }
+function vouchersPausedFor(monthKey) {
+  const k = String(monthKey || rpgMonthKey());
+  return k >= voucherPauseFrom() && k < voucherResumeMonth();
+}
+function vouchersPausedNow() { return vouchersPausedFor(rpgMonthKey()); }
+// One sentence, used wherever a voucher would normally be promised.
+function voucherPauseText() { return "Vouchers are paused for now and will resume in " + voucherResumeLabel() + "."; }
+function voucherPauseNoteHtml(extra) {
+  return `<div class="rpg-board-note voucher-pause-note">⏸️ <b>Vouchers are paused</b> and will resume in <b>${voucherResumeLabel()}</b>.${extra ? " " + extra : ""}</div>`;
+}
+// Swaps a voucher promise for the pause line while vouchers are paused.
+function voucherCopy(normalHtml, pausedHtml) {
+  if (!vouchersPausedNow()) return normalHtml;
+  return pausedHtml != null ? pausedHtml : `⏸️ <b>Vouchers are paused</b> and will resume in <b>${voucherResumeLabel()}</b>.`;
+}
 function rpgPrizeOffFor(tab, monthKey) {
+  if (vouchersPausedFor(monthKey)) return true;   // ⏸️ every board pays nothing while vouchers are paused
   const months = RPG_NO_PRIZE_MONTHS[tab];
   return !!(months && months.indexOf(monthKey) >= 0);
 }
@@ -60531,6 +60574,7 @@ function rpgBoardValueHtml(r) {
 }
 function rpgPrizeBadge(rank) {
   if (rpgBoardTab === "papers") return "";   // ranking board only — no prize attached
+  if (vouchersPausedNow()) return "";        // ⏸️ vouchers paused until February 2027
   if (rpgBoardTab === "fps") return rank <= 3 ? `<span class="rpg-board-prize">🎁 $10 voucher</span>` : "";
   if (rpgBoardTab === "tcg") return rank <= 6 ? `<span class="rpg-board-prize">🎁 $10 voucher</span>` : "";
   if (rpgBoardTab === "duel") return rank <= 3 ? `<span class="rpg-board-prize">🎁 $10 voucher</span>` : "";
@@ -60546,6 +60590,7 @@ function rpgPrizeBadge(rank) {
 }
 function rpgRowClass(rank) {
   if (rpgBoardTab === "papers") return "";
+  if (vouchersPausedNow()) return "";        // ⏸️ no prize rows while vouchers are paused
   if (rpgBoardTab === "fps") return rank <= 3 ? `prize-${rank}` : "";
   if (rpgBoardTab === "tcg") return rank <= 3 ? `prize-${rank}` : rank <= 6 ? "prize-month" : "";
   if (rpgBoardTab === "duel") return rank <= 3 ? `prize-${rank}` : "";
@@ -60559,6 +60604,8 @@ function rpgRowClass(rank) {
 // One calm line above the rows: what this tab pays out, or that the month is
 // running without a prize.
 function rpgBoardNote() {
+  if (vouchersPausedNow())
+    return rpgBoardTab === "papers" ? "" : voucherPauseNoteHtml("The board still ranks as usual, so keep climbing: your score still counts.");
   if (rpgBoardTab === "tcg")
     return `<div class="rpg-board-note">🔥 <b>Realm of Embers:</b> the <b>top 6</b> by <b>questions answered correctly inside the games</b> each win a <b>$10 Popular voucher</b>. Defenders, Raiders, Spire, Legends, Slayers, 🌋 Ember Siege and the 🎓 trainer all count — nothing you buy can move this board. Counting from August 2026, so everyone starts level.</div>`;
   if (rpgBoardTab === "duel")
@@ -60574,6 +60621,28 @@ function rpgBoardNote() {
     return `<div class="rpg-board-note muted">🚫 <b>No prize in ${month}</b> — ${game} is a ranking board this month. Climb it anyway: your score still counts.</div>`;
   }
   return "";
+}
+// ⏸️ The prize banner above the Leaderboard (index.html) lists every voucher.
+// While vouchers are paused it shows one pause line instead, and the page
+// subtitle stops promising vouchers. Runs on every render, so on 1 Feb 2027 the
+// lines come back by themselves.
+function rpgApplyVoucherPauseBanner() {
+  const paused = vouchersPausedNow();
+  const banner = document.querySelector(".rpg-prize-banner");
+  if (banner) banner.querySelectorAll(".rpg-prize-line").forEach(l => {
+    if (l.id === "voucherPauseLine") return;
+    if (paused) { if (l.dataset.pauseHidden !== "1") { l.dataset.pauseShown = l.style.display; l.dataset.pauseHidden = "1"; } l.style.display = "none"; }
+    else if (l.dataset.pauseHidden === "1") { l.style.display = l.dataset.pauseShown || ""; delete l.dataset.pauseHidden; }
+  });
+  const line = document.getElementById("voucherPauseLine");
+  if (line) {
+    line.style.display = paused ? "" : "none";
+    if (paused) line.innerHTML = `⏸️ <b>Vouchers are paused.</b> They will resume in <b>${voucherResumeLabel()}</b>. The boards still rank as usual, so keep practising and climbing.`;
+  }
+  const sub = document.getElementById("rpgBoardSubtitle");
+  if (sub) sub.textContent = paused
+    ? "Do the most questions to top the monthly board. Vouchers resume in " + voucherResumeLabel() + "."
+    : "Do the most questions to top the monthly board and win Popular vouchers.";
 }
 async function rpgRenderLeaderboard(force = false) {
   const body = $("rpgBoardBody");
@@ -60592,6 +60661,7 @@ async function rpgRenderLeaderboard(force = false) {
   const legendLine = document.getElementById("prizeLineLegends");
   if (legendLine) legendLine.style.display = legendOn ? "" : "none";
   if (!legendOn && rpgBoardTab === "legend") rpgBoardTab = "month";
+  rpgApplyVoucherPauseBanner();
   if (!rpgBoardRows) body.innerHTML = `<div class="empty-note">Loading leaderboard…</div>`;
   rpgRaidHtml().then(h => { const el = $("rpgRaidSlot"); if (el) el.innerHTML = h; });
   const fetched = await rpgFetchLeaderboard(force);
@@ -61176,8 +61246,12 @@ async function commCreateQuest() {
   const desc = (document.getElementById('commQuestDesc').value || '').trim();
   const hours = Math.max(0.25, parseFloat(document.getElementById('commQuestHours').value) || 3);
   const now = Date.now(), id = 'q_' + now;
+  // ⏸️ While vouchers are paused a quest is played for bragging rights, and its
+  // feed post says vouchers resume in February 2027 instead of promising one.
+  const questPrize = vouchersPausedNow() ? 'bragging rights' : '$10 voucher';
+  const pauseLine = vouchersPausedNow() ? ' (' + voucherPauseText() + ')' : '';
   const base = {
-    title, desc, prize: '$10 voucher',
+    title, desc, prize: questPrize,
     startAt: new Date(now).toISOString(), endAt: new Date(now + hours * 3600000).toISOString(), hours,
     status: 'active', winnerUid: '', winnerName: '', winnerAt: '',
     createdBy: currentUser.uid, createdAt: new Date().toISOString()
@@ -61194,17 +61268,17 @@ async function commCreateQuest() {
     const winLabel = win === 'fastest' ? 'fastest to finish wins' : win === 'graded' ? 'Mr Chung picks the winner' : 'highest score wins';
     feedText = (desc ? desc + '\n\n' : '') + 'Tap “Attempt quest now!” — you\'ll get ' + count + ' ' + fmtLabel +
       ' question' + (count === 1 ? '' : 's') + (topic ? ' on ' + topic : '') + ' chosen just for you (new ones first, then any you found tricky before). ' +
-      winLabel.charAt(0).toUpperCase() + winLabel.slice(1) + ' — reward: $10 voucher!';
+      winLabel.charAt(0).toUpperCase() + winLabel.slice(1) + ' — reward: ' + questPrize + '!' + pauseLine;
   } else if (_questMode === 'score') {
     const ids = Array.from(_questPick);
     if (!ids.length) { showToast('Pick at least one question for a Highest-score quest', 'error'); return; }
     payload = Object.assign({ mode: 'score', questionIds: ids, total: ids.length, count: ids.length, scores: {} }, base);
-    feedText = (desc ? desc + '\n\n' : '') + 'Tap “Start quest”, answer all ' + ids.length + ' questions, and the student with the highest percentage when the timer ends wins a $10 voucher!';
+    feedText = (desc ? desc + '\n\n' : '') + 'Tap “Start quest”, answer all ' + ids.length + ' questions, and the student with the highest percentage when the timer ends wins ' + (questPrize === '$10 voucher' ? 'a $10 voucher' : questPrize) + '!' + pauseLine;
   } else {
     const count = Math.max(1, parseInt(document.getElementById('commQuestCount').value, 10) || 10);
     const topic = (document.getElementById('commQuestTopic').value || '').trim();
     payload = Object.assign({ mode: 'race', count, topic: topic || '' }, base);
-    feedText = (desc ? desc + '\n\n' : '') + 'Finish ' + count + ' questions' + (topic ? ' on ' + topic : '') + ' before the timer runs out — the first to finish wins a $10 voucher!';
+    feedText = (desc ? desc + '\n\n' : '') + 'Finish ' + count + ' questions' + (topic ? ' on ' + topic : '') + ' before the timer runs out — the first to finish wins ' + (questPrize === '$10 voucher' ? 'a $10 voucher' : questPrize) + '!' + pauseLine;
   }
   try {
     await setDoc(doc(db, 'encounterQuests', id), payload);
@@ -61275,6 +61349,12 @@ async function commTryWinQuest(quest) {
 }
 function commOfferQuestPrize(quest) {
   _questOffered[quest._id] = 1;
+  // ⏸️ A quest launched while vouchers were paused is for bragging rights only,
+  // so there is nothing to claim: congratulate, but do not open the claim form.
+  if (quest.prize && quest.prize !== '$10 voucher') {
+    showToast('🏆 You won the encounter quest! ' + voucherPauseText(), 'success');
+    return;
+  }
   const isScore = quest.mode === 'score';
   const isAuto = quest.mode === 'auto';
   const myScore = (isScore || isAuto) && quest.scores ? quest.scores[currentUser.uid] : null;
@@ -61491,7 +61571,7 @@ async function commAwardTopScorer(questId) {
       top = entries[0];
     }
     const detail = d.win === 'fastest' ? (top.elapsedMs != null ? _fmtDuration(top.elapsedMs) : 'fastest') : (Math.round(top.pct || 0) + '%');
-    if (!confirm('Award the $10 voucher to ' + (top.name || 'top student') + ' (' + detail + ')?')) return;
+    if (!confirm('Award the ' + (d.prize || '$10 voucher') + ' to ' + (top.name || 'top student') + ' (' + detail + ')?')) return;
     await updateDoc(doc(db, 'encounterQuests', questId), {
       winnerUid: top.uid, winnerName: top.name || 'Student', winnerPct: Math.round(top.pct || 0), winnerTimeMs: top.elapsedMs || 0,
       winnerAt: new Date().toISOString(), status: 'ended'
@@ -61509,7 +61589,7 @@ async function commAwardTo(questId, uid) {
     if (d.winnerUid) { showToast('A winner is already set.', 'info'); return; }
     const s = (d.scores || {})[uid];
     if (!s) { showToast('That student has no entry.', 'error'); return; }
-    if (!confirm('Award the $10 voucher to ' + (s.name || 'this student') + '?')) return;
+    if (!confirm('Award the ' + (d.prize || '$10 voucher') + ' to ' + (s.name || 'this student') + '?')) return;
     await updateDoc(doc(db, 'encounterQuests', questId), {
       winnerUid: uid, winnerName: s.name || 'Student', winnerPct: Math.round(s.pct || 0), winnerTimeMs: s.elapsedMs || 0,
       winnerAt: new Date().toISOString(), status: 'ended'
@@ -61698,7 +61778,7 @@ function _renderQuestWinnersStrip(wonList) {
     const score = how ? '<span class="cqw-score">' + escapeHtml(how) + '</span>' : '';
     const quest = q.title ? ' <span class="cqw-quest">· ' + escapeHtml(q.title) + '</span>' : '';
     return '<div class="cqw-row"><span class="cqw-trophy">🏆</span>' +
-      '<div class="cqw-body"><span class="cqw-name">' + escapeHtml(q.winnerName || 'A student') + '</span> won the $10 voucher' + quest + '</div>' +
+      '<div class="cqw-body"><span class="cqw-name">' + escapeHtml(q.winnerName || 'A student') + '</span> ' + (q.prize && q.prize !== '$10 voucher' ? 'won' : 'won the $10 voucher') + quest + '</div>' +
       score + '</div>';
   }).join('');
   return '<div class="comm-quest-winners"><div class="cqw-head">🏆 Recent Flash Quiz winners</div>' + rows + '</div>';
@@ -61711,7 +61791,7 @@ function _commFpsAnnouncePost() {
     _id: '__fpsAnnounce', _builtin: true,
     type: 'news', pinned: true, status: 'approved',
     title: '🎉 NEW GAME RELEASED — 🔫 Science Strike!',
-    text: 'An open-world roguelite shooter where science questions power up your loot. Survive infinite waves, hunt rarer and rarer gear, and answer a question every 15 seconds to boost your luck. The leaderboard is live on the Leaderboard page (🔫 Strike tab) — ranked by correct answers, and the top 3 win a $10 Popular voucher each. Find Science Strike in the sidebar. Good luck!',
+    text: 'An open-world roguelite shooter where science questions power up your loot. Survive infinite waves, hunt rarer and rarer gear, and answer a question every 15 seconds to boost your luck. The leaderboard is live on the Leaderboard page (🔫 Strike tab) — ranked by correct answers, and ' + (vouchersPausedNow() ? 'its vouchers are paused until ' + voucherResumeLabel() : 'the top 3 win a $10 Popular voucher each') + '. Find Science Strike in the sidebar. Good luck!',
     _ctaHtml: '<div class="comm-actions"><button class="btn btn-primary" onclick="openFpsGame()">🔫 Play Science Strike</button></div>',
     authorUid: '', authorName: COMM_ADMIN_NAME, authorRole: 'admin',
     authorAvatar: COMM_ADMIN_AVATAR, authorStatus: COMM_ADMIN_STATUS,
@@ -64555,7 +64635,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.466.0';
+      f.src = 'science-legends.html?v=1.467.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -65912,7 +65992,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.466.0';
+  window.location.href = 'fps.html?v=1.467.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -65924,6 +66004,11 @@ function fpsShowAnnounce() {
   // news, and the release announcement under it.
   const tcgUp = (() => { try { return tcgExpAnnounceVisible() || tcgAnnounceVisible(); } catch (e) { return false; } })();
   el.style.display = (currentUser && !_isEmployee() && !dismissed && !tcgUp) ? 'block' : 'none';
+  // ⏸️ Swap the voucher promise for the pause line while vouchers are paused.
+  el.querySelectorAll('.voucher-promise').forEach(p => {
+    if (p.dataset.normalHtml == null) p.dataset.normalHtml = p.innerHTML;
+    p.innerHTML = vouchersPausedNow() ? (p.dataset.pausedHtml || voucherPauseText()) : p.dataset.normalHtml;
+  });
 }
 function fpsDismissAnnounce() {
   try { localStorage.setItem(FPS_ANNOUNCE_KEY, '1'); } catch (e) {}
@@ -71698,7 +71783,7 @@ function tcgDungeonHtml(s) {
       ? '<button class="btn btn-primary" style="font-size:1rem;padding:12px 30px;" onclick="tcgEnterDungeon()">🏰 Challenge Floor ' + L + '</button>'
       : '<div class="tcg-section-note">Pick 5 monsters on the <b>My Team</b> tab first.</div>')
     + '</div>'
-    + '<div class="tcg-section-note" style="margin-top:18px;">🏆 The <b>Leaderboard</b> tab ranks trainers by the <b>questions they answer correctly inside the games</b> — the top 6 each win a <b>$10 voucher</b>. Every floor you fight asks questions, so climbing here lifts you there too.</div>';
+    + '<div class="tcg-section-note" style="margin-top:18px;">🏆 The <b>Leaderboard</b> tab ranks trainers by the <b>questions they answer correctly inside the games</b> — ' + voucherCopy('the top 6 each win a <b>$10 voucher</b>.', '⏸️ vouchers are paused and resume in <b>' + voucherResumeLabel() + '</b>.') + ' Every floor you fight asks questions, so climbing here lifts you there too.</div>';
 }
 // =====================================================================
 // GAME MODES TAB — the hub for every way to play with your collection
@@ -71964,7 +72049,7 @@ function tcgGuideHtml() {
         ['7★ passives', 'A 7★ hero fights with a run-changing rule of its own:<br>'
           + Object.keys(ELG_LEGEND_PASSIVES).map(k => ELG_LEGEND_PASSIVES[k].icon + ' <b>' + escapeHtml(ELG_LEGEND_PASSIVES[k].name) + '</b> — ' + escapeHtml(ELG_LEGEND_PASSIVES[k].desc)).join('<br>')],
         ['Training', 'Every correct answer trains the monster you are playing as, exactly like the Siege — those levels are kept for good.'],
-        ['The prize', 'Ranked by the <b>best wave you reach in a month</b>. The <b>top 5 each month win a $10 Popular voucher</b>.']
+        ['The prize', 'Ranked by the <b>best wave you reach in a month</b>. ' + voucherCopy('The <b>top 5 each month win a $10 Popular voucher</b>.')]
       ]))
 
   + (duelAccessAllowed() ? _tcgGuideSection('🎴', 'Ember Duel — the card duel' + (duelReleased() ? '' : ' (BETA)'),
@@ -71985,7 +72070,7 @@ function tcgGuideHtml() {
         ['Spells',
           '' + DUEL_SPELLS.length + ' of them, in every deck: direct damage to any target (' + DUEL_SPELLS.filter(x => x.kind === 'dmgAny').length + ' of them), board sweeps, <b>card draw</b>, healing, freezes and buffs. A spell that needs a target waits for you to tap one.'],
         ['🏆 The Ember Duel board',
-          'There is a <b>🎴 Duel</b> tab on the Leaderboard, and the <b>top 3 each win a $10 Popular voucher</b>. It ranks on the <b>⚡ Ember Insight questions you answer inside duels, multiplied by your accuracy counted twice</b> — the same rule the All-Time board uses. So answering more climbs it, and answering carefully climbs it faster: 200 questions at 90% beats 400 at 60%. <b>Winning duels is worth nothing on it</b> — only the questions are, which is why a duel costs no credits and can be played as often as you like.'],
+          'There is a <b>🎴 Duel</b> tab on the Leaderboard, and ' + voucherCopy('the <b>top 3 each win a $10 Popular voucher</b>.', '⏸️ its vouchers are paused until <b>' + voucherResumeLabel() + '</b>.') + ' It ranks on the <b>⚡ Ember Insight questions you answer inside duels, multiplied by your accuracy counted twice</b> — the same rule the All-Time board uses. So answering more climbs it, and answering carefully climbs it faster: 200 questions at 90% beats 400 at 60%. <b>Winning duels is worth nothing on it</b> — only the questions are, which is why a duel costs no credits and can be played as often as you like.'],
         ['⚡ Ember Insight',
           'Once a turn you can answer a science question. Get it right and you <b>draw a card and get a mana crystal back</b> — and, like every other mode, the question <b>🎓 trains every monster on your board</b> and pays 🪙 points. That is the only thing a duel pays: winning is worth nothing but the record, so it can be fought as often as you like.'],
         ['How to attack',
@@ -72015,7 +72100,7 @@ function tcgGuideHtml() {
       'The 🏆 Leaderboard tab here, and the 🔥 Embers tab on the portal\'s Leaderboard page, show the same ranking.',
       _tcgGuideRows([
         ['How you are ranked', '<b>Questions you answer correctly inside the games</b> — Defenders, Raiders, Spire, Legends, Slayers, 🌋 Ember Siege and the 🎓 trainer all count toward the same total. Ties break on how many you answered. It used to be total team power, but power is bought with 🪙 points, so the board could be climbed without answering anything; nothing you buy moves it now. Counting began in August 2026, so every trainer starts level.'],
-        ['The prize', 'The <b>top 6 trainers each win a $10 Popular voucher</b>.'],
+        ['The prize', voucherCopy('The <b>top 6 trainers each win a $10 Popular voucher</b>.')],
         ['How to climb', 'Train levels with questions, merge duplicates, and pull rarer monsters to replace your weakest slot. You appear on the board as soon as you have a full team of 5 published.']
       ]))
 
@@ -78069,7 +78154,7 @@ function elgGameOver() {
     +   '<div><b>🪙 ' + (r.qPoints | 0) + '</b><span>points earned</span></div>'
     + '</div>'
     + ((r.levelUps | 0) ? '<div class="elg-result-pts">🎓 <b>' + (r.levelUps | 0) + ' level-up' + ((r.levelUps | 0) === 1 ? '' : 's') + '</b> for ' + escapeHtml(tcgShortName(r.card)) + ' — kept for good.</div>' : '')
-    + '<div class="elg-result-best">🏅 Your best run: wave <b>' + best + '</b> · the top 5 each month win a <b>$10 voucher</b></div>'
+    + '<div class="elg-result-best">🏅 Your best run: wave <b>' + best + '</b> · ' + (typeof voucherCopy === 'function' ? voucherCopy('the top 5 each month win a <b>$10 voucher</b>', '⏸️ vouchers resume in <b>' + voucherResumeLabel() + '</b>') : 'the top 5 each month win a <b>$10 voucher</b>') + '</div>'
     + '<div class="elg-result-actions">'
     +   '<button type="button" class="btn btn-primary" onclick="elgRestart()">↻ Play again</button>'
     +   '<button type="button" class="btn btn-outline" onclick="elgClose()">Done</button>'
@@ -78113,7 +78198,7 @@ async function tcgRenderBoard() {
   list.sort((a, b) => b.correct - a.correct || b.answered - a.answered || a.name.localeCompare(b.name));
   const medal = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '#' + (i + 1);
   host.innerHTML = '<div class="tcg-board">'
-    + '<div class="tcg-board-prize">🎟️ <b>Top 6 trainers each win a $10 voucher!</b><br><span>Ranked by the <b>questions you answer correctly inside the games</b> — Defenders, Raiders, Spire, Legends, Slayers, 🌋 Ember Siege and the 🎓 trainer all count. Nothing you buy can move this board.</span></div>'
+    + '<div class="tcg-board-prize">' + voucherCopy('🎟️ <b>Top 6 trainers each win a $10 voucher!</b>', '⏸️ <b>Vouchers are paused</b> and resume in <b>' + voucherResumeLabel() + '</b>.') + '<br><span>Ranked by the <b>questions you answer correctly inside the games</b> — Defenders, Raiders, Spire, Legends, Slayers, 🌋 Ember Siege and the 🎓 trainer all count. Nothing you buy can move this board.</span></div>'
     + (list.length
       ? '<div class="tcg-board-rows">' + list.map((r, i) =>
           '<div class="tcg-board-row' + (i < 6 ? ' top5' : '') + (r.uid === meUid ? ' me' : '') + '">'
@@ -78122,7 +78207,7 @@ async function tcgRenderBoard() {
           +   '<span>' + r.answered.toLocaleString() + ' answered in games'
           +   (r.pct != null ? ' · ' + r.pct + '%' : '')
           +   (r.dex ? ' · ' + r.dex + '/' + TCG_CARDS.length + ' dex' : '') + '</span></div>'
-          + '<div class="tcg-board-floor"><b>' + r.correct.toLocaleString() + ' correct</b>' + (i < 6 ? '<span class="tcg-board-voucher">🎟️ $10</span>' : '') + '</div>'
+          + '<div class="tcg-board-floor"><b>' + r.correct.toLocaleString() + ' correct</b>' + (i < 6 && !vouchersPausedNow() ? '<span class="tcg-board-voucher">🎟️ $10</span>' : '') + '</div>'
           + '</div>').join('') + '</div>'
       : '<div class="tcg-section-note">Nobody on the board yet — answer questions inside any game mode to claim the top spot!</div>')
     + '</div>';

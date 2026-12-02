@@ -1,5 +1,11 @@
 # CER Science Learning Portal
 
+## ⏸️ Vouchers paused until February 2027 (v1.467.0)
+
+Every voucher (monthly boards, game boards, Strike, Realm of Embers, Ember Duel, All-Time grand prizes, the 30-day
+streak and encounter quests) is switched off for December 2026 and January 2027, and students see that vouchers resume in
+February 2027. It turns back on by itself on 1 February 2027. Boards still rank, and no data was changed.
+
 ## 📖 Explanations in the teacher's own words (v1.466.0)
 
 - Every answer Mr Chung writes on a worksheet in Ans Key is kept, word for word, with its question. When the portal's

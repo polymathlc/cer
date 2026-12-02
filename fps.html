@@ -369,7 +369,7 @@
     <div class="board-note">
       🏆 <b>Leaderboard moved.</b> Every correct answer you give in a run counts towards the
       <b>🔫 Strike</b> board on the Science Quest <b>Leaderboard</b> page — and the
-      <b style="color:#ffd76a;">top 3 students each win a $10 Popular voucher</b>.
+      <b style="color:#ffd76a;" id="fpsVoucherLine">top 3 students each win a $10 Popular voucher</b>.
       <a href="index.html#leaderboard">Open the leaderboard →</a>
     </div>
 
@@ -509,10 +509,10 @@
   </div>
 </div>
 
-<div id="versionBadge">Science Strike v2.1.0 · Reactor Frontier</div>
+<div id="versionBadge">Science Strike v2.1.1 · Reactor Frontier</div>
 
 <script src="game-question-pressure.js?v=1.457.0"></script>
-<script src="game-question-flag.js?v=1.466.0"></script>
+<script src="game-question-flag.js?v=1.467.0"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js";
@@ -627,6 +627,16 @@ function fpsFeedProgress() {
 
 
 const $ = id => document.getElementById(id);
+// ⏸️ Vouchers are paused from December 2026 and resume by themselves in
+// February 2027 (index.html's vouchersPausedFor holds the same two month keys).
+(function fpsVoucherPause() {
+  const d = new Date();
+  const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  if (k >= '2026-12' && k < '2027-02') {
+    const el = $('fpsVoucherLine');
+    if (el) el.textContent = 'vouchers are paused and will resume in February 2027';
+  }
+})();
 const isAdmin = () => !!(currentUser && currentUser.role === 'admin');
 
 function showScreen(id) {
