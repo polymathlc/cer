@@ -105,3 +105,89 @@ test('the pages carry the pause line', () => {
   assert.match(fps, /resume in February 2027/);
   assert.match(reminders, /"2026-12" && k < "2027-02"/);
 });
+
+// ⏸️ Held prizes (v1.468.0): prizes already earned before the pause are kept
+// and can only be claimed from 1 February 2027.
+test('the held month is November 2026 and claims open on 1 February 2027', () => {
+  const ctx = { String };
+  vm.createContext(ctx);
+  vm.runInContext(['voucherPauseFrom', 'voucherResumeLabel', 'voucherHeldMonth', 'voucherClaimsOpenLabel', 'voucherHeldText']
+    .map(n => cutFunction(app, n)).join('\n') + '\nthis.api = { voucherHeldMonth, voucherClaimsOpenLabel, voucherHeldText };', ctx);
+  assert.equal(ctx.api.voucherHeldMonth(), '2026-11');
+  assert.equal(ctx.api.voucherClaimsOpenLabel(), '1 February 2027');
+  assert.match(ctx.api.voucherHeldText(), /claimed from 1 February 2027/);
+});
+
+// Runs the real claim door with fake DOM/state at a fixed date.
+function claimWorldAt(isoDate) {
+  const RealDate = Date;
+  const fixed = new RealDate(isoDate);
+  class FixedDate extends RealDate {
+    constructor(...a) { if (a.length) super(...a); else super(fixed.getTime()); }
+    static now() { return fixed.getTime(); }
+  }
+  const els = {};
+  const mk = id => (els[id] = els[id] || { id, value: 'x', innerHTML: '', classList: { s: new Set(), add(c) { this.s.add(c); }, remove(c) { this.s.delete(c); }, contains(c) { return this.s.has(c); } } });
+  const writes = [], toasts = [];
+  const ctx = {
+    Date: FixedDate, String, Object, console,
+    document: { getElementById: mk },
+    rpgState: { prizeAck: {} }, currentUser: { uid: 'u1', name: 'Ann', email: 'a@x' },
+    rpgSave() {}, showToast(t) { toasts.push(t); }, rpgApplyVoucherPauseBanner() {},
+    setDoc: async (ref, data) => { writes.push(data); }, doc: (...p) => p.join('/'), db: 'db',
+    _prizeCategoryOf: () => 'questions', rpgCheckPrizeClaim() {}, rpgCheckStreakVoucher() {}, setTimeout() {},
+  };
+  vm.createContext(ctx);
+  const names = ['rpgMonthKey', 'voucherPauseFrom', 'voucherResumeMonth', 'voucherResumeLabel', 'vouchersPausedFor',
+    'vouchersPausedNow', 'voucherClaimsOpenLabel', '_openPrizeClaim', 'rpgHoldPrize', 'rpgHeldPrizeCount',
+    '_closePrizeClaim', '_prizeClaimRefusedWhilePaused', 'submitPrizeClaim', 'claimPhysical'];
+  vm.runInContext('let _prizeClaimCtx = null, _prizePromptShown = false; const _prizeHeldTold = {};\n'
+    + names.map(n => (/^(submitPrizeClaim|claimPhysical)$/.test(n) ? 'async ' : '') + cutFunction(app, n)).join('\n')
+    + '\nthis.api = { ' + names.join(',') + ', setCtx(c) { _prizeClaimCtx = c; } };', ctx);
+  return { api: ctx.api, ctx, els, writes, toasts };
+}
+
+test('while paused an earned prize is held, never offered, and no claim can be written', async () => {
+  const w = claimWorldAt('2026-12-10T10:00:00');
+  const claim = { ackKey: '2026-11', monthKey: '2026-11', rank: 2, value: 40, category: 'questions' };
+  assert.equal(w.api._openPrizeClaim(claim, 'You finished 2nd'), false);
+  assert.equal(w.els.prizeClaimOverlay, undefined, 'the claim form never opened');
+  assert.ok(w.ctx.rpgState.prizeHeld['2026-11'], 'the prize is kept on the student save');
+  assert.equal(w.ctx.rpgState.prizeHeld['2026-11'].msg, 'You finished 2nd');
+  assert.match(w.toasts[0], /claims open on 1 February 2027/);
+  assert.equal(w.api.rpgHeldPrizeCount(), 1);
+  // A form opened by any other route still cannot write a claim.
+  w.api.setCtx(claim);
+  await w.api.submitPrizeClaim();
+  await w.api.claimPhysical();
+  assert.equal(w.writes.length, 0, 'no prizeClaims doc while paused');
+  assert.ok(!w.ctx.rpgState.prizeAck['2026-11'], 'not marked claimed, so it is offered in February');
+});
+
+test('from 1 February 2027 the held prize opens the claim form and can be claimed', async () => {
+  const w = claimWorldAt('2027-02-01T08:00:00');
+  w.ctx.rpgState.prizeHeld = { '2026-11': { ctx: { ackKey: '2026-11' }, msg: 'm' } };
+  const claim = { ackKey: '2026-11', monthKey: '2026-11', rank: 2, value: 40, category: 'questions' };
+  assert.equal(w.api._openPrizeClaim(claim, 'You finished 2nd'), true);
+  assert.ok(w.els.prizeClaimOverlay.classList.contains('active'));
+  w.els.prizePhone.value = '9123'; w.els.prizeAddress.value = '1 Road';
+  await w.api.submitPrizeClaim();
+  assert.equal(w.writes.length, 1);
+  assert.equal(w.writes[0].monthKey, '2026-11');
+  assert.equal(w.ctx.rpgState.prizeAck['2026-11'], 'claimed');
+  assert.ok(!w.ctx.rpgState.prizeHeld['2026-11'], 'no longer held once claimed');
+});
+
+test('every claim route goes through the held-prize door', () => {
+  assert.match(cutFunction(app, '_showPrizeClaim'), /_openPrizeClaim\(ctx, msg\)/);
+  assert.match(cutFunction(app, 'rpgOfferStreakVoucher'), /_openPrizeClaim\(ctx, msg\)/);
+  assert.match(cutFunction(app, 'commOfferQuestPrize'), /_openPrizeClaim\(ctx, msg\)/);
+  assert.match(cutFunction(app, 'rpgCheckPrizeClaim'), /rpgOfferHeldPrize\(\)/);
+  assert.match(cutFunction(app, 'rpgCheckPrizeClaim'), /if \(paused\) \{ _showPrizeClaim/);
+  assert.match(cutFunction(app, 'rpgOfferHeldPrize'), /config", "voucherHold"/);
+  assert.match(cutFunction(app, 'voucherHoldSnapshot'), /_computePrizeWinners\(rows, held\)/);
+  assert.match(cutFunction(app, 'renderPrizeClaims'), /_usageVoucherHold/);
+  // The form is never filled by hand any more: only _openPrizeClaim sets the context.
+  const outside = app.replace(cutFunction(app, '_openPrizeClaim'), '');
+  assert.equal((outside.match(/_prizeClaimCtx = \{/g) || []).length, 0);
+});
