@@ -34,7 +34,8 @@ jobs:
           node --check office/office-app.mjs
           node --check office/lesson-updates.mjs
           node --check office/attendance-core.mjs
-          node --test tools/office-core-tests.mjs tools/office-referral-tests.mjs tools/office-rules-tests.mjs tools/office-autopilot-tests.mjs tools/office-lessons-tests.mjs tools/office-attendance-tests.mjs
+          node --check office/whatsapp-list.mjs
+          node --test tools/office-core-tests.mjs tools/office-referral-tests.mjs tools/office-rules-tests.mjs tools/office-autopilot-tests.mjs tools/office-lessons-tests.mjs tools/office-attendance-tests.mjs tools/office-walist-tests.mjs
 
       - name: Install the page libraries and Chromium
         run: |
@@ -59,6 +60,12 @@ jobs:
           PW: ${{ runner.temp }}/office-libs/node_modules/playwright/index.mjs
           OFFICE_SHOTS: artifacts/office/lessons
         run: node tools/office-lessons-browser.mjs
+
+      - name: WhatsApp lists in a browser
+        env:
+          PW: ${{ runner.temp }}/office-libs/node_modules/playwright/index.mjs
+          OFFICE_SHOTS: artifacts/office/whatsapp-lists
+        run: node tools/office-walist-browser.mjs
 
       - uses: actions/upload-artifact@v4
         if: always()

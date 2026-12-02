@@ -760,6 +760,61 @@
     .lu-qbox { max-height:100%; }
   }
 
+  /* ─── 📲 WhatsApp lists (whatsapp-list.mjs) ─── */
+  .wl-grid { display:grid; grid-template-columns:260px minmax(0,1fr); gap:16px; align-items:start; }
+  .wl-side { position:sticky; top:12px; padding:14px; }
+  .wl-side-h { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+  .wl-side-h h2 { font-size:15px; margin:0; }
+  .wl-li { display:block; width:100%; text-align:left; border:1px solid var(--line-2); background:var(--white); border-radius:12px; padding:9px 11px; margin:0 0 8px; cursor:pointer; font:inherit; color:inherit; }
+  .wl-li:hover { background:var(--paper); }
+  .wl-li.on { border-color:var(--deep); box-shadow:0 0 0 2px rgba(5,108,118,.15); }
+  .wl-li.arch { opacity:.7; }
+  .wl-li-t { display:block; font-weight:700; font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
+  .wl-li-m { display:block; color:var(--muted); margin:2px 0 6px; }
+  .wl-li-bar { height:5px; }
+  .wl-body { min-width:0; }
+  .wl-cards { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; align-items:start; }
+  .wl-cards .card, .wl-send { margin-bottom:16px; }
+  .wl-add { margin-top:12px; padding:12px; border:1px dashed var(--line); border-radius:12px; background:var(--paper); }
+  .wl-send-h { display:flex; justify-content:space-between; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  .wl-progress { font-size:15px; }
+  .wl-next { text-decoration:none; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wl-tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0 6px; }
+  .wl-tools .search { flex:1 1 220px; }
+  .wl-tools .seg .n { font-size:11px; opacity:.8; margin-left:2px; }
+  .wl-rows { border-top:1px solid var(--line-2); }
+  .wl-row { border-bottom:1px solid var(--line-2); padding:10px 4px; }
+  .wl-row.sent { background:linear-gradient(90deg, rgba(22,163,74,.06), transparent 60%); }
+  .wl-row.removed { opacity:.55; }
+  .wl-row.last { box-shadow:inset 3px 0 0 #1fa855; }
+  .wl-main { display:flex; gap:10px; align-items:center; }
+  .wl-dot { flex:0 0 10px; width:10px; height:10px; border-radius:50%; background:var(--grey-line); align-self:flex-start; margin-top:6px; }
+  .wl-dot.green { background:#16a34a; } .wl-dot.amber { background:#f59e0b; } .wl-dot.red { background:var(--red); } .wl-dot.grey { background:var(--grey-line); }
+  .wl-who { flex:1; min-width:0; line-height:1.5; overflow-wrap:anywhere; }
+  .wl-sentline { color:#166534; font-weight:700; font-size:13.5px; margin-top:2px; }
+  .wl-acts { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+  .wl-acts a.btn { text-decoration:none; }
+  .wl-msg { margin:8px 0 2px 20px; }
+  .wl-msg textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font:inherit; font-size:14px; resize:vertical; }
+  .wl-foot { margin-top:4px; flex-wrap:wrap; }
+  .wl-del { display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; padding:4px 8px; border-radius:10px; background:var(--red-bg); border:1px solid var(--red-line); }
+  #wl-saved { font-weight:600; }
+  @media (max-width:1100px) { .wl-cards { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:900px) {
+    .wl-grid { grid-template-columns:minmax(0,1fr); }
+    .wl-side { position:static; }
+  }
+  @media (max-width:640px) {
+    .wl-main { flex-wrap:wrap; }
+    .wl-acts { width:100%; justify-content:flex-start; padding-left:20px; }
+    .wl-acts .btn.wa { flex:1 1 auto; justify-content:center; }
+    .wl-next-wrap, .wl-next { width:100%; justify-content:center; }
+    .wl-tools .segs { width:100%; } .wl-tools .seg { flex:1; padding:9px 6px; }
+    .wl-msg { margin-left:0; }
+    .wl-body.ready { display:flex; flex-direction:column; }
+    .wl-body.ready .wl-send { order:-1; }
+  }
+
   /* ─── Toast & version ─── */
   .toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px); z-index:120; background:var(--ink); color:#fff; padding:12px 18px; border-radius:12px; font-size:14px; font-weight:600; box-shadow:var(--shadow-lg); opacity:0; pointer-events:none; transition:all .2s ease; max-width:min(560px,92vw); }
   .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
@@ -857,6 +912,7 @@
         <button class="tab" data-view="payments" type="button"><span class="ico">🏦</span><span class="lbl">Payments</span></button>
         <button class="tab" data-view="announce" type="button"><span class="ico">📣</span><span class="lbl">Announce</span></button>
         <button class="tab" data-view="reports" type="button"><span class="ico">📈</span><span class="lbl">Reports</span></button>
+        <button class="tab" data-view="whatsapp" type="button"><span class="ico">📲</span><span class="lbl">WhatsApp</span><span class="count hidden" data-count="whatsapp"></span></button>
         <button class="tab" data-view="lessons" type="button"><span class="ico">💬</span><span class="lbl">Lessons</span><span class="count hidden" data-count="lessons"></span></button>
         <button class="tab" data-view="results" type="button"><span class="ico">📊</span><span class="lbl">Results</span><span class="count hidden" data-count="results"></span></button>
         <button class="tab" data-view="referrals" type="button"><span class="ico">🎁</span><span class="lbl">Referrals</span><span class="count hidden" data-count="referrals"></span></button>
@@ -879,12 +935,14 @@
 
 <!-- ⏰ The lesson clock (when a lesson is over), shared with Polymath Online -->
 <script src="../online/lesson-clock.js?v=1.15.0"></script>
-<script type="module" src="office-app.mjs?v=1.18.0"></script>
+<script type="module" src="office-app.mjs?v=1.19.0"></script>
 <!-- 📈 Weekly parent progress reports: the Reports tab (v1.16.0) -->
 <script type="module" src="weekly-reports.mjs?v=1.1.0"></script>
 <!-- 💬 Parent WhatsApp lesson updates: the Lessons tab (v1.18.0) -->
 <script type="module" src="lesson-updates.mjs?v=1.1.0"></script>
 <!-- 📊 School results before and after joining: the Results tab -->
 <script type="module" src="school-results.mjs?v=1.0.0"></script>
+<!-- 📲 Any message to a list of parents by WhatsApp, with who was sent and when -->
+<script type="module" src="whatsapp-list.mjs?v=1.0.0"></script>
 </body>
 </html>
