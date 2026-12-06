@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.474.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.474.0';
+import { createGameInsightsController } from './game-insights.js?v=1.475.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.475.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -12,6 +12,7 @@ import { cropSourcesFor, normalizeCropBox, cropPixelRect, cropSourceUpdate } fro
 import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepairPlan } from './question-repair-core.mjs?v=3';
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
 import * as PKC from './psle-key-check-core.mjs?v=5';
+import * as PMR from './psle-marks-core.mjs?v=1';
 import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
 import { measureCrop, figureFacts, figureHardIssues, questionFacts, questionHardIssues, decideReview, failuresToFindings, recropReasons, migrateDecisionsReviewState, DECISIONS_MAY_SKIP } from './decisions-review-core.mjs?v=2';
@@ -4782,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.474.0';
+const APP_VERSION = 'v1.475.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7500,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.474.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.475.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.474.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.475.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.474.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.475.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.474.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.475.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.474.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.475.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -65284,7 +65285,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.474.0';
+      f.src = 'science-legends.html?v=1.475.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66641,7 +66642,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.474.0';
+  window.location.href = 'fps.html?v=1.475.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -82087,6 +82088,7 @@ function ppPkcCardHtml(){
       <div class="pp-pkc-card-btns">
         <button class="btn btn-primary" onclick="pkcOpen('all')">🔍 Check every paper</button>
         <button class="btn btn-outline" onclick="pkcOpen('topic', 0)">By topic</button>
+        <button class="btn btn-outline" title="Upload one year's PSLE paper as a PDF and let the AI read the marks for every part onto the open-ended questions" onclick="pmrOpen()">📏 Read marks from a PDF</button>
       </div>
     </div>`;
 }
@@ -82153,7 +82155,9 @@ function ppRenderBody(){
     const formatBtn = (!edit && admin && yAssigned) ? `<button class="pp-mini pp-format" title="Check every attached question on the ${escapeHtml(y)} paper for the three things a paper needs: an explanation for every part, keywords assigned, and marks on every part. Instant, no AI — and each row takes you straight to the question." onclick="pfCheckYear('${escapeHtml(y)}')">📋 Format check</button>` : '';
     // 🔍 The answer key checker, scoped to this paper.
     const checkBtn = (!edit && admin) ? `<button class="pp-mini pp-pkc" title="Check every answer key and detail on the ${escapeHtml(y)} paper side by side: the question as students see it on the left, its keys and details on the right" onclick="pkcOpen('year','${escapeHtml(y)}')">🔍 Check keys</button>` : '';
-    const yearTools = (bulkEditBtn || checkBtn || practiceBtn || previewBtn || printBtn || formatBtn) ? `<span class="pp-tools">${bulkEditBtn}${checkBtn}${practiceBtn}${previewBtn}${formatBtn}${printBtn}</span>` : '';
+    // 📏 Read the marks off this year's PDF and put them on its questions.
+    const marksBtn = (!edit && admin) ? `<button class="pp-mini pp-pmr" title="Upload the ${escapeHtml(y)} paper as a PDF: the AI reads the marks printed for every part, (b)(i) and (b)(ii) included, and puts them on the open-ended questions after you check them" onclick="pmrOpen('${escapeHtml(y)}')">📏 Read marks</button>` : '';
+    const yearTools = (bulkEditBtn || checkBtn || marksBtn || practiceBtn || previewBtn || printBtn || formatBtn) ? `<span class="pp-tools">${bulkEditBtn}${checkBtn}${marksBtn}${practiceBtn}${previewBtn}${formatBtn}${printBtn}</span>` : '';
     return `<div class="pp-year">
       <div class="pp-year-head"><strong>${escapeHtml(y)}</strong> <span class="pp-year-sub">${yq.length} questions &middot; ${yAssigned}/${yq.length} attached</span> ${addBtn}${yearTools}</div>
       <div class="pp-chip-row">${chips}</div>
@@ -85789,6 +85793,512 @@ document.addEventListener('keydown', (e) => {
 });
 // End PSLE answer key checker
 
+// =====================================================================
+// 📏 PSLE MARKS READER (v1.475.0)
+// =====================================================================
+// Owner asked (2026-12-06): upload one year's PSLE paper (one PDF or several)
+// and have the system read the marks printed for every question and assign
+// them to the open-ended questions already on the system, part by part —
+// (b)(i) and (b)(ii) each get their own. The pure rules (prompt, reading,
+// merge, WHERE a part's marks go, the flags, the edit) are in
+// psle-marks-core.mjs, imported as PMR. Here is only the screen.
+//
+//  • NOTHING IS SAVED UNTIL "💾 Save marks". The review shows, per question,
+//    what was read against what is stored now, flags what could not be
+//    matched or does not add up, and every number can be corrected first.
+//  • Bank marks are `block.marks` on the text block whose wording the part's
+//    "[2]" prints after (PMR.slotsFor, with the app's own qPartMap, so typed
+//    (i)/(ii) are read exactly as the answer key reads them). Any other block
+//    of the question loses a stray `marks` so the question's total is right.
+//  • Every bank edit files a before-copy in questionRepairs FIRST (actions
+//    kind 'psle-marks-reader'); refused history = that question not saved.
+//    The paper record's own "Marks" becomes the sum of the parts.
+//  • MCQ-only questions are left alone (their marks are fixed).
+//  • The page reads use the vision door (authoring order) on the shared 💲
+//    meter; pages are read PMR_PAGES_PER_CALL at a time, 3 calls at once.
+// =====================================================================
+const PMR_PAR = 3;
+const PMR_MAX_PAGES = 80;
+const PMR_PAGE_SIDE = 1800;
+let _pmr = null;
+
+function _pmrIsMcqRecord(pq) {
+  const bq = ppBankQ(pq.id);
+  if (bq) { try { return qIsMcqOnly(bq.blocks || []); } catch (e) { return false; } }
+  return String(pq.bk || 'A') === 'A';
+}
+function _pmrRecords(year) {
+  return ppQuestions().filter(q => String(q.year) === String(year))
+    .sort((a, b) => String(a.bk || 'A').localeCompare(String(b.bk || 'A')) || (Number(a.n) || 0) - (Number(b.n) || 0));
+}
+// Where each part's marks live on a bank question — the app's own part map.
+function _pmrSlots(bq) {
+  const bl = (bq && bq.blocks) || [];
+  let map = null;
+  try { map = qPartMap(bl); } catch (e) { map = new Map(); }
+  return PMR.slotsFor(bl, {
+    map, partOf: qPartOf,
+    isText: b => !!b && QPART_OPENER_TYPES.includes(b.type) && !qPartUnfiled(b),
+    isAnswer: b => !!b && !QPART_TYPED_SUB_NOT_ANSWERS.includes(b.type) && !qPartUnfiled(b),
+    marksOf: qMarksOf,
+  });
+}
+
+function pmrOpen(year) {
+  if (!ppIsAdmin()) { showToast('Only admins can change the marks', 'error'); return; }
+  const years = ppYears();
+  if (!years.length) { showToast('Add a PSLE paper first', 'error'); return; }
+  const y = year && years.includes(String(year)) ? String(year) : years[years.length - 1];
+  _pmr = {
+    year: y, files: [], pages: 0, step: 'upload', busy: false, stop: false,
+    done: 0, calls: 0, failed: 0, note: '', reads: null, orphans: 0,
+    edits: {}, on: {}, results: {}, tally: createTally(), meter: null,
+  };
+  const ov = document.getElementById('pmrOverlay');
+  if (ov) ov.classList.add('show');
+  document.body.classList.add('pmr-open');
+  pmrRender();
+}
+function pmrClose() {
+  if (!_pmr) return;
+  if (_pmr.busy && !confirm('The marks are still being read. Stop and close?')) return;
+  if (_pmr.step === 'review' && Object.keys(_pmr.edits).length && !confirm('Close without saving the marks?')) return;
+  _pmr.stop = true;
+  if (_pmr.meter) { try { _pmr.meter.close(); } catch (e) {} }
+  _pmr = null;
+  const ov = document.getElementById('pmrOverlay');
+  if (ov) ov.classList.remove('show');
+  document.body.classList.remove('pmr-open');
+}
+function pmrSetYear(y) {
+  if (!_pmr || _pmr.busy) return;
+  _pmr.year = String(y);
+  if (_pmr.step === 'review') { _pmr.edits = {}; _pmr.on = {}; _pmrPlanAll(true); }
+  pmrRender();
+}
+
+// ── files ────────────────────────────────────────────────────────────────
+function _pmrIsFile(f) {
+  return !!f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '') || String(f.type || '').startsWith('image/'));
+}
+async function _pmrCountPages(file) {
+  if (!(file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) return 1;
+  try {
+    const pdfjs = await _loadPdfJs();
+    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+    const n = doc.numPages || 0;
+    try { doc.destroy(); } catch (e) {}
+    return n;
+  } catch (e) { console.warn('marks reader: could not open', file.name, e); return 0; }
+}
+async function pmrAddFiles(list) {
+  if (!_pmr || _pmr.busy) return;
+  const files = Array.from(list || []).filter(_pmrIsFile);
+  if (!files.length) { showToast('Please choose the paper as a PDF (or pictures of its pages)', 'error'); return; }
+  _pmr.note = 'Opening ' + files.length + ' file' + (files.length === 1 ? '' : 's') + '…';
+  pmrRender();
+  for (const f of files) {
+    const pages = await _pmrCountPages(f);
+    if (!_pmr) return;
+    if (!pages) { showToast('Could not open ' + (f.name || 'that file'), 'error'); continue; }
+    _pmr.files.push({ file: f, name: f.name || 'page', pages });
+  }
+  _pmr.pages = _pmr.files.reduce((s, x) => s + x.pages, 0);
+  _pmr.note = '';
+  if (_pmr.step !== 'upload') { _pmr.step = 'upload'; _pmr.reads = null; _pmr.edits = {}; _pmr.on = {}; _pmr.results = {}; }
+  pmrRender();
+}
+function pmrRemoveFile(i) {
+  if (!_pmr || _pmr.busy) return;
+  _pmr.files.splice(i, 1);
+  _pmr.pages = _pmr.files.reduce((s, x) => s + x.pages, 0);
+  if (_pmr.step !== 'upload') { _pmr.step = 'upload'; _pmr.reads = null; }
+  pmrRender();
+}
+function pmrMoveFile(i, d) {
+  if (!_pmr || _pmr.busy) return;
+  const j = i + d;
+  if (j < 0 || j >= _pmr.files.length) return;
+  const t = _pmr.files[i]; _pmr.files[i] = _pmr.files[j]; _pmr.files[j] = t;
+  pmrRender();
+}
+function pmrDrop(e) {
+  e.preventDefault();
+  const z = document.getElementById('pmrDrop'); if (z) z.classList.remove('over');
+  if (e.dataTransfer && e.dataTransfer.files) pmrAddFiles(e.dataTransfer.files);
+}
+function pmrDragOver(e, on) {
+  e.preventDefault();
+  const z = document.getElementById('pmrDrop'); if (z) z.classList.toggle('over', !!on);
+}
+// Every page as a picture, in upload order (file order, then page order).
+async function _pmrPageImages(onPage) {
+  const imgs = [];
+  for (const f of _pmr.files) {
+    const file = f.file;
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
+      const pdfjs = await _loadPdfJs();
+      const doc = await pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+      try {
+        for (let p = 1; p <= doc.numPages && imgs.length < PMR_MAX_PAGES; p++) {
+          if (!_pmr || _pmr.stop) return imgs;
+          if (onPage) onPage(imgs.length + 1);
+          const page = await doc.getPage(p);
+          try { imgs.push(await _pdfRenderPage(page, PMR_PAGE_SIDE)); }
+          finally { try { page.cleanup(); } catch (e) {} }
+        }
+      } finally { try { doc.destroy(); } catch (e) {} }
+    } else if (imgs.length < PMR_MAX_PAGES) {
+      if (onPage) onPage(imgs.length + 1);
+      const pf = await _rapidPrepFile(file);
+      imgs.push({ mimeType: pf.type || file.type, data: await _fileToBase64(pf) });
+    }
+  }
+  return imgs;
+}
+function pmrEstimate(pages) {
+  const calls = PMR.callsFor(Math.min(PMR_MAX_PAGES, pages));
+  let one = 0;
+  try {
+    one = costOf({ kind: 'text', route: 'gemini', model: AI_MODEL,
+      usage: estimateUsage({ promptChars: 3200, images: PMR.PMR_PAGES_PER_CALL, outChars: 1400, reasoning: true }) }, aiPrices()).usd;
+  } catch (e) { one = 0; }
+  return { calls, usd: one * calls };
+}
+
+// ── reading ──────────────────────────────────────────────────────────────
+function _pmrOnRecord(rec) {
+  if (!_pmr) return;
+  tallyAdd(_pmr.tally, rec, aiPrices(), 'marks');
+  const el = document.getElementById('pmrCost');
+  if (el) el.textContent = _pmrCostText();
+}
+function _pmrCostText() {
+  const t = _pmr.tally;
+  return `💲 ${t.estimatedCalls ? '≈' : ''}${aiMoney(t.usd)} · ${t.calls} call${t.calls === 1 ? '' : 's'}`;
+}
+async function pmrRead() {
+  if (!_pmr || _pmr.busy) return;
+  if (!_pmr.files.length) { showToast('Add the paper first', 'error'); return; }
+  const est = pmrEstimate(_pmr.pages);
+  if (_pmr.pages > PMR_MAX_PAGES) showToast(`Only the first ${PMR_MAX_PAGES} pages are read`, 'info');
+  _pmr.busy = true; _pmr.stop = false; _pmr.step = 'reading'; _pmr.done = 0; _pmr.failed = 0;
+  _pmr.calls = est.calls; _pmr.note = 'Turning the pages into pictures…';
+  if (!_pmr.meter) _pmr.meter = aiMeterOpen(_pmrOnRecord);
+  pmrRender();
+  const me = _pmr;
+  try {
+    const imgs = await _pmrPageImages(n => { me.note = `Turning page ${n} of ${Math.min(PMR_MAX_PAGES, me.pages)} into a picture…`; _pmrPaintProgress(); });
+    if (me !== _pmr || me.stop) return;
+    if (!imgs.length) throw new Error('nothing in those files could be opened');
+    const batches = [];
+    for (let i = 0; i < imgs.length; i += PMR.PMR_PAGES_PER_CALL) batches.push({ first: i + 1, imgs: imgs.slice(i, i + PMR.PMR_PAGES_PER_CALL) });
+    me.calls = batches.length;
+    me.note = '';
+    const results = new Array(batches.length).fill(null);
+    let next = 0;
+    const worker = async () => {
+      while (me === _pmr && !me.stop && next < batches.length) {
+        const k = next++;
+        const b = batches[k];
+        try {
+          const prompt = PMR.buildPagePrompt({ year: me.year, first: b.first, count: b.imgs.length, total: imgs.length });
+          const raw = await askGeminiVision(prompt, b.imgs, { maxOutputTokens: 6000, json: true, authoring: true, reasoningEffort: 'medium' });
+          results[k] = PMR.parseReply(_parseAIJson(raw), b.first);
+        } catch (e) {
+          console.warn('marks reader: pages could not be read', b.first, e);
+          me.failed++;
+        } finally {
+          me.done++;
+          _pmrPaintProgress();
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PMR_PAR, batches.length) }, worker));
+    if (me !== _pmr) return;
+    const merged = PMR.mergeReads(results.filter(Boolean));
+    me.reads = merged.questions;
+    me.orphans = merged.orphans.length;
+    me.step = 'review';
+    _pmrPlanAll(true);
+    const n = me.reads.length;
+    showToast(n ? `📏 Read marks for ${n} question${n === 1 ? '' : 's'}${me.failed ? ` · ${me.failed} batch${me.failed === 1 ? '' : 'es'} of pages failed` : ''}` : 'No marks could be read from that paper', n ? 'success' : 'error');
+  } catch (e) {
+    console.warn('marks reader', e);
+    if (me === _pmr) { me.step = 'upload'; showToast('📏 ' + ((e && e.message) || 'The paper could not be read'), 'error'); }
+  } finally {
+    if (me === _pmr) { me.busy = false; pmrRender(); }
+  }
+}
+function pmrStop() { if (_pmr && _pmr.busy) { _pmr.stop = true; showToast('Stopping after the pages already being read…', 'info'); } }
+
+// ── review ───────────────────────────────────────────────────────────────
+// One plan per open-ended paper record of the year, plus the reads that
+// match no record.
+function _pmrPlanOne(pq) {
+  const read = (_pmr.reads || []).find(r => { const m = PMR.matchRecord(r, _pmrRecords(_pmr.year)); return m && m.id === pq.id; }) || null;
+  const bq = ppBankQ(pq.id);
+  const slots = bq ? _pmrSlots(bq) : null;
+  const plan = PMR.planQuestion({ read, paper: { marks: pq.marks }, slots, edits: _pmr.edits[pq.id] });
+  return { pq, bq, read, plan, stray: bq && slots ? PMR.strayMarks(bq.blocks || [], slots, qMarksOf) : 0 };
+}
+function _pmrPlanAll(resetTicks) {
+  const recs = _pmrRecords(_pmr.year);
+  _pmr.items = recs.filter(pq => !_pmrIsMcqRecord(pq)).map(_pmrPlanOne);
+  _pmr.mcq = recs.filter(_pmrIsMcqRecord).length;
+  const known = new Set(recs.map(r => r.id));
+  _pmr.extra = (_pmr.reads || []).filter(r => { const m = PMR.matchRecord(r, recs); return !m || !known.has(m.id); });
+  if (resetTicks) _pmr.on = {};
+  _pmr.items.forEach(it => { if (!(it.pq.id in _pmr.on)) _pmr.on[it.pq.id] = it.plan.defaultOn; });
+}
+function pmrSetMark(id, key, value) {
+  if (!_pmr) return;
+  const e = _pmr.edits[id] || (_pmr.edits[id] = {});
+  e[key] = value;
+  const i = (_pmr.items || []).findIndex(it => it.pq.id === id);
+  if (i < 0) return;
+  _pmr.items[i] = _pmrPlanOne(_pmr.items[i].pq);
+  const it = _pmr.items[i];
+  if (it.plan.writable && !it.plan.flags.some(f => f.stop)) _pmr.on[id] = true;
+  const card = document.getElementById('pmrItem_' + id);
+  if (card) {
+    const on = !!_pmr.on[id] && it.plan.writable;
+    card.classList.toggle('off', !on);
+    const cb = card.querySelector('.pmr-item-head input[type=checkbox]');
+    if (cb) { cb.checked = on; cb.disabled = !it.plan.writable; }
+  }
+  const flagsEl = document.getElementById('pmrFlags_' + id);
+  if (flagsEl) flagsEl.innerHTML = _pmrFlagsHtml(it);
+  const head = document.getElementById('pmrHead_' + id);
+  if (head) head.innerHTML = _pmrItemHeadHtml(it);
+  _pmrPaintFoot();
+}
+function pmrToggle(id, on) {
+  if (!_pmr) return;
+  _pmr.on[id] = !!on;
+  const card = document.getElementById('pmrItem_' + id);
+  if (card) card.classList.toggle('off', !on);
+  _pmrPaintFoot();
+}
+function pmrTickAll(on) {
+  if (!_pmr || !_pmr.items) return;
+  _pmr.items.forEach(it => { if (it.plan.writable) _pmr.on[it.pq.id] = !!on; });
+  pmrRender();
+}
+function _pmrTicked() { return (_pmr.items || []).filter(it => _pmr.on[it.pq.id] && it.plan.writable); }
+
+// ── saving ───────────────────────────────────────────────────────────────
+async function _pmrSaveOne(it) {
+  const pq = it.pq;
+  const plan = it.plan;
+  const out = { bank: false, paper: false, error: '' };
+  if (it.bq) {
+    const i = questionBank.findIndex(q => String(q.id) === String(it.bq.id));
+    if (i < 0) { out.error = 'the bank question is no longer in the bank'; return out; }
+    const before = questionBank[i];
+    const next = tlRepairClone(before);
+    // The plan was made on the question as it was; re-plan on the copy so the
+    // block indices are this question's, not a stale one's.
+    const slots = _pmrSlots(next);
+    const fresh = PMR.planQuestion({ read: it.read, paper: { marks: pq.marks }, slots, edits: _pmr.edits[pq.id] });
+    const res = PMR.applyMarks(next.blocks || [], fresh.rows);
+    if (res.changed || res.cleared) {
+      try {
+        const owner = (typeof _bankOwnerUid === 'function' && _bankOwnerUid()) || currentUser.uid;
+        await setDoc(doc(collection(db, 'users', owner, RLF_HISTORY_COL)), {
+          qid: String(before.id), where: 'bank', title: String(before.title || '').slice(0, 300), qno: before.qno || null,
+          round: 0, at: new Date().toISOString(), by: currentUser.uid,
+          findings: [], actions: [{ kind: 'psle-marks-reader', target: 'marks', reason: `Marks read from the PSLE ${pq.year} paper` }],
+          before: rlfFirestoreCopy(before), afterSig: tlSig(next), undone: false,
+        });
+      } catch (e) {
+        console.warn('marks reader history', e);
+        out.error = 'the before-copy could not be filed, so the bank question was not changed';
+        return out;
+      }
+      const ok = await saveQuestion(next);
+      if (!ok) { out.error = 'the bank question could not be saved'; return out; }
+      questionBank[i] = tlRepairClone(next);
+      out.bank = true;
+    }
+  }
+  if (plan.newTotal && Number(pq.marks) !== plan.newTotal) { pq.marks = plan.newTotal; out.paper = true; }
+  return out;
+}
+async function pmrSave() {
+  if (!_pmr || _pmr.busy) return;
+  if (!ppIsAdmin()) { showToast('Only admins can change the marks', 'error'); return; }
+  const todo = _pmrTicked();
+  if (!todo.length) { showToast('Tick at least one question to save', 'info'); return; }
+  const stopped = todo.filter(it => it.plan.flags.some(f => f.stop));
+  if (stopped.length && !confirm(`${stopped.length} ticked question${stopped.length === 1 ? ' still has' : 's still have'} a warning (Q${stopped.map(it => it.pq.n).join(', Q')}). Save them anyway?`)) return;
+  _pmr.busy = true; _pmr.note = 'Saving…';
+  pmrRender();
+  let bank = 0, paper = 0, failed = 0;
+  try {
+    for (const it of todo) {
+      if (!_pmr) return;
+      _pmr.note = `Saving PSLE ${_pmr.year} Q${it.pq.n}…`; _pmrPaintFoot();
+      const r = await _pmrSaveOne(it);
+      _pmr.results[it.pq.id] = r;
+      if (r.error) failed++;
+      if (r.bank) bank++;
+      if (r.paper) paper++;
+    }
+    if (paper) await savePaperData();
+  } catch (e) {
+    console.warn('marks reader save', e);
+    failed++;
+  } finally {
+    try { _pkcForget(); } catch (e) {}
+    try { if (typeof _ppPePrevCache !== 'undefined') _ppPePrevCache = {}; } catch (e) {}
+    if (_pmr) {
+      _pmr.busy = false; _pmr.note = '';
+      _pmr.edits = {};
+      _pmrPlanAll(true);
+      pmrRender();
+    }
+    try { ppRenderBody(); } catch (e) {}
+  }
+  showToast(`📏 Saved: ${bank} bank question${bank === 1 ? '' : 's'}, ${paper} paper record${paper === 1 ? '' : 's'}${failed ? ` · ${failed} could not be saved` : ''}`, failed ? 'error' : 'success');
+}
+
+// ── the screen ───────────────────────────────────────────────────────────
+function _pmrHeadHtml() {
+  const years = ppYears();
+  const sel = `<select class="form-select pmr-year" ${_pmr.busy ? 'disabled' : ''} onchange="pmrSetYear(this.value)" aria-label="Which year">${years.map(y => `<option ${y === _pmr.year ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('')}</select>`;
+  return `<div class="pmr-head-row">
+      <div class="pmr-title"><h2>📏 Read marks from a PSLE paper</h2>
+        <p>Upload the ${sel} paper — one PDF or several (Booklet A and B apart is fine). The AI reads the marks printed for every part, like <b>[1]</b> or <b>[2]</b>, and matches them to the open-ended questions here, (b)(i) and (b)(ii) included. Nothing is saved until you check them.</p></div>
+      <span class="pmr-cost" id="pmrCost">${_pmrCostText()}</span>
+      <button class="pmr-x" onclick="pmrClose()" aria-label="Close">×</button>
+    </div>`;
+}
+function _pmrUploadHtml() {
+  const est = pmrEstimate(_pmr.pages);
+  const files = _pmr.files.map((f, i) => `<li><span class="pmr-fname">📄 ${escapeHtml(f.name)}</span><span class="pmr-fpages">${f.pages} page${f.pages === 1 ? '' : 's'}</span>
+      <button class="pp-mini" title="Read earlier" onclick="pmrMoveFile(${i},-1)" ${i ? '' : 'disabled'}>▲</button>
+      <button class="pp-mini" title="Read later" onclick="pmrMoveFile(${i},1)" ${i < _pmr.files.length - 1 ? '' : 'disabled'}>▼</button>
+      <button class="pp-mini" title="Remove" onclick="pmrRemoveFile(${i})">✕</button></li>`).join('');
+  return `<div class="pmr-upload">
+      <label class="pmr-drop" id="pmrDrop" ondragover="pmrDragOver(event,true)" ondragleave="pmrDragOver(event,false)" ondrop="pmrDrop(event)">
+        <input type="file" accept="application/pdf,.pdf,image/*" multiple hidden onchange="pmrAddFiles(this.files); this.value='';">
+        <span class="pmr-drop-big">📥 Drop the paper here, or click to choose</span>
+        <span class="pmr-drop-sub">PDF or pictures of the pages · up to ${PMR_MAX_PAGES} pages · files are read in the order listed</span>
+      </label>
+      ${_pmr.note ? `<p class="pmr-note">${escapeHtml(_pmr.note)}</p>` : ''}
+      ${files ? `<ul class="pmr-files">${files}</ul>` : ''}
+      <div class="pmr-actions">
+        <button class="btn btn-primary" onclick="pmrRead()" ${_pmr.files.length ? '' : 'disabled'}>📏 Read the marks</button>
+        ${_pmr.pages ? `<span class="pmr-est">${Math.min(PMR_MAX_PAGES, _pmr.pages)} page${_pmr.pages === 1 ? '' : 's'} · ${est.calls} AI call${est.calls === 1 ? '' : 's'} · roughly ${aiMoney(est.usd)}</span>` : ''}
+      </div>
+    </div>`;
+}
+function _pmrProgressText() {
+  if (_pmr.note) return _pmr.note;
+  return `Reading the marks — ${_pmr.done} of ${_pmr.calls} batch${_pmr.calls === 1 ? '' : 'es'} of pages${_pmr.failed ? ` · ${_pmr.failed} failed` : ''}`;
+}
+function _pmrPaintProgress() {
+  const el = document.getElementById('pmrProgress');
+  if (el) el.textContent = _pmrProgressText();
+  const bar = document.getElementById('pmrBar');
+  if (bar) bar.style.width = (_pmr.calls ? Math.round(100 * _pmr.done / _pmr.calls) : 0) + '%';
+}
+function _pmrReadingHtml() {
+  return `<div class="pmr-reading">
+      <p id="pmrProgress">${escapeHtml(_pmrProgressText())}</p>
+      <div class="pmr-track"><div class="pmr-bar" id="pmrBar" style="width:${_pmr.calls ? Math.round(100 * _pmr.done / _pmr.calls) : 0}%"></div></div>
+      <button class="btn btn-outline" onclick="pmrStop()">■ Stop</button>
+    </div>`;
+}
+function _pmrFlagsHtml(it) {
+  const res = _pmr.results[it.pq.id];
+  const bits = it.plan.flags.map(f => `<li class="pmr-flag ${f.stop ? 'stop' : 'note'}">${f.stop ? '⚠️' : 'ℹ️'} ${escapeHtml(f.text)}</li>`);
+  if (it.stray) bits.push(`<li class="pmr-flag note">ℹ️ ${it.stray} other block${it.stray === 1 ? ' carries' : 's carry'} marks too; saving takes ${it.stray === 1 ? 'it' : 'them'} off so the total is right.</li>`);
+  if (res && res.error) bits.unshift(`<li class="pmr-flag stop">❌ Not saved: ${escapeHtml(res.error)}</li>`);
+  else if (res && (res.bank || res.paper)) bits.unshift(`<li class="pmr-flag ok">✅ Saved${res.bank ? ' on the bank question' : ''}${res.bank && res.paper ? ' and' : ''}${res.paper ? ' on the paper record' : ''}</li>`);
+  return bits.length ? `<ul class="pmr-flags">${bits.join('')}</ul>` : `<ul class="pmr-flags"><li class="pmr-flag ok">✓ Every part matched</li></ul>`;
+}
+function _pmrItemHeadHtml(it) {
+  const p = it.plan;
+  const old = Number(it.pq.marks) || 0;
+  const light = !p.writable ? 'grey' : p.flags.some(f => f.stop) ? 'amber' : p.changes ? 'green' : 'same';
+  const lightTxt = { grey: 'Cannot save', amber: 'Check this', green: 'Ready', same: 'Already right' }[light];
+  return `<span class="pmr-q">Q${escapeHtml(String(it.pq.n))}</span>
+      <span class="pmr-meta">Booklet ${escapeHtml(String(it.pq.bk || 'A'))}${it.bq ? ` · bank ${escapeHtml(qNoLabel(it.bq) || 'question')}` : ' · no bank question'}${it.read && it.read.pages.length ? ` · page${it.read.pages.length === 1 ? '' : 's'} ${it.read.pages.join(', ')}` : ''}</span>
+      <span class="pmr-total">Total <b>${old || '—'}</b>${p.newTotal && p.newTotal !== old ? ` → <b>${p.newTotal}</b>` : ''}${p.total ? ` <small>(printed ${p.total})</small>` : ''}</span>
+      <span class="pmr-light ${light}">${lightTxt}</span>`;
+}
+function _pmrItemHtml(it) {
+  const id = it.pq.id;
+  const idq = escapeHtml(JSON.stringify(id));
+  const on = !!_pmr.on[id] && it.plan.writable;
+  const rows = it.plan.rows.map(r => {
+    const keyq = escapeHtml(JSON.stringify(r.key));
+    const stored = r.stored == null ? '<span class="pmr-dim">not on the bank question</span>' : (r.stored ? `[${r.stored}]` : '<span class="pmr-dim">none</span>');
+    const input = r.why === 'unmatched' && it.bq
+      ? `<span class="pmr-dim">—</span>`
+      : `<input class="form-input pmr-in" type="number" min="1" max="${PMR.PMR_PART_MAX}" value="${r.value || ''}" placeholder="–" aria-label="Marks for ${escapeHtml(r.label)}" oninput="pmrSetMark(${idq},${keyq},this.value)">`;
+    return `<tr class="${r.why === 'unmatched' ? 'bad' : ''}"><th scope="row">${escapeHtml(r.label)}${r.folded ? ' <small>(sum)</small>' : ''}</th>
+        <td>${r.read ? `[${r.read}]` : '<span class="pmr-dim">not read</span>'}</td><td>${input}</td><td>${stored}</td></tr>`;
+  }).join('');
+  return `<div class="pmr-item${on ? '' : ' off'}" id="pmrItem_${escapeHtml(id)}">
+      <label class="pmr-item-head"><input type="checkbox" ${on ? 'checked' : ''} ${it.plan.writable ? '' : 'disabled'} onchange="pmrToggle(${idq},this.checked)">
+        <span class="pmr-item-headtxt" id="pmrHead_${escapeHtml(id)}">${_pmrItemHeadHtml(it)}</span></label>
+      ${rows ? `<table class="pmr-tbl"><thead><tr><th>Part</th><th>Read on the paper</th><th>Will save</th><th>On the bank now</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+      <div id="pmrFlags_${escapeHtml(id)}">${_pmrFlagsHtml(it)}</div>
+    </div>`;
+}
+function _pmrFootHtml() {
+  const t = _pmrTicked();
+  return `<span>${t.length} of ${(_pmr.items || []).length} question${(_pmr.items || []).length === 1 ? '' : 's'} ticked</span>
+      ${_pmr.note ? `<span class="pmr-note">${escapeHtml(_pmr.note)}</span>` : ''}
+      <button class="btn btn-outline" onclick="pmrTickAll(false)" ${_pmr.busy ? 'disabled' : ''}>Untick all</button>
+      <button class="btn btn-outline" onclick="pmrTickAll(true)" ${_pmr.busy ? 'disabled' : ''}>Tick all</button>
+      <button class="btn btn-primary" onclick="pmrSave()" ${_pmr.busy || !t.length ? 'disabled' : ''}>💾 Save marks</button>`;
+}
+function _pmrPaintFoot() { const f = document.getElementById('pmrFoot'); if (f) f.innerHTML = _pmrFootHtml(); }
+function _pmrReviewHtml() {
+  const items = _pmr.items || [];
+  const ready = items.filter(it => it.plan.defaultOn).length;
+  const check = items.filter(it => it.plan.writable && it.plan.flags.some(f => f.stop)).length;
+  const same = items.filter(it => it.plan.writable && !it.plan.changes && !it.plan.flags.some(f => f.stop)).length;
+  const missing = items.filter(it => !it.read).length;
+  const extra = (_pmr.extra || []).map(r => `Q${r.q} (${r.parts.map(p => `${PMR.keyLabel(p.key)} [${p.marks}]`).join(', ') || (r.total ? 'total ' + r.total : 'no marks')})`);
+  return `<div class="pmr-summary">
+      <span class="pmr-light green">${ready} ready</span>
+      <span class="pmr-light amber">${check} to check</span>
+      <span class="pmr-light same">${same} already right</span>
+      ${missing ? `<span class="pmr-light grey">${missing} not found in the PDF</span>` : ''}
+      ${_pmr.mcq ? `<span class="pmr-dim">${_pmr.mcq} MCQ question${_pmr.mcq === 1 ? '' : 's'} left alone (fixed marks)</span>` : ''}
+      <button class="pp-mini" onclick="pmrBackToUpload()" ${_pmr.busy ? 'disabled' : ''}>↺ Read again / change files</button>
+    </div>
+    ${extra.length ? `<p class="pmr-flag stop">⚠️ Read on the paper but not on the ${escapeHtml(_pmr.year)} paper record: ${escapeHtml(extra.join('; '))}. Add those questions to the paper first.</p>` : ''}
+    ${_pmr.orphans ? `<p class="pmr-flag note">ℹ️ ${_pmr.orphans} mark${_pmr.orphans === 1 ? '' : 's'} at the top of the first page belonged to no question number and were skipped.</p>` : ''}
+    <div class="pmr-items">${items.map(_pmrItemHtml).join('') || '<p class="pmr-dim">This year has no open-ended questions on its paper record yet.</p>'}</div>`;
+}
+function pmrBackToUpload() {
+  if (!_pmr || _pmr.busy) return;
+  _pmr.step = 'upload'; _pmr.reads = null; _pmr.edits = {}; _pmr.on = {}; _pmr.results = {};
+  pmrRender();
+}
+function pmrRender() {
+  if (!_pmr) return;
+  const head = document.getElementById('pmrHeadBox');
+  const body = document.getElementById('pmrBody');
+  const foot = document.getElementById('pmrFoot');
+  if (head) head.innerHTML = _pmrHeadHtml();
+  if (body) body.innerHTML = _pmr.step === 'reading' ? _pmrReadingHtml() : _pmr.step === 'review' ? _pmrReviewHtml() : _pmrUploadHtml();
+  if (foot) { foot.style.display = _pmr.step === 'review' ? '' : 'none'; if (_pmr.step === 'review') foot.innerHTML = _pmrFootHtml(); }
+}
+document.addEventListener('keydown', (e) => {
+  if (!_pmr || e.key !== 'Escape') return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT')) { t.blur(); return; }
+  pmrClose();
+});
+// End PSLE marks reader
+
 // -------- concept editor --------
 function ppAddConcept(){ ppOpenCEdit({ id: null, concept: '', topic: '', note: '', hits: [] }); }
 function ppEditConcept(id){ const c = ppRecurring().find(x => x.id === id); if (c) ppOpenCEdit(c); }
@@ -86144,6 +86654,7 @@ window.ppAddQuestion = ppAddQuestion;
 window.ppEditQuestion = ppEditQuestion;
 window.ppOpenPaperEdit = ppOpenPaperEdit;
 window.pkcOpen = pkcOpen;
+Object.assign(window, { pmrOpen, pmrClose, pmrSetYear, pmrAddFiles, pmrRemoveFile, pmrMoveFile, pmrDrop, pmrDragOver, pmrRead, pmrStop, pmrSetMark, pmrToggle, pmrTickAll, pmrSave, pmrBackToUpload });
 window.ppTopicCheck = ppTopicCheck;
 window.pkcClose = pkcClose;
 window.pkcSetScope = pkcSetScope;

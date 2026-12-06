@@ -1,0 +1,39 @@
+name: PSLE marks reader
+
+on:
+  pull_request:
+    paths: ['app.js', 'index.html', 'psle-marks-core.mjs', 'ai-cost-core.mjs', 'tools/psle-marks-reader*.mjs', '.github/workflows/psle-marks-reader.yml']
+  push:
+    branches: [main]
+    paths: ['app.js', 'index.html', 'psle-marks-core.mjs', 'ai-cost-core.mjs', 'tools/psle-marks-reader*.mjs', '.github/workflows/psle-marks-reader.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  marks-reader:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rules and wiring
+        run: |
+          node --check app.js
+          node --test tools/psle-marks-reader-tests.mjs
+      - name: Install browser test runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pmr-browser" playwright@1.62.1
+          "$RUNNER_TEMP/pmr-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Desktop and phone in a real browser
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pmr-browser/node_modules/playwright
+          PMR_QA_DIR: ${{ runner.temp }}/marks-reader-screenshots/
+        run: node tools/psle-marks-reader-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: marks-reader-screenshots
+          path: ${{ runner.temp }}/marks-reader-screenshots/
+          if-no-files-found: ignore

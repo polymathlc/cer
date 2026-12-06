@@ -2,6 +2,34 @@
 
 Guidance for Claude when working in this repo.
 
+## 📏 PSLE marks reader — the marks off a year's PDF onto its questions (v1.475.0)
+
+Owner asked (2026-12-06): upload one year's PSLE paper PDF(s), have the system read the marks of each question and assign
+them to the open-ended questions, recognising parts and sub-parts such as (b)(i) / (b)(ii). `pmr*` / `_pmr*` / `PMR_*` in
+`app.js` (search `📏 PSLE MARKS READER`, right after the answer key checker block), pure rules in **`psle-marks-core.mjs`**
+(imported as `PMR`, `?v=1`; bump on every core change), `#pmrOverlay` / `.pmr-*` CSS in `index.html`.
+- **Doors** (admin only): 📏 Read marks on each year of 🎓 PSLE Papers (`pmrOpen('<year>')`), and 📏 Read marks from a PDF on
+  the 🔍 answer key checker card (`pmrOpen()`, year picked in the overlay). An overlay, nothing in the sidebar.
+- **Reading**: any number of PDFs / page pictures, read in the listed order (▲▼). Pages are rendered with `_pdfRenderPage`
+  (1800px), sent `PMR_PAGES_PER_CALL` (2) per `askGeminiVision` call (authoring order, medium reasoning), 3 calls at once, on
+  the shared 💲 meter (`aiMeterOpen`); an estimate shows before anything is spent. The prompt asks for every printed "[n]",
+  each roman sub-part as its own row, `q: 0` for a part continuing a question from an earlier page (`mergeReads` gives it the
+  last question seen), printed totals separately, and never invented Booklet A marks.
+- **Where marks go** (`PMR.slotsFor`, fed the app's own `qPartMap` / `qPartOf`, so typed (i)/(ii) from v1.469.0 count): one slot
+  per LEAF part (a (b) that splits into (b)(i)/(b)(ii) is a stem, no marks); `block.marks` goes on the last text block before
+  that part's first answer (for "(b) …<br>(i) …" that is the (b) block). Two parts with no wording of their own → `no-place`.
+- **Review before saving** (`PMR.planQuestion`): read vs "on the bank now" per part, an editable number per part, and flags:
+  unmatched / unread / no-place / sum-total / conflict / unsure stop the default tick; folded ((b)(i)+(b)(ii) summed onto a
+  bank (b)), whole (one mark onto a one-slot question), no-bank, paper-change are notes. Reads with no paper record and paper
+  records not found in the PDF are listed. MCQ-only questions are never written.
+- **Saving** (`_pmrSaveOne`, re-plans on the fresh copy): before-copy in `questionRepairs` FIRST (`actions: psle-marks-reader`),
+  then `saveQuestion`; `PMR.applyMarks` writes the parts, removes stray `marks` from every other block (they would add into
+  `cpbQuestionMarks`), and leaves a part with no number as it was. The paper record's `marks` becomes the parts' sum (cap 20),
+  one `savePaperData` at the end.
+- Tests: `node --test tools/psle-marks-reader-tests.mjs` (core + the real qPartMap cut from app.js + wiring) and
+  `PW=… node tools/psle-marks-reader-browser.mjs` (the shipped block, fake AI and pdf.js, desktop + phone). CI:
+  `.github/workflows/psle-marks-reader.yml`.
+
 ## ✂ Printed worksheets never cut an answer box in half (v1.473.0)
 
 Owner report (2026-12-06): part (d) of a long question printed two ruled lines of its answer box at the foot of one
