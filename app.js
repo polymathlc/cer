@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.473.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.473.0';
+import { createGameInsightsController } from './game-insights.js?v=1.474.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.474.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -11,7 +11,7 @@ import { whiteboardSnapshotBytes, whiteboardDigest, whiteboardViewerUrl, validWh
 import { cropSourcesFor, normalizeCropBox, cropPixelRect, cropSourceUpdate } from './question-crop-core.mjs?v=2';
 import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepairPlan } from './question-repair-core.mjs?v=3';
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
-import * as PKC from './psle-key-check-core.mjs?v=4';
+import * as PKC from './psle-key-check-core.mjs?v=5';
 import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
 import { measureCrop, figureFacts, figureHardIssues, questionFacts, questionHardIssues, decideReview, failuresToFindings, recropReasons, migrateDecisionsReviewState, DECISIONS_MAY_SKIP } from './decisions-review-core.mjs?v=2';
@@ -4782,7 +4782,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.473.0';
+const APP_VERSION = 'v1.474.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7500,26 +7500,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.473.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.474.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.473.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.474.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.473.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.474.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.473.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.474.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.473.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.474.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -38363,6 +38363,114 @@ function kwIndices(store, block, field, parsed) {
 }
 function qKwIndices(q, block, field, parsed) { return kwIndices(q && q.answerKeywords, block, field, parsed); }
 
+// ---- EXACT marking (v1.474.0) ----------------------------------------------
+// Owner report (2026-12-06): "why are the keywords and bolded underlined words
+// not the same?" Under the old rule (above, and still the rule for every field
+// nobody has re-marked) a mark on ONE "same" printed EVERY "same" in the
+// question's answers bold, and a marked word under KW_MIN_BOLD letters ("of")
+// was blanked in practice but never printed bold. So the marks and the bold
+// words disagreed in both directions.
+//
+// A field whose entry carries `_exact: true` is marked EXACTLY: the words
+// marked are the words that print bold and underlined, every one of them (even
+// "of"), and nothing else in that field does. The flag lives INSIDE the field's
+// own entry, `answerKeywords[<fieldKey>] = { 3: true, 9: true, _exact: true }`,
+// so it travels everywhere the entry already travels (merges, editing mode,
+// undo, the checker's retype carry) with no new question field. `kwIndices`
+// already ignores a key that is not a number.
+//
+// OLD QUESTIONS LOOK EXACTLY THE SAME until someone changes their keywords.
+// The first click (checker strip or the editor's 🔑 panel) runs `kwMakeExact`
+// over the WHOLE question: every word that printed bold under the old rule
+// becomes a mark at its own position, a short marked word that did not print
+// bold is dropped, and every field is flagged. Nothing on the printed key moves
+// at that moment; from then on each word is switched on its own.
+const KW_EXACT_KEY = '_exact';
+function kwEntryExact(m) { return !!(m && typeof m === 'object' && m[KW_EXACT_KEY]); }
+function kwFieldIsExact(store, block, field) {
+  return kwEntryExact(store && store[kwFieldKey(block && block.id, field)]);
+}
+function qKwFieldExact(q, block, field) { return kwFieldIsExact(q && q.answerKeywords, block, field); }
+// Does any keyword field of this question use exact marking?
+function qKwAnyExact(q) {
+  const kw = q && q.answerKeywords;
+  if (!kw || typeof kw !== 'object') return false;
+  return Object.keys(kw).some(k => kwEntryExact(kw[k]));
+}
+// The words the OLD rule prints bold everywhere: marked words of at least
+// KW_MIN_BOLD letters, taken ONLY from fields that are not exact. An exact
+// field never lends its words to another field, and (see qKeyFieldHtml) never
+// borrows any either.
+function qKwEchoWords(q) {
+  const out = new Set();
+  ((q && q.blocks) || []).forEach(block => {
+    if (!kwBlockTakesKeywords(block)) return;
+    kwBlockFields(block).forEach(({ field }) => {
+      if (qKwFieldExact(q, block, field)) return;
+      const parsed = _kwParse(block[field] || '');
+      qKwIndices(q, block, field, parsed).forEach(i => {
+        const w = parsed.words[i] && parsed.words[i].w;
+        if (w && w.length >= KW_MIN_BOLD) out.add(w.toLowerCase());
+      });
+    });
+  });
+  return out;
+}
+// Does this word, at this position, print bold on the answer key?
+function qKwPrintsAt(q, block, field, parsed, i, echo) {
+  const p = parsed || _kwParse((block && block[field]) || '');
+  const w = p.words[i];
+  if (!w) return false;
+  if (qKwFieldExact(q, block, field)) return qKwIndices(q, block, field, p).indexOf(i) >= 0;
+  return (echo || qKwEchoWords(q)).has(w.w.toLowerCase());
+}
+// Switch a whole question to exact marking WITHOUT changing what it prints.
+// `store` is the question's answerKeywords map (or the editor's
+// editorKeywords), `blockList` its blocks. Mutates `store`; returns true when
+// anything was converted. Fields already exact are left exactly as they are.
+function kwMakeExact(store, blockList) {
+  if (!store || typeof store !== 'object') return false;
+  const q = { blocks: blockList || [], answerKeywords: store };
+  const echo = qKwEchoWords(q);
+  let changed = false;
+  (blockList || []).forEach(block => {
+    if (!block || !kwBlockTakesKeywords(block)) return;
+    kwBlockFields(block).forEach(({ field }) => {
+      const key = kwFieldKey(block.id, field);
+      if (kwEntryExact(store[key])) return;
+      const parsed = _kwParse(block[field] || '');
+      const next = {};
+      parsed.words.forEach((w, i) => { if (echo.has(w.w.toLowerCase())) next[i] = true; });
+      next[KW_EXACT_KEY] = true;
+      store[key] = next;
+      changed = true;
+    });
+  });
+  return changed;
+}
+// Click ONE word, on a question that may still be on the old rule. What the
+// teacher sees decides the result: a word shown bold or marked is switched
+// OFF at that spot only, anything else is switched ON at that spot only.
+// Returns the new state of that word (true = marked, prints bold).
+function kwToggleExact(store, blockList, block, field, idx) {
+  const parsed = _kwParse((block && block[field]) || '');
+  const i = parseInt(idx, 10);
+  if (!Number.isInteger(i) || i < 0 || i >= parsed.words.length) return null;
+  const q = { blocks: blockList || [], answerKeywords: store };
+  const was = kwIndices(store, block, field, parsed).indexOf(i) >= 0 || qKwPrintsAt(q, block, field, parsed, i);
+  kwMakeExact(store, blockList);
+  const key = kwFieldKey(block.id, field);
+  const map = (store[key] && typeof store[key] === 'object') ? store[key] : (store[key] = { [KW_EXACT_KEY]: true });
+  map[KW_EXACT_KEY] = true;
+  if (was) delete map[i]; else map[i] = true;
+  return !was;
+}
+// Unmark every word of one field (the strip's / panel's Clear), exact from then on.
+function kwClearExact(store, blockList, block, field) {
+  kwMakeExact(store, blockList);
+  store[kwFieldKey(block.id, field)] = { [KW_EXACT_KEY]: true };
+}
+
 // Every keyword WORD on a question, lower-cased. This is what the answer key
 // bolds by — see the header: a key is read, not answered, so a keyword is
 // bold wherever it appears rather than only where it was marked.
@@ -38372,9 +38480,10 @@ function qKeywordWords(q) {
     if (!kwBlockTakesKeywords(block)) return;
     kwBlockFields(block).forEach(({ field }) => {
       const parsed = _kwParse(block[field] || '');
+      const exact = qKwFieldExact(q, block, field);   // an exact mark prints, however short
       qKwIndices(q, block, field, parsed).forEach(i => {
         const w = parsed.words[i] && parsed.words[i].w;
-        if (w && w.length >= KW_MIN_BOLD) out.add(w.toLowerCase());
+        if (w && (exact || w.length >= KW_MIN_BOLD)) out.add(w.toLowerCase());
       });
     });
   });
@@ -38422,8 +38531,19 @@ function kwBoldPlain(text, words) {
 function kwBoldHtml(html, words) {
   const s = String(html == null ? '' : html);
   if (!s || !words || !words.size) return s;
-  const hits = _kwParse(s).words.filter(w =>
-    words.has(w.w.toLowerCase()) && w.sa != null && w.sb != null && w.sb > w.sa);
+  return _kwWrapHits(s, _kwParse(s).words.filter(w => words.has(w.w.toLowerCase())));
+}
+// HTML in, HTML out, bolding the words AT these positions only — an EXACT
+// field on the printed key.
+function kwBoldHtmlAt(html, idxs) {
+  const s = String(html == null ? '' : html);
+  if (!s || !idxs || !idxs.length) return s;
+  const words = _kwParse(s).words;
+  return _kwWrapHits(s, idxs.map(i => words[i]).filter(Boolean));
+}
+function _kwWrapHits(s, found) {
+  const hits = (found || []).filter(w => w && w.sa != null && w.sb != null && w.sb > w.sa)
+    .sort((a, b) => a.sa - b.sa);
   if (!hits.length) return s;
   let out = s;
   for (let i = hits.length - 1; i >= 0; i--) {   // back to front, or every offset after the first shifts
@@ -38433,15 +38553,62 @@ function kwBoldHtml(html, words) {
   return out;
 }
 // One answer field of a question, ready for the printed answer key.
+// An EXACT field prints its marked positions and nothing else; a field still
+// on the old rule prints every old-rule keyword wherever it appears.
 function qKeyFieldHtml(q, block, field) {
   const raw = (block && block[field]) || '';
-  const words = qKeywordWords(q);
+  if (qKwFieldExact(q, block, field)) return kwBoldHtmlAt(raw, qKwIndices(q, block, field));
+  const words = qKwEchoWords(q);
   return words.size ? kwBoldHtml(raw, words) : raw;
 }
 // A plain-text answer key as HTML, with this question's keywords picked out.
 // The ONE door every student-facing answer key goes through.
+//
+// The text is usually the stored fields run together (`_deriveModelAnswer`:
+// "Claim: … Evidence: …"), sometimes the AI's own wording. Each EXACT field is
+// found in it as a run of the same words; where it is found, its marked
+// positions are bolded and nothing else inside that run is. An exact field
+// that cannot be found (reworded by the AI) falls back to bolding its marked
+// WORDS, as the old rule would — there are no positions to line up against.
 function qKeyPlainHtml(q, text) {
-  return kwBoldPlain(text, qKeywordWords(q));
+  const echo = qKwEchoWords(q);
+  if (!qKwAnyExact(q)) return kwBoldPlain(text, echo);
+  const s = String(text == null ? '' : text);
+  if (!s) return '';
+  const toks = [];
+  let m;
+  KW_WORD_RE.lastIndex = 0;
+  while ((m = KW_WORD_RE.exec(s)) !== null) toks.push({ w: m[0].toLowerCase(), a: m.index, b: m.index + m[0].length });
+  const bold = new Set(), inside = new Set(), fallback = new Set();
+  ((q && q.blocks) || []).forEach(block => {
+    if (!kwBlockTakesKeywords(block)) return;
+    kwBlockFields(block).forEach(({ field }) => {
+      if (!qKwFieldExact(q, block, field)) return;
+      const parsed = _kwParse(block[field] || '');
+      const fw = parsed.words.map(w => w.w.toLowerCase());
+      if (!fw.length) return;
+      const idxs = qKwIndices(q, block, field, parsed);
+      let at = -1;
+      for (let o = 0; o + fw.length <= toks.length && at < 0; o++) {
+        if (inside.has(o)) continue;
+        let same = true;
+        for (let k = 0; k < fw.length; k++) if (toks[o + k].w !== fw[k]) { same = false; break; }
+        if (same) at = o;
+      }
+      if (at < 0) { idxs.forEach(i => fallback.add(fw[i])); return; }
+      for (let k = 0; k < fw.length; k++) inside.add(at + k);
+      idxs.forEach(i => bold.add(at + i));
+    });
+  });
+  toks.forEach((t, j) => { if (!inside.has(j) && (echo.has(t.w) || fallback.has(t.w))) bold.add(j); });
+  if (!bold.size) return escapeHtml(s);
+  let out = '', last = 0;
+  toks.forEach((t, j) => {
+    if (!bold.has(j)) return;
+    out += escapeHtml(s.slice(last, t.a)) + '<strong><u>' + escapeHtml(s.slice(t.a, t.b)) + '</u></strong>';
+    last = t.b;
+  });
+  return out + escapeHtml(s.slice(last));
 }
 
 // ---- rendering: the blanks a student fills in ------------------------------
@@ -38575,9 +38742,22 @@ function _kwChipsHtml(blockId, block, field) {
   const parsed = _kwParse((block && block[field]) || '');
   if (!parsed.words.length) return '<span style="font-size:0.8rem;color:var(--text-muted);">Write the answer above, then click its key words here.</span>';
   const marked = new Set(kwIndices(editorKeywords, block, field, parsed));
-  return parsed.words.map((w, i) =>
-    `<span class="fb-chip${marked.has(i) ? ' on' : ''}" onclick="kwToggleWord('${blockId}','${field}',${i})" title="${marked.has(i) ? 'Click to unmark this keyword' : 'Click to make this a keyword'}">${escapeHtml(w.w)}</span>`
-  ).join(' ');
+  // Old-rule repeats (bold because the same word is marked elsewhere) show as
+  // dashed chips, so the panel shows everything the answer key prints bold.
+  // emScope: in editing mode `blocks` is the whole sheet; the repeats are
+  // only this block's own question's.
+  const q = { answerKeywords: editorKeywords };
+  q.blocks = emScope(blockId);
+  const exact = kwFieldIsExact(editorKeywords, block, field);
+  const echo = exact ? null : qKwEchoWords(q);
+  return parsed.words.map((w, i) => {
+    const on = marked.has(i);
+    const rep = !on && !exact && echo.has(w.w.toLowerCase());
+    const tip = on ? 'Click to unmark this keyword (only here)'
+      : rep ? 'Prints bold because the same word is marked elsewhere. Click to stop it printing bold here.'
+      : 'Click to make this a keyword';
+    return `<span class="fb-chip${on ? ' on' : ''}${rep ? ' kw-echo' : ''}" onclick="kwToggleWord('${blockId}','${field}',${i})" title="${tip}">${escapeHtml(w.w)}</span>`;
+  }).join(' ');
 }
 
 function kwPanelHtml(block) {
@@ -38602,7 +38782,7 @@ function kwPanelHtml(block) {
         <button type="button" class="improve-btn kw-btn" onclick="kwTogglePanel('${id}')">Done</button>
       </div>
       <div style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;line-height:1.6;">
-        👆 Click the words a student has to <strong>recall</strong> — 3 to 8 is usually right. They print <strong><u>bold and underlined</u></strong> on every answer key, and 🔲 Fill-in-the-Blanks practice blanks them out.
+        👆 Click the words a student has to <strong>recall</strong> — 3 to 8 is usually right. Exactly the words you mark print <strong><u>bold and underlined</u></strong> on every answer key (a repeat of the word elsewhere stays plain unless you mark it too), and 🔲 Fill-in-the-Blanks practice blanks them out.
       </div>
       ${body}
     </div>`;
@@ -38628,14 +38808,14 @@ function kwSyncPanel(blockId) {
   if (n) n.textContent = total + ' marked';
 }
 
+// v1.474.0: a click switches the question to EXACT marking (kwToggleExact),
+// so the word clicked, and only that one, changes what prints. Every open
+// panel is repainted, because the switch can light up repeats in other boxes.
 function kwToggleWord(blockId, field, idx) {
   const block = blocks.find(b => b.id === blockId);
   if (!block) return;
-  const key = kwFieldKey(blockId, field);
-  const map = editorKeywords[key] || (editorKeywords[key] = {});
-  if (map[idx]) delete map[idx]; else map[idx] = true;
-  if (!Object.keys(map).length) delete editorKeywords[key];
-  kwSyncPanel(blockId);
+  kwToggleExact(editorKeywords, emScope(blockId), block, field, idx);   // its own question only, in editing mode
+  _kwOpen.forEach(id => kwSyncPanel(id));
 }
 
 // Drop every keyword filed against a block that has just been deleted. Keyed by
@@ -38650,8 +38830,8 @@ function kwForgetBlock(blockId) {
 function kwClearBlock(blockId) {
   const block = blocks.find(b => b.id === blockId);
   if (!block) return;
-  kwBlockFields(block).forEach(({ field }) => { delete editorKeywords[kwFieldKey(blockId, field)]; });
-  kwSyncPanel(blockId);
+  kwBlockFields(block).forEach(({ field }) => kwClearExact(editorKeywords, emScope(blockId), block, field));
+  _kwOpen.forEach(id => kwSyncPanel(id));
 }
 
 document.addEventListener('click', function (e) {
@@ -65104,7 +65284,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.473.0';
+      f.src = 'science-legends.html?v=1.474.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66461,7 +66641,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.473.0';
+  window.location.href = 'fps.html?v=1.474.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84751,6 +84931,11 @@ function _pkcRenderMain(rows) {
 //    on its draft clone), read with the keyword section's own `kwBlockFields`
 //    / `kwFieldKey` / `kwIndices` / `_kwParse` / `qKeywordWords`. Nothing is
 //    copied or re-derived, so the checker cannot disagree with the print.
+//  • v1.474.0: EXACT MARKING. The first click on a question switches it to
+//    exact marking (`kwToggleExact`, see the keyword section): whatever printed
+//    bold stays bold, each as its own mark, and from then on a click changes
+//    that one spot only. On an exact field `.on` is the whole story. What
+//    follows is the OLD rule, still how a question nobody has clicked prints.
 //  • WHAT IS SHOWN IS WHAT PRINTS. The key bolds a keyword WHEREVER it
 //    appears in the question's answers, not only at the position that was
 //    clicked. So a word shown bold here is one of two things: marked at this
@@ -84795,19 +84980,23 @@ function _pkcKwInnerHtml(id, bq, blk, field) {
   }
   const idxs = kwIndices(bq.answerKeywords, blk, field, parsed);
   const marked = new Set(idxs);
-  const everywhere = qKeywordWords(bq);            // what the printed key bolds by
+  // v1.474.0: an EXACT field prints its marks and nothing else; a field still
+  // on the old rule prints every old-rule keyword wherever it appears.
+  const exact = kwFieldIsExact(bq.answerKeywords, blk, field);
+  const everywhere = exact ? null : qKwEchoWords(bq);   // what the printed key bolds by
   const sum = PKC.keywordSummary(parsed.words.map(w => w.w), idxs);
-  let line = '', last = 0, echoes = 0;
+  let line = '', last = 0, echoes = 0, shorts = 0;
   parsed.words.forEach((w, i) => {
     const on = marked.has(i);
-    const prints = everywhere.has(w.w.toLowerCase());
+    const prints = exact ? on : everywhere.has(w.w.toLowerCase());
     const echo = !on && prints;
     if (echo) echoes++;
-    const short = on && !prints;                   // marked, but under KW_MIN_BOLD letters
+    const short = on && !prints;                   // old rule: marked, but under KW_MIN_BOLD letters
+    if (short) shorts++;
     const cls = 'pkc-kw-w' + (on ? ' on' : '') + (echo ? ' echo' : '') + (short ? ' short' : '');
     const tip = on
-      ? (short ? 'Marked: blanked in Fill-in-the-Blanks practice, but too short to print bold. Click to unmark.' : 'Keyword: prints bold and underlined on the answer key. Click to unmark.')
-      : (echo ? 'Prints bold because this word is marked as a keyword elsewhere in the answer. Click to mark it here too.' : 'Click to make this a keyword');
+      ? (short ? 'Marked, but too short to print bold under the old rule. Click to unmark it.' : 'Keyword: prints bold and underlined on the answer key, at this spot. Click to turn it off here only.')
+      : (echo ? 'Prints bold only because the same word is marked elsewhere (old rule). Click to stop it printing bold here; nothing else changes.' : 'Click to make this a keyword at this spot');
     line += escapeHtml(parsed.plain.slice(last, w.pa))
       + `<button type="button" class="${cls}" aria-pressed="${on ? 'true' : 'false'}" title="${escapeHtml(tip)}" onclick="pkcKwToggle(${idq},'${bid}','${escapeHtml(field)}',${i})">${escapeHtml(w.w)}</button>`;
     last = w.pb;
@@ -84819,7 +85008,9 @@ function _pkcKwInnerHtml(id, bq, blk, field) {
         ${sum.count ? `<button type="button" class="pkc-mini pkc-kw-clear" onclick="pkcKwClear(${idq},'${bid}','${escapeHtml(field)}')" title="Unmark every keyword in this answer">Clear</button>` : ''}
       </div>
       <div class="pkc-kw-line" title="How this answer prints on the exported answer key">${line}</div>
-      ${echoes ? `<div class="pkc-kw-note">A word also prints bold wherever else it appears, as on the exported answer key.</div>` : ''}`;
+      ${(echoes || shorts)
+        ? `<div class="pkc-kw-note">This question still uses the old rule: ${echoes ? 'a marked word also prints bold wherever else it appears (bold without the yellow tint)' : ''}${echoes && shorts ? ', and ' : ''}${shorts ? 'a marked word under ' + KW_MIN_BOLD + ' letters (dotted) is not printed bold' : ''}. Click any word to switch to exact marking: what prints bold now stays bold, and from then on only the words you mark print bold, each one on its own.</div>`
+        : (exact && idxs.length ? `<div class="pkc-kw-note">Exact marking: only the tinted words print bold and underlined on the answer key.</div>` : '')}`;
 }
 function _pkcKwStripHtml(id, bq, blk, field) {
   if (!_pkcKwCan(blk, field)) return '';
@@ -84860,6 +85051,7 @@ function _pkcKwCarry(bq, blk, field, nextHtml) {
     const before = _kwParse((blk && blk[field]) || '').words.map(w => w.w);
     const after = _kwParse(nextHtml || '').words.map(w => w.w);
     const next = PKC.remapKeywords(before, after, cur);
+    if (kwEntryExact(cur)) next[KW_EXACT_KEY] = true;   // exact stays exact through a retype
     if (Object.keys(next).length) store[key] = next; else delete store[key];
   } catch (e) { console.warn('answer key checker keyword carry', e); }
 }
@@ -84876,11 +85068,9 @@ function pkcKwToggle(id, blockId, field, idx) {
   const total = _kwParse(blk[field] || '').words.length;
   if (!Number.isInteger(i) || i < 0 || i >= total) return;
   if (!d.bank.answerKeywords || typeof d.bank.answerKeywords !== 'object' || Array.isArray(d.bank.answerKeywords)) d.bank.answerKeywords = {};
-  const store = d.bank.answerKeywords;
-  const key = kwFieldKey(blk.id, field);
-  const map = (store[key] && typeof store[key] === 'object') ? store[key] : (store[key] = {});
-  if (map[i]) delete map[i]; else map[i] = true;
-  if (!Object.keys(map).length) delete store[key];
+  // v1.474.0: switches the question to exact marking first (nothing printed
+  // changes), then flips THIS word only — see kwToggleExact.
+  if (kwToggleExact(d.bank.answerKeywords, d.bank.blocks || [], blk, field, i) == null) return;
   _pkcTouch(id, 'bank');
   _pkcKwRefresh(id);
   // The button that was clicked has just been redrawn; hand the focus back so
@@ -84898,7 +85088,7 @@ function pkcKwClear(id, blockId, field) {
   if (!store || typeof store !== 'object') return;
   const key = kwFieldKey(blk.id, field);
   if (!(key in store)) return;
-  delete store[key];
+  kwClearExact(store, d.bank.blocks || [], blk, field);
   _pkcTouch(id, 'bank');
   _pkcKwRefresh(id);
 }

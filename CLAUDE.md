@@ -28,6 +28,25 @@ in `index.html` and `app.js`):
   shows the bug). CI: `.github/workflows/print-keep-whole.yml`. `tools/tsend-photo-browser-check.mjs` and
   `tools/quest-frames-browser-check.mjs` carry the new helpers in their kits.
 
+## 🔑 Exact keyword marking: what is marked is what prints (v1.474.0)
+
+Owner asked (2026-12-06): "why are the keywords and bolded underlined words not the same? Allow the paper anskey editor to
+change that as well." Under the old rule a mark on ONE "same" printed EVERY "same" in the question's answers bold
+(`qKeywordWords`), and a marked word under `KW_MIN_BOLD` letters ("of") was blanked in practice but never printed bold.
+- **Exact fields.** `answerKeywords[<fieldKey>]._exact === true` (inside the field's own entry, so it travels with every
+  existing copy/merge/undo/editing-mode path; `kwIndices` ignores non-numeric keys). An exact field prints its marked
+  positions and nothing else (`kwBoldHtmlAt`), even short words; it never lends or borrows bold words. Fields without the
+  flag keep the old rule (`qKwEchoWords` = marked words ≥3 letters from non-exact fields only).
+- **Old questions print exactly as before until clicked.** The first click (checker strip `pkcKwToggle` or the editor's
+  🔑 panel `kwToggleWord`) runs `kwMakeExact` over the WHOLE question: every word that printed bold becomes a mark at its own
+  spot, short marks that did not print are dropped, every keyword field is flagged. Then the clicked word flips relative
+  to what was SHOWN (`kwToggleExact`: bold or marked → off, else on). Clear → `kwClearExact` (`{_exact:true}`).
+- **Student-facing plain keys** (`qKeyPlainHtml`): each exact field is found in the text as a run of the same words and
+  bolded by position; an exact field the AI reworded falls back to its marked words.
+- Checker strip shows "Exact marking" / an old-rule note; editor chips show old-rule repeats dashed (`.fb-chip.kw-echo`).
+  `PKC.keywordSummary` shows repeats ("same ×2"); core import `?v=5`. `_pkcKwCarry` keeps `_exact` through a retype.
+- Tests: `tools/keyword-blank-tests.mjs` (exact cases), `tools/psle-key-checker-tests.mjs`, `tools/psle-key-checker-browser.mjs`.
+
 ## 🧩 The question's interactive app in the answer key checker (v1.470.0)
 
 Owner asked (2026-12-06) for the 🔍 answer key checker to show the question's interactive app and let them edit or paste
@@ -167,7 +186,7 @@ buttons on each field (answer, shorten, auto complete), and for every Gemini mod
   - 💲 `ai-cost-core.mjs` (`?v=2`, prices as of 2026-11-26): new `gemini-4-hydrogen` row, the Gemini default; the 3.8
     row stays for old calls; `gemini-nano-banana*` prices as the Gemini image row.
   - Other repos that keep their model equal to this one (tutor, anskey, math, scan…) were NOT changed here.
-- The core is imported as `psle-key-check-core.mjs?v=4` (v1.472.0); bump it whenever the core changes.
+- The core is imported as `psle-key-check-core.mjs?v=5` (v1.474.0); bump it whenever the core changes.
 - Tests: `node --test tools/psle-key-checker-tests.mjs` and the browser harness, which now cuts the app's real keyword
   walker out of `app.js` beside the checker block.
 

@@ -522,18 +522,22 @@ export function remapKeywords(oldWords, newWords, marked) {
 // What a keyword strip says in its heading: "3 marked: vapour, condenses, heat".
 // Each word once, in the order it is met, so a keyword marked twice in one
 // answer is not read out twice.
+// v1.474.0: a word marked at more than one spot says so ("same ×2"), so the
+// count always adds up to the words listed — "8 marked" over seven distinct
+// words read as a mistake.
 export function keywordSummary(words, idxs) {
-  const seen = new Set(), list = [];
+  const times = new Map(), list = [];
+  let n = 0;
   for (const i of idxs || []) {
     const w = words && words[i];
     if (!w) continue;
+    n++;
     const k = kwNorm(w);
-    if (seen.has(k)) continue;
-    seen.add(k); list.push(String(w));
+    if (times.has(k)) { times.set(k, times.get(k) + 1); continue; }
+    times.set(k, 1); list.push({ k, w: String(w) });
   }
-  const n = (idxs || []).length;
   if (!n) return { count: 0, text: 'None marked' };
-  return { count: n, text: n + ' marked: ' + list.join(', ') };
+  return { count: n, text: n + ' marked: ' + list.map(x => times.get(x.k) > 1 ? x.w + ' ×' + times.get(x.k) : x.w).join(', ') };
 }
 
 // ── 🤖 ✂️ ✍️ AI on each answer box (v1.465.0) ─────────────────────────────

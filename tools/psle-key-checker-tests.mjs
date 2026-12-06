@@ -217,7 +217,7 @@ const END = APP.indexOf('// End PSLE answer key checker');
 const BLOCK = APP.slice(START, END);
 
 test('app.js imports the core and ships the block', () => {
-  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=4';"), 'the core changed in v1.472.0 (question type), so its ?v= moved with it');
+  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=5';"), 'the core changed in v1.474.0 (keyword summary repeats), so its ?v= moved with it');
   assert.ok(START > 0 && END > START, 'block present');
 });
 
@@ -314,21 +314,23 @@ test('keywords: the heading says how many and which, each word once', () => {
   const w = words('heat is gained and heat is lost');
   assert.deepEqual(PKC.keywordSummary(w, []), { count: 0, text: 'None marked' });
   assert.deepEqual(PKC.keywordSummary(w, [0, 2]), { count: 2, text: '2 marked: heat, gained' });
-  assert.deepEqual(PKC.keywordSummary(w, [0, 4, 6]), { count: 3, text: '3 marked: heat, lost' });
+  assert.deepEqual(PKC.keywordSummary(w, [0, 4, 6]), { count: 3, text: '3 marked: heat ×2, lost' });
 });
 
 test('keywords: the checker reads the SAME field and helpers the exported answer key prints from', () => {
   const kw = BLOCK.slice(BLOCK.indexOf('// ── 🔑 keywords (v1.465.0)'), BLOCK.indexOf('// ── editing (drafts only'));
   assert.ok(kw.length > 2000, 'the keyword part of the block is there');
-  for (const fn of ['kwBlockTakesKeywords', 'kwBlockFields', 'kwFieldKey', 'kwIndices', '_kwParse', 'qKeywordWords']) {
+  for (const fn of ['kwBlockTakesKeywords', 'kwBlockFields', 'kwFieldKey', 'kwIndices', '_kwParse', 'qKwEchoWords', 'kwFieldIsExact', 'kwToggleExact', 'kwClearExact']) {
     assert.ok(kw.includes(fn + '('), 'uses ' + fn);
     assert.ok(new RegExp('^function ' + fn.replace('$', '\\$') + '\\(', 'm').test(APP), fn + ' is the app\'s own');
   }
   assert.ok(kw.includes('.answerKeywords'), 'the marks are q.answerKeywords');
   assert.ok(!/KW_WORD_RE|\.blanks\b/.test(kw), 'no second word-counter and never the old q.blanks artefact');
-  // the print path: qKeyFieldHtml bolds by qKeywordWords — the same list the strip lights words by
+  // the print path: qKeyFieldHtml bolds an EXACT field by its marked positions and an old-rule field by
+  // qKwEchoWords — the same two rules the strip lights words by (v1.474.0)
   const keyField = APP.slice(APP.indexOf('function qKeyFieldHtml('), APP.indexOf('function qKeyPlainHtml('));
-  assert.match(keyField, /qKeywordWords\(q\)/);
+  assert.match(keyField, /qKwFieldExact\(q, block, field\)\) return kwBoldHtmlAt\(raw, qKwIndices\(q, block, field\)\)/);
+  assert.match(keyField, /qKwEchoWords\(q\)/);
   assert.match(APP, /<strong><u>/, 'the key prints keywords bold and underlined');
   assert.match(INDEX, /\.pkc-kw-w\.on, \.pkc-kw-w\.echo \{[^}]*font-weight:800;[^}]*text-decoration:underline/, 'and the checker shows them bold and underlined');
 });
