@@ -579,18 +579,25 @@ export function keywordSummary(words, idxs) {
 //  • THE REPLY IS CLEANED, AND ONLY EVER FILLS THE DRAFT (`cleanFieldReply`,
 //    then the screen's ordinary edit path). Nothing is saved until 💾 Save,
 //    and the box keeps a one-step ↩ Undo.
-export const FIELD_AI_MODES = ['answer', 'shorten', 'complete'];
-export const FIELD_AI_LABEL = { answer: '🤖 Answer', shorten: '✂️ Shorten', complete: '✍️ Complete' };
+export const FIELD_AI_MODES = ['answer', 'shorten', 'complete', 'polish'];
+export const FIELD_AI_LABEL = { answer: '🤖 Answer', shorten: '✂️ Shorten', complete: '✍️ Complete', polish: '✨ Polish' };
 export const FIELD_AI_TITLE = {
   answer: 'Ask the AI to write this box from the question, its pictures and the official key. If you have typed words in the box, they are compulsory key concepts and the answer is built around them (↩ Undo puts back what you typed). Nothing is saved until you press Save.',
   shorten: 'Ask the AI to cut the wordiness out of this box. Every keyword, science fact and the exact meaning stay.',
   complete: 'Ask the AI to finish this box. Your words are compulsory key concepts: it keeps your wording and order, fixes typos, and adds only what the answer still needs (↩ Undo puts back what you typed).',
+  polish: 'Ask the AI to fix the grammar, spelling, punctuation and sentence structure of this box only. The meaning, the science, the keywords and the length stay; nothing new is added and nothing is left out (↩ Undo puts back what you had).',
 };
 export const FIELD_AI_SHORTEN_MIN_WORDS = 12;   // under this there is nothing worth cutting
 export const FIELD_AI_COMPLETE_WORDS = 60;      // the most Complete may add
 export const FIELD_AI_MAX_CHARS = 2400;         // a reply longer than this is cut at a sentence
 export const FIELD_AI_CONCEPT_MIN_SHARE = 0.5;  // an 🤖 Answer must keep at least this share of the teacher's words
 export const TEACHER_NOTE_LABEL = 'NOTE FOR TEACHER';
+// ✨ Polish (v1.478.0) may move the length only this much, and keep this share of the words.
+export const FIELD_AI_POLISH_MIN_RATIO = 0.8;
+export const FIELD_AI_POLISH_MAX_RATIO = 1.25;
+export const FIELD_AI_POLISH_SLACK_WORDS = 4;    // a short box may still gain or lose a few small words
+export const FIELD_AI_POLISH_MIN_KEEP = 0.85;    // share of the teacher's content words that must survive (2 may always change form)
+export const FIELD_AI_POLISH_MAX_NEW = 0.3;      // share of new content words it may bring in (min 3)
 
 const countWords = t => (String(t == null ? '' : t).trim().match(/\S+/g) || []).length;
 export function fieldWordCount(t) { return countWords(t); }
@@ -675,6 +682,15 @@ export function buildFieldPrompt(ctx, repr, info = {}) {
     lines.push('4. Aim for roughly 60–75% of the original length. Never lose a whole marking point just to make it shorter.');
     lines.push('5. Keep the same order of ideas and the same line breaks and part labels such as "(a)".');
     if (target.kind === 'paper' && (off.option || (b && b.mcq))) lines.push('6. Keep the "Option N" at the front exactly as it is.');
+  } else if (mode === 'polish') {
+    lines.push('POLISH the text under CURRENT TEXT. It is part of this question\'s answer key, written by the teacher. Improve ONLY its grammar and sentence structure:');
+    lines.push('1. Fix grammar, spelling, typos, punctuation, capital letters, tense and subject-verb agreement.');
+    lines.push('2. Fix awkward or broken sentence structure so it reads clearly and naturally: join or split sentences, reorder words inside a sentence, add or fix small linking words (because, so, which, and, therefore).');
+    lines.push('3. Keep EXACTLY the same meaning, science, ideas, facts, numbers, units and order of ideas. Do NOT add any new point, reason, example, fact or explanation, even if the answer looks incomplete or wrong. Do NOT remove any point either.');
+    lines.push('4. Keep every science keyword and key term exactly as the teacher wrote it (fix only a spelling slip). Never swap a keyword for a synonym or a simpler word.');
+    lines.push('5. Keep about the SAME length: within a few words of the original. This is not a rewrite, a shortening or a completion.');
+    lines.push('6. Keep the same line breaks, part labels such as "(a)" and any leading "Option N".');
+    lines.push('7. If the text is already correct and clear, return it unchanged.');
   } else {
     lines.push('COMPLETE the box. The teacher has started it: CURRENT TEXT holds their own words (often rough notes, with typos), and it is part of this question\'s answer key.');
     lines.push('Read the question and every attached picture carefully, work out the correct answer as a PSLE marker would. What the finished box should be:');
@@ -682,12 +698,12 @@ export function buildFieldPrompt(ctx, repr, info = {}) {
     conceptRules('complete').forEach(l => lines.push(l));
   }
   if (keywords.length) {
-    lines.push(mode === 'shorten' || current
+    lines.push(mode === 'shorten' || mode === 'polish' || current
       ? 'The teacher marked these as KEYWORDS — every one of them MUST still be in your text, spelt the same: ' + JSON.stringify(keywords)
       : 'The teacher marked these as KEYWORDS for this question — use them where they belong: ' + JSON.stringify(keywords));
   }
-  if (off.option) lines.push(`The OFFICIAL PSLE answer key says Option ${off.option}. It is authoritative: write the answer that agrees with it.`);
-  if (off.text) lines.push(`The OFFICIAL answer from the marking scheme${off.ocr ? ' (read by OCR from a scan, so expect spelling slips; correct them)' : ''} is authoritative. Keep its science and its marking points, in clean wording: """${clean(off.text).slice(0, 1800)}"""`);
+  if (mode !== 'polish' && off.option) lines.push(`The OFFICIAL PSLE answer key says Option ${off.option}. It is authoritative: write the answer that agrees with it.`);
+  if (mode !== 'polish' && off.text) lines.push(`The OFFICIAL answer from the marking scheme${off.ocr ? ' (read by OCR from a scan, so expect spelling slips; correct them)' : ''} is authoritative. Keep its science and its marking points, in clean wording: """${clean(off.text).slice(0, 1800)}"""`);
   if (info.grounding) lines.push(String(info.grounding));
   lines.push('');
   lines.push('PAPER RECORD: ' + JSON.stringify({ year: p.year, question: p.n, booklet: p.bk || 'A', marks: Number(p.marks) || 0, topic: clean(p.topic), paperAnswer: target.kind === 'paper' ? undefined : clean(p.ans) || undefined }));
@@ -712,6 +728,7 @@ export function buildFieldPrompt(ctx, repr, info = {}) {
   lines.push('');
   lines.push('Plain text only: no markdown, no asterisks, no quotation marks around your reply, no labels such as "Answer:", no commentary, no [[brackets]].');
   if (mode === 'shorten') lines.push('Return ONLY the shortened text.');
+  else if (mode === 'polish') lines.push('Return ONLY the polished text, nothing else.');
   else if (current) lines.push(`Return ONLY the WHOLE finished text that goes in the box, with the teacher's concepts in it (not just the part you added). Then, only if one of their concepts had to be corrected, one last line starting "${TEACHER_NOTE_LABEL}:".`);
   else lines.push('Return ONLY the text that goes in the box.');
   return lines.join('\n');
@@ -851,6 +868,7 @@ export function fieldAiGate(mode, current) {
     if (!n) return { ok: false, why: 'Write or generate the answer first, then Shorten' };
     if (n < FIELD_AI_SHORTEN_MIN_WORDS) return { ok: false, why: 'That is already short, nothing worth cutting' };
   }
+  if (mode === 'polish' && !n) return { ok: false, why: 'The box is empty, so there is nothing to polish. Type or generate the answer first' };
   if (mode === 'complete' && !n) return { ok: false, why: 'Write the start of it first. Complete carries on from what is in the box, and 🤖 Answer writes it from nothing' };
   return { ok: FIELD_AI_MODES.includes(mode), why: '' };
 }
@@ -861,9 +879,10 @@ export function fieldAiGate(mode, current) {
 // a shorter answer missing the word it is marked on is a worse answer.
 export function applyFieldReply(mode, current, raw, keywords) {
   const before = String(current == null ? '' : current).trim();
-  const split = mode === 'shorten' ? { body: raw, note: '' } : splitTeacherNote(raw);
+  const split = mode === 'shorten' || mode === 'polish' ? { body: raw, note: '' } : splitTeacherNote(raw);
   const out = cleanFieldReply(split.body);
   if (!out) return { ok: false, why: 'The AI returned nothing. Try again' };
+  if (mode === 'polish') return polishVerdict(before, out, keywords);
   if (mode === 'shorten') {
     const b = countWords(before), a = countWords(out);
     if (a >= b) return { ok: false, why: 'It is already about as tight as it gets. Left unchanged' };
@@ -899,4 +918,53 @@ export function applyFieldReply(mode, current, raw, keywords) {
     return { ok: false, why: `The AI's answer left out most of what you typed (${cov.missing.slice(0, 5).join(', ')}), so the box was left as you have it. Try again` };
   }
   return { ok: true, text: out, note: cov.total ? 'Rewritten 🤖 around your words' : 'Rewritten 🤖 by the AI', flag: flagOf(cov.missing) };
+}
+
+// ✨ Polish: grammar and sentence structure only. The reply is held to that:
+//  • the same length, give or take (FIELD_AI_POLISH_*_RATIO, with a few
+//    words of slack for a short box);
+//  • the teacher's content words survive (conceptCoverage, which already
+//    forgives a changed word form or a fixed one-letter typo), and every
+//    marked keyword that was in the box is still there;
+//  • not much new content: a word that was not there before (in any form)
+//    counts as new, and too many of them means it added a point.
+// A reply that breaks a rule is refused and the box is left as it was; a
+// reply that only reworded a word or two says which under the box.
+export function polishNewWords(before, reply) {
+  const bw = String(before == null ? '' : before).toLowerCase().match(/[a-z]+/g) || [];
+  return conceptWords(reply).filter(w => !wordKept(w, bw));
+}
+export function polishVerdict(before, out, keywords) {
+  const b = countWords(before), a = countWords(out);
+  const low = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (low(out) === low(before) || out.trim() === String(before).trim()) return { ok: false, why: 'It already reads well. Nothing was changed' };
+  const lo = Math.min(b * FIELD_AI_POLISH_MIN_RATIO, b - FIELD_AI_POLISH_SLACK_WORDS);
+  const hi = Math.max(b * FIELD_AI_POLISH_MAX_RATIO, b + FIELD_AI_POLISH_SLACK_WORDS);
+  if (a < lo) return { ok: false, why: `The polished text came back much shorter (${b} → ${a} words), so it may have dropped a point. The box was left as you have it` };
+  if (a > hi) return { ok: false, why: `The polished text came back much longer (${b} → ${a} words), so it may have added something. The box was left as you have it` };
+  const holds = (text, w) => new RegExp('(^|[^A-Za-z0-9])' + String(w).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Za-z0-9]|$)').test(String(text).toLowerCase());
+  // A keyword may take its right grammatical form (expand → expands): the
+  // marks follow it through remapKeywords. Dropping it altogether is refused.
+  const outWords = String(out).toLowerCase().match(/[a-z]+/g) || [];
+  const kept = w => holds(out, w) || String(w).toLowerCase().split(/[^a-z]+/).filter(Boolean).every(x => wordKept(x, outWords));
+  const lost = (Array.isArray(keywords) ? keywords : []).filter(w => w && holds(before, w) && !kept(w));
+  if (lost.length) return { ok: false, why: 'The polished text dropped the keyword' + (lost.length === 1 ? ' ' : 's ') + lost.join(', ') + ', so the box was left unchanged' };
+  const cov = conceptCoverage(before, out);
+  const mayMiss = Math.max(2, Math.floor(cov.total * (1 - FIELD_AI_POLISH_MIN_KEEP)));
+  if (cov.missing.length > mayMiss) {
+    return { ok: false, why: `The polished text changed too many of your words (${cov.missing.slice(0, 5).join(', ')}), so the box was left as you have it` };
+  }
+  const added = polishNewWords(before, out);
+  const maxNew = Math.max(3, Math.ceil(cov.total * FIELD_AI_POLISH_MAX_NEW));
+  if (added.length > maxNew) {
+    return { ok: false, why: `The polished text brought in new words (${added.slice(0, 5).join(', ')}), so it may have added something. The box was left as you have it` };
+  }
+  // One word swapped for its right form (lose → lost) is just the grammar
+  // fix; two or more changed or new words are worth a look.
+  const worthNaming = cov.missing.length >= 2 || added.length >= 2;
+  const flag = !worthNaming ? '' : [
+    cov.missing.length ? 'Reworded: ' + cov.missing.slice(0, 8).join(', ') : '',
+    added.length ? 'New words: ' + added.slice(0, 8).join(', ') : '',
+  ].filter(Boolean).join(' · ');
+  return { ok: true, text: out, note: `Polished ✨ grammar and sentences (${b} → ${a} words)`, flag: flag ? 'Check these: ' + flag : '' };
 }

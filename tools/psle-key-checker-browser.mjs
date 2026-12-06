@@ -109,7 +109,9 @@ function ppPeDiffOptions(cur) { return '<option value="">◻ No difficulty</opti
 function qNoLabel(q) { return q && q.qno ? '#' + q.qno : ''; }
 function questionStats(id) { return id === 'b1' ? { attempts: 10, correct: 7, percent: 70 } : { attempts: 0, correct: 0, percent: null }; }
 function qHasParts(bl) { return bl.some(b => b.part); }
-function qPartMap(bl) { const m = new Map(); bl.forEach(b => { if (b.part) m.set(b, b.part); }); return m; }
+function qPartMap(bl) { const m = new Map(); let cur = ''; bl.forEach(b => { if (b.part) cur = b.part; m.set(b, cur); }); return m; }   // a block with no part inherits the one above, like the app's
+function qPartKeyIn(key, want) { const k = String(key || ''), w = String(want || ''); if (!w) return !k; return w.includes('.') ? k === w : k.split('.')[0] === w; }
+
 function qPartOf(m, b) { return (m && m.get(b)) || ''; }
 function qPartLabel(p) { return '(' + p + ')'; }
 function qMarksOf(b) { const n = parseInt(b && b.marks, 10); return n > 0 ? n : 0; }
@@ -165,7 +167,7 @@ async function fixture(width, height = 900) {
     const PKC = await import('/pkc-core.mjs');
     const COST = await import('/cost-core.mjs');
     await import('/question-apps.js');
-    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
+    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
     const api = new Function('PKC', 'COST', world + kwBlock + block + '\nreturn {' + names.map(n => n + ':' + n).join(',') + ', get state(){ return _pkc; }, world: { ppData, questionBank, paperMap } };')(PKC, COST);
     Object.assign(window, api);
     window.api = api;
@@ -342,7 +344,7 @@ try {
     {
       const boxes = await page.locator('#pkcSide .pkc-card').first().locator('textarea').count();
       ok(boxes === 3 && (await page.locator('.pkc-aibar').count()) === boxes, 'every answer box has its own AI buttons');
-      ok(JSON.stringify(await page.locator('#pkcAiBar_b31_ab_content .pkc-ai-btn').evaluateAll(els => els.map(e => e.dataset.mode))) === '["answer","shorten","complete"]', 'Answer, Shorten and Complete');
+      ok(JSON.stringify(await page.locator('#pkcAiBar_b31_ab_content .pkc-ai-btn').evaluateAll(els => els.map(e => e.dataset.mode))) === '["answer","shorten","complete","polish"]', 'Answer, Shorten, Complete and ✨ Polish');
       const calls = () => page.evaluate(() => S.aiCalls);
       const taB = page.locator('#pkcBox_b31_ab_content'), barB = page.locator('#pkcAiBar_b31_ab_content');
       const was = await taB.inputValue();
@@ -453,6 +455,79 @@ try {
       await page.waitForFunction(() => S.qsaves.some(q => q.id === 'b1' && /travels through it fastest/.test(q.blocks.find(b => b.type === 'explanation').content)));
       await page.evaluate(() => { S.aiReply = null; });
       await page.screenshot({ path: out + 'desktop-ai-buttons.png' });
+    }
+
+    // ───────── ➕ add an explanation under a model answer, ✨ Polish (v1.478.0) ─────────
+    {
+      const calls = () => page.evaluate(() => S.aiCalls);
+      const lastToast = () => page.evaluate(() => JSON.stringify(S.toasts.slice(-1)));
+      // an MCQ that has its explanation offers no ➕
+      await page.locator('#pkcRi_s_2023_1').click();
+      ok((await page.locator('.pkc-addex-btn').count()) === 0, 'a question whose explanation is there gets no ➕ button');
+      // the open-ended question: (a) and (b) have none
+      await page.locator('#pkcRi_s_2023_31').click();
+      const addTexts = await page.locator('.pkc-addex-btn').evaluateAll(els => els.map(e => e.textContent.trim()));
+      ok(JSON.stringify(addTexts) === '["➕ Add explanation for (a)","➕ Add explanation for (b)"]', 'one ➕ under each part with no explanation: ' + JSON.stringify(addTexts));
+      // add for (b), then take it away again
+      await page.locator('.pkc-addex-btn').nth(1).click();
+      ok((await page.locator('.pkc-ex-new textarea').count()) === 1 && (await page.locator('.pkc-addex-btn').count()) === 1, 'the box appears in place and (b)\'s ➕ goes');
+      ok(/\(b\)/.test(await page.locator('.pkc-ex-new .pkc-keyblk-h').innerText()), 'it is filed under part (b)');
+      const order = await page.evaluate(() => api.state.drafts['s_2023_31'].bank.blocks.map(b => b.type + (b.part ? ':' + b.part : '')));
+      ok(order[order.length - 1] === 'explanation' && order[order.length - 2] === 'plainanswer:b', 'it sits right after the answer it explains, with no part field of its own: ' + order.join(' '));
+      ok((await page.locator('.pkc-ex-new .pkc-ai-btn').count()) === 4, 'the new box has the same AI buttons');
+      ok(await page.evaluate(() => document.activeElement && document.activeElement.closest('.pkc-ex-new') != null), 'and the cursor is in it');
+      ok(await page.locator('#pkcSaveBtn').isDisabled(), 'an empty new box is not an unsaved change');
+      await page.locator('.pkc-ex-rm').click();
+      ok((await page.locator('.pkc-ex-new').count()) === 0 && (await page.locator('.pkc-addex-btn').count()) === 2, '🗑 Remove takes it away and the ➕ comes back');
+      // add again and write it
+      await page.locator('.pkc-addex-btn').nth(1).click();
+      const exId = await page.locator('.pkc-ex-new textarea').getAttribute('id');
+      const exTa = page.locator('#' + exId);
+      const exKey = exId.replace(/^pkcBox_/, '').replace(/_content$/, '');
+      const rough = 'when the ring is heated it gain heat and expand so the ball can passes through it';
+      await exTa.fill(rough);
+      ok(!(await page.locator('#pkcSaveBtn').isDisabled()), 'typing in it is an unsaved change');
+      // ✨ Polish: grammar only
+      const bar = page.locator('#' + exId.replace(/^pkcBox_/, 'pkcAiBar_'));
+      const polished = 'When the ring is heated, it gains heat and expands, so the ball can pass through it.';
+      await page.evaluate(p => { S.aiReply = q => /POLISH the text under CURRENT TEXT/.test(q) && /Do NOT add any new point/.test(q) ? p : 'WRONG'; }, polished);
+      let n = await calls();
+      await bar.locator('.pkc-ai-polish').click();
+      await page.waitForFunction(id => document.getElementById(id).value.startsWith('When the ring is heated,'), exId);
+      ok((await exTa.inputValue()) === polished && (await calls()) === n + 1, 'Polish fixes the grammar in one call');
+      ok((await page.evaluate(() => S.lastMedia)) === 0, 'Polish sends no pictures');
+      ok(/Polished ✨/.test(await lastToast()), 'and says so');
+      await bar.locator('.pkc-ai-undo').click();
+      ok((await exTa.inputValue()) === rough, 'Undo puts back exactly what was typed');
+      // a polish that adds a point is refused
+      await page.evaluate(() => { S.aiReply = () => 'When the ring is heated, it gains heat and expands because its particles vibrate faster and move further apart from one another, so the gap in the ring becomes larger and the ball can pass through it easily.'; });
+      await bar.locator('.pkc-ai-polish').click();
+      await page.waitForFunction(() => /much longer|new words/.test(JSON.stringify(S.toasts.slice(-1))));
+      ok((await exTa.inputValue()) === rough, 'a polish that grew the answer is refused, and the box keeps what was typed');
+      // the paper box and the model answer boxes have Polish too
+      ok((await page.locator('#pkcAiBar_paper_ans .pkc-ai-polish').count()) === 1 && (await page.locator('#pkcAiBar_b31_aa_content .pkc-ai-polish').count()) === 1, 'Polish sits on the paper answer and every model answer too');
+      // an empty box: no call, nothing harmful
+      await page.locator('.pkc-addex-btn').first().click();
+      const emptyBar = page.locator('.pkc-ex-new').first().locator('.pkc-aibar');
+      n = await calls();
+      await emptyBar.locator('.pkc-ai-polish').click();
+      ok((await calls()) === n && /nothing to polish/.test(await lastToast()), 'Polish on an empty box makes no call');
+      // polish again for real and save: the empty (a) box is dropped, (b)'s is saved in place
+      await page.evaluate(p => { S.aiReply = () => p; }, polished);
+      await bar.locator('.pkc-ai-polish').click();
+      await page.waitForFunction(id => document.getElementById(id).value.startsWith('When the ring is heated,'), exId);
+      const nHist = await page.evaluate(() => S.history.length);
+      await page.locator('#pkcSaveBtn').click();
+      await page.waitForFunction(() => !document.getElementById('pkcSaveBtn') || document.getElementById('pkcSaveBtn').disabled);
+      const saved = await page.evaluate(() => S.qsaves[S.qsaves.length - 1]);
+      const types = saved.blocks.map(b => b.type);
+      const ex = saved.blocks.filter(b => b.type === 'explanation');
+      ok(saved.id === 'b31' && ex.length === 1 && ex[0].content.includes('When the ring is heated, it gains heat and expands') && types[types.length - 1] === 'explanation' && saved.blocks[types.length - 2].id === 'b31_ab' && !ex[0].part, 'the explanation is saved right after (b)\'s answer, and the empty (a) box is not saved: ' + types.join(' '));
+      ok((await page.evaluate(() => S.history.length)) === nHist + 1, 'with a before-copy filed first');
+      ok((await page.locator('.pkc-ex-new').count()) === 0 && (await page.locator('.pkc-addex-btn').count()) === 1, 'after the save it is an ordinary explanation, and only (a) still offers ➕');
+      ok(exKey.length > 0, 'box key ' + exKey);
+      await page.evaluate(() => { S.aiReply = null; });
+      await page.screenshot({ path: out + 'desktop-add-explanation.png' });
     }
 
     // the topic view: scope by topic
@@ -606,7 +681,7 @@ try {
     await page.locator('#pkcRi_s_2023_31').click();
     await page.waitForSelector('#pkcKw_b31_aa_content .pkc-kw-w.on');
     await noOverflow(page, tag + ' with keywords');
-    const fit = await page.evaluate(() => { const s = document.getElementById('pkcSide').getBoundingClientRect(); return [...document.querySelectorAll('.pkc-aibar, .pkc-kw')].every(el => { const r = el.getBoundingClientRect(); return r.left >= s.left - 1 && r.right <= s.right + 1; }); });
+    const fit = await page.evaluate(() => { const s = document.getElementById('pkcSide').getBoundingClientRect(); return [...document.querySelectorAll('.pkc-aibar, .pkc-kw, .pkc-addex')].every(el => { const r = el.getBoundingClientRect(); return r.left >= s.left - 1 && r.right <= s.right + 1; }); });
     ok(fit, tag + ': the keyword strips and AI buttons stay inside the keys pane');
     await page.locator('#pkcKw_b31_aa_content').scrollIntoViewIfNeeded();
     // 🧩 an app and its code box fit a narrow screen

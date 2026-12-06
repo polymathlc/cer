@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.477.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.477.0';
+import { createGameInsightsController } from './game-insights.js?v=1.478.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.478.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -11,7 +11,7 @@ import { whiteboardSnapshotBytes, whiteboardDigest, whiteboardViewerUrl, validWh
 import { cropSourcesFor, normalizeCropBox, cropPixelRect, cropSourceUpdate } from './question-crop-core.mjs?v=2';
 import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepairPlan } from './question-repair-core.mjs?v=3';
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
-import * as PKC from './psle-key-check-core.mjs?v=6';
+import * as PKC from './psle-key-check-core.mjs?v=7';
 import * as PMR from './psle-marks-core.mjs?v=1';
 import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.477.0';
+const APP_VERSION = 'v1.478.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.477.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.478.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.477.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.478.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.477.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.478.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.477.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.478.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.477.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.478.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -65337,7 +65337,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.477.0';
+      f.src = 'science-legends.html?v=1.478.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66694,7 +66694,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.477.0';
+  window.location.href = 'fps.html?v=1.478.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84890,6 +84890,10 @@ function _pkcRenderMain(rows) {
     const partOf = blk => { try { return pMap ? (qPartOf(pMap, blk) || '') : ''; } catch (e) { return ''; } };
     let lab = 'numbers'; try { lab = mcqLabelStyle(b); } catch (e) {}
     const pieces = [];
+    // ➕ Where an explanation can be added: under the LAST answer of a part
+    // that has none (v1.478.0). See _pkcExplainSlots.
+    let exSlots = new Map(); try { exSlots = _pkcExplainSlots(bl); } catch (e) { exSlots = new Map(); }
+    const addExHtml = blk => exSlots.has(blk.id) ? _pkcAddExHtml(id, blk.id, exSlots.get(blk.id)) : '';
     bl.forEach(blk => {
       if (!blk) return;
       const part = partOf(blk);
@@ -84900,7 +84904,7 @@ function _pkcRenderMain(rows) {
           let lbl = String(i + 1); try { lbl = mcqLabelOf(i, lab); } catch (e) {}
           return `<label class="pkc-opt${on ? ' on' : ''}"><input type="radio" name="pkcCorrect_${escapeHtml(blk.id)}" ${on ? 'checked' : ''} onchange="pkcSetCorrect(${idq},'${escapeHtml(blk.id)}','${escapeHtml(o.id)}')"><span class="pkc-opt-n">(${escapeHtml(lbl)})</span><span class="pkc-opt-t">${escapeHtml(_cqOptText(o) || '(blank)')}</span></label>`;
         }).join('');
-        pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}Correct option students are marked against</div>${opts}</div>`);
+        pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}Correct option students are marked against</div>${opts}</div>` + addExHtml(blk));
         return;
       }
       const fields = _pkcAnswerFields(blk);
@@ -84912,13 +84916,15 @@ function _pkcRenderMain(rows) {
             return _pkcField(escapeHtml(f.label), `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(key))}" rows="${Math.min(8, Math.max(2, Math.ceil(val.length / 55)))}" oninput="pkcSetBankText(${idq},'${escapeHtml(blk.id)}','${f.field}',this.value)">${escapeHtml(val)}</textarea>`, 'full')
               + _pkcAiBarHtml(id, key)
               + _pkcKwStripHtml(id, b, blk, f.field);
-          }).join('')}</div>`);
+          }).join('')}</div>` + addExHtml(blk));
         return;
       }
       if (blk.type === 'explanation') {
         const key = blk.id + '|content';
         const val = key in d.texts ? d.texts[key] : _pkcHtmlToText(blk.content || '');
-        pieces.push(`<div class="pkc-keyblk expl"><div class="pkc-keyblk-h">${pl}Explanation students see</div>${_pkcField('', `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(key))}" rows="${Math.min(8, Math.max(2, Math.ceil(val.length / 55)))}" oninput="pkcSetBankText(${idq},'${escapeHtml(blk.id)}','content',this.value)">${escapeHtml(val)}</textarea>`, 'full')}${_pkcAiBarHtml(id, key)}</div>`);
+        const added = !!(d.exNew && d.exNew[blk.id]);
+        const rm = added ? `<button type="button" class="pkc-mini pkc-ex-rm" title="Take this new explanation box away again (it has not been saved yet)" onclick="pkcRemoveExplanation(${idq},'${escapeHtml(blk.id)}')">🗑 Remove</button>` : '';
+        pieces.push(`<div class="pkc-keyblk expl${added ? ' pkc-ex-new' : ''}"><div class="pkc-keyblk-h">${pl}Explanation students see${added ? ' <span class="pkc-ex-tag">new</span>' : ''}${rm}</div>${_pkcField('', `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(key))}" rows="${Math.min(8, Math.max(2, Math.ceil(val.length / 55)))}" placeholder="${added ? 'Type the explanation students read after answering, or press 🤖 Answer to have the AI write it' : ''}" oninput="pkcSetBankText(${idq},'${escapeHtml(blk.id)}','content',this.value)">${escapeHtml(val)}</textarea>`, 'full')}${_pkcAiBarHtml(id, key)}</div>`);
       }
     });
     if (b.answerKeyImage) pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">Answer-key picture</div><img class="pkc-akimg" src="${escapeHtml(transformImageUrl(b.answerKeyImage))}" alt="Answer key picture"></div>`);
@@ -85173,6 +85179,9 @@ const PKC_FIELD_AI = {
   // Complete returns the WHOLE finished box built on the teacher's words
   // (v1.476.0), so it gets Answer's room and care, not a short continuation's.
   complete: { maxOutputTokens: 2400, temperature: 0.2, reasoningEffort: 'medium', pictures: true },
+  // ✨ Polish (v1.478.0): grammar and sentence structure only, same length,
+  // nothing new. It needs only the words, so no pictures and no style corpus.
+  polish:   { maxOutputTokens: 1600, temperature: 0.1, reasoningEffort: 'low', pictures: false, noGrounding: true },
 };
 function _pkcBoxDomId(key) { return 'pkcBox_' + String(key).replace(/[^A-Za-z0-9_-]/g, '_'); }
 function _pkcAiBarDomId(key) { return 'pkcAiBar_' + String(key).replace(/[^A-Za-z0-9_-]/g, '_'); }
@@ -85304,7 +85313,7 @@ async function pkcAiField(id, key, mode) {
     const cfg = PKC_FIELD_AI[mode];
     const media = cfg.pictures ? await _pkcMedia(ctx.bq) : [];
     let grounding = '';
-    try { grounding = aiGrounding('answer', ctx.paper.topic, ctx.bq || current) || ''; } catch (e) {}
+    if (!cfg.noGrounding) { try { grounding = aiGrounding('answer', ctx.paper.topic, ctx.bq || current) || ''; } catch (e) {} }
     let keywords = [];
     try { if (d.bank && typeof qKeywordWords === 'function') keywords = Array.from(qKeywordWords(d.bank)); } catch (e) { keywords = []; }
     const prompt = PKC.buildFieldPrompt(ctx, _pkcRepr(ctx.bq), {
@@ -85397,6 +85406,88 @@ function pkcSetBankText(id, blockId, field, text) {
   _pkcTouch(id, 'bank');
   _pkcKwRefresh(id);
 }
+// ── ➕ add an explanation under a model answer (v1.478.0) ─────────────────
+// Zhi Kai asked to add the explanation students read straight from the
+// checker, under a model answer, instead of opening the block editor. It is
+// the question editor's own block — `{ type: 'explanation', content }`, made
+// by createBlock — put on the DRAFT right after the answer it explains, with
+// no `part` field, so it inherits that answer's part (and (b)(i)/(b)(ii)
+// sub-part) exactly as an explanation typed there in the editor would.
+// Students, both printed keys, the editor and the "No explanation" check all
+// read it from there. Nothing is written until 💾 Save (before-copy first);
+// an added box left empty is dropped at Save, and 🗑 Remove takes it away
+// before then.
+//
+// A part HAS an explanation when an explanation block is filed under it, or
+// under its whole letter ((b)'s note covers (b)(i) and (b)(ii)). A note
+// unfiled from every part (QPART_NONE) does not count for a lettered part —
+// the same rule as qPartsWithoutExplanation. The button sits under the LAST
+// answer of each part that has none (the MCQ, or the last model-answer box).
+function _pkcIsAnswerBlock(blk) {
+  if (!blk) return false;
+  if (blk.type === 'mcq') return true;
+  try { return _pkcAnswerFields(blk).length > 0; } catch (e) { return false; }
+}
+// Map(answer block id → part key) of the answers that get a ➕ button.
+function _pkcExplainSlots(blocks) {
+  const bl = (blocks || []).filter(Boolean);
+  const map = qPartMap(bl);
+  const keyOf = b => { try { return qPartOf(map, b) || ''; } catch (e) { return ''; } };
+  const exKeys = bl.filter(b => b.type === 'explanation').map(keyOf);
+  const last = new Map();                                // part key → last answer block
+  bl.forEach(b => { if (_pkcIsAnswerBlock(b)) last.set(keyOf(b), b); });
+  const out = new Map();
+  last.forEach((b, key) => {
+    const covered = exKeys.some(ek => { try { return qPartKeyIn(key, ek); } catch (e) { return ek === key; } });
+    if (!covered) out.set(String(b.id), key);
+  });
+  return out;
+}
+function _pkcAddExHtml(id, blockId, key) {
+  const lab = key ? ' for ' + qPartLabel(key) : '';
+  return `<div class="pkc-addex"><button type="button" class="pkc-mini pkc-addex-btn" title="Add the explanation students read after answering${escapeHtml(lab)}, right below this answer. Nothing is saved until you press Save." onclick="pkcAddExplanation('${escapeHtml(id)}','${escapeHtml(blockId)}')">➕ Add explanation${escapeHtml(lab)}</button></div>`;
+}
+function pkcAddExplanation(id, afterBlockId) {
+  if (!ppIsAdmin()) { showToast('Only admins can edit the papers', 'error'); return; }
+  const d = _pkcDraft(id); if (!d || !d.bank) return;
+  const bl = d.bank.blocks || (d.bank.blocks = []);
+  const at = bl.findIndex(b => b && String(b.id) === String(afterBlockId));
+  if (at < 0) { showToast('That answer is not on the question any more', 'error'); return; }
+  let slots = new Map(); try { slots = _pkcExplainSlots(bl); } catch (e) {}
+  if (!slots.has(String(afterBlockId))) { showToast('That part already has an explanation', 'info'); pkcRender({ keepRail: true }); return; }
+  let nb = null;
+  if (typeof createBlock === 'function') { try { nb = createBlock('explanation'); } catch (e) { nb = null; } }
+  if (!nb || nb.type !== 'explanation') {
+    const nid = (typeof generateBlockId === 'function') ? generateBlockId() : 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    nb = { id: nid, type: 'explanation', content: '' };
+  }
+  bl.splice(at + 1, 0, nb);
+  if (!d.exNew) d.exNew = {};
+  d.exNew[nb.id] = true;
+  pkcRender({ keepRail: true });
+  const el = document.getElementById(_pkcBoxDomId(nb.id + '|content'));
+  if (el) { try { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+}
+function pkcRemoveExplanation(id, blockId) {
+  const d = _pkc && _pkc.drafts[id]; if (!d || !d.bank || !d.exNew || !d.exNew[blockId]) return;
+  const bl = d.bank.blocks || [];
+  const at = bl.findIndex(b => b && String(b.id) === String(blockId));
+  if (at < 0) return;
+  const had = !!stripHtml(bl[at].content || '').trim();
+  bl.splice(at, 1);
+  const key = blockId + '|content';
+  delete d.exNew[blockId];
+  delete d.texts[key];
+  if (d.aiUndo) delete d.aiUndo[key];
+  if (d.aiNote) delete d.aiNote[key];
+  if (had) _pkcTouch(id, 'bank');
+  pkcRender({ keepRail: true });
+}
+// Added boxes still empty at Save are not saved (an empty note helps nobody).
+function _pkcDropEmptyNewExplanations(d) {
+  if (!d || !d.bank || !d.exNew) return;
+  d.bank.blocks = (d.bank.blocks || []).filter(b => !(b && d.exNew[b.id] && !stripHtml(b.content || '').trim()));
+}
 function pkcApplyFix(id, findingId) {
   const r = _pkcRow(id); if (!r) return;
   const f = r.findings.concat(r.ai && r.ai.issues ? r.ai.issues : []).find(x => x.id === findingId);
@@ -85459,6 +85550,7 @@ async function pkcSave(id, quiet) {
     const i = questionBank.findIndex(q => String(q.id) === d.bankId);
     if (i < 0) { showToast('The bank question is no longer in the bank — nothing saved there', 'error'); return false; }
     const before = questionBank[i];
+    _pkcDropEmptyNewExplanations(d);
     const next = tlRepairClone(d.bank);
     // 🗂 Before-copy first, in the same history the Red Light Fixer keeps, so a
     // change made here can always be put back. If it cannot be filed, stop.
@@ -85482,6 +85574,7 @@ async function pkcSave(id, quiet) {
     d.texts = {};
     d.dirtyB = false;
     delete d.appNewId;
+    delete d.exNew;
     if (d.aiUndo) Object.keys(d.aiUndo).forEach(k => { if (k !== PKC_PAPER_BOX) delete d.aiUndo[k]; });
     try { if (typeof _ppPePrevCache !== 'undefined') _ppPePrevCache = {}; } catch (e) {}
   }
@@ -86730,6 +86823,8 @@ window.pkcSetP = pkcSetP;
 window.pkcSetBankTopic = pkcSetBankTopic;
 window.pkcSetCorrect = pkcSetCorrect;
 window.pkcSetBankText = pkcSetBankText;
+window.pkcAddExplanation = pkcAddExplanation;
+window.pkcRemoveExplanation = pkcRemoveExplanation;
 window.pkcKwToggle = pkcKwToggle;
 window.pkcKwClear = pkcKwClear;
 window.pkcAiField = pkcAiField;

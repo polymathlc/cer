@@ -217,7 +217,7 @@ const END = APP.indexOf('// End PSLE answer key checker');
 const BLOCK = APP.slice(START, END);
 
 test('app.js imports the core and ships the block', () => {
-  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=6';"), 'the core changed in v1.476.0 (typed words are compulsory key concepts), so its ?v= moved with it');
+  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=7';"), 'the core changed in v1.478.0 (✨ Polish), so its ?v= moved with it');
   assert.ok(START > 0 && END > START, 'block present');
 });
 
@@ -356,7 +356,7 @@ const oeqCtx = (over = {}) => ({
 });
 
 test('box AI: three modes, each with a label and a tooltip', () => {
-  assert.deepEqual(PKC.FIELD_AI_MODES, ['answer', 'shorten', 'complete']);
+  assert.deepEqual(PKC.FIELD_AI_MODES, ['answer', 'shorten', 'complete', 'polish']);
   for (const m of PKC.FIELD_AI_MODES) { assert.ok(PKC.FIELD_AI_LABEL[m]); assert.ok(PKC.FIELD_AI_TITLE[m].length > 30); }
 });
 
@@ -633,5 +633,84 @@ test('typed concepts: the screen shows the note under the box and Undo still put
   assert.match(fn, /live\.aiUndo\[key\] = now/, 'Undo keeps what was typed');
   assert.match(fn, /aiNote\[key\] = res\.flag/, 'the note is kept for the box');
   assert.match(BLOCK, /pkc-ai-note/, 'and drawn under it');
-  assert.match(APP, /psle-key-check-core\.mjs\?v=6/, 'the core import was bumped');
+  assert.match(APP, /psle-key-check-core\.mjs\?v=7/, 'the core import was bumped');
+});
+
+// ── ✨ Polish: grammar and sentence structure only (v1.478.0) ──────────────
+test('polish: the prompt asks for grammar only, no new points, same length, keywords kept', () => {
+  const p = PKC.buildFieldPrompt(ctx({}, bank()), 'Q text', { mode: 'polish', current: 'metal conduct heat fast', keywords: ['conduct'], target: { kind: 'explanation' } });
+  assert.match(p, /POLISH the text under CURRENT TEXT/);
+  assert.match(p, /Do NOT add any new point/);
+  assert.match(p, /Do NOT remove any point/);
+  assert.match(p, /about the SAME length/);
+  assert.match(p, /KEYWORDS — every one of them MUST still be in your text/);
+  assert.match(p, /CURRENT TEXT:\nmetal conduct heat fast/);
+  assert.doesNotMatch(p, /OFFICIAL PSLE answer key says/, 'the official key is not pushed into a grammar pass');
+  assert.equal(PKC.FIELD_AI_LABEL.polish, '✨ Polish');
+});
+
+test('polish: an empty box is refused before any call', () => {
+  assert.equal(PKC.fieldAiGate('polish', '').ok, false);
+  assert.equal(PKC.fieldAiGate('polish', '   ').ok, false);
+  assert.equal(PKC.fieldAiGate('polish', 'heat flow').ok, true, 'even a short box can be polished');
+});
+
+test('polish: a grammar fix is taken, with the word counts', () => {
+  const before = 'when the ring is heated it gain heat and expand so the ball can passes through it';
+  const after = 'When the ring is heated, it gains heat and expands, so the ball can pass through it.';
+  const r = PKC.applyFieldReply('polish', before, after, ['expand']);
+  assert.equal(r.ok, true);
+  assert.equal(r.text, after);
+  assert.match(r.note, /^Polished ✨/);
+  assert.equal(r.flag, '', 'nothing to warn about');
+  // a NOTE FOR TEACHER line is never split off (Polish is not told to write one)
+  assert.equal(PKC.applyFieldReply('polish', 'the water evaporate fast', 'The water evaporates fast.', []).ok, true);
+});
+
+test('polish: added points, dropped points, lost keywords and no change are all refused', () => {
+  const before = 'the metal spoon gain heat faster then the plastic spoon because metal is good conductor of heat';
+  // much longer: it added an explanation
+  let r = PKC.applyFieldReply('polish', before, 'The metal spoon gains heat faster than the plastic spoon because metal is a good conductor of heat, so heat flows from the hot water through the spoon to the hand quickly, while plastic is a poor conductor and an insulator of heat.', []);
+  assert.equal(r.ok, false); assert.match(r.why, /much longer/);
+  // much shorter: it dropped the reason
+  r = PKC.applyFieldReply('polish', before, 'The metal spoon gains heat faster.', []);
+  assert.equal(r.ok, false); assert.match(r.why, /much shorter/);
+  // the same length, but a new idea swapped in
+  r = PKC.applyFieldReply('polish', before, 'The copper ladle absorbs warmth quicker than polymer cutlery since copper transmits thermal energy readily.', []);
+  assert.equal(r.ok, false); assert.match(r.why, /changed too many of your words|new words/);
+  // a marked keyword dropped
+  r = PKC.applyFieldReply('polish', before, 'The metal spoon gains heat faster than the plastic spoon because metal lets heat through easily.', ['conductor']);
+  assert.equal(r.ok, false); assert.match(r.why, /keyword conductor/);
+  // nothing changed
+  r = PKC.applyFieldReply('polish', 'Metal is a good conductor of heat.', 'Metal is a good conductor of heat.', []);
+  assert.equal(r.ok, false); assert.match(r.why, /already reads well/);
+});
+
+test('polish: a reworded word is allowed but named under the box', () => {
+  const before = 'the plant wilt because it lose too much water by transpiration';
+  const r = PKC.applyFieldReply('polish', before, 'The plant wilted because it lost too much water through transpiration.', []);
+  assert.equal(r.ok, true);
+  assert.ok(r.flag === '' || /^Check these:/.test(r.flag));
+  assert.deepEqual(PKC.polishNewWords('heat flows', 'Heat flows quickly.'), ['quickly']);
+});
+
+test('polish: the screen wires Polish without pictures or the style corpus, and Undo/keywords use the shared path', () => {
+  const cfg = APP.slice(APP.indexOf('const PKC_FIELD_AI = {'), APP.indexOf('};', APP.indexOf('const PKC_FIELD_AI = {')));
+  assert.match(cfg, /polish:\s*\{[^}]*pictures: false[^}]*noGrounding: true/);
+  const fn = BLOCK.slice(BLOCK.indexOf('async function pkcAiField('), BLOCK.indexOf('function pkcAiUndo('));
+  assert.match(fn, /if \(!cfg\.noGrounding\)/);
+  assert.match(fn, /_pkcBoxWrite\(id, key, res\.text\)/, 'the text goes through pkcSetBankText, which carries keyword marks (remapKeywords)');
+});
+
+// ── ➕ Add an explanation below a model answer (v1.478.0) ──────────────────
+test('add explanation: wired, stored as the editor\'s own block, empty ones dropped at Save', () => {
+  assert.match(APP, /window\.pkcAddExplanation = pkcAddExplanation;/);
+  assert.match(APP, /window\.pkcRemoveExplanation = pkcRemoveExplanation;/);
+  const add = BLOCK.slice(BLOCK.indexOf('function pkcAddExplanation('), BLOCK.indexOf('function pkcRemoveExplanation('));
+  assert.match(add, /createBlock\('explanation'\)/, 'made like the question editor makes one');
+  assert.match(add, /bl\.splice\(at \+ 1, 0, nb\)/, 'right after the answer it explains');
+  assert.doesNotMatch(add, /nb\.part\s*=/, 'no part field: it inherits the answer\'s part and sub-part');
+  const save = BLOCK.slice(BLOCK.indexOf('async function pkcSave('), BLOCK.indexOf('async function pkcSaveAll('));
+  assert.ok(save.indexOf('_pkcDropEmptyNewExplanations(d)') > 0 && save.indexOf('_pkcDropEmptyNewExplanations(d)') < save.indexOf('setDoc('), 'empty added boxes are dropped before the before-copy and the save');
+  assert.match(INDEX, /\.pkc-addex-btn \{/);
 });
