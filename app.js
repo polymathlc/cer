@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.470.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.470.0';
+import { createGameInsightsController } from './game-insights.js?v=1.473.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.473.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4782,7 +4782,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.470.0';
+const APP_VERSION = 'v1.473.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7500,26 +7500,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.470.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.473.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.470.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.473.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.470.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.473.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.470.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.473.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.470.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.473.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -28359,7 +28359,11 @@ function _printPadTallPage(page, sheetH) {
   // of a sheet, which is 19.5px: a page measuring 985px was reported as one
   // sheet and really printed on two, and every page number after it was one too
   // low. 3px is the rounding this is meant to absorb; 19.5px is a whole line.
-  const sheets = Math.max(1, Math.ceil((h - 3) / sheet));
+  // ✂ The planner counted a flowing page's sheets by letting the browser
+  // fragment it (_printFlowSheetsIn): a box kept whole can push the page onto
+  // one more sheet than its height alone says. Use that count when it has one.
+  const flowed = parseInt(page.dataset.planSheets || '', 10);
+  const sheets = flowed > 0 ? flowed : Math.max(1, Math.ceil((h - 3) / sheet));
   // Only pad a page that fits WITHIN one sheet. That is the case this is for:
   // a question flagged tall but short enough that its footer used to come to
   // rest wherever the question ended, halfway up the paper. A page that really
@@ -28787,6 +28791,71 @@ function _printFrontPlacement(fronts, groups, chunks) {
   return { leading, before };
 }
 
+// ✂ KEEP WHOLE (v1.473.0). The things on a sheet that must never be cut in
+// half — a writing box, a CER box, a 🎯 objectives box, an MCQ option list, a
+// table, a working space — keep `break-inside: avoid` even on a TALL question
+// that flows across sheets (index.html, search KEEP WHOLE). The one exception
+// is a box bigger than a whole sheet: avoid cannot be honoured there, and
+// Chrome jumps it to a fresh sheet before cutting it anyway, leaving the sheet
+// behind it blank. So the planner MEASURES each one and gives only those
+// `.print-may-split`. Marks are recorded as positions in the chunk's own
+// querySelectorAll order, because the planner works on a COPY of the page in
+// its iframe and the printer has to put them on its own nodes.
+const PRINT_KEEP_WHOLE_SEL = '.print-open-answer-box,.print-open-cer-box,.print-cer-section,.print-objectives-box,.print-table,.mcq-block,.ws-working,.ws-open-lines';
+function _printSplittableIdx(chunk, limit) {
+  const out = [];
+  if (!chunk || !(limit > 0)) return out;
+  Array.from(chunk.querySelectorAll(PRINT_KEEP_WHOLE_SEL)).forEach((el, i) => {
+    const h = el.getBoundingClientRect().height;
+    if (h > limit) out.push(i);
+  });
+  return out;
+}
+function _printMarkSplittable(chunk, idxs) {
+  if (!chunk) return;
+  const want = new Set(Array.isArray(idxs) ? idxs : []);
+  Array.from(chunk.querySelectorAll(PRINT_KEEP_WHOLE_SEL)).forEach((el, i) => {
+    el.classList.toggle('print-may-split', want.has(i));
+  });
+}
+
+// The sheets a flowing (tall) page will REALLY print on. The page is laid
+// out inside a one-column multicol box exactly one printable sheet tall, so
+// the browser fragments it with the same rules the printer uses — a box that
+// keeps `break-inside: avoid` jumps to the next column just as it jumps to the
+// next sheet — and the column the footer ends in is the sheet count. The page
+// number is stamped on after planning, so if it would not fit under the footer
+// in that last column it takes one more sheet. 0 when it cannot be measured
+// (the caller then falls back to height ÷ sheet).
+function _printFlowSheetsIn(doc, stage, page, pagePx, numH) {
+  const sheetPx = (pagePx > 0 ? pagePx : PRINT_PAGE_PX) + 96 / 25.4;   // the 1mm the page box keeps spare
+  const box = doc.createElement('div');
+  box.style.cssText = 'position:absolute;left:0;top:0;width:178mm;height:' + sheetPx + 'px;' +
+    'column-width:178mm;column-count:1;column-gap:0;column-fill:auto;overflow:visible;';
+  box.appendChild(page);
+  stage.appendChild(box);
+  try {
+    const b = box.getBoundingClientRect();
+    const colW = b.width;
+    if (!(colW > 0)) return 0;
+    let last = 0, lastBottom = 0;
+    page.querySelectorAll('*').forEach(el => {
+      Array.from(el.getClientRects()).forEach(r => {
+        if (!(r.width > 0 || r.height > 0)) return;
+        const col = Math.max(0, Math.floor((r.left - b.left + 1) / colW));
+        const bottom = r.bottom - b.top;
+        if (col > last || (col === last && bottom > lastBottom)) { last = col; lastBottom = bottom; }
+      });
+    });
+    let sheets = last + 1;
+    if (lastBottom + (numH || 0) > sheetPx + 0.5) sheets += 1;
+    return sheets;
+  } finally {
+    page.remove();
+    box.remove();
+  }
+}
+
 function _printPlanIn(doc, root, opts) {
   const chunks = Array.from(root.querySelectorAll('.print-question-chunk'));
   const answerKeys = Array.from(root.querySelectorAll('.print-answer-key-page'));
@@ -28831,6 +28900,10 @@ function _printPlanIn(doc, root, opts) {
   const budget = contentSpace - PRINT_PAGE_RESERVE;
   const zoomFor = (h) => contentSpace / Math.max(1, h - footerOnlyH);
   const heights = chunks.map(c => c.getBoundingClientRect().height);
+  // ✂ Only a box bigger than the room a sheet has for questions may be cut;
+  // everything smaller stays whole even when its question flows (KEEP WHOLE).
+  const splitIdx = chunks.map(c => _printSplittableIdx(c, contentSpace));
+  chunks.forEach((c, i) => _printMarkSplittable(c, splitIdx[i]));
 
   const forced = (opts && opts.forcedBreakIds) || null;
   const merge = (opts && opts.mergeUpIds) || null;
@@ -28873,7 +28946,27 @@ function _printPlanIn(doc, root, opts) {
     return h;
   };
 
-  const pageHs = [], pageTall = [], pageZoom = [];
+  const pageHs = [], pageTall = [], pageZoom = [], pageSheets = [];
+  const flowSheets = (group) => {
+    const page = doc.createElement('div');
+    page.className = 'print-question-page print-page-tall';
+    const content = doc.createElement('div');
+    content.className = 'print-page-content';
+    page.appendChild(content);
+    group.forEach((idx, pos) => {
+      if (pos > 0) {
+        const sep = doc.createElement('div');
+        sep.className = 'print-question-separator';
+        content.appendChild(sep);
+      }
+      content.appendChild(chunks[idx]);
+    });
+    page.appendChild(footerNode());
+    let n = 0;
+    try { n = _printFlowSheetsIn(doc, stage, page, pagePx, numH); } catch (e) { n = 0; }
+    group.forEach(idx => root.appendChild(chunks[idx]));
+    return n;
+  };
   for (let gi = 0; gi < groups.length; gi++) {
     // PER PAGE, not per document. A single shared budget of 500 was spent by a
     // long worksheet somewhere in the middle, after which over-full pages
@@ -28917,6 +29010,12 @@ function _printPlanIn(doc, root, opts) {
     }
     pageTall[gi] = tall;
     pageHs[gi] = h;
+    // ✂ How many sheets a FLOWING page really takes. Its height divided by a
+    // sheet was right while every box inside it could be cut anywhere; now a
+    // box jumps whole to the next sheet (KEEP WHOLE), and each jump can cost
+    // the gap it leaves. Counted by letting the browser fragment the page
+    // itself, so the page numbers after a long question stay right.
+    if (tall) pageSheets[gi] = flowSheets(groups[gi]);
   }
 
   // The answer key is PAGINATED, exactly as the questions are.
@@ -28945,7 +29044,7 @@ function _printPlanIn(doc, root, opts) {
   const frontSpans = fronts.map(f => f.classList.contains('print-cover-bleed') ? 1
     : Math.max(1, Math.ceil((f.getBoundingClientRect().height || 1) / PRINT_PAGE_PX)));
   stage.remove();
-  return { groups, pageHs, pageTall, pageZoom, akPlans, frontSpans, tallFlags: cls.tallFlags, heights, footerH, sepH, numH, pagePx };
+  return { groups, pageHs, pageTall, pageZoom, pageSheets, akPlans, frontSpans, tallFlags: cls.tallFlags, splitIdx, heights, footerH, sepH, numH, pagePx };
 }
 
 // The webfont <link>s, rewritten so they actually apply inside a measuring
@@ -29159,11 +29258,13 @@ function doScaleAndPrint(output, opts) {
             content.appendChild(sep);
           }
           chunks[chunkIdx].classList.toggle('print-chunk-tall', !!plan.tallFlags[chunkIdx]);
+          _printMarkSplittable(chunks[chunkIdx], plan.splitIdx && plan.splitIdx[chunkIdx]);
           content.appendChild(chunks[chunkIdx]);
         });
         page.appendChild(_createPrintPageFooter());
         _printApplyZoom(page, plan.pageZoom[gi]);
         _printStampPlanHeight(page, plan.pageHs[gi], plan.numH);
+        if (plan.pageSheets && plan.pageSheets[gi] > 0) page.dataset.planSheets = String(plan.pageSheets[gi]);
         output.appendChild(page);
       });
 
@@ -43753,6 +43854,23 @@ function _tsendSliceStarts(content, sliceH) {
   const spans = [];
   const add = r => { if (r && r.height > 0.5 && r.height < sliceH) spans.push([r.top - box.top, r.bottom - box.top]); };
   content.querySelectorAll('img,svg,canvas,video,input,textarea,tr,label,.print-mcq-answer,.print-q-header').forEach(el => add(el.getBoundingClientRect()));
+  // ✂ KEEP WHOLE (v1.473.0): a writing box is ruled LINES, not text, so the
+  // cut used to land between two of them and send half the box to the next
+  // page. Every box the printer keeps whole is one span here too (a box taller
+  // than a page is left out by `add` and may still be cut), and so is a box
+  // TOGETHER WITH the question words just above it, so a part's question is
+  // not left at the foot of one page with its box on the next. The 40% floor
+  // below still wins: a cut is never backed up so far that a page is left
+  // mostly empty.
+  content.querySelectorAll(PRINT_KEEP_WHOLE_SEL + ',.print-open-cer-section').forEach(el => {
+    const r = el.getBoundingClientRect();
+    add(r);
+    const prev = el.previousElementSibling;
+    if (prev && prev.classList && prev.classList.contains('print-text-block')) {
+      const p = prev.getBoundingClientRect();
+      add({ top: Math.min(p.top, r.top), bottom: Math.max(p.bottom, r.bottom), height: Math.max(p.bottom, r.bottom) - Math.min(p.top, r.top) });
+    }
+  });
   try {
     const doc = content.ownerDocument;
     const walker = doc.createTreeWalker(content, 4 /* NodeFilter.SHOW_TEXT */);
@@ -44874,7 +44992,8 @@ function _wsPreviewPack(doc, opts) {
   // over several sheets when printed (never shrunk below readable), and the
   // answer key does the same once fit-to-page would drop below the zoom floor.
   const spanOf = h => Math.max(1, Math.ceil(h / PRINT_PAGE_PX));
-  const groupSpans = pageGroups.map((g, gi) => plan.pageTall[gi] ? spanOf(plan.pageHs[gi]) : 1);
+  const groupSpans = pageGroups.map((g, gi) => plan.pageTall[gi]
+    ? ((plan.pageSheets && plan.pageSheets[gi] > 0) ? plan.pageSheets[gi] : spanOf(plan.pageHs[gi])) : 1);
   // The key is paginated now, so each of its sheets is one page like any other.
   // A sheet still spans more than one only when a single row was too tall to
   // shrink readably and had to be let flow.
@@ -64985,7 +65104,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.470.0';
+      f.src = 'science-legends.html?v=1.473.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66342,7 +66461,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.470.0';
+  window.location.href = 'fps.html?v=1.473.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
