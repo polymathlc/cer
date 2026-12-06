@@ -46,6 +46,14 @@ the teacher writes on a worksheet there, word for word with its question.
   (`stopTeachingNotes`). Grounding stays SYNCHRONOUS: an unprimed question gets nothing this time, never a wait.
 - `teacher-voice.js` is a classic script loaded right before the `app.js` module tag, at the release `?v=`.
 - Nothing here writes to the book (the test fails on a write in the glue).
+- **The editor's buttons hand the book the PRINTED question, never their prompt text (v1.469.0).** `aiGrounding(kind,
+  topic, q, voiceQ)`: `voiceQ` (from `_tvQuestionOfBlock(blockId)`: text, parts, table cells, options from `emScope`; no
+  title, answers, explanations or markers) goes to `_tvBlock`, `q` still goes to the style block. The prompt markers
+  (">>> ANSWER BOX 2 — WRITE THIS ONE <<<", "[diagram — …]") are words AND numbers to the matcher ("one" reads as 1), so
+  the same question failed `sameNumbers` and was only ever "similar". `_tvQuestionText` also strips them
+  (`TV_MARKER_RES`) for any caller that passes prompt text. 🤖 AI answer, 🤖 AI explanation (all three) and ✍️ AI
+  complete (answer/explanation boxes only, never a question box) `await tvPrimeFor(voiceQ, topic, 1500)` first, and
+  🤖 AI answer's toast reads `_tvVerdict(grounding)` (same / similar / none). ✂️ Shorten and ✨ Improve do not use it.
 - Checks: `node --test tools/cer-voice-tests.mjs tools/teacher-voice-tests.mjs` (CI: `.github/workflows/teacher-voice.yml`).
 
 ## 🔑 Keywords and 🤖 ✂️ ✍️ AI buttons in the answer key checker; Gemini 4 Hydrogen (v1.465.0)
