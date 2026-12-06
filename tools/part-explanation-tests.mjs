@@ -91,6 +91,8 @@ const M = new Function([
   cut('const QPART_LETTERS', 'function qPartsUsed', 'part core'),
   cut('function qPartsUsed', 'function qPartOf(map, block)', 'part spans + the AI part passes + the explanation filler'),
   cut('function qPartOf(map, block)', '\n// The next unused letter', 'partOf + opens + hasParts'),
+  // ✍️ v1.483.0: a part answered only by annotation needs no explanation
+  cut('function qAnnotKeyed(block) {', "// An annotation pad's own answer", 'annotation pads'),
   cut('const XD_FIDELITY =', '\n// The explanation as it reaches an ANSWER KEY', 'the explanation diagram'),
   cut('function _explKeyContentHtml(block) {', '\n// =====', 'key content + explanation diagrams'),
   `return { missing: qPartsWithoutExplanation, split: qSplitMultiPartExplanations,
