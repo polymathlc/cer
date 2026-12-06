@@ -22,7 +22,7 @@
 // Nothing here touches Firestore, the DOM or the AI. app.js (search
 // `📏 PSLE MARKS READER`) is only the screen and the plumbing.
 
-export const PMR_VERSION = 1;
+export const PMR_VERSION = 2;
 export const PMR_MAX_MARKS = 20;          // a paper record caps at 20 (pkcSave)
 export const PMR_PART_MAX = 10;           // no single PSLE part is worth more
 const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -385,6 +385,86 @@ export function applyMarks(blocks, rows) {
     }
   });
   return { changed, cleared };
+}
+
+// ── the checker's per-part marks boxes (v1.480.0) ────────────────────────
+// Zhi Kai asked (2026-12-06) to see, and set or change, the marks each part is
+// worth right beside its model answer in the 🔍 answer key checker. It is the
+// SAME place Read marks writes to (the slots above), so the two always agree.
+
+// A typed box → a part's marks: whole numbers 1..PMR_PART_MAX, blank or 0 =
+// not set. Anything else (letters, 2.5, 11) is refused, never rounded.
+export function cleanPartMarks(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  if (!s || s === '0') return { ok: true, value: 0 };
+  if (!/^\d{1,2}$/.test(s)) return { ok: false, value: 0, why: 'whole' };
+  const n = Number(s);
+  if (n < 1 || n > PMR_PART_MAX) return { ok: false, value: 0, why: 'range' };
+  return { ok: true, value: n };
+}
+
+// What the checker shows for a question's parts.
+//   slots       slotsFor(...) of the DRAFT bank question
+//   paperMarks  the paper record's marks (the draft's)
+//   blockMarks  every block's marks added up (cpbQuestionMarks) — what the
+//               question is worth to the app today, strays included
+// Returns { parts, sum, unset, noPlace, stray, paper, state } where state is
+//   'none'     no parts to mark (nothing to show)
+//   'unset'    no part has marks yet
+//   'partial'  some parts have marks, some do not
+//   'mismatch' every part is set but they do not add up to the paper's marks
+//   'ok'       every part is set and they add up (or the paper has none)
+export function partMarksView(slots, paperMarks, blockMarks) {
+  const parts = (slots || []).map(s => ({
+    key: s.key, label: keyLabel(s.key),
+    value: s.target >= 0 ? (Number(s.current) || 0) : 0,
+    place: s.target >= 0 ? 'ok' : (s.why || 'no-text'),
+  }));
+  const placed = parts.filter(p => p.place === 'ok');
+  const sum = placed.reduce((a, p) => a + p.value, 0);
+  const unset = placed.filter(p => !p.value).length;
+  const noPlace = parts.length - placed.length;
+  const stray = Math.max(0, (Number(blockMarks) || 0) - sum);
+  const paper = Number(paperMarks) > 0 ? Number(paperMarks) : 0;
+  let state = 'ok';
+  if (!parts.length) state = 'none';
+  else if (placed.length && unset === placed.length) state = 'unset';
+  else if (unset || noPlace) state = 'partial';
+  else if (paper && sum !== paper) state = 'mismatch';
+  return { parts, sum, unset, noPlace, stray, paper, state };
+}
+
+// Sets ONE part's marks on the blocks (changed in place — the checker's
+// draft). Every other part keeps its number; a stray number on a block that
+// is no part's place is taken off, exactly as Read marks does, because it
+// would still add into the question's total. value 0 clears the part.
+export function setPartMarks(blocks, slots, key, raw) {
+  const c = cleanPartMarks(raw);
+  if (!c.ok) return { ok: false, why: c.why };
+  const slot = (slots || []).find(s => s.key === key);
+  if (!slot) return { ok: false, why: 'no-part' };
+  if (slot.target < 0) return { ok: false, why: slot.why || 'no-text' };
+  const bs = Array.isArray(blocks) ? blocks : [];
+  const rows = (slots || []).filter(s => s.target >= 0).map(s => ({
+    key: s.key, target: s.target, why: '', value: s.key === key ? c.value : (Number(s.current) || 0),
+  }));
+  const res = applyMarks(bs, rows);
+  const b = bs[slot.target];
+  if (!c.value && b && b.marks != null) { delete b.marks; res.changed++; }
+  return { ok: true, value: c.value, changed: res.changed, cleared: res.cleared };
+}
+
+// The paper record's marks after the parts changed from oldSum to newSum.
+// It FOLLOWS the parts when it agreed with them before (or had no marks);
+// a total typed by hand that already disagreed is left alone (the checker
+// flags it instead). null = leave the paper's marks as they are.
+export function paperTotalAfter(oldSum, newSum, paperMarks) {
+  const p = Number(paperMarks) > 0 ? Number(paperMarks) : 0;
+  const n = Number(newSum) || 0;
+  if (n <= 0) return null;
+  if (p && p !== (Number(oldSum) || 0)) return null;
+  const v = Math.min(PMR_MAX_MARKS, n);
+  return v === p ? null : v;
 }
 
 // Which paper record a read question belongs to. `records` are that year's

@@ -20,6 +20,9 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const core = fs.readFileSync(new URL('../psle-key-check-core.mjs', import.meta.url), 'utf8');
 const cost = fs.readFileSync(new URL('../ai-cost-core.mjs', import.meta.url), 'utf8');
+// 📏 The marks rules (v1.480.0): the checker's per-part marks boxes use the
+// SAME slots as Read marks, so the core and _pmrSlots are the shipped ones.
+const pmrCore = fs.readFileSync(new URL('../psle-marks-core.mjs', import.meta.url), 'utf8');
 // 🧩 the app's OWN sandboxed frame renderer (question-apps.js), so the app
 // the checker runs is drawn exactly as students and the QR viewer see it.
 const qapps = fs.readFileSync(new URL('../question-apps.js', import.meta.url), 'utf8');
@@ -164,6 +167,16 @@ async function askGeminiVision(p, m, o) { return _fakeAsk(p, m); }
 function buildOpenBody(q, sel) { return '<div class="qp-fake">' + (q.blocks || []).map(b => b.type === 'image' ? '<img alt="figure" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="320" height="180">' : b.type === 'mcq' ? '<ol>' + b.options.map(o => '<li>' + escapeHtml(o.text) + '</li>').join('') + '</ol>' : '<p>' + stripHtml(b.content || '') + '</p>').join('') + '</div>'; }
 `;
 
+// 📏 the app's own pieces the marks boxes stand on, cut from app.js
+const marksKit = [
+  'var CPB_MCQ_MARKS = 2;\n',
+  cut(app, "const QPART_TYPED_SUB_NOT_ANSWERS = [", '\n') + '\n',
+  cut(app, "const QPART_OPENER_TYPES = [", '\n') + '\n',
+  "var QPART_NONE = '-';\nfunction qPartUnfiled(b) { return !!b && String(b.part == null ? '' : b.part).trim() === QPART_NONE; }\n",
+  cut(app, 'function qIsMcqOnly(blocks) {', '// Take a printed marks marker back out'),
+  cut(app, 'function _pmrSlots(bq) {', '\nfunction pmrOpen('),
+].join('');
+
 async function fixture(width, height = 900, opts = {}) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500, acceptDownloads: true });
   if (opts.clipboard) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://pkc.test' });
@@ -177,6 +190,7 @@ async function fixture(width, height = 900, opts = {}) {
     if (opts.routes) { const hit = opts.routes(u, route); if (hit) return hit; }
     if (p.endsWith('/pkc-core.mjs')) return route.fulfill({ contentType: 'text/javascript', body: core });
     if (p.endsWith('/cost-core.mjs')) return route.fulfill({ contentType: 'text/javascript', body: cost });
+    if (p.endsWith('/pmr-core.mjs')) return route.fulfill({ contentType: 'text/javascript', body: pmrCore });
     if (p.endsWith('/question-apps.js')) return route.fulfill({ contentType: 'text/javascript', body: qapps });
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: shell });
   });
@@ -184,12 +198,13 @@ async function fixture(width, height = 900, opts = {}) {
   await page.evaluate(async ({ world, block, kwBlock }) => {
     const PKC = await import('/pkc-core.mjs');
     const COST = await import('/cost-core.mjs');
+    const PMR = await import('/pmr-core.mjs');
     await import('/question-apps.js');
-    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', 'pkcCopyQuestionShot', '_pkcShotScale', '_pkcShotName', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
-    const api = new Function('PKC', 'COST', world + kwBlock + block + '\nreturn {' + names.map(n => n + ':' + n).join(',') + ', get state(){ return _pkc; }, world: { ppData, questionBank, paperMap } };')(PKC, COST);
+    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', 'pkcSetPartMarks', 'pkcPartsToPaper', 'pkcCopyQuestionShot', '_pkcShotScale', '_pkcShotName', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
+    const api = new Function('PKC', 'COST', 'PMR', world + kwBlock + block + '\nreturn {' + names.map(n => n + ':' + n).join(',') + ', get state(){ return _pkc; }, world: { ppData, questionBank, paperMap } };')(PKC, COST, PMR);
     Object.assign(window, api);
     window.api = api;
-  }, { world: world + (opts.extra || ''), block, kwBlock });
+  }, { world: world + marksKit + (opts.extra || ''), block, kwBlock });
   return { page, errors, close: () => context.close() };
 }
 const noOverflow = async (page, what) => {
@@ -798,6 +813,58 @@ function buildWorksheetHtml(sel, title, o) {
     const sc = await page.evaluate(() => [_pkcShotScale(740, 2000), _pkcShotScale(740, 12000), _pkcShotScale(740, 40000)]);
     ok(sc[0] === 3 && sc[1] < 3 && sc[1] * 12000 <= 16000 && sc[2] >= 0.4, 'canvas limits respected (' + sc.map(x => x.toFixed(2)).join(', ') + ')');
     ok(!f.errors.filter(e => !/Failed to load resource|CORS|Access-Control|net::ERR/.test(e)).length, 'shot: no page errors: ' + f.errors.join(' | '));
+    await f.close();
+  }
+  // ───────── 📏 each part's marks beside its model answer (v1.480.0) ─────────
+  {
+    const f = await fixture(1400, 1000), page = f.page;
+    await page.evaluate(() => pkcOpen('year', '2023'));
+    await page.waitForSelector('#pkcOverlay.show #pkcRail .pkc-ri');
+    await page.locator('#pkcRi_s_2023_31').click();
+    await page.waitForSelector('#pkcPmSum');
+    const boxA = page.locator('#pkcSide [data-pkc-pm="a"] input'), boxB = page.locator('#pkcSide [data-pkc-pm="b"] input');
+    ok(await boxA.count() === 1 && await boxB.count() === 1, 'marks: one box beside each part\'s model answer');
+    ok(await page.locator('#pkcSide .pkc-keyblk-h', { hasText: 'Model answer' }).first().locator('[data-pkc-pm="a"]').count() === 1, 'marks: the box is on the part\'s Model answer heading');
+    ok(/marks not set/.test(await page.locator('#pkcSide [data-pkc-pm="a"]').innerText()), 'marks: a part with none says not set');
+    const sum = () => page.locator('#pkcPmSum').innerText();
+    ok(/No part has marks yet/.test(await sum()), 'marks: the strip says no part has marks');
+    ok(/2 more marks sit on a block/.test(await sum()), 'marks: stray marks on answer boxes are named');
+    const savesBefore = await page.evaluate(() => S.qsaves.length);
+    await boxA.fill('1');
+    ok(/1 part still needs marks/.test(await sum()), 'marks: one part set, one to go');
+    ok(await page.locator('#pkcPaperMarks').inputValue() === '2', 'marks: the paper total is not shrunk by the first part typed');
+    await boxB.fill('2');
+    ok(/parts add up to 3, but the paper says 2/.test(await sum()), 'marks: a total that disagrees is flagged, not overwritten');
+    ok(await page.locator('#pkcPaperMarks').inputValue() === '2', 'marks: the hand-set paper total is left alone');
+    await page.locator('#pkcPmSum button', { hasText: 'Make the paper 3' }).click();
+    ok(await page.locator('#pkcPaperMarks').inputValue() === '3', 'marks: one press makes the paper agree');
+    ok(/3 marks/.test(await page.locator('#pkcQMarks').innerText()), 'marks: the header total follows');
+    ok(/✓ The parts add up to 3, the same as the paper/.test(await sum()), 'marks: then it says they agree');
+    await boxB.fill('1');
+    ok(await page.locator('#pkcPaperMarks').inputValue() === '2', 'marks: while they agreed, the paper follows the parts');
+    ok(/✓ The parts add up to 2/.test(await sum()), 'marks: still agree');
+    await boxB.fill('12');
+    ok(await page.locator('#pkcSide [data-pkc-pm="b"].bad').count() === 1, 'marks: 12 is refused (whole numbers 1 to 10)');
+    ok(await page.locator('#pkcPaperMarks').inputValue() === '2', 'marks: a refused number changes nothing');
+    await boxB.fill('1');
+    ok(await page.locator('#pkcSide [data-pkc-pm="b"].bad').count() === 0, 'marks: a good number clears the warning');
+    ok((await page.evaluate(() => S.qsaves.length)) === savesBefore, 'marks: nothing is saved by typing');
+    ok(!(await page.locator('#pkcSaveBtn').isDisabled()), 'marks: Save is offered');
+    await page.screenshot({ path: out + 'part-marks.png', fullPage: false });
+    await page.locator('#pkcSaveBtn').click();
+    await page.waitForFunction(n => S.qsaves.length > n, savesBefore);
+    const saved = await page.evaluate(() => { const q = S.qsaves[S.qsaves.length - 1]; const m = {}; q.blocks.forEach(b => { if (b.marks != null) m[b.id] = b.marks; }); return m; });
+    ok(JSON.stringify(saved) === '{"b31_pa":1,"b31_pb":1}', 'marks: saved on each part\'s wording, strays taken off: ' + JSON.stringify(saved));
+    const order = await page.evaluate(() => { const h = S.history[S.history.length - 1]; return h && h.afterQsaves === S.qsaves.length - 1 && h.data.actions[0].kind === 'answer-key-checker'; });
+    ok(order, 'marks: the before-copy is filed before the bank question is saved');
+    ok(await page.evaluate(() => api.world.ppData.questions.find(q => q.id === 's_2023_31').marks) === 2, 'marks: the paper record keeps the parts\' sum');
+    ok(await boxA.inputValue() === '1' && await boxB.inputValue() === '1', 'marks: the boxes show the saved marks after Save');
+    // an MCQ's marks are fixed: shown, not editable
+    await page.locator('#pkcRi_s_2023_1').click();
+    await page.waitForSelector('#pkcSide .pkc-pm.fixed');
+    { const t = await page.locator('#pkcSide .pkc-pm.fixed').innerText(); ok(/2 marks\s*·\s*MCQ, fixed/i.test(t), 'marks: an MCQ shows its fixed marks: ' + t); }
+    ok(await page.locator('#pkcSide .pkc-pm-in').count() === 0 && await page.locator('#pkcPmSum').count() === 0, 'marks: no box and no strip on an MCQ');
+    ok(!f.errors.length, 'marks: no page errors: ' + f.errors.join(' | '));
     await f.close();
   }
   // ───────── tablet and phone ─────────
