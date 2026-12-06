@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.476.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.476.0';
+import { createGameInsightsController } from './game-insights.js?v=1.477.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.477.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.476.0';
+const APP_VERSION = 'v1.477.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.476.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.477.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.476.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.477.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.476.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.477.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.476.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.477.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.476.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.477.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -26587,12 +26587,16 @@ function qPartMap(blocks) {
   // lettered part, read only when the whole run is unmistakable — see
   // _qTypedSubParts just below. A sub-part set on the block always wins.
   const typed = _qTypedSubParts(blocks);
+  // (a) left unlabelled ahead of a (b) that IS labelled — see
+  // _qImpliedFirstPart just below. Render-time only, like the romans.
+  const lead = _qImpliedFirstPart(blocks);
   let cur = '', sub = '';
   (blocks || []).forEach(b => {
     if (!b) return;
     const opens = qBlockOpensPart(b);
     const opensSub = qBlockOpensSub(b);
     const t = typed ? typed.get(b) : null;
+    if (lead && lead.block === b && lead.self) cur = 'a';
     // A NEW LETTER starts fresh: (c) is not still inside (b)(ii). It takes only
     // the sub-part its own block declares, which is how "(b)(i)" on one block
     // works. A sub-part on its own keeps whatever letter is current — that is
@@ -26613,6 +26617,7 @@ function qPartMap(blocks) {
     // parts without detaching everything printed after it.
     map.set(b, qPartUnfiled(b) ? '' : qPartKey(cur, sub));
     if (t && !t.self) sub = t.sub;
+    if (lead && lead.block === b && !lead.self) cur = 'a';
   });
   return map;
 }
@@ -26686,6 +26691,51 @@ function _qTypedSubParts(blocks) {
   });
   close();
   return out.size ? out : null;
+}
+// =====================================================================
+// (a) THAT WAS NEVER LABELLED, IN FRONT OF A (b) THAT WAS (v1.477.0)
+//
+// Owner report (2026-12-06): the answer key printed Question 1's first answer
+// straight under "Question 1" with no "(a)", then "(b)", "(c)", "(d)". The
+// question's (b), (c) and (d) carry the `part` field, but its (a) does not —
+// the "(a)" is only typed into the wording, often on the second line of the
+// stem block ("Ali hung masses on spring P…<br>(a) Describe…"), where
+// qLiftPartMarkers (first line only) never sees it. With no field, the first
+// answer inherited no part at all.
+//
+// A paper never starts at (b), so when the FIRST lettered part set by the field
+// is (b) and an answer sits before it, that answer is part (a). Read at render
+// only (nothing is written to the block), and only when:
+//   • the first block that opens a part opens (b) (field or legacy part block);
+//   • nothing before it carries a sub-part or a typed marker other than (a);
+//   • at least one answer (not text / picture / explanation…) sits before it.
+// Where "(a)" IS typed (exactly once), part (a) starts at that line: on the
+// block's first line the block itself is (a), on a later line the blocks after
+// it are. Not typed at all, the whole run before (b) is (a).
+// Returns { block, self } — where (a) begins — or null.
+// =====================================================================
+function _qImpliedFirstPart(blocks) {
+  const bs = blocks || [];
+  const first = bs.findIndex(b => b && (qBlockOpensPart(b) || b.type === 'part'));
+  if (first <= 0 || qBlockOpensPart(bs[first]) !== 'b') return null;
+  const before = bs.slice(0, first).filter(Boolean);
+  if (before.some(b => qBlockOpensSub(b))) return null;
+  const answered = before.some(b => !qPartUnfiled(b) && QPART_TYPED_SUB_NOT_ANSWERS.indexOf(b.type) < 0);
+  if (!answered) return null;
+  let at = null, hits = 0, stranger = false;
+  before.forEach(b => {
+    if (b.type !== 'text') return;
+    qPartPlain(b.content || '').split('\n').map(l => l.trim()).filter(Boolean).forEach((l, i) => {
+      const m = l.match(QPART_MARKER_RE);
+      if (!m) return;
+      const letter = (m[1] || m[2] || m[3]).toLowerCase();
+      if (letter !== 'a') { stranger = true; return; }
+      hits++;
+      if (!at) at = { block: b, self: i === 0 };
+    });
+  });
+  if (stranger || hits > 1) return null;
+  return at || { block: before[0], self: true };
 }
 // A block explicitly filed under NO part — a note that belongs to the whole
 // question, not to whichever part happens to sit above it. Without this an
@@ -27800,7 +27850,9 @@ function _akSectionsHtml(sections) {
     // answer above it. `kind` rather than a match on the label: the label is
     // one literal today and would be a silent match on any wording tomorrow.
     const ex = sec.kind === 'explanation' ? ' ak-expl' : '';
-    if (sec.label) html += `<div class="ak-sublabel${ex}">${escapeHtml(sec.label)}</div>`;
+    // Under a part the label sits with its content, so "EXPLANATION" lines up
+    // with the words it introduces rather than out at the question's margin.
+    if (sec.label) html += `<div class="ak-sublabel${p ? ' ak-parted' : ''}${ex}">${escapeHtml(sec.label)}</div>`;
     html += `<div class="ak-fullcontent${p ? ' ak-parted' : ''}${ex}">${sec.content}</div>`;
   });
   return html;
@@ -43604,7 +43656,7 @@ async function generateSyllabusPdf() {
   try { if (typeof _widgetEnsurePublished === 'function') await _widgetEnsurePublished(selected); }
   catch (e) { _printProgressHide(); showToast('Could not publish app QR: ' + (e.message || e), 'error'); return; }
   const output = document.getElementById('printOutput');
-  output.innerHTML = buildWorksheetHtml(orderedQs, title, { frontHtml, sectionHtmlById, plainNumbers: true, noStudentFields: !_wsStudentFieldsOn('builder'), artwork: wsArtwork, tutorQr: (typeof tqrOpts === 'function' ? tqrOpts('builder', true) : null) });
+  output.innerHTML = buildWorksheetHtml(orderedQs, title, { frontHtml, sectionHtmlById, plainNumbers: true, noStudentFields: !_wsStudentFieldsOn('builder'), answerKeyExtras: akxPrintOn('builder'), artwork: wsArtwork, tutorQr: (typeof tqrOpts === 'function' ? tqrOpts('builder', true) : null) });
   autoscaleAndPrint(output, { forcedBreakIds: forced });
 }
 
@@ -65285,7 +65337,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.476.0';
+      f.src = 'science-legends.html?v=1.477.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66642,7 +66694,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.476.0';
+  window.location.href = 'fps.html?v=1.477.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';

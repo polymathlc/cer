@@ -179,6 +179,36 @@ test('a malformed block never throws', () => {
 });
 
 // ---- run -------------------------------------------------------------------
+// ---- explanations under each part, on by default (v1.477.0) ----------------
+test('a part\'s explanation prints under its answer, set apart and lined up with it', () => {
+  const html = M._akSectionsHtml([
+    { label: null, content: 'The extension increases.', part: 'a' },
+    { label: 'Explanation', kind: 'explanation', content: 'More mass, more force.', part: 'a' },
+    { label: null, content: 'Accuracy.', part: 'b' }
+  ]);
+  ok(html.indexOf('(a)') < html.indexOf('The extension') && html.indexOf('The extension') < html.indexOf('More mass')
+    && html.indexOf('More mass') < html.indexOf('(b)'), 'answer, then explanation, then the next part: ' + html);
+  ok(/class="ak-sublabel ak-parted ak-expl"/.test(html), 'the label is marked as an explanation and indented with its part');
+  ok(/class="ak-fullcontent ak-parted ak-expl"/.test(html), 'and so are its words');
+  eq((html.match(/ak-part"/g) || []).length, 2, 'one heading per part');
+});
+
+test('every printing-options checkbox for explanations starts TICKED', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  ['printIncludeExpl', 'wsIncludeExpl', 'mwIncludeExpl'].forEach(id => {
+    const m = new RegExp('<input[^>]*id="' + id + '"[^>]*>').exec(html);
+    ok(m, id + ' exists');
+    ok(/\schecked[\s>]/.test(m[0]), id + ' is on by default: ' + m[0]);
+  });
+});
+
+test('every worksheet print path hands the explanation switch to the builder', () => {
+  // The syllabus-grouped worksheet built its key without it, so explanations
+  // could never print from there whatever the checkbox said.
+  const syl = cut('const sectionHtmlById = {};', 'autoscaleAndPrint(output, { forcedBreakIds: forced });', 'syllabus print');
+  ok(/answerKeyExtras: akxPrintOn\('builder'\)/.test(syl), 'syllabus worksheet');
+});
+
 const only = process.argv[2];
 let pass = 0, fail = 0;
 for (const c of cases) {

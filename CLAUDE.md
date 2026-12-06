@@ -2,6 +2,22 @@
 
 Guidance for Claude when working in this repo.
 
+## 💡 Explanations print under each part's answer by default; an unlabelled (a) is read (v1.477.0)
+
+Owner asked (2026-12-06): the exported preview and the PDF answer key should show the explanation under each part's
+answer, unless the question has none. Explanations were already printed by both builders (`_akSectionsHtml`, in block
+order, so each part's `explanation` block sits under that part's answer) but only when the "💡 Explanations on the answer
+key" switch was ticked, and it started UNTICKED on every surface. Now:
+- `printIncludeExpl` / `wsIncludeExpl` / `mwIncludeExpl` start `checked` (still a way to turn them off; the preview's
+  `wsPreviewExpl` mirrors them). Past papers, Custom Paper and Learning objectives already passed `answerKeyExtras: true`.
+  The syllabus-grouped worksheet now passes `akxPrintOn('builder')` (it never passed the switch at all).
+- A label under a part (`.ak-sublabel.ak-parted`) is indented with its content; key headings `break-after: avoid` and
+  each `.ak-fullcontent` stays whole when an oversize key row has to split.
+- **`_qImpliedFirstPart`** (right after `_qTypedSubParts`, read by `qPartMap`): when the first part set by the FIELD is
+  (b) and an answer sits before it, that run is (a) — from a typed "(a)" line if there is exactly one, else from the
+  first block. Render-time only. Not read if a typed letter other than (a) or a sub-part sits before (b). Fixes the key
+  printing the first answer with no "(a)" heading. Tests: `tools/sub-part-tests.mjs`, `tools/answer-key-tests.mjs`.
+
 ## 📏 PSLE marks reader — the marks off a year's PDF onto its questions (v1.475.0)
 
 Owner asked (2026-12-06): upload one year's PSLE paper PDF(s), have the system read the marks of each question and assign
