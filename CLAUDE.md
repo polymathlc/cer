@@ -2,6 +2,30 @@
 
 Guidance for Claude when working in this repo.
 
+## 📸 Copy exported question screenshot in the answer key checker (v1.479.0)
+
+Owner asked (2026-12-06): a button on the checker's right bar that copies a screenshot of the ENTIRE question to the
+clipboard, to paste by hand into an AI chat that builds the question's interactive app. `_pkcShot*` /
+`pkcCopyQuestionShot` / `PKC_SHOT_*` in the checker block (section `📸 copy the question as ONE picture`), `.pkc-shot*`
+CSS. The button heads the 🧩 Interactive app card (with or without an app), right above where the code is pasted back.
+- **The exported paper's rendering, not the checker preview**: `buildWorksheetHtml([q])` with the paper's own number
+  (`paper.numbers`), `answerKeyExtras: false`, laid out in a hidden frame with `_wsAppCssForPreview() + WS_PREVIEW_CSS`
+  (the 📖 export's CSS) as ONE unpaginated `.print-question-page.pm-fit`, so everything below the fold is in it. The
+  key pages, front pages, worksheet header and name strip are removed; `widget` and `explanation` blocks are dropped
+  from the clone (`PKC_SHOT_DROP`; an app block would print its QR). Answer boxes print empty, as on the paper. The
+  question is the checker's DRAFT clone (else the saved bank question).
+- **Pictures are inlined first** (`_urlToDataUrlRobust`: fetch → CORS img → wsrv.nl proxy) so the canvas is never
+  tainted; one that still fails is counted and named in the note under the button.
+- **html2canvas is the 📖 export's** (`TSEND_LIBS`, `_tsendLoadScript` into the frame), loaded on first press only.
+  Scale 3 (~2,200 px wide); `_pkcShotScale` steps down for very tall questions (16,000 px side, 100 MP area).
+- **Clipboard**: `new ClipboardItem({'image/png': promise})` is made in the click before any await (Safari). A refusal
+  downloads `PSLE-<year>-Booklet<X>-Q<n>.png` and says so. The last picture per question (signed by its blocks) is
+  reused, so a second press copies at once.
+- Tests: `tools/psle-key-checker-tests.mjs` (wiring) and the browser harness, which runs the real html2canvas 1.4.1
+  (`HTML2CANVAS=` its .min.js; CI installs it) on the app's own cut print CSS / loader / inliner, reads the clipboard
+  PNG back (size, a no-CORS picture through the proxy, the table at the bottom, nothing magenta that must be left out),
+  the download fallback and an unreadable picture.
+
 ## ➕ Add explanations and ✨ Polish in the answer key checker (v1.478.0)
 
 Owner asked (2026-12-06): add an explanation block below a model answer straight from the 🔍 checker (no trip to the

@@ -31,6 +31,21 @@ const block = cut(app, '// 🔍 PSLE ANSWER KEY CHECKER', '// End PSLE answer ke
 // the checker block, so the strip is tested against the code the exported
 // answer key really prints from, never against a stand-in.
 const kwBlock = cut(app, 'const KW_WORD_RE = ', '// ---- rendering: the blanks a student fills in');
+// 📸 The question-screenshot kit (v1.479.0): the app's OWN print-preview CSS,
+// readiness wait, on-demand script loader and picture inliner, cut from app.js,
+// so the picture is laid out and photographed exactly as the app does it. Only
+// buildWorksheetHtml is a stand-in (below). html2canvas is the real 1.4.1 from
+// npm, served at the app's own CDN address (HTML2CANVAS=path to the .min.js).
+const shotKit = [
+  cut(app, 'const WS_PREVIEW_CSS = `', '// Copy the app stylesheet but unwrap'),
+  cut(app, 'function _wsAppCssForPreview() {', '// The preview normally shows'),
+  cut(app, 'function _wsPreviewWhenReady(doc, cb) {', 'function _wsPreviewPack(doc, opts) {'),
+  cut(app, 'const TSEND_LIBS = {', 'let _tsend = null;'),
+  cut(app, 'function _tsendLoadScript(win, urls, globalName) {', '// The level the sheet is filed at'),
+  cut(app, 'async function _urlToDataUrl(url) {', '// Get the source image (as base64 inlineData)'),
+].join('\n');
+const h2cPath = process.env.HTML2CANVAS || '';
+const h2c = h2cPath ? fs.readFileSync(h2cPath, 'utf8') : '';
 const priceOverlay = '<div class="tl-overlay aip-overlay" id="aiPriceOverlay"></div>';
 const shell = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css
   + '</style></head><body>' + overlay + priceOverlay + '<div id="toasts"></div></body></html>';
@@ -149,14 +164,17 @@ async function askGeminiVision(p, m, o) { return _fakeAsk(p, m); }
 function buildOpenBody(q, sel) { return '<div class="qp-fake">' + (q.blocks || []).map(b => b.type === 'image' ? '<img alt="figure" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="320" height="180">' : b.type === 'mcq' ? '<ol>' + b.options.map(o => '<li>' + escapeHtml(o.text) + '</li>').join('') + '</ol>' : '<p>' + stripHtml(b.content || '') + '</p>').join('') + '</div>'; }
 `;
 
-async function fixture(width, height = 900) {
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500 });
+async function fixture(width, height = 900, opts = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500, acceptDownloads: true });
+  if (opts.clipboard) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://pkc.test' });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('dialog', d => d.accept());
   await page.route('**/*', route => {
-    const p = new URL(route.request().url()).pathname;
+    const u = new URL(route.request().url());
+    const p = u.pathname;
+    if (opts.routes) { const hit = opts.routes(u, route); if (hit) return hit; }
     if (p.endsWith('/pkc-core.mjs')) return route.fulfill({ contentType: 'text/javascript', body: core });
     if (p.endsWith('/cost-core.mjs')) return route.fulfill({ contentType: 'text/javascript', body: cost });
     if (p.endsWith('/question-apps.js')) return route.fulfill({ contentType: 'text/javascript', body: qapps });
@@ -167,11 +185,11 @@ async function fixture(width, height = 900) {
     const PKC = await import('/pkc-core.mjs');
     const COST = await import('/cost-core.mjs');
     await import('/question-apps.js');
-    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
+    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', 'pkcCopyQuestionShot', '_pkcShotScale', '_pkcShotName', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
     const api = new Function('PKC', 'COST', world + kwBlock + block + '\nreturn {' + names.map(n => n + ':' + n).join(',') + ', get state(){ return _pkc; }, world: { ppData, questionBank, paperMap } };')(PKC, COST);
     Object.assign(window, api);
     window.api = api;
-  }, { world, block, kwBlock });
+  }, { world: world + (opts.extra || ''), block, kwBlock });
   return { page, errors, close: () => context.close() };
 }
 const noOverflow = async (page, what) => {
@@ -661,6 +679,125 @@ try {
     ok((await page.locator('.pkc-ri.sel').getAttribute('id')) === sel, '→ in the code box moves the caret, not the question');
     await page.screenshot({ path: out + 'desktop-app.png' });
     ok(!f.errors.length, 'app: no page errors: ' + f.errors.join(' | '));
+    await f.close();
+  }
+  // ───────── 📸 copy exported question screenshot (v1.479.0) ─────────
+  if (!h2c) console.warn('📸 question screenshot: skipped — set HTML2CANVAS to html2canvas@1.4.1/dist/html2canvas.min.js');
+  else {
+    // Solid-colour PNGs, made here so the test needs nothing else.
+    const zlib = await import('node:zlib');
+    const crcT = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+    const crc = b => { let c = 0xffffffff; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+    const png = (w, h, rgb) => {
+      const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+      const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: w }, () => rgb).flat())]);
+      return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: h }, () => row)))), chunk('IEND', Buffer.alloc(0))]);
+    };
+    const blue = png(60, 40, [0, 0, 255]), green = png(60, 40, [0, 200, 0]);
+    const routes = (u, route) => {
+      if (u.hostname === 'cdn.jsdelivr.net' && /html2canvas/.test(u.pathname)) return route.fulfill({ contentType: 'text/javascript', body: h2c });
+      // a question picture on another origin that sends NO CORS headers…
+      if (u.hostname === 'pics.test') return route.fulfill({ contentType: 'image/png', body: blue });
+      // …so it can only come in through the image proxy, which does
+      if (u.hostname === 'wsrv.nl') return /dead\.test/.test(u.search)
+        ? route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: 'gone' })
+        : route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: blue });
+      if (u.hostname === 'cors.test') return route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: green });
+      if (u.hostname === 'dead.test') return route.fulfill({ status: 404, body: 'gone' });
+      return null;
+    };
+    // buildWorksheetHtml stands in for the exported paper: the question's text
+    // and pictures, a results table far below the fold, plus the things the
+    // picture must leave out (worksheet header, answer key page, app QR, an
+    // explanation), all magenta so a single pixel of them is caught.
+    const extra = String.raw`
+function _printFontLinksHtml() { return ''; }
+function buildWorksheetHtml(sel, title, o) {
+  S.shotCalls = (S.shotCalls || 0) + 1; S.shotQ = clone(sel); S.shotOpts = clone(o);
+  const q = sel[0];
+  const num = o && o.paper && o.paper.numbers ? o.paper.numbers[q.id] : '';
+  const body = q.blocks.map(b => b.type === 'image' ? '<div class="print-text-block"><img src="' + b.url + '" style="display:block;width:300px;height:160px"></div>'
+    : (b.type === 'widget' || b.type === 'explanation') ? '<div style="height:60px;background:#ff00ff">LEAK</div>'
+    : '<p>' + stripHtml(b.content || '') + '</p>').join('');
+  return '<div class="print-question-chunk" data-qid="' + q.id + '"><div class="print-worksheet-header" style="height:80px;background:#ff00ff">HEADER</div>'
+    + (num ? '<p class="shot-num">Question ' + num + '</p>' : '') + body
+    + '<div style="height:1700px"></div><table style="width:100%;border-collapse:collapse"><tr><td style="background:#d00000;height:60px;color:#fff">Mass 7.5 g</td></tr></table></div>'
+    + '<div class="print-answer-key-page" style="height:400px;background:#ff00ff">KEY</div>';
+}
+`;
+    const f = await fixture(1360, 900, { clipboard: true, routes, extra: shotKit + extra });
+    const page = f.page;
+    await page.evaluate(() => {
+      const b31 = api.world.questionBank.find(q => q.id === 'b31');
+      b31.blocks.splice(1, 0,
+        { id: 'b31_img1', type: 'image', url: 'https://pics.test/fig.png' },
+        { id: 'b31_img2', type: 'image', url: 'https://cors.test/fig.png' });
+      b31.blocks.push({ id: 'b31_w', type: 'widget', html: '<p>app</p>', title: 'Lab', height: 480 });
+      api.world.questionBank.find(q => q.id === 'b2').blocks.find(b => b.type === 'image').url = 'https://dead.test/fig.png';
+    });
+    await page.evaluate(() => pkcOpen('year', '2023'));
+    await page.locator('#pkcRi_s_2023_31').click();
+    const btn = page.locator('#pkcAppCard #pkcShotBtn');
+    ok(await btn.count() === 1, 'the 📸 button sits in the 🧩 Interactive app card on the right');
+    ok(/Copy exported question screenshot/.test(await btn.innerText()), 'it says what it does');
+    await btn.click();
+    await page.waitForFunction(() => /Copied/.test(document.getElementById('pkcShotNote')?.textContent || ''), null, { timeout: 60000 });
+    const sent = await page.evaluate(() => ({ q: S.shotQ, o: S.shotOpts, frame: !!document.getElementById('pkcShotFrame') }));
+    ok(sent.q.length === 1 && sent.q[0].id === 'b31', 'one question, the one on screen');
+    ok(!sent.q[0].blocks.some(b => b.type === 'widget' || b.type === 'explanation'), 'no app block and no explanation go into the picture');
+    ok(sent.o.answerKeyExtras === false && sent.o.paper && sent.o.paper.numbers.b31 === '31', 'printed with the paper\'s own number, no key extras');
+    ok(!sent.frame, 'the hidden frame is gone afterwards');
+    const pic = await page.evaluate(async () => {
+      const items = await navigator.clipboard.read();
+      const blob = await items[0].getType('image/png');
+      const bm = await createImageBitmap(blob);
+      const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
+      const cx = cv.getContext('2d'); cx.drawImage(bm, 0, 0);
+      const d = cx.getImageData(0, 0, cv.width, cv.height).data;
+      let blue = 0, green = 0, magenta = 0, redLow = 0, redHigh = 0;
+      for (let y = 0; y < cv.height; y += 3) for (let x = 0; x < cv.width; x += 3) {
+        const i = (y * cv.width + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+        if (b > 200 && r < 40 && g < 40) blue++;
+        if (g > 160 && r < 40 && b < 40) green++;
+        if (r > 200 && b > 200 && g < 60) magenta++;
+        if (r > 180 && g < 30 && b < 30) { if (y > cv.height * 0.8) redLow++; else redHigh++; }
+      }
+      return { types: items[0].types, w: cv.width, h: cv.height, blue, green, magenta, redLow, redHigh };
+    });
+    ok(pic.types.includes('image/png'), 'a PNG is on the clipboard');
+    ok(pic.w >= 2000 && pic.w <= 2400, 'sharp: about 2,200 px across (' + pic.w + ')');
+    ok(pic.h > 5400, 'the whole question top to bottom, far past the screen (' + pic.h + ' px tall)');
+    ok(pic.blue > 500, 'the picture with no CORS headers is IN the copy (through the proxy)');
+    ok(pic.green > 500, 'the picture with CORS headers is in the copy');
+    ok(pic.redLow > 500 && pic.redHigh === 0, 'the results table at the very bottom is in the copy');
+    ok(pic.magenta === 0, 'no worksheet header, answer key, explanation or app QR in the copy');
+    const note = await page.locator('#pkcShotNote').innerText();
+    ok(/Copied \(\d[\d,]* × \d[\d,]* px\)/.test(note) && /Ctrl\+V/.test(note), 'the note says it copied, how big, and how to paste');
+    ok((await page.evaluate(() => S.toasts.at(-1)))[1] === 'success', 'a green toast too');
+    await page.screenshot({ path: out + 'desktop-shot.png' });
+    // pressing again copies the same picture at once
+    await page.evaluate(() => navigator.clipboard.writeText('x'));
+    await page.locator('#pkcShotBtn').click();
+    await page.waitForFunction(async () => (await navigator.clipboard.read())[0].types.includes('image/png'));
+    ok((await page.evaluate(() => S.shotCalls)) === 1, 'a second press reuses the picture, no new layout');
+    // a browser that refuses the clipboard gets a download instead
+    await page.evaluate(() => { window._realWrite = navigator.clipboard.write.bind(navigator.clipboard); navigator.clipboard.write = () => Promise.reject(new Error('Write permission denied.')); });
+    await page.locator('#pkcRi_s_2023_1').click();
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.locator('#pkcShotBtn').click()]);
+    ok(dl.suggestedFilename() === 'PSLE-2023-BookletA-Q1.png', 'download fallback, named after the paper question (' + dl.suggestedFilename() + ')');
+    await page.waitForFunction(() => /downloads/.test(document.getElementById('pkcShotNote')?.textContent || ''));
+    ok(/would not put a picture on the clipboard/.test(await page.locator('#pkcShotNote').innerText()), 'and the note says why');
+    // a picture nobody can read is SAID, not silently blank
+    await page.evaluate(() => { navigator.clipboard.write = window._realWrite; });
+    await page.locator('#pkcRi_s_2023_2').click();
+    await page.locator('#pkcShotBtn').click();
+    await page.waitForFunction(() => /Copied/.test(document.getElementById('pkcShotNote')?.textContent || ''), null, { timeout: 60000 });
+    ok(/1 picture could not be read/.test(await page.locator('#pkcShotNote').innerText()), 'a picture that could not be read is named in the note');
+    // limits: a very tall question scales down to stay a valid canvas
+    const sc = await page.evaluate(() => [_pkcShotScale(740, 2000), _pkcShotScale(740, 12000), _pkcShotScale(740, 40000)]);
+    ok(sc[0] === 3 && sc[1] < 3 && sc[1] * 12000 <= 16000 && sc[2] >= 0.4, 'canvas limits respected (' + sc.map(x => x.toFixed(2)).join(', ') + ')');
+    ok(!f.errors.filter(e => !/Failed to load resource|CORS|Access-Control|net::ERR/.test(e)).length, 'shot: no page errors: ' + f.errors.join(' | '));
     await f.close();
   }
   // ───────── tablet and phone ─────────

@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.478.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.478.0';
+import { createGameInsightsController } from './game-insights.js?v=1.479.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.479.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.478.0';
+const APP_VERSION = 'v1.479.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.478.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.479.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.478.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.479.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.478.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.479.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.478.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.479.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.478.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.479.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -65337,7 +65337,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.478.0';
+      f.src = 'science-legends.html?v=1.479.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66694,7 +66694,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.478.0';
+  window.location.href = 'fps.html?v=1.479.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84891,7 +84891,7 @@ function _pkcRenderMain(rows) {
     let lab = 'numbers'; try { lab = mcqLabelStyle(b); } catch (e) {}
     const pieces = [];
     // ➕ Where an explanation can be added: under the LAST answer of a part
-    // that has none (v1.478.0). See _pkcExplainSlots.
+    // that has none (v1.479.0). See _pkcExplainSlots.
     let exSlots = new Map(); try { exSlots = _pkcExplainSlots(bl); } catch (e) { exSlots = new Map(); }
     const addExHtml = blk => exSlots.has(blk.id) ? _pkcAddExHtml(id, blk.id, exSlots.get(blk.id)) : '';
     bl.forEach(blk => {
@@ -85179,7 +85179,7 @@ const PKC_FIELD_AI = {
   // Complete returns the WHOLE finished box built on the teacher's words
   // (v1.476.0), so it gets Answer's room and care, not a short continuation's.
   complete: { maxOutputTokens: 2400, temperature: 0.2, reasoningEffort: 'medium', pictures: true },
-  // ✨ Polish (v1.478.0): grammar and sentence structure only, same length,
+  // ✨ Polish (v1.479.0): grammar and sentence structure only, same length,
   // nothing new. It needs only the words, so no pictures and no style corpus.
   polish:   { maxOutputTokens: 1600, temperature: 0.1, reasoningEffort: 'low', pictures: false, noGrounding: true },
 };
@@ -85406,7 +85406,7 @@ function pkcSetBankText(id, blockId, field, text) {
   _pkcTouch(id, 'bank');
   _pkcKwRefresh(id);
 }
-// ── ➕ add an explanation under a model answer (v1.478.0) ─────────────────
+// ── ➕ add an explanation under a model answer (v1.479.0) ─────────────────
 // Zhi Kai asked to add the explanation students read straight from the
 // checker, under a model answer, instead of opening the block editor. It is
 // the question editor's own block — `{ type: 'explanation', content }`, made
@@ -85709,6 +85709,7 @@ function _pkcAppEditorHtml(id) {
   if (!apps.length) {
     return `<section class="pkc-card pkc-app-card" id="pkcAppCard">
       <h3>🧩 Interactive app</h3>
+      ${_pkcShotHtml(id)}
       <p class="pkc-ro">This question has no app yet. Paste one in and it runs under the question straight away; 💾 Save adds it to the question and makes its QR code.</p>
       ${codeBox('', '')}
       <p class="pkc-app-tip">One self-contained HTML file (CSS and JavaScript inside it), up to 300 KB. Outside scripts, pictures and internet requests are blocked. To have the AI build one, use ✏️ Edit the question itself.</p>
@@ -85716,6 +85717,7 @@ function _pkcAppEditorHtml(id) {
   }
   return `<section class="pkc-card pkc-app-card" id="pkcAppCard">
     <h3>🧩 Interactive app${apps.length > 1 ? 's' : ''}</h3>
+    ${_pkcShotHtml(id)}
     ${apps.map((blk, i) => {
       const st = _pkcAppLinkState(blk);
       const QA = _pkcQA();
@@ -85934,6 +85936,250 @@ function pkcCrossCheck(id) {
   akcStart([bq], `PSLE ${pq.year} Q${pq.n} — two-engine cross-check`);
 }
 function pkcAiStop() { if (_pkc && _pkc.running) { _pkc.stop = true; showToast('Stopping after the checks already running…', 'info'); } }
+
+// ── 📸 copy the question as ONE picture, for an AI to build its app (v1.479.0)
+// Zhi Kai asked (2026-12-06) for a button on the right bar that copies "a
+// screenshot of the entire question" to the clipboard, so it can be pasted by
+// hand into an AI chat to generate the question's interactive app (whose code
+// then comes back into the 🧩 card just below the button).
+//
+// WHAT IS PHOTOGRAPHED is the question as the EXPORTED paper prints it, never
+// the checker's own preview: `buildWorksheetHtml` (the one builder every
+// worksheet / past-paper print uses) for this question alone, in the paper's
+// own numbering (the PSLE number in the left gutter), laid out with the app's
+// print CSS in a hidden frame exactly as the 📖 Study Buddy export lays its
+// sheets out (`_wsAppCssForPreview` + `WS_PREVIEW_CSS`, the same fonts). It is
+// NOT paginated: the whole question, top to bottom, is one tall picture, so a
+// results table below the fold is in it. Left out: the answer key pages, the
+// worksheet header and name strip, the explanations, and any 🧩 app block (its
+// printed QR code is the very thing being built). Answer boxes print empty, as
+// on the paper.
+//
+// PICTURES ARE INLINED FIRST. A question's diagrams are on another origin; a
+// picture drawn onto a canvas without CORS taints it, and a tainted canvas
+// cannot be copied. Every <img> in the frame is replaced by a data: URL through
+// `_urlToDataUrlRobust` (direct fetch → CORS <img> → image proxy) before the
+// photograph, and a picture that still cannot be read is COUNTED and said, not
+// silently left as a blank box.
+//
+// html2canvas is the app's own (TSEND_LIBS, the 📖 export's), loaded on
+// demand into the hidden frame the first time the button is pressed, never at
+// first paint. Scale 3 (about 2,000 px wide) so small labels and table numbers
+// stay readable to an AI; a very tall question scales down to stay under the
+// browser's canvas limits.
+//
+// THE CLIPBOARD gets a `ClipboardItem` made at the CLICK with a PROMISE of the
+// PNG (Safari only allows a clipboard write started inside the click; Chrome
+// and Edge accept the promise too). A browser that refuses gets the PNG as a
+// download instead, and the note under the button says so. The last picture is
+// kept per question (signed by its blocks), so a second press copies at once.
+const PKC_SHOT_SCALE = 3;            // device px per CSS px
+const PKC_SHOT_MAX_SIDE = 16000;     // px — the browsers' canvas side limit, with room
+const PKC_SHOT_MAX_AREA = 100e6;     // px² — the canvas area limit, with room
+const PKC_SHOT_DROP = ['widget', 'explanation'];   // never on the picture
+const PKC_SHOT_CSS = `
+  html,body{ background:#fff !important; margin:0; }
+  #pkcShotPage{ position:static !important; left:auto !important; width:178mm; padding:8mm 9mm; margin:0; background:#fff; box-sizing:content-box; }
+  #pkcShotPage .print-question-chunk{ break-inside:auto; }
+`;
+let _pkcShotLast = null;   // { id, sig, blob, name, w, h, failed }
+let _pkcShotBusy = false;
+
+function _pkcShotHtml(id) {
+  const idq = `'${escapeHtml(id)}'`;
+  const busy = _pkcShotBusy;
+  return `<div class="pkc-shot" id="pkcShot">
+      <button type="button" class="pkc-mini pkc-shot-btn${busy ? ' busy' : ''}" id="pkcShotBtn" ${busy ? 'disabled' : ''} onclick="pkcCopyQuestionShot(${idq})" title="Copies one picture of the whole question, top to bottom, as it prints on the exported paper (no answers). Paste it into your AI chat to have it build the app.">📸 Copy exported question screenshot</button>
+      <p class="pkc-shot-note" id="pkcShotNote">The whole question as one picture, as it prints, without answers. Paste it into your AI chat (Ctrl+V / ⌘V) to build the app, then paste the code it gives you below.</p>
+    </div>`;
+}
+// The question to photograph: the checker's DRAFT of the bank question (so it
+// matches what is on screen), else the saved one. A clone, minus the blocks
+// that never belong on the picture.
+function _pkcShotQuestion(id) {
+  const d = _pkc && _pkc.drafts ? _pkc.drafts[id] : null;
+  const src = (d && d.bank) || (typeof ppBankQ === 'function' ? ppBankQ(id) : null);
+  if (!src || !Array.isArray(src.blocks)) return null;
+  const q = JSON.parse(JSON.stringify(src));
+  q.blocks = q.blocks.filter(b => b && !PKC_SHOT_DROP.includes(b.type));
+  return q;
+}
+function _pkcShotSig(q) {
+  const s = JSON.stringify(q.blocks || []);
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return s.length + ':' + h;
+}
+function _pkcShotNumber(id) {
+  const pq = typeof ppFindQ === 'function' ? ppFindQ(id) : null;
+  return pq && pq.n != null && String(pq.n).trim() ? String(pq.n).trim() : '';
+}
+function _pkcShotName(id) {
+  const pq = typeof ppFindQ === 'function' ? ppFindQ(id) : null;
+  const parts = ['PSLE', pq && pq.year, pq && pq.bk ? 'Booklet' + pq.bk : '', pq && pq.n != null ? 'Q' + pq.n : ''];
+  const base = parts.filter(Boolean).map(x => String(x).replace(/[^A-Za-z0-9]/g, '')).filter(Boolean).join('-');
+  return (base || 'question') + '.png';
+}
+// The scale that keeps a w×h element inside the canvas limits.
+function _pkcShotScale(w, h) {
+  w = Math.max(1, w); h = Math.max(1, h);
+  return Math.max(0.5, Math.min(PKC_SHOT_SCALE, PKC_SHOT_MAX_SIDE / Math.max(w, h), Math.sqrt(PKC_SHOT_MAX_AREA / (w * h))));
+}
+function _pkcShotNote(text, cls) {
+  const n = document.getElementById('pkcShotNote');
+  if (n) { n.textContent = text; n.className = 'pkc-shot-note' + (cls ? ' ' + cls : ''); }
+}
+function _pkcShotBtnBusy(on) {
+  const b = document.getElementById('pkcShotBtn');
+  if (!b) return;
+  b.disabled = !!on;
+  b.classList.toggle('busy', !!on);
+  b.textContent = on ? '⏳ Making the picture…' : '📸 Copy exported question screenshot';
+}
+// Lay the question out in a hidden frame with the print CSS; resolves to the frame.
+function _pkcShotFrame(q, num) {
+  let frame = document.getElementById('pkcShotFrame');
+  if (frame) frame.remove();
+  frame = document.createElement('iframe');
+  frame.id = 'pkcShotFrame';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.setAttribute('tabindex', '-1');
+  frame.style.cssText = 'position:fixed;left:-5000px;top:0;width:900px;height:1400px;border:0;opacity:0;pointer-events:none;';
+  document.body.appendChild(frame);
+  const opts = { plainNumbers: true, noStudentFields: true, answerKeyExtras: false };
+  if (num) opts.paper = { numbers: { [q.id]: num } };
+  const html = buildWorksheetHtml([q], 'Question', opts);
+  const doc = frame.contentDocument || frame.contentWindow.document;
+  doc.open();
+  doc.write('<!DOCTYPE html><html><head><meta charset="utf-8">' + _printFontLinksHtml() +
+    '<style>' + _wsAppCssForPreview() + WS_PREVIEW_CSS + PKC_SHOT_CSS + '</style></head><body>' +
+    '<div id="printOutput"><div id="pkcShotPage" class="print-question-page pm-fit">' + html + '</div></div></body></html>');
+  doc.close();
+  // Only the question itself: no key, no cover, no header or name strip.
+  doc.querySelectorAll('.print-answer-key-page, .print-front-page, .print-worksheet-header, .print-student-info').forEach(n => n.remove());
+  return frame;
+}
+// Every picture becomes a data: URL, so the canvas is never tainted.
+async function _pkcShotInlineImages(doc) {
+  const imgs = Array.from(doc.images || []).filter(im => {
+    const src = im.getAttribute('src') || '';
+    return src && !/^data:/i.test(src);
+  });
+  let failed = 0;
+  await Promise.all(imgs.map(async im => {
+    try {
+      const url = await _urlToDataUrlRobust(im.src);
+      im.removeAttribute('srcset');
+      im.src = url;
+    } catch (e) {
+      // A Polymath logo fallback etc. is not a question picture; count only real ones.
+      failed++;
+      console.warn('copy question screenshot: picture could not be read', im.src, e);
+      im.removeAttribute('src');
+      im.alt = '[picture could not be copied]';
+    }
+  }));
+  // …and every picture is decoded before the photograph.
+  await Promise.all(Array.from(doc.images || []).map(im => {
+    if (im.complete && im.naturalWidth) return im.decode ? im.decode().catch(() => {}) : null;
+    return new Promise(res => {
+      im.addEventListener('load', res, { once: true });
+      im.addEventListener('error', res, { once: true });
+      setTimeout(res, 15000);
+    });
+  }));
+  return { total: imgs.length, failed };
+}
+async function _pkcShotMake(id) {
+  const q = _pkcShotQuestion(id);
+  if (!q) throw new Error('this question has no bank question to photograph');
+  const sig = _pkcShotSig(q);
+  if (_pkcShotLast && _pkcShotLast.id === id && _pkcShotLast.sig === sig) return _pkcShotLast;
+  let frame = null;
+  try {
+    _pkcShotNote('Laying the question out as it prints…');
+    frame = _pkcShotFrame(q, _pkcShotNumber(id));
+    const doc = frame.contentDocument;
+    const win = frame.contentWindow;
+    _pkcShotNote('Fetching the pictures…');
+    const pics = await _pkcShotInlineImages(doc);
+    await new Promise(res => _wsPreviewWhenReady(doc, res));
+    const page = doc.getElementById('pkcShotPage');
+    if (!page) throw new Error('the question could not be laid out');
+    // The frame as tall as the question, so nothing is cut at the frame's foot.
+    const w = Math.ceil(page.scrollWidth), h = Math.ceil(page.scrollHeight);
+    frame.style.height = (h + 40) + 'px';
+    frame.style.width = Math.max(900, w + 40) + 'px';
+    await new Promise(r => win.requestAnimationFrame(() => win.requestAnimationFrame(r)));
+    _pkcShotNote('Taking the picture…');
+    await _tsendLoadScript(win, TSEND_LIBS.html2canvas, 'html2canvas');
+    const scale = _pkcShotScale(w, h);
+    const canvas = await win.html2canvas(page, {
+      scale, useCORS: true, allowTaint: false, backgroundColor: '#ffffff',
+      logging: false, imageTimeout: 20000, removeContainer: true,
+      windowWidth: Math.max(900, w + 40), windowHeight: h + 40
+    });
+    const blob = await new Promise((res, rej) => {
+      try { canvas.toBlob(b => b ? res(b) : rej(new Error('the picture came out empty')), 'image/png'); }
+      catch (e) { rej(new Error('a picture in the question blocked the copy (' + e.message + ')')); }
+    });
+    _pkcShotLast = { id, sig, blob, name: _pkcShotName(id), w: canvas.width, h: canvas.height, failed: pics.failed, pictures: pics.total };
+    return _pkcShotLast;
+  } finally {
+    if (frame) frame.remove();
+  }
+}
+function _pkcShotDownload(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name || 'question.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function _pkcShotSize(shot) {
+  return shot.w.toLocaleString() + ' × ' + shot.h.toLocaleString() + ' px';
+}
+async function pkcCopyQuestionShot(id) {
+  if (_pkcShotBusy) return;
+  if (!_pkcShotQuestion(id)) { showToast('This question has no bank question yet, so there is nothing to photograph.', 'error'); return; }
+  _pkcShotBusy = true;
+  _pkcShotBtnBusy(true);
+  // The ClipboardItem is made NOW, inside the click, holding a promise of the
+  // picture: Safari refuses a clipboard write started after an await.
+  const made = _pkcShotMake(id);
+  const pngP = made.then(s => s.blob);
+  pngP.catch(() => {});
+  const canClip = !!(navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem !== 'undefined');
+  let copied = false, clipErr = '';
+  if (canClip) {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngP })]); copied = true; }
+    catch (e) { clipErr = (e && e.message) || String(e); }
+  } else clipErr = 'this browser cannot put pictures on the clipboard';
+  let shot = null;
+  try { shot = await made; }
+  catch (e) {
+    _pkcShotBusy = false;
+    _pkcShotBtnBusy(false);
+    const msg = (e && e.message) || String(e);
+    _pkcShotNote('Could not make the picture: ' + msg + '. Try again, or check the internet connection.', 'err');
+    showToast('Could not make the question picture: ' + msg, 'error');
+    return;
+  }
+  _pkcShotBusy = false;
+  _pkcShotBtnBusy(false);
+  const miss = shot.failed ? ` ${shot.failed} picture${shot.failed === 1 ? '' : 's'} could not be read and ${shot.failed === 1 ? 'is' : 'are'} missing from it.` : '';
+  if (copied) {
+    _pkcShotNote(`✓ Copied (${_pkcShotSize(shot)}). Paste it into your AI chat with Ctrl+V (⌘V on a Mac).${miss}`, shot.failed ? 'warn' : 'ok');
+    showToast('📸 Question picture copied — paste it into your AI chat' + (shot.failed ? ' (some pictures are missing)' : ''), shot.failed ? 'info' : 'success');
+    return;
+  }
+  console.warn('copy question screenshot: clipboard refused', clipErr);
+  _pkcShotDownload(shot.blob, shot.name);
+  _pkcShotNote(`This browser would not put a picture on the clipboard, so it was saved as ${shot.name} in your downloads instead (${_pkcShotSize(shot)}). Drag or attach that file into your AI chat.${miss}`, 'warn');
+  showToast('Saved the question picture as a download (' + shot.name + ') — the browser would not copy it', 'info');
+}
 
 // ← → / J K to move, Esc to close — never while typing in a box.
 document.addEventListener('keydown', (e) => {
@@ -86836,6 +87082,7 @@ window.pkcTick = pkcTick;
 window.pkcEditInBlockEditor = pkcEditInBlockEditor;
 window.pkcAppSet = pkcAppSet;
 window.pkcAppPaste = pkcAppPaste;
+window.pkcCopyQuestionShot = pkcCopyQuestionShot;
 window.pkcAppImport = pkcAppImport;
 window.pkcAppRestart = pkcAppRestart;
 window.pkcAppRemove = pkcAppRemove;
