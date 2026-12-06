@@ -714,3 +714,39 @@ test('add explanation: wired, stored as the editor\'s own block, empty ones drop
   assert.ok(save.indexOf('_pkcDropEmptyNewExplanations(d)') > 0 && save.indexOf('_pkcDropEmptyNewExplanations(d)') < save.indexOf('setDoc('), 'empty added boxes are dropped before the before-copy and the save');
   assert.match(INDEX, /\.pkc-addex-btn \{/);
 });
+
+// ── 📸 Copy exported question screenshot (v1.479.0) ─────────────────────
+test('question screenshot: on the right bar in the 🧩 card, wired, styled', () => {
+  assert.match(APP, /window\.pkcCopyQuestionShot = pkcCopyQuestionShot;/);
+  const card = BLOCK.slice(BLOCK.indexOf('function _pkcAppEditorHtml('), BLOCK.indexOf('function _pkcAppCodeDomId('));
+  assert.equal((card.match(/\$\{_pkcShotHtml\(id\)\}/g) || []).length, 2, 'shown on a question with an app and on one without');
+  assert.match(BLOCK, /📸 Copy exported question screenshot/);
+  assert.match(INDEX, /\.pkc-shot \{/);
+  assert.match(INDEX, /\.pkc-shot-note\.ok \{/);
+});
+
+test('question screenshot: the exported paper\'s rendering, question only, no answers or app', () => {
+  const frame = BLOCK.slice(BLOCK.indexOf('function _pkcShotFrame('), BLOCK.indexOf('async function _pkcShotInlineImages('));
+  assert.match(frame, /buildWorksheetHtml\(\[q\], /, 'the one builder every exported paper uses');
+  assert.match(frame, /answerKeyExtras: false/);
+  assert.match(frame, /_wsAppCssForPreview\(\) \+ WS_PREVIEW_CSS \+ PKC_SHOT_CSS/, 'the print CSS the exported preview uses');
+  assert.match(frame, /class="print-question-page pm-fit"/, 'not paginated: the natural height, top to bottom');
+  assert.match(frame, /\.print-answer-key-page, \.print-front-page, \.print-worksheet-header, \.print-student-info/);
+  assert.match(BLOCK, /const PKC_SHOT_DROP = \['widget', 'explanation'\];/, 'the app QR and explanations never go on the picture');
+  const q = BLOCK.slice(BLOCK.indexOf('function _pkcShotQuestion('), BLOCK.indexOf('function _pkcShotSig('));
+  assert.match(q, /JSON\.parse\(JSON\.stringify\(src\)\)/, 'a clone: the draft is never changed');
+});
+
+test('question screenshot: pictures inlined, html2canvas reused on demand, clipboard started in the click', () => {
+  const inl = BLOCK.slice(BLOCK.indexOf('async function _pkcShotInlineImages('), BLOCK.indexOf('async function _pkcShotMake('));
+  assert.match(inl, /_urlToDataUrlRobust\(im\.src\)/, 'every picture becomes a data: URL so the canvas is never tainted');
+  assert.match(inl, /failed\+\+/, 'a picture that cannot be read is counted');
+  const make = BLOCK.slice(BLOCK.indexOf('async function _pkcShotMake('), BLOCK.indexOf('function _pkcShotDownload('));
+  assert.match(make, /_tsendLoadScript\(win, TSEND_LIBS\.html2canvas, 'html2canvas'\)/, 'the 📖 export\'s html2canvas, loaded only when pressed');
+  assert.doesNotMatch(INDEX, /html2canvas[^"']*\.js["']/, 'no html2canvas script tag at first paint');
+  const go = BLOCK.slice(BLOCK.indexOf('async function pkcCopyQuestionShot('), BLOCK.indexOf('// ← → / J K to move'));
+  const firstAwait = go.indexOf('await ');
+  assert.ok(go.indexOf('new ClipboardItem') > 0 && go.indexOf('new ClipboardItem') < go.indexOf('await made'), 'the ClipboardItem holds a promise, made before the picture is waited for');
+  assert.equal(go.indexOf('await navigator.clipboard.write'), firstAwait, 'nothing is awaited before the clipboard write (Safari)');
+  assert.match(go, /_pkcShotDownload\(shot\.blob, shot\.name\)/, 'a refused clipboard falls back to a download');
+});
