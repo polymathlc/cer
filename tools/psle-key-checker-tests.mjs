@@ -752,3 +752,36 @@ test('question screenshot: pictures inlined, html2canvas reused on demand, clipb
   assert.equal(go.indexOf('await navigator.clipboard.write'), firstAwait, 'nothing is awaited before the clipboard write (Safari)');
   assert.match(go, /_pkcShotDownload\(shot\.blob, shot\.name\)/, 'a refused clipboard falls back to a download');
 });
+
+test('v1.482.0: model answers and explanations sit under each part, and only in the checker', () => {
+  // the student renderer leaves its markers ONLY when asked, and only the checker asks
+  const ob = APP.slice(APP.indexOf('function buildOpenBody('), APP.indexOf('// DIAGRAM ANNOTATION — tick & label questions'));
+  assert.match(ob, /const keyAnchors = !!\(markCfg && markCfg\.keyAnchors\);/);
+  assert.match(ob, /const anchorIt = keyAnchors && /, 'markers hang on the flag');
+  assert.equal((ob.match(/qkey-anchor/g) || []).length, 2, 'one marker before and one after a block, nothing else');
+  assert.match(ob, /class="qkey-anchor" data-key-from="[^"]*" hidden><\/span>/, 'an empty, hidden marker');
+  const callers = APP.match(/keyAnchors: true/g) || [];
+  assert.equal(callers.length, 1, 'exactly one caller asks for the markers');
+  assert.ok(BLOCK.includes("mode: 'preview', keyAnchors: true"), 'and it is the answer key checker\'s own preview');
+  assert.match(APP, /const QKEY_ANCHOR_TYPES = \['mcq', 'answer', 'plainanswer', 'openLines', 'workingSpace', 'answerLine', 'answerKey', 'explanation'\];/);
+  // the screenshot, worksheets and app previews are built elsewhere and never see the flag
+  const shot = BLOCK.slice(BLOCK.indexOf('function _pkcShotFrame('), BLOCK.indexOf('async function _pkcShotInlineImages('));
+  assert.doesNotMatch(shot, /keyAnchors|pkc-inkey|buildOpenBody/, 'the 📸 picture is the exported paper, not the checker view');
+  // the keys are placed in the question preview, not the side bar
+  const main = BLOCK.slice(BLOCK.indexOf('function _pkcRenderMain('), BLOCK.indexOf('// ── 🔑 the keys under each part of the question'));
+  const side = main.slice(main.indexOf('side.innerHTML = `'));
+  for (const gone of ['_pkcKwStripHtml', 'pkcSetBankText', '_pkcAddExHtml', 'pkcSetCorrect', 'pkcPmSum']) assert.ok(!side.includes(gone), gone + ' is no longer in the side bar');
+  assert.match(main, /_pkcPlaceKeys\(host, keyList\)/, 'placed under the part they answer');
+  assert.match(main, /pkc-actions pkc-actions-main/, 'Save and tick off are under the question too');
+  const place = BLOCK.slice(BLOCK.indexOf('function _pkcPlaceKeys('), BLOCK.indexOf('function pkcToggleStudentView('));
+  assert.match(place, /range\.extractContents\(\)/, 'the student\'s own box is kept, wrapped, for 👁 Student view');
+  assert.match(place, /left\.push\(item\)/, 'a key with no place is listed below, never lost');
+  // the refreshers find the boxes wherever they now are
+  assert.doesNotMatch(BLOCK, /#pkcSide (?:\.pkc-pm|\[data-pkc-pm|input\[name="pkcCorrect_)/);
+  assert.match(BLOCK, /querySelectorAll\('#pkcOverlay \.pkc-save-btn'\)/, 'every Save button wakes on an edit');
+  assert.match(APP, /window\.pkcToggleStudentView = pkcToggleStudentView;/);
+  // CSS: the markers never show, the student box hides only in the key view
+  assert.match(INDEX, /\.pkc-preview \.qkey-anchor \{ display:none !important; \}/);
+  assert.match(INDEX, /\.pkc-preview\.pkc-keys \.pkc-stu:not\(\.keep\) \{ display:none; \}/);
+  assert.match(INDEX, /\.pkc-preview:not\(\.pkc-keys\) \.pkc-inkey \{ display:none; \}/);
+});
