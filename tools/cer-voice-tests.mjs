@@ -50,7 +50,7 @@ test('teacher-voice.js loads before app.js, with the release version', () => {
 
 test('aiGrounding appends the teacher\'s own answer to every kind but gen', () => {
   const b = fnBody('aiGrounding');
-  assert.match(b, /_tvBlock\(kind, topic, q\)/);
+  assert.match(b, /_tvBlock\(kind, topic, voiceQ \|\| q\)/, 'the printed question when the caller has one, else q');
   const gen = b.indexOf("if (kind === 'gen')");
   const voice = b.indexOf('_tvBlock(');
   assert.ok(gen > 0 && gen < voice, 'gen returns before the book is asked');
@@ -157,4 +157,89 @@ test('a student never lists the book', async () => {
 test('no question in hand, no block', () => {
   const { ctx } = harness({ admin: false, docs: {} });
   assert.equal(vm.runInContext('_tvBlock("teach", "Heat", "")', ctx), '');
+});
+
+/* ---- 🤖 AI answer / 🤖 AI explanation / ✍️ AI complete (v1.469.0) ----
+   The editor's prompts carry their own markers (">>> ANSWER BOX 2 — WRITE THIS
+   ONE <<<"), and to the matcher those were words and NUMBERS: "2", and "one"
+   read as 1. A question the teacher answered word for word in Ans Key never
+   had the same numbers, so it was only ever "similar" — the button borrowed his
+   method instead of following his answer. */
+const STEM = 'Sam built a toy train. The ring of the train is made of metal and the ring of the wagon is made of plastic. He hooked the wagon to the train and pulled it up a slope. The wagon rolled down the slope.';
+const PART_A = '(a) Which property of plastic allowed the ring to bend?';
+const PART_B = '(b) Explain why the wagon rolled down the slope.';
+const PRINTED = '12. ' + STEM + '\n' + PART_A + '\n' + PART_B;
+const WAGON = { k: P.slotKey('w', 'a:b'), n: '12b', q: PRINTED, a: 'Plastic is flexible, so the force on the plastic ring made it bend. The ring of the train slipped out of the ring of the wagon.', src: 'typed', lvl: 'P5', sub: 'science', ws: 'Materials', doc: 'w', page: 3, at: '2026-11-20T00:00:00Z' };
+// Exactly what aiGenerateBlockAnswer builds for the part (b) box.
+const ASKED = 'Toy train wagon — ' + [STEM, '[diagram — attached as an image]',
+  '[part (a) of the same question — background only, it is not the one to write]', PART_A,
+  '[answer box 1 — belongs to another part, do not answer it]',
+  '>>> PART (b) — THE SUB-QUESTION THIS BOX BELONGS TO <<<', PART_B,
+  '>>> ANSWER BOX 2 — WRITE THIS ONE <<<'].join(' ');
+const SCOPE = [
+  { id: 't1', type: 'text', content: '<p>' + STEM + '</p>' },
+  { id: 'i1', type: 'image', url: 'https://x/y.png' },
+  { id: 't2', type: 'text', content: PART_A },
+  { id: 'a1', type: 'plainanswer', content: 'It is flexible.' },
+  { id: 't3', type: 'text', content: PART_B },
+  { id: 'a2', type: 'plainanswer', content: '' },
+  { id: 'e1', type: 'explanation', content: 'Plastic bends.' }
+];
+
+test('the markers were the bug: as sent, the same question read as only similar', () => {
+  assert.equal(P.relation(ASKED, PRINTED), 'similar', 'the raw prompt text never matched as the same question');
+  assert.ok(P.numbersOf(ASKED).length > 0 && P.numbersOf(PRINTED).length === 0);
+});
+
+test('_tvQuestionText takes the markers off, so the same question is the same', () => {
+  const { ctx } = harness({ admin: false, docs: {} });
+  const t = vm.runInContext('_tvQuestionText(' + JSON.stringify(ASKED) + ')', ctx);
+  assert.ok(!/>>>|<<<|ANSWER BOX|\[diagram|\[answer box|\[part \(/i.test(t), t);
+  assert.deepEqual(P.numbersOf(t), []);
+  assert.equal(P.relation(t, PRINTED), 'same');
+});
+
+test('_tvQuestionOfBlock reads the question as printed: no answers, no title, no markers', () => {
+  const { ctx } = harness({ admin: false, docs: {} });
+  ctx.emScope = () => SCOPE;
+  const q = vm.runInContext('_tvQuestionOfBlock("a2")', ctx);
+  assert.ok(q.includes('Sam built a toy train') && q.includes(PART_A) && q.includes(PART_B));
+  assert.ok(!/It is flexible|Plastic bends|Toy train wagon/.test(q), 'answers, explanations and the title stay out');
+  assert.equal(P.relation(q, PRINTED), 'same');
+  ctx.emScope = () => [{ id: 'm', type: 'mcq', options: [{ text: '<b>iron</b>' }, { text: 'wood' }] }, { id: 'tb', type: 'table', data: [['Material', 'Bends'], ['rubber', 'yes']] }];
+  const m = vm.runInContext('_tvQuestionOfBlock("m")', ctx);
+  assert.match(m, /iron wood/); assert.match(m, /rubber yes/); assert.ok(!/<b>/.test(m));
+  ctx.emScope = () => { throw new Error('no editor'); };
+  assert.equal(vm.runInContext('_tvQuestionOfBlock("x")', ctx), '');
+});
+
+test('end to end: the button\'s printed question brings the teacher\'s own answer as THE SAME question', async () => {
+  const { ctx } = harness({ admin: false, docs: bookFor([WAGON]) });
+  ctx.emScope = () => SCOPE;
+  const voiceQ = vm.runInContext('_tvQuestionOfBlock("a2")', ctx);
+  await vm.runInContext('tvPrimeFor(' + JSON.stringify(voiceQ) + ', "Materials", 1000)', ctx);
+  const block = vm.runInContext('_tvBlock("answer", "Materials", ' + JSON.stringify(voiceQ) + ')', ctx);
+  assert.match(block, /THE TEACHER HAS ALREADY ANSWERED THIS QUESTION/);
+  assert.match(block, /Plastic is flexible/);
+  assert.equal(vm.runInContext('_tvVerdict(' + JSON.stringify(block) + ')', ctx), 'same');
+  // A question with other objects and numbers is still only lent the method.
+  const other = 'Ali built a toy truck. The hook of the truck is made of steel and the hook of the cart is made of rubber. He hooked the cart to the truck and pulled it up a ramp 3 times. The cart rolled down the ramp. Explain why the cart rolled down the ramp.';
+  await vm.runInContext('tvPrimeFor(' + JSON.stringify(other) + ', "Materials", 1000)', ctx);
+  const b2 = vm.runInContext('_tvBlock("answer", "Materials", ' + JSON.stringify(other) + ')', ctx);
+  assert.notEqual(vm.runInContext('_tvVerdict(' + JSON.stringify(b2) + ')', ctx), 'same');
+  assert.equal(vm.runInContext('_tvVerdict("")', ctx), '');
+});
+
+test('the editor\'s AI buttons hand the book the printed question, fetched before the prompt', () => {
+  const ans = fnBody('aiGenerateBlockAnswer');
+  assert.match(ans, /const voiceQ = _tvQuestionOfBlock\(blockId\)/);
+  assert.match(ans, /aiGrounding\('answer', topic, askedAbout, voiceQ\)/);
+  assert.ok(ans.indexOf('tvPrimeFor(voiceQ') > 0 && ans.indexOf('tvPrimeFor(voiceQ') < ans.indexOf("aiGrounding('answer'"), 'primed first');
+  assert.match(ans, /_tvVerdict\(notesDb\)/, 'the toast says whether the teacher\'s own answer was used');
+  const ex = fnBody('aiGenerateBlockExplanation');
+  assert.match(ex, /aiGrounding\('teach', topic, askedAbout, voiceQ\)/);
+  assert.ok(ex.indexOf('tvPrimeFor(voiceQ') < ex.indexOf("aiGrounding('teach'"));
+  assert.match(fnBody('_aicPrompt'), /aiGrounding\('answer', topic \|\| '', text, voiceQ\)/);
+  // ✍️ only for an answer or explanation box: finishing the QUESTION must never see its answer.
+  assert.match(APP, /own\.type === 'answer' \|\| own\.type === 'plainanswer' \|\| own\.type === 'explanation'\)\) \{[\s\S]{0,200}_tvQuestionOfBlock\(blockId\)/);
 });

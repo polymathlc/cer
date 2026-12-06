@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.468.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.468.0';
+import { createGameInsightsController } from './game-insights.js?v=1.469.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.469.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -2744,9 +2744,52 @@ function _tvCtx(topic, q) {
   return { q: String(q || ''), lvl, sub: 'science' };
 }
 // The question text a call site handed aiGrounding: a string, or a question.
+// The editor's prompts mark up the question they send: ">>> ANSWER BOX 1 —
+// WRITE THIS ONE <<<", "[diagram — attached as an image]", "[part (a) of the
+// same question — background only …]". To the book's matcher those are words,
+// and worse, NUMBERS ("1", and "one" read as 1), so a question the teacher
+// answered word for word came back as only "similar" — the numbers never
+// agreed — and the AI answer button borrowed his method instead of following
+// his answer (fixed in v1.469.0). They come off before the book is asked.
+const TV_MARKER_RES = [
+  />>>[^<]*<<</g,
+  /\[(?:diagram|answer box|part \([^)]*\) of the same question|another explanation box)[^\]]*\]/gi,
+  /\[(?:table|multiple-choice options)\]/gi
+];
+function _tvStripMarkers(text) {
+  let t = String(text || '');
+  TV_MARKER_RES.forEach(re => { t = t.replace(re, ' '); });
+  return t.replace(/\s+/g, ' ').trim();
+}
+// The question a block belongs to, as the page prints it: its words, its
+// parts, its table cells and its options, in order. No title (a summary the
+// paper never printed), no model answer, no marker. This is what Ans Key
+// filed beside the teacher's answer, so it is what is matched against it.
+function _tvQuestionOfBlock(blockId) {
+  let scope = [];
+  try { scope = emScope(blockId) || []; } catch (e) { return ''; }
+  const bits = [];
+  for (const b of scope) {
+    if (!b) continue;
+    try {
+      if (b.type === 'text') bits.push(stripHtml(b.content || ''));
+      else if (b.type === 'part') bits.push(((b.label || '') + ' ' + stripHtml(b.content || '')).trim());
+      else if (b.type === 'table') bits.push((b.data || []).map(row => (row || []).map(c => stripHtml(String(c || ''))).join(' ')).join(' '));
+      else if (b.type === 'mcq') bits.push((b.options || []).map(o => stripHtml(String((o && o.text) || ''))).join(' '));
+    } catch (e) {}
+  }
+  return bits.map(x => String(x || '').trim()).filter(Boolean).join('\n').slice(0, 1200);
+}
+// What the book said about a prompt, in the words a toast can use.
+function _tvVerdict(grounding) {
+  const g = String(grounding || '');
+  if (g.indexOf('THE TEACHER HAS ALREADY ANSWERED THIS QUESTION') >= 0) return 'same';
+  if (g.indexOf('A QUESTION LIKE THIS ONE, AS THE TEACHER ANSWERED IT') >= 0) return 'similar';
+  return '';
+}
 function _tvQuestionText(q) {
   if (!q) return '';
-  if (typeof q === 'string') return stripHtml(q).slice(0, 1200);
+  if (typeof q === 'string') return _tvStripMarkers(stripHtml(_tvStripMarkers(q))).slice(0, 1200);
   try {
     if (Array.isArray(q.blocks)) {
       return q.blocks.filter(b => b && (b.type === 'text' || b.type === 'mcq'))
@@ -2797,7 +2840,7 @@ function _tvReset() { _tvLoadedFor = ''; if (_tvReader) _tvReader.reset(); }
 // `q` is the question text in hand, when there is one: it is what the
 // exemplars and the raw corrections are RETRIEVED for, so a call site that has
 // the question and does not pass it is served whatever happens to be newest.
-function aiGrounding(kind, topic, q) {
+function aiGrounding(kind, topic, q, voiceQ) {
   _notesLedgerReset(kind);
   // What the teacher has taught this app by REWRITING it. Appended here
   // rather than woven into a digest, so a teacher with no uploaded notes at
@@ -2809,7 +2852,10 @@ function aiGrounding(kind, topic, q) {
   // answer book). `gen` gets nothing: a document being turned into questions
   // must win, and an unknown kind is treated as marking by the book itself.
   let voice = '';
-  try { voice = _tvBlock(kind, topic, q); } catch (e) { voice = ''; }
+  // `voiceQ` is the question exactly as printed (`_tvQuestionOfBlock`), when
+  // the caller has one: `q` carries the prompt's own markers, and those are
+  // words and NUMBERS to the matcher (see _tvQuestionText).
+  try { voice = _tvBlock(kind, topic, voiceQ || q); } catch (e) { voice = ''; }
   if (kind === 'answer') return _notesAnswerBlock(topic || '') + style + voice;
   if (kind === 'teach') return _notesTeachBlock(topic || '') + style + voice;
   if (kind === 'check') return _notesCheckBlock(topic || '') + style + voice;
@@ -4736,7 +4782,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.468.0';
+const APP_VERSION = 'v1.469.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7454,26 +7500,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.468.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.469.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.468.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.469.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.468.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.469.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.468.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.469.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.468.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.469.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -10358,7 +10404,16 @@ async function aiGenerateBlockAnswer(blockId, btn) {
   // The question this box answers — what the exemplars and the raw
   // corrections are RETRIEVED for, and what is recorded beside the generation.
   const askedAbout = (title ? title + ' — ' : '') + ctxBits.join(' ');
-  const notesDb = aiGrounding('answer', topic, askedAbout);
+  // 📖 The question as printed, for the answer book: the teacher's own answer
+  // to THIS question is followed step for step, one to a question like it
+  // lends its method. Fetched first (bounded) so a device that has not loaded
+  // the whole book still finds it on the first press, not the second.
+  const voiceQ = _tvQuestionOfBlock(blockId);
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = '🤖 Crafting…'; }
+  try { await tvPrimeFor(voiceQ, topic, 1500); } catch (e) {}
+  const notesDb = aiGrounding('answer', topic, askedAbout, voiceQ);
+  const voiceHit = _tvVerdict(notesDb);
   const prompt =
     `You are a Singapore primary-school (PSLE) science teacher writing the MODEL ANSWER for one answer box of the question below.\n` +
     (notesDb ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard PSLE syllabus knowledge only where the database does not cover it.\n` : '') +
@@ -10371,9 +10426,10 @@ async function aiGenerateBlockAnswer(blockId, btn) {
     (block.type === 'answer'
       ? `It is a Claim-Evidence-Reasoning answer. Return ONLY JSON: {"claim":"...","evidence":"...","reasoning":"..."}\n`
       : `Return ONLY JSON: {"answer":"..."}\n`) +
+    (voiceHit && target
+      ? `The teacher's answers above may cover several parts of this question; use only what they wrote for part (${target}).\n`
+      : '') +
     `Rules: concise exam-style phrasing a P6 pupil could write; plain text only, no markdown, no [[brackets]] or other markers around keywords.`;
-  const orig = btn ? btn.innerHTML : '';
-  if (btn) { btn.disabled = true; btn.innerHTML = '🤖 Crafting…'; }
   try {
     const raw = media.length
       ? await askGeminiVision(prompt, media, { maxOutputTokens: 900, json: true, authoring: true })
@@ -10398,7 +10454,11 @@ async function aiGenerateBlockAnswer(blockId, btn) {
     // a correction this app can learn from rather than a change nobody saw.
     (STYLE_FIELDS[block.type] || []).forEach(f => styleNoteGenerated(block.id, f, askedAbout, block[f], block));
     renderBlocks();
-    showToast(notesDb ? '🤖 Answer crafted from your Teaching Notes database — review it before saving' : '🤖 Answer crafted — no Teaching Notes matched, so standard PSLE knowledge was used. Review it before saving', 'success');
+    showToast(voiceHit === 'same'
+      ? '🤖 Answer crafted the way you answered this question in Ans Key — review it before saving'
+      : voiceHit === 'similar'
+        ? '🤖 Answer crafted with your method from a similar question you answered in Ans Key — review it before saving'
+        : notesDb ? '🤖 Answer crafted from your Teaching Notes database — review it before saving' : '🤖 Answer crafted — no Teaching Notes matched, so standard PSLE knowledge was used. Review it before saving', 'success');
   } catch (e) {
     console.error('AI answer failed', e);
     showToast('Could not craft the answer: ' + (e && e.message ? e.message : e), 'error');
@@ -10482,7 +10542,11 @@ async function aiGenerateBlockExplanation(blockId, btn, level) {
   const topic = emTopicFor(blockId);
   const title = emTitleFor(blockId);
   const askedAbout = (title ? title + ' — ' : '') + ctxBits.join(' ');
-  const notesDb = aiGrounding('teach', topic, askedAbout);
+  // 📖 The question as printed, for the answer book (see aiGenerateBlockAnswer).
+  const voiceQ = _tvQuestionOfBlock(blockId);
+  if (btn) btn.disabled = true;   // no second press while the book is asked
+  try { await tvPrimeFor(voiceQ, topic, 1500); } catch (e) {}
+  const notesDb = aiGrounding('teach', topic, askedAbout, voiceQ);
   // Is there already a written answer to this part, and does the question
   // itself ask the student to explain? See 📝 AN EXPLANATION IS NOT THE ANSWER
   // AGAIN — a box written over an answer has to go beyond it, not repeat it.
@@ -10764,10 +10828,10 @@ function _aicWords(t) { return (String(t == null ? '' : t).trim().match(/\S+/g) 
 // What the model is asked for. Rule 1 is the one that matters: a reply that
 // restates the opening is the whole failure mode, and _aicTrimEcho is only the
 // net under it.
-function _aicPrompt(text) {
+function _aicPrompt(text, topic, voiceQ) {
   return [
     'Carry on writing the text below. It comes from a Singapore primary-school (PSLE) science question, model answer or teacher explanation.',
-    aiGrounding('answer', '', text) || '',
+    aiGrounding('answer', topic || '', text, voiceQ) || '',
     'RULES - follow every one:',
     '1. Return ONLY the NEW text that continues it. Do NOT repeat, quote or restate any part of the text given - not even its last few words.',
     '2. Do NOT rewrite, correct, re-order or comment on what is already there. It stays exactly as it is and your text is added straight after it.',
@@ -10832,7 +10896,18 @@ document.addEventListener('click', async function (e) {
 
   const orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = '✍️ …';
   try {
-    const reply = _aicUnquote((await askGemini(_aicPrompt(text), { maxOutputTokens: 400, temperature: 0.5, light: true }) || '')
+    // 📖 In an answer or explanation box, the question it belongs to, so the
+    // teacher's own answer to it (Ans Key's answer book) can steer the rest.
+    // A box that is part of the question itself gets none: rule 6 says never
+    // answer it, and the teacher's answer would be the answer.
+    let topic = '', voiceQ = '';
+    const own = blockId ? blocks.find(b => b && b.id === blockId) : null;
+    if (own && (own.type === 'answer' || own.type === 'plainanswer' || own.type === 'explanation')) {
+      try { topic = emTopicFor(blockId) || ''; } catch (e2) { topic = ''; }
+      voiceQ = _tvQuestionOfBlock(blockId);
+      try { await tvPrimeFor(voiceQ, topic, 1500); } catch (e2) {}
+    }
+    const reply = _aicUnquote((await askGemini(_aicPrompt(text, topic, voiceQ), { maxOutputTokens: 400, temperature: 0.5, light: true }) || '')
       .replace(/^\s*```[a-z]*\s*|\s*```\s*$/gi, '')
       .replace(/\[\[|\]\]/g, '')
       .trim());
@@ -64829,7 +64904,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.468.0';
+      f.src = 'science-legends.html?v=1.469.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66186,7 +66261,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.468.0';
+  window.location.href = 'fps.html?v=1.469.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
