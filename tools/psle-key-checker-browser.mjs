@@ -296,7 +296,11 @@ try {
       await kwA.locator('.pkc-kw-w', { hasText: 'ball' }).click();
       ok(JSON.stringify(await onWords(kwA)) === '["ball","expands"]', 'clicking a word makes it a keyword');
       ok(/2 marked: ball, expands/.test(await kwA.locator('.pkc-kw-h').innerText()), 'heading follows');
-      ok(/2 keywords marked/.test(await page.locator('#pkcKwTotal').innerText()), 'count follows');
+      // v1.474.0: the first click switches the question to EXACT marking without changing what prints:
+      // part (b)'s bold repeat of "expands" becomes its own mark there
+      ok(JSON.stringify(await onWords(kwB)) === '["expands"]' && (await kwB.locator('.pkc-kw-w.echo').count()) === 0, 'the repeat in part (b) became its own mark');
+      ok(/3 keywords marked/.test(await page.locator('#pkcKwTotal').innerText()), 'count follows');
+      ok(/Exact marking/.test(await kwA.innerText()), 'the strip says only the tinted words print');
       ok((await page.evaluate(() => S.qsaves.length)) === savesBefore, 'nothing is saved by a click');
       ok(/●/.test(await page.locator('#pkcRi_s_2023_31').innerText()), 'the rail marks the question unsaved');
       ok(!(await page.locator('#pkcSaveBtn').isDisabled()), 'Save is offered');
@@ -306,7 +310,9 @@ try {
       ok(JSON.stringify(await onWords(kwA)) === '["expands"]', 'clicking it again unmarks it');
       await kwA.locator('.pkc-kw-clear').click();
       ok((await onWords(kwA)).length === 0 && /None marked yet/.test(await kwA.locator('.pkc-kw-h').innerText()), 'Clear unmarks every keyword in that answer');
-      ok((await kwB.locator('.pkc-kw-w.echo').count()) === 0, 'and the word stops printing bold in the other part');
+      ok(JSON.stringify(await onWords(kwB)) === '["expands"]', 'part (b) keeps its own mark: each spot is switched on its own');
+      await kwB.locator('.pkc-kw-w.on', { hasText: 'expands' }).click();
+      ok((await onWords(kwB)).length === 0 && (await kwB.locator('.pkc-kw-w.echo').count()) === 0, 'clicking the bold word in part (b) turns it off there only');
       await kwA.locator('.pkc-kw-w', { hasText: 'expands' }).click();
       await kwA.locator('.pkc-kw-w', { hasText: 'ball' }).click();
       // retyping the answer carries the marks to where the words went
@@ -325,7 +331,7 @@ try {
       await page.locator('#pkcSaveBtn').click();
       await page.waitForFunction(n => S.qsaves.length === n + 1, nSaves);
       const saved = await page.evaluate(() => S.qsaves[S.qsaves.length - 1]);
-      ok(saved.id === 'b31' && JSON.stringify(saved.answerKeywords) === '{"b31_aa":{"3":true,"4":true}}', 'saved with the keywords at their new positions: ' + JSON.stringify(saved.answerKeywords));
+      ok(saved.id === 'b31' && JSON.stringify(saved.answerKeywords) === '{"b31_aa":{"3":true,"4":true,"_exact":true},"b31_ab":{"_exact":true}}', 'saved with the keywords at their new positions: ' + JSON.stringify(saved.answerKeywords));
       const h = await page.evaluate(n => S.history[n], nHist);
       ok(h && h.afterQsaves === nSaves && JSON.stringify(h.data.before.answerKeywords) === '{"b31_aa":{"2":true}}', 'the before-copy holds the keywords as they were');
       ok(JSON.stringify(await onWords(page.locator('#pkcKw_b31_aa_content'))) === '["ball","expands"]', 'still shown after the save');
@@ -353,7 +359,7 @@ try {
       ok(/\(a\) Model answer: The heated metal ball expands\./.test(prompt), 'and what the other boxes already say');
       ok(/It is worth 1 mark/.test(prompt) && /\(b\) Explain\./.test(prompt), 'and the marks and the question');
       ok(/●/.test(await page.locator('#pkcRi_s_2023_31').innerText()) && !(await page.locator('#pkcSaveBtn').isDisabled()), 'it is a draft edit: unsaved until Save');
-      ok(JSON.stringify(await page.locator('#pkcKw_b31_ab_content .pkc-kw-w.echo').evaluateAll(els => els.map(e => e.textContent))) === '["expands"]', 'the keyword strip follows the new wording');
+      ok(/The ring gains heat/.test(await page.locator('#pkcKw_b31_ab_content .pkc-kw-line').innerText()) && (await page.locator('#pkcKw_b31_ab_content .pkc-kw-w.echo, #pkcKw_b31_ab_content .pkc-kw-w.on').count()) === 0, 'the keyword strip follows the new wording, and an exact part (b) borrows no bold from part (a)');
       // ↩ Undo: one step back
       ok(await barB.locator('.pkc-ai-undo').count() === 1, 'Undo appears on the box the AI changed');
       await barB.locator('.pkc-ai-undo').click();
@@ -413,7 +419,7 @@ try {
       await page.locator('#pkcSaveBtn').click();
       await page.waitForFunction(() => !document.getElementById('pkcSaveBtn') || document.getElementById('pkcSaveBtn').disabled);
       const last = await page.evaluate(() => S.qsaves[S.qsaves.length - 1]);
-      ok(last.id === 'b31' && last.blocks.find(b => b.id === 'b31_ab').content.startsWith('Heat flows from the hot water to the ring') && JSON.stringify(last.answerKeywords) === '{"b31_aa":{"3":true,"4":true}}', 'the AI\'s text is saved like any other edit and the keywords are untouched');
+      ok(last.id === 'b31' && last.blocks.find(b => b.id === 'b31_ab').content.startsWith('Heat flows from the hot water to the ring') && JSON.stringify(last.answerKeywords) === '{"b31_aa":{"3":true,"4":true,"_exact":true},"b31_ab":{"_exact":true}}', 'the AI\'s text is saved like any other edit and the keywords are untouched');
       ok((await page.evaluate(() => api.world.ppData.questions[3].ans)).startsWith('(a) The ball expands.'), 'the paper answer too');
       // an MCQ: the paper box is told the official option, the explanation box explains
       await page.evaluate(() => pkcSetFilter('all'));

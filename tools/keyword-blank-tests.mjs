@@ -66,7 +66,9 @@ return { parse: _kwParse, fieldKey: kwFieldKey, blockFields: kwBlockFields,
          keyField: qKeyFieldHtml, keyPlain: qKeyPlainHtml,
          blankField: kwBlankFieldHtml, preview: kwPreviewFieldHtml,
          fib: _kwFibBlockHtml, note: kwFibNoteHtml,
-         marked: _markedToBlanks };`)();
+         marked: _markedToBlanks, isExact: kwFieldIsExact, echoWords: qKwEchoWords,
+         makeExact: kwMakeExact, toggleExact: kwToggleExact, clearExact: kwClearExact,
+         boldAt: kwBoldHtmlAt };`)();
 
 const cases = [];
 const test = (name, fn) => cases.push({ name, fn });
@@ -340,6 +342,100 @@ test('an annotation pad is never turned into blanks', () => {
 
 test('the mode says what it is, on the question itself', () => {
   ok(/Fill-in-the-blanks/i.test(M.note()), 'the banner names the mode');
+});
+
+
+// ── EXACT marking (v1.474.0): what is marked is what prints ─────────────────
+// The owner's report: "8 marked: same, mass, areas, of, contact, frictional,
+// force" — and the key printed EVERY "same", "contact" and "frictional force"
+// bold, but not "of". Old questions keep printing exactly as before until the
+// first click; from then on each word is switched on its own.
+
+const OWNER = 'Comparing blocks G and H, which have the same mass of 40 g but different areas of contact, both moved the same distance. This shows the frictional force was the same, so the area of contact does not affect the frictional force.';
+const ownerQ = () => {
+  const p = M.parse(OWNER).words.map(w => w.w);
+  const at = (w, n) => { let k = -1; for (let c = 0; c <= (n || 0); c++) k = p.indexOf(w, k + 1); return k; };
+  // marked: first same, mass, areas, the "of" in "areas of contact", first contact, first frictional, first force
+  return plainQ(OWNER, [at('same'), at('mass'), at('areas'), p.indexOf('of', at('areas')), at('contact'), at('frictional'), at('force')]);
+};
+const boldWords = html => (html.match(/<strong><u>[^<]+<\/u><\/strong>/g) || []).map(x => x.replace(/<[^>]+>/g, ''));
+
+test('exact: an old question prints exactly as before (repeats bold, short "of" plain)', () => {
+  const q = ownerQ();
+  ok(!M.isExact(q.answerKeywords, q.blocks[0], 'content'), 'not exact yet');
+  const printed = boldWords(M.keyField(q, q.blocks[0], 'content'));
+  ok(printed.filter(w => w === 'same').length === 3, 'every "same" printed bold: ' + printed.join(','));
+  ok(!printed.includes('of'), '"of" never printed bold under the old rule');
+});
+
+test('exact: switching a question over changes NOTHING on the printed key', () => {
+  const q = ownerQ();
+  const before = M.keyField(q, q.blocks[0], 'content');
+  const plainBefore = M.keyPlain(q, OWNER);
+  ok(M.makeExact(q.answerKeywords, q.blocks), 'it converted');
+  ok(M.isExact(q.answerKeywords, q.blocks[0], 'content'), 'now exact');
+  eq(M.keyField(q, q.blocks[0], 'content'), before, 'the printed answer key');
+  eq(M.keyPlain(q, OWNER), plainBefore, 'the student-facing answer key');
+  eq(M.count(q), boldWords(before).length, 'and every bold word is now a mark (a blank in practice)');
+});
+
+test('exact: clicking a bold repeat turns bold off for THAT spot only', () => {
+  const q = ownerQ();
+  const p = M.parse(OWNER).words.map(w => w.w);
+  const second = p.indexOf('same', p.indexOf('same') + 1);
+  eq(M.toggleExact(q.answerKeywords, q.blocks, q.blocks[0], 'content', second), false, 'switched off');
+  const printed = boldWords(M.keyField(q, q.blocks[0], 'content'));
+  eq(printed.filter(w => w === 'same').length, 2, 'the other two "same" still print bold');
+  const plain = M.keyPlain(q, 'Model: ' + OWNER);
+  eq(boldWords(plain).filter(w => w === 'same').length, 2, 'the student-facing key agrees, even inside a longer text');
+});
+
+test('exact: clicking a plain word marks just that one, even a short one', () => {
+  const q = plainQ('Heat flows from the hot cup to the cold air, and the hot cup cools.', []);
+  q.answerKeywords.b1 = { _exact: true };
+  const p = M.parse(q.blocks[0].content).words.map(w => w.w);
+  M.toggleExact(q.answerKeywords, q.blocks, q.blocks[0], 'content', p.indexOf('hot'));
+  M.toggleExact(q.answerKeywords, q.blocks, q.blocks[0], 'content', p.indexOf('to'));
+  deep(boldWords(M.keyField(q, q.blocks[0], 'content')), ['hot', 'to'], 'only the two clicked words, once each');
+});
+
+test('exact: clicking a marked short word that did not print ("of") unmarks it', () => {
+  const q = ownerQ();
+  const p = M.parse(OWNER).words.map(w => w.w);
+  const of = p.indexOf('of', p.indexOf('areas'));
+  eq(M.toggleExact(q.answerKeywords, q.blocks, q.blocks[0], 'content', of), false, 'it goes off, not on');
+  ok(!boldWords(M.keyField(q, q.blocks[0], 'content')).includes('of'), 'still not printed');
+});
+
+test('exact: Clear empties one field and keeps it exact', () => {
+  const q = ownerQ();
+  M.clearExact(q.answerKeywords, q.blocks, q.blocks[0], 'content');
+  eq(M.keyField(q, q.blocks[0], 'content'), OWNER, 'nothing bold');
+  ok(M.isExact(q.answerKeywords, q.blocks[0], 'content'), 'still exact');
+  ok(!M.has(q), 'and nothing to fill in');
+});
+
+test('exact: one exact field neither lends nor borrows bold words across a CER answer', () => {
+  const q = cerQ({ claim: 'Heat is gained.', evidence: 'The heat rose.', reasoning: 'Heat flows in.' }, { claim: [0] });
+  // old rule: "Heat" marked in the claim prints bold in all three
+  eq(boldWords(M.keyField(q, q.blocks[0], 'reasoning')).length, 1, 'old rule bolds the repeat');
+  M.toggleExact(q.answerKeywords, q.blocks, q.blocks[0], 'reasoning', 0);   // turn off reasoning's Heat
+  deep(boldWords(M.keyField(q, q.blocks[0], 'reasoning')), [], 'off in the reasoning');
+  deep(boldWords(M.keyField(q, q.blocks[0], 'evidence')), ['heat'], 'still on in the evidence');
+  deep(boldWords(M.keyField(q, q.blocks[0], 'claim')), ['Heat'], 'and in the claim');
+});
+
+test('exact: a reworded (AI) model answer still shows the marked words', () => {
+  const q = plainQ('Water evaporates from the leaves.', [1]);
+  M.makeExact(q.answerKeywords, q.blocks);
+  deep(boldWords(M.keyPlain(q, 'The water in the leaves evaporates.')), ['evaporates'], 'falls back to the marked word');
+});
+
+test('exact: the flag is not a word position', () => {
+  const q = plainQ('Water vapour rises.', [1]);
+  q.answerKeywords.b1._exact = true;
+  deep(M.indices(q.answerKeywords, q.blocks[0], 'content'), [1], 'only the real index');
+  eq(M.boldAt('a <b>b</b> c', [1]), 'a <b><strong><u>b</u></strong></b> c', 'bold by position keeps the markup');
 });
 
 // ── runner ───────────────────────────────────────────────────────────────────
