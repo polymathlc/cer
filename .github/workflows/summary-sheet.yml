@@ -26,6 +26,7 @@ jobs:
           node tools/worksheet-controls-tests.mjs
           node tools/worksheet-art-integration-tests.mjs
           node tools/answer-key-tests.mjs
+          node tools/sub-part-tests.mjs
           node tools/checker-image-audit-tests.mjs
           node tools/ai-routes-tests.mjs
           node tools/teaching-notes-tests.mjs

@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## 🧩 The question's interactive app in the answer key checker (v1.471.0)
+## 🧩 The question's interactive app in the answer key checker (v1.470.0)
 
 Owner asked (2026-12-06) for the 🔍 answer key checker to show the question's interactive app and let them edit or paste
 its code there. Section `// ── 🧩 the question's interactive app` inside the checker block (`_pkcApp*`, `pkcApp*`,
@@ -20,6 +20,19 @@ its code there. Section `// ── 🧩 the question's interactive app` inside t
   `_widgetEnsurePublished`, so the answer key's QR is current). The section has no writer of its own (a test holds that).
   AI generation stays in the block editor (✏️ Edit the question itself).
 - Tests: `tools/psle-key-checker-tests.mjs` (static) and the browser harness, which now loads the real `question-apps.js`.
+
+## (b)(i) typed into the wording prints as its own sub-part on the answer key (v1.469.0)
+
+Owner report (2026-12-06): part (b) with "(i) …" and "(ii) …" printed ONE "(b)" heading on the answer key with both
+answers run together. Cause: those questions have no `subPart` field; the romans are only typed at the start of the
+text blocks, so both answers inherited plain (b). `qPartMap` now also reads TYPED romans through `_qTypedSubParts`
+(right after `qPartMap`), so every consumer (both print keys, the AI marker, the key editor) files them as (b)(i) /
+(b)(ii). Nothing is written to the block and the typed marker still prints as typed (no margin label: `qBlockOpensKey`
+still needs the field). Read ONLY when all hold: no block in the question has `subPart`; inside a lettered part;
+lower-case romans in order from (i), at least two; no text block holds two romans; no MCQ in the part (statements);
+every roman has its own answer block before the next. A roman on a later line of a block opens the sub-part for what
+follows; on the first line the block itself is in it. Typed romans with no lettered part are left alone.
+Tests: `node tools/sub-part-tests.mjs` (now in `.github/workflows/summary-sheet.yml`).
 
 ## ⏸️ Vouchers paused until February 2027 (v1.467.0)
 
@@ -65,6 +78,14 @@ the teacher writes on a worksheet there, word for word with its question.
   (`stopTeachingNotes`). Grounding stays SYNCHRONOUS: an unprimed question gets nothing this time, never a wait.
 - `teacher-voice.js` is a classic script loaded right before the `app.js` module tag, at the release `?v=`.
 - Nothing here writes to the book (the test fails on a write in the glue).
+- **The editor's buttons hand the book the PRINTED question, never their prompt text (v1.469.0).** `aiGrounding(kind,
+  topic, q, voiceQ)`: `voiceQ` (from `_tvQuestionOfBlock(blockId)`: text, parts, table cells, options from `emScope`; no
+  title, answers, explanations or markers) goes to `_tvBlock`, `q` still goes to the style block. The prompt markers
+  (">>> ANSWER BOX 2 — WRITE THIS ONE <<<", "[diagram — …]") are words AND numbers to the matcher ("one" reads as 1), so
+  the same question failed `sameNumbers` and was only ever "similar". `_tvQuestionText` also strips them
+  (`TV_MARKER_RES`) for any caller that passes prompt text. 🤖 AI answer, 🤖 AI explanation (all three) and ✍️ AI
+  complete (answer/explanation boxes only, never a question box) `await tvPrimeFor(voiceQ, topic, 1500)` first, and
+  🤖 AI answer's toast reads `_tvVerdict(grounding)` (same / similar / none). ✂️ Shorten and ✨ Improve do not use it.
 - Checks: `node --test tools/cer-voice-tests.mjs tools/teacher-voice-tests.mjs` (CI: `.github/workflows/teacher-voice.yml`).
 
 ## 🔑 Keywords and 🤖 ✂️ ✍️ AI buttons in the answer key checker; Gemini 4 Hydrogen (v1.465.0)

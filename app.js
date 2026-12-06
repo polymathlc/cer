@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.471.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.471.0';
+import { createGameInsightsController } from './game-insights.js?v=1.470.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.470.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -2744,9 +2744,52 @@ function _tvCtx(topic, q) {
   return { q: String(q || ''), lvl, sub: 'science' };
 }
 // The question text a call site handed aiGrounding: a string, or a question.
+// The editor's prompts mark up the question they send: ">>> ANSWER BOX 1 —
+// WRITE THIS ONE <<<", "[diagram — attached as an image]", "[part (a) of the
+// same question — background only …]". To the book's matcher those are words,
+// and worse, NUMBERS ("1", and "one" read as 1), so a question the teacher
+// answered word for word came back as only "similar" — the numbers never
+// agreed — and the AI answer button borrowed his method instead of following
+// his answer (fixed in v1.469.0). They come off before the book is asked.
+const TV_MARKER_RES = [
+  />>>[^<]*<<</g,
+  /\[(?:diagram|answer box|part \([^)]*\) of the same question|another explanation box)[^\]]*\]/gi,
+  /\[(?:table|multiple-choice options)\]/gi
+];
+function _tvStripMarkers(text) {
+  let t = String(text || '');
+  TV_MARKER_RES.forEach(re => { t = t.replace(re, ' '); });
+  return t.replace(/\s+/g, ' ').trim();
+}
+// The question a block belongs to, as the page prints it: its words, its
+// parts, its table cells and its options, in order. No title (a summary the
+// paper never printed), no model answer, no marker. This is what Ans Key
+// filed beside the teacher's answer, so it is what is matched against it.
+function _tvQuestionOfBlock(blockId) {
+  let scope = [];
+  try { scope = emScope(blockId) || []; } catch (e) { return ''; }
+  const bits = [];
+  for (const b of scope) {
+    if (!b) continue;
+    try {
+      if (b.type === 'text') bits.push(stripHtml(b.content || ''));
+      else if (b.type === 'part') bits.push(((b.label || '') + ' ' + stripHtml(b.content || '')).trim());
+      else if (b.type === 'table') bits.push((b.data || []).map(row => (row || []).map(c => stripHtml(String(c || ''))).join(' ')).join(' '));
+      else if (b.type === 'mcq') bits.push((b.options || []).map(o => stripHtml(String((o && o.text) || ''))).join(' '));
+    } catch (e) {}
+  }
+  return bits.map(x => String(x || '').trim()).filter(Boolean).join('\n').slice(0, 1200);
+}
+// What the book said about a prompt, in the words a toast can use.
+function _tvVerdict(grounding) {
+  const g = String(grounding || '');
+  if (g.indexOf('THE TEACHER HAS ALREADY ANSWERED THIS QUESTION') >= 0) return 'same';
+  if (g.indexOf('A QUESTION LIKE THIS ONE, AS THE TEACHER ANSWERED IT') >= 0) return 'similar';
+  return '';
+}
 function _tvQuestionText(q) {
   if (!q) return '';
-  if (typeof q === 'string') return stripHtml(q).slice(0, 1200);
+  if (typeof q === 'string') return _tvStripMarkers(stripHtml(_tvStripMarkers(q))).slice(0, 1200);
   try {
     if (Array.isArray(q.blocks)) {
       return q.blocks.filter(b => b && (b.type === 'text' || b.type === 'mcq'))
@@ -2797,7 +2840,7 @@ function _tvReset() { _tvLoadedFor = ''; if (_tvReader) _tvReader.reset(); }
 // `q` is the question text in hand, when there is one: it is what the
 // exemplars and the raw corrections are RETRIEVED for, so a call site that has
 // the question and does not pass it is served whatever happens to be newest.
-function aiGrounding(kind, topic, q) {
+function aiGrounding(kind, topic, q, voiceQ) {
   _notesLedgerReset(kind);
   // What the teacher has taught this app by REWRITING it. Appended here
   // rather than woven into a digest, so a teacher with no uploaded notes at
@@ -2809,7 +2852,10 @@ function aiGrounding(kind, topic, q) {
   // answer book). `gen` gets nothing: a document being turned into questions
   // must win, and an unknown kind is treated as marking by the book itself.
   let voice = '';
-  try { voice = _tvBlock(kind, topic, q); } catch (e) { voice = ''; }
+  // `voiceQ` is the question exactly as printed (`_tvQuestionOfBlock`), when
+  // the caller has one: `q` carries the prompt's own markers, and those are
+  // words and NUMBERS to the matcher (see _tvQuestionText).
+  try { voice = _tvBlock(kind, topic, voiceQ || q); } catch (e) { voice = ''; }
   if (kind === 'answer') return _notesAnswerBlock(topic || '') + style + voice;
   if (kind === 'teach') return _notesTeachBlock(topic || '') + style + voice;
   if (kind === 'check') return _notesCheckBlock(topic || '') + style + voice;
@@ -4736,7 +4782,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.471.0';
+const APP_VERSION = 'v1.470.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7454,26 +7500,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.471.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.470.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.471.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.470.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.471.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.470.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.471.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.470.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.471.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.470.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -10358,7 +10404,16 @@ async function aiGenerateBlockAnswer(blockId, btn) {
   // The question this box answers — what the exemplars and the raw
   // corrections are RETRIEVED for, and what is recorded beside the generation.
   const askedAbout = (title ? title + ' — ' : '') + ctxBits.join(' ');
-  const notesDb = aiGrounding('answer', topic, askedAbout);
+  // 📖 The question as printed, for the answer book: the teacher's own answer
+  // to THIS question is followed step for step, one to a question like it
+  // lends its method. Fetched first (bounded) so a device that has not loaded
+  // the whole book still finds it on the first press, not the second.
+  const voiceQ = _tvQuestionOfBlock(blockId);
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = '🤖 Crafting…'; }
+  try { await tvPrimeFor(voiceQ, topic, 1500); } catch (e) {}
+  const notesDb = aiGrounding('answer', topic, askedAbout, voiceQ);
+  const voiceHit = _tvVerdict(notesDb);
   const prompt =
     `You are a Singapore primary-school (PSLE) science teacher writing the MODEL ANSWER for one answer box of the question below.\n` +
     (notesDb ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard PSLE syllabus knowledge only where the database does not cover it.\n` : '') +
@@ -10371,9 +10426,10 @@ async function aiGenerateBlockAnswer(blockId, btn) {
     (block.type === 'answer'
       ? `It is a Claim-Evidence-Reasoning answer. Return ONLY JSON: {"claim":"...","evidence":"...","reasoning":"..."}\n`
       : `Return ONLY JSON: {"answer":"..."}\n`) +
+    (voiceHit && target
+      ? `The teacher's answers above may cover several parts of this question; use only what they wrote for part (${target}).\n`
+      : '') +
     `Rules: concise exam-style phrasing a P6 pupil could write; plain text only, no markdown, no [[brackets]] or other markers around keywords.`;
-  const orig = btn ? btn.innerHTML : '';
-  if (btn) { btn.disabled = true; btn.innerHTML = '🤖 Crafting…'; }
   try {
     const raw = media.length
       ? await askGeminiVision(prompt, media, { maxOutputTokens: 900, json: true, authoring: true })
@@ -10398,7 +10454,11 @@ async function aiGenerateBlockAnswer(blockId, btn) {
     // a correction this app can learn from rather than a change nobody saw.
     (STYLE_FIELDS[block.type] || []).forEach(f => styleNoteGenerated(block.id, f, askedAbout, block[f], block));
     renderBlocks();
-    showToast(notesDb ? '🤖 Answer crafted from your Teaching Notes database — review it before saving' : '🤖 Answer crafted — no Teaching Notes matched, so standard PSLE knowledge was used. Review it before saving', 'success');
+    showToast(voiceHit === 'same'
+      ? '🤖 Answer crafted the way you answered this question in Ans Key — review it before saving'
+      : voiceHit === 'similar'
+        ? '🤖 Answer crafted with your method from a similar question you answered in Ans Key — review it before saving'
+        : notesDb ? '🤖 Answer crafted from your Teaching Notes database — review it before saving' : '🤖 Answer crafted — no Teaching Notes matched, so standard PSLE knowledge was used. Review it before saving', 'success');
   } catch (e) {
     console.error('AI answer failed', e);
     showToast('Could not craft the answer: ' + (e && e.message ? e.message : e), 'error');
@@ -10482,7 +10542,11 @@ async function aiGenerateBlockExplanation(blockId, btn, level) {
   const topic = emTopicFor(blockId);
   const title = emTitleFor(blockId);
   const askedAbout = (title ? title + ' — ' : '') + ctxBits.join(' ');
-  const notesDb = aiGrounding('teach', topic, askedAbout);
+  // 📖 The question as printed, for the answer book (see aiGenerateBlockAnswer).
+  const voiceQ = _tvQuestionOfBlock(blockId);
+  if (btn) btn.disabled = true;   // no second press while the book is asked
+  try { await tvPrimeFor(voiceQ, topic, 1500); } catch (e) {}
+  const notesDb = aiGrounding('teach', topic, askedAbout, voiceQ);
   // Is there already a written answer to this part, and does the question
   // itself ask the student to explain? See 📝 AN EXPLANATION IS NOT THE ANSWER
   // AGAIN — a box written over an answer has to go beyond it, not repeat it.
@@ -10764,10 +10828,10 @@ function _aicWords(t) { return (String(t == null ? '' : t).trim().match(/\S+/g) 
 // What the model is asked for. Rule 1 is the one that matters: a reply that
 // restates the opening is the whole failure mode, and _aicTrimEcho is only the
 // net under it.
-function _aicPrompt(text) {
+function _aicPrompt(text, topic, voiceQ) {
   return [
     'Carry on writing the text below. It comes from a Singapore primary-school (PSLE) science question, model answer or teacher explanation.',
-    aiGrounding('answer', '', text) || '',
+    aiGrounding('answer', topic || '', text, voiceQ) || '',
     'RULES - follow every one:',
     '1. Return ONLY the NEW text that continues it. Do NOT repeat, quote or restate any part of the text given - not even its last few words.',
     '2. Do NOT rewrite, correct, re-order or comment on what is already there. It stays exactly as it is and your text is added straight after it.',
@@ -10832,7 +10896,18 @@ document.addEventListener('click', async function (e) {
 
   const orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = '✍️ …';
   try {
-    const reply = _aicUnquote((await askGemini(_aicPrompt(text), { maxOutputTokens: 400, temperature: 0.5, light: true }) || '')
+    // 📖 In an answer or explanation box, the question it belongs to, so the
+    // teacher's own answer to it (Ans Key's answer book) can steer the rest.
+    // A box that is part of the question itself gets none: rule 6 says never
+    // answer it, and the teacher's answer would be the answer.
+    let topic = '', voiceQ = '';
+    const own = blockId ? blocks.find(b => b && b.id === blockId) : null;
+    if (own && (own.type === 'answer' || own.type === 'plainanswer' || own.type === 'explanation')) {
+      try { topic = emTopicFor(blockId) || ''; } catch (e2) { topic = ''; }
+      voiceQ = _tvQuestionOfBlock(blockId);
+      try { await tvPrimeFor(voiceQ, topic, 1500); } catch (e2) {}
+    }
+    const reply = _aicUnquote((await askGemini(_aicPrompt(text, topic, voiceQ), { maxOutputTokens: 400, temperature: 0.5, light: true }) || '')
       .replace(/^\s*```[a-z]*\s*|\s*```\s*$/gi, '')
       .replace(/\[\[|\]\]/g, '')
       .trim());
@@ -26507,11 +26582,16 @@ function printPartBlockHtml(lab, inner, cls) {
 // Read it with qPartOf(map, block).
 function qPartMap(blocks) {
   const map = new Map();
+  // Romans TYPED into the wording ("(i) The phone did not drop off…") under a
+  // lettered part, read only when the whole run is unmistakable — see
+  // _qTypedSubParts just below. A sub-part set on the block always wins.
+  const typed = _qTypedSubParts(blocks);
   let cur = '', sub = '';
   (blocks || []).forEach(b => {
     if (!b) return;
     const opens = qBlockOpensPart(b);
     const opensSub = qBlockOpensSub(b);
+    const t = typed ? typed.get(b) : null;
     // A NEW LETTER starts fresh: (c) is not still inside (b)(ii). It takes only
     // the sub-part its own block declares, which is how "(b)(i)" on one block
     // works. A sub-part on its own keeps whatever letter is current — that is
@@ -26523,12 +26603,88 @@ function qPartMap(blocks) {
     // inherit instead would file its answers under the PREVIOUS part, which is
     // worse than leaving them unlabelled.
     else if (b.type === 'part') { cur = ''; sub = ''; }
+    // A typed roman on the block's FIRST line makes the block itself that
+    // sub-question; one on a later line ("(b) A phone was…<br>(i) Explain…")
+    // leaves the block in the letter and opens the sub-part for what follows.
+    if (t && t.self) sub = t.sub;
     // QPART_NONE unfiles THIS block only and does not close the part: a
     // teacher's note about the whole question can sit anywhere among the
     // parts without detaching everything printed after it.
     map.set(b, qPartUnfiled(b) ? '' : qPartKey(cur, sub));
+    if (t && !t.self) sub = t.sub;
   });
   return map;
+}
+// =====================================================================
+// (b)(i) TYPED INTO THE WORDING — read, but only when it cannot be wrong
+//
+// The `subPart` field is how a sub-part is SET, but most questions in the bank
+// were written before it existed (or built by the AI, which types the marker):
+// part (b) carries its letter, and "(i) …" / "(ii) …" are simply the opening
+// characters of two text blocks, each followed by its own answer box. With no
+// field set, both answers inherited plain (b), so the answer key printed ONE
+// "(b)" heading with the (i) and (ii) answers run together under it, and the
+// AI marker was handed both sub-questions as one.
+//
+// The header above says sub-parts are never guessed out of unvetted text, and
+// this keeps to the spirit of that: nothing is written to the block, the typed
+// marker stays exactly where the author put it, and a run is only read when
+// every one of these holds —
+//   • no block in the question carries a `subPart` (the author's hand wins);
+//   • it sits inside a LETTERED part, set by the field;
+//   • the romans run (i), (ii)[, (iii)…] in order, at least two of them,
+//     lower-case, bracketed "(ii)" or "ii)" at the start of a line;
+//   • no text block in the part holds two romans (that is a list of
+//     statements, or both sub-questions in one box — no way to split answers);
+//   • the part holds no MCQ (its "(i) … (ii) …" lines are statements to
+//     choose between, not questions to answer);
+//   • every roman is followed by an answer of its own before the next one.
+// Anything less and the part stays exactly as it always printed.
+// Returns Map(block -> { sub, self }) or null when nothing qualifies.
+// =====================================================================
+const QPART_TYPED_SUB_RE = /^(?:[(（]\s*(i{1,3}|iv|vi{0,3})\s*[)）]|(i{1,3}|iv|vi{0,3})\s*[)）](?=\s|$))/;
+// Block types that never answer a sub-question on their own. A picture is
+// usually the question's diagram, so it does not count as the answer either.
+const QPART_TYPED_SUB_NOT_ANSWERS = ['text', 'explanation', 'part', 'image', 'table', 'video', 'widget', 'objectivesBox'];
+function _qTypedSubParts(blocks) {
+  const bs = blocks || [];
+  if (!bs.length || bs.some(b => b && qBlockOpensSub(b))) return null;
+  const out = new Map();
+  let run = null;
+  const close = () => {
+    if (!run) return;
+    const r = run; run = null;
+    if (r.bad || r.hasMcq || r.entries.length < 2) return;
+    if (!r.entries.every((e, i) => e.sub === QPART_ROMANS[i])) return;
+    if (!r.entries.every(e => e.answered)) return;
+    r.entries.forEach(e => out.set(e.block, { sub: e.sub, self: e.self }));
+  };
+  bs.forEach(b => {
+    if (!b) return;
+    const opens = qBlockOpensPart(b);
+    if (opens) { close(); run = { entries: [], bad: false, hasMcq: false }; }
+    else if (b.type === 'part') { close(); return; }
+    if (!run) return;
+    if (b.type === 'mcq') run.hasMcq = true;
+    if (b.type === 'text') {
+      const lines = qPartPlain(b.content || '').split('\n').map(l => l.trim()).filter(Boolean);
+      const hits = [];
+      lines.forEach((l, i) => {
+        const m = l.match(QPART_TYPED_SUB_RE);
+        if (m) hits.push({ sub: m[1] || m[2], line: i });
+      });
+      if (hits.length > 1) run.bad = true;
+      else if (hits.length === 1) {
+        run.entries.push({ block: b, sub: hits[0].sub, self: hits[0].line === 0, answered: false });
+      }
+      return;
+    }
+    if (QPART_TYPED_SUB_NOT_ANSWERS.indexOf(b.type) >= 0 || qPartUnfiled(b)) return;
+    const last = run.entries[run.entries.length - 1];
+    if (last) last.answered = true;
+  });
+  close();
+  return out.size ? out : null;
 }
 // A block explicitly filed under NO part — a note that belongs to the whole
 // question, not to whichever part happens to sit above it. Without this an
@@ -64829,7 +64985,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.471.0';
+      f.src = 'science-legends.html?v=1.470.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66186,7 +66342,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.471.0';
+  window.location.href = 'fps.html?v=1.470.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84936,7 +85092,7 @@ async function pkcEditInBlockEditor(id) {
   editQuestionFromPapers(bq.id, id);
 }
 
-// ── 🧩 the question's interactive app (v1.471.0) ─────────────────────────
+// ── 🧩 the question's interactive app (v1.470.0) ─────────────────────────
 // Owner asked (2026-12-06) for the checker to show the question's interactive
 // app and let them edit or paste its code right here.
 //

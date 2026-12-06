@@ -1,10 +1,21 @@
 # CER Science Learning Portal
 
-## 🧩 The answer key checker shows each question's interactive app (v1.471.0)
+## 🧩 The answer key checker shows each question's interactive app (v1.470.0)
 
 The 🔍 answer key checker runs the question's interactive app under the question, exactly as students see it after their
 answer is marked, and its code can be edited, pasted or imported (.html) on the right, with the app updating as you type.
 A question with no app can have one pasted in. 💾 Save keeps it on the question and makes the QR link for the answer key.
+
+## 🤖 AI answer follows your own answer to the same question (v1.469.0)
+
+- In the question editor, 🤖 AI answer now really follows Mr Chung's own answer from Ans Key when he has answered the
+  same question there: same steps, same keywords, about the same length. Before this, the editor's own prompt markers
+  ("ANSWER BOX 1 — WRITE THIS ONE") counted as numbers, so the same question only ever matched as "similar" and the AI
+  borrowed his method instead of his answer.
+- 🤖 AI explanation and ✍️ AI complete (in an answer or explanation box) use the same matching. ✨ Improve and ✂️ Shorten
+  are unchanged: they only edit the words in the box.
+- The teacher's answer is fetched before the first press is answered, and the toast says which was used: "the way you
+  answered this question", "your method from a similar question", or the Teaching Notes.
 
 ## ⏸️ Vouchers paused until February 2027 (v1.467.0)
 

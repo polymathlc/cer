@@ -150,7 +150,7 @@ ok('question AUTHORING is given nothing at all', api.styleBlock('gen', 'Heat', '
 ok('an unknown kind is given nothing either', api.styleBlock('marks', 'Heat', 'water level') === '');
 
 // …and the ONE door really appends it, for those kinds only.
-const door = cut('function aiGrounding(kind, topic, q) {', '\n// ---- Teaching Notes page', 'the one door');
+const door = cut('function aiGrounding(kind, topic, q, voiceQ) {', '\n// ---- Teaching Notes page', 'the one door');
 ok('aiGrounding asks styleBlock once and appends it', /const style = styleBlock\(kind, topic, q\)/.test(door));
 ['gen', 'answer', 'teach', 'check'].forEach(k => {
   ok('…on the ' + k + ' branch', new RegExp("kind === '" + k + "'[^\\n]*\\+ style").test(door));
@@ -351,7 +351,7 @@ api.setRole('admin');
 ok('both AI buttons hand the question to the grounding', (() => {
   const ans = cut('async function aiGenerateBlockAnswer(blockId, btn) {', '\n// Delegated so the button works', 'answer button');
   const exp = cut('async function aiGenerateBlockExplanation(blockId, btn, level) {', '\n// Delegated', 'explain button');
-  return /aiGrounding\('answer', topic, askedAbout\)/.test(ans) && /aiGrounding\('teach', topic, askedAbout\)/.test(exp)
+  return /aiGrounding\('answer', topic, askedAbout, voiceQ\)/.test(ans) && /aiGrounding\('teach', topic, askedAbout, voiceQ\)/.test(exp)
     && ans.indexOf('const askedAbout') < ans.indexOf("aiGrounding('answer'");
 })(), 'without it the exemplars and the raw corrections are whatever happens to be newest');
 ok('both AI writers record what they wrote, on the block', (() => {

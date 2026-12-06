@@ -503,7 +503,7 @@ test('the Gemini model: Gemini 4 Hydrogen, with the previous model behind it', a
   assert.deepEqual(w.calls, []);
 });
 
-// ── 🧩 the question's interactive app (v1.471.0) ──────────────────────────
+// ── 🧩 the question's interactive app (v1.470.0) ──────────────────────────
 test('the app is the editor\'s own widget block, drawn by the shared sandboxed frame', () => {
   const app = BLOCK.slice(BLOCK.indexOf('// ── 🧩 the question\'s interactive app'), BLOCK.indexOf('// ── 🤖 the AI second marker'));
   assert.ok(app.length > 1000, 'section present');
