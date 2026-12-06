@@ -723,9 +723,10 @@ try {
       return null;
     };
     // buildWorksheetHtml stands in for the exported paper: the question's text
-    // and pictures, a results table far below the fold, plus the things the
-    // picture must leave out (worksheet header, answer key page, app QR, an
-    // explanation), all magenta so a single pixel of them is caught.
+    // and pictures, a results table far below the fold, then its answer key
+    // (orange model answers, v1.481.0), plus the things the picture must leave
+    // out (worksheet header, app QR, an explanation), all magenta so a single
+    // pixel of them is caught.
     const extra = String.raw`
 function _printFontLinksHtml() { return ''; }
 function buildWorksheetHtml(sel, title, o) {
@@ -738,7 +739,9 @@ function buildWorksheetHtml(sel, title, o) {
   return '<div class="print-question-chunk" data-qid="' + q.id + '"><div class="print-worksheet-header" style="height:80px;background:#ff00ff">HEADER</div>'
     + (num ? '<p class="shot-num">Question ' + num + '</p>' : '') + body
     + '<div style="height:1700px"></div><table style="width:100%;border-collapse:collapse"><tr><td style="background:#d00000;height:60px;color:#fff">Mass 7.5 g</td></tr></table></div>'
-    + '<div class="print-answer-key-page" style="height:400px;background:#ff00ff">KEY</div>';
+    + '<div class="print-question-page print-answer-key-page"><h2>Answer Key</h2><div class="print-ak-question"><h4>Question ' + num + '</h4>'
+    + q.blocks.filter(b => b.type === 'plainanswer' || b.type === 'mcq').map(b => '<div class="shot-ans" style="background:#ff8800;height:50px">' + escapeHtml(stripHtml(b.content || '') || 'Option') + '</div>').join('')
+    + '</div></div>';
 }
 `;
     const f = await fixture(1360, 900, { clipboard: true, routes, extra: shotKit + extra });
@@ -770,23 +773,25 @@ function buildWorksheetHtml(sel, title, o) {
       const cv = document.createElement('canvas'); cv.width = bm.width; cv.height = bm.height;
       const cx = cv.getContext('2d'); cx.drawImage(bm, 0, 0);
       const d = cx.getImageData(0, 0, cv.width, cv.height).data;
-      let blue = 0, green = 0, magenta = 0, redLow = 0, redHigh = 0;
+      let blue = 0, green = 0, magenta = 0, redLow = 0, redHigh = 0, orange = 0, orangeTop = cv.height, redTop = cv.height;
       for (let y = 0; y < cv.height; y += 3) for (let x = 0; x < cv.width; x += 3) {
         const i = (y * cv.width + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
         if (b > 200 && r < 40 && g < 40) blue++;
         if (g > 160 && r < 40 && b < 40) green++;
         if (r > 200 && b > 200 && g < 60) magenta++;
-        if (r > 180 && g < 30 && b < 30) { if (y > cv.height * 0.8) redLow++; else redHigh++; }
+        if (r > 180 && g < 30 && b < 30) { if (y > cv.height * 0.7) redLow++; else redHigh++; redTop = Math.min(redTop, y); }
+        if (r > 230 && g > 110 && g < 160 && b < 40) { orange++; orangeTop = Math.min(orangeTop, y); }
       }
-      return { types: items[0].types, w: cv.width, h: cv.height, blue, green, magenta, redLow, redHigh };
+      return { types: items[0].types, w: cv.width, h: cv.height, blue, green, magenta, redLow, redHigh, orange, orangeTop, redTop };
     });
     ok(pic.types.includes('image/png'), 'a PNG is on the clipboard');
     ok(pic.w >= 2000 && pic.w <= 2400, 'sharp: about 2,200 px across (' + pic.w + ')');
     ok(pic.h > 5400, 'the whole question top to bottom, far past the screen (' + pic.h + ' px tall)');
     ok(pic.blue > 500, 'the picture with no CORS headers is IN the copy (through the proxy)');
     ok(pic.green > 500, 'the picture with CORS headers is in the copy');
-    ok(pic.redLow > 500 && pic.redHigh === 0, 'the results table at the very bottom is in the copy');
-    ok(pic.magenta === 0, 'no worksheet header, answer key, explanation or app QR in the copy');
+    ok(pic.redLow > 500 && pic.redHigh === 0, 'the results table far below the fold is in the copy');
+    ok(pic.orange > 500 && pic.orangeTop > pic.redTop, 'the model answers are in the copy, under the question (v1.481.0)');
+    ok(pic.magenta === 0, 'no worksheet header, explanation or app QR in the copy');
     const note = await page.locator('#pkcShotNote').innerText();
     ok(/Copied \(\d[\d,]* × \d[\d,]* px\)/.test(note) && /Ctrl\+V/.test(note), 'the note says it copied, how big, and how to paste');
     ok((await page.evaluate(() => S.toasts.at(-1)))[1] === 'success', 'a green toast too');
