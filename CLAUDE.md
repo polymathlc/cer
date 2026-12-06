@@ -2,6 +2,25 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧩 The question's interactive app in the answer key checker (v1.470.0)
+
+Owner asked (2026-12-06) for the 🔍 answer key checker to show the question's interactive app and let them edit or paste
+its code there. Section `// ── 🧩 the question's interactive app` inside the checker block (`_pkcApp*`, `pkcApp*`,
+`.pkc-app-*` CSS).
+- **It is the question editor's own `widget` block** (`html` / `title` / `height` on the bank question, made by
+  `createBlock('widget')`), edited on the checker's DRAFT clone. No copy of its own, so editor and checker always agree.
+- **Left**: `#pkcAppLive` under the question preview runs it through `QuestionApps.frame` (the students' sandbox, no
+  network), from the draft, reloaded `PKC_APP_PREVIEW_MS` after typing stops; ↻ Restart. **Right**: the 🧩 card between
+  🔑 Answer keys and 🏷 Codes: link state (`QuestionApps.publishedUrl`), title, window height, 🗑 Remove app, the code box
+  (kept as typed, never through `_pkcTextToHtml`), 📋 Paste from clipboard, 📂 Import .html, size against `WIDGET_HTML_MAX`.
+  The rail shows 🧩 on questions with an app.
+- **No app yet**: the empty box (`pkcAppCode_new`) adds a widget block to the end of the draft on the first keystroke
+  with code (`d.appNewId`); emptied again before saving, that block is removed.
+- **Saving is 💾 Save** (`dirtyB` → before-copy → `saveQuestion`, which already publishes apps via
+  `_widgetEnsurePublished`, so the answer key's QR is current). The section has no writer of its own (a test holds that).
+  AI generation stays in the block editor (✏️ Edit the question itself).
+- Tests: `tools/psle-key-checker-tests.mjs` (static) and the browser harness, which now loads the real `question-apps.js`.
+
 ## ✍️ / 🔘 Answer key checker by question type (v1.472.0)
 
 Owner asked (2026-12-06): a by-topic check should sort the questions into open-ended and MCQ regardless of year, so all the

@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.469.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.469.0';
+import { createGameInsightsController } from './game-insights.js?v=1.470.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.470.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4782,7 +4782,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.469.0';
+const APP_VERSION = 'v1.470.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7500,26 +7500,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.469.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.470.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.469.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.470.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.469.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.470.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.469.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.470.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.469.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.470.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -64985,7 +64985,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.469.0';
+      f.src = 'science-legends.html?v=1.470.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66342,7 +66342,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.469.0';
+  window.location.href = 'fps.html?v=1.470.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84421,7 +84421,7 @@ function _pkcRenderRail(rows) {
           <span class="pkc-ri-q">Q${escapeHtml(String(r.pq.n))} <span class="pkc-ri-bk">${escapeHtml(String(r.pq.bk || 'A'))} · ${escapeHtml(String(r.pq.marks || 0))}m${_pkcByKind() && _pkc.qkind !== 'all' ? '' : ' · ' + (r.kind === 'oeq' ? 'OE' : 'MCQ')}</span>${_pkcDirty(r.id) ? '<span class="pkc-ri-dirty" title="Unsaved changes">●</span>' : ''}</span>
           <span class="pkc-ri-t">${escapeHtml(top ? top.title : (r.pq.title || ppTopicOf(r.pq) || ''))}</span>
         </span>
-        <span class="pkc-ri-flags">${r.ai && !r.aiStale ? '<span title="Checked by the AI">🤖</span>' : (r.aiStale ? '<span title="Changed since the AI checked it">🤖⟳</span>' : '')}${r.checked ? '<span class="pkc-ri-tick" title="Ticked off">✓</span>' : ''}</span>
+        <span class="pkc-ri-flags">${_pkcHasApp(r.id) ? '<span class="pkc-ri-app" title="Has an interactive app">🧩</span>' : ''}${r.ai && !r.aiStale ? '<span title="Checked by the AI">🤖</span>' : (r.aiStale ? '<span title="Changed since the AI checked it">🤖⟳</span>' : '')}${r.checked ? '<span class="pkc-ri-tick" title="Ticked off">✓</span>' : ''}</span>
       </button>`;
   }).join('');
   el.scrollTop = keep;
@@ -84515,6 +84515,8 @@ function _pkcRenderMain(rows) {
     const host = document.getElementById('pkcPrev');
     try { host.innerHTML = buildOpenBody(bq, '#pkcPrev', { scoreElId: 'pkcScore', scorePrefix: '', mode: 'preview' }); }
     catch (e) { console.warn('answer key checker preview', e); host.innerHTML = `<div class="pkc-noq">This question could not be previewed — open it in the block editor to check it.</div>`; }
+    // 🧩 the question's interactive app runs under it, from the DRAFT
+    main.insertAdjacentHTML('beforeend', `<div class="pkc-app-host" id="pkcAppLive">${_pkcAppLiveHtml(id)}</div>`);
   }
   // ── RIGHT: keys and details ──
   const P = d.paper;
@@ -84584,6 +84586,8 @@ function _pkcRenderMain(rows) {
       ${_pkcAiBarHtml(id, PKC_PAPER_BOX)}
       ${b ? `<div class="pkc-sub-h">On the bank question${_pkcKwTargets(b).length ? ` <span class="pkc-kw-total" id="pkcKwTotal" title="Keywords print bold and underlined on the exported answer key, and are the blanks in Fill-in-the-Blanks practice">${escapeHtml(_pkcKwTotalText(b))}</span>` : ''}</div>${bankKey}` : ''}
     </section>
+
+    ${b ? _pkcAppEditorHtml(id) : ''}
 
     <section class="pkc-card">
       <h3>🏷 Codes and filing</h3>
@@ -85100,6 +85104,7 @@ async function pkcSave(id, quiet) {
     d.bank = tlRepairClone(next);
     d.texts = {};
     d.dirtyB = false;
+    delete d.appNewId;
     if (d.aiUndo) Object.keys(d.aiUndo).forEach(k => { if (k !== PKC_PAPER_BOX) delete d.aiUndo[k]; });
     try { if (typeof _ppPePrevCache !== 'undefined') _ppPePrevCache = {}; } catch (e) {}
   }
@@ -85138,6 +85143,232 @@ async function pkcEditInBlockEditor(id) {
   _pkcResume = { scope: _pkc ? _pkc.scope : { kind: 'all', value: '' }, id };
   pkcClose(true);
   editQuestionFromPapers(bq.id, id);
+}
+
+// ── 🧩 the question's interactive app (v1.470.0) ─────────────────────────
+// Owner asked (2026-12-06) for the checker to show the question's interactive
+// app and let them edit or paste its code right here.
+//
+//  • ONE SOURCE. The app is the question editor's own `widget` block
+//    (createBlock('widget'), renderWidgetBlockEditor): `html`, `title`,
+//    `height` on the bank question. The checker edits that block on its DRAFT
+//    clone, never a copy of its own, so the editor and the checker always
+//    show the same app.
+//  • WHAT RUNS IS WHAT STUDENTS GET. The live window on the left is drawn by
+//    `QuestionApps.frame` — the same sandboxed, network-less frame students
+//    see after their answer is marked and the QR viewer shows.
+//  • SAVED LIKE EVERY OTHER BOX HERE. Typing sets `dirtyB`; 💾 Save files the
+//    before-copy, then `saveQuestion`, which publishes the app
+//    (`_widgetEnsurePublished`) so the answer key's QR code is up to date.
+//    Pages already printed keep the version they were printed with (the
+//    published link is content-addressed).
+//  • NO APP YET? Paste into the empty box and a widget block is added to the
+//    end of the draft the moment there is code in it; emptied again before
+//    saving, the block it added is taken out again.
+const PKC_APP_PREVIEW_MS = 450;   // typing pause before the live window reloads
+let _pkcAppTimer = null;
+function _pkcQA() { return (typeof window !== 'undefined' && window.QuestionApps) || null; }
+function _pkcAppMax() { return typeof WIDGET_HTML_MAX === 'number' ? WIDGET_HTML_MAX : 300000; }
+function _pkcApps(bank) { return ((bank && bank.blocks) || []).filter(b => b && b.type === 'widget'); }
+function _pkcAppHtmlOf(blk) { return String((blk && blk.html) || ''); }
+function _pkcHasApp(id) {
+  const d = _pkc && _pkc.drafts[id];
+  const q = d ? d.bank : ppBankQ(id);
+  return _pkcApps(q).some(b => _pkcAppHtmlOf(b).trim());
+}
+function _pkcAppBytes(html) {
+  try { return new TextEncoder().encode(String(html || '')).length; } catch (e) { return String(html || '').length; }
+}
+function _pkcAppSizeText(html) {
+  const n = _pkcAppBytes(html), max = _pkcAppMax();
+  const kb = v => (v / 1000).toFixed(v < 10000 ? 1 : 0) + ' KB';
+  return { text: kb(n) + ' of ' + kb(max), over: n > max };
+}
+function _pkcAppFrameHtml(blk) {
+  const QA = _pkcQA();
+  if (!QA) return `<div class="pkc-ro">The app viewer did not load. Reload the page to see the app.</div>`;
+  return QA.frame(blk);
+}
+// Where the QR link stands, in words.
+function _pkcAppLinkState(blk) {
+  const QA = _pkcQA();
+  if (!_pkcAppHtmlOf(blk).trim()) return { cls: 'none', text: 'No code yet. Paste the app’s HTML code below.', url: '' };
+  const url = QA ? QA.publishedUrl(blk) : '';
+  if (url) return { cls: 'ok', text: 'The QR code on the answer key opens this version.', url };
+  if (blk.appUrl) return { cls: 'warn', text: 'Changed since the QR link was made. 💾 Save updates the link; papers already printed keep the old version.', url: '' };
+  return { cls: 'warn', text: 'No QR link yet. 💾 Save makes one for the answer key.', url: '' };
+}
+// LEFT: the app running under the question.
+function _pkcAppLiveHtml(id) {
+  const d = _pkc && _pkc.drafts[id];
+  if (!d || !d.bank) return '';
+  const apps = _pkcApps(d.bank).filter(b => _pkcAppHtmlOf(b).trim());
+  if (!apps.length) {
+    return `<div class="pkc-app-none">🧩 No interactive app on this question yet. Paste its code in <b>🧩 Interactive app</b> on the right to try it here.</div>`;
+  }
+  return apps.map(blk => `<section class="pkc-app-live">
+      <div class="pkc-app-live-h">
+        <span class="pkc-app-live-t">🧩 ${escapeHtml(blk.title || 'Explore this question')}</span>
+        <span class="pkc-app-live-n">What students explore after their answer is marked</span>
+        <button type="button" class="pkc-mini" onclick="pkcAppRestart('${escapeHtml(id)}','${escapeHtml(blk.id)}')" title="Start the app again from the beginning">↻ Restart</button>
+      </div>
+      <div class="pkc-app-frame" id="${escapeHtml(_pkcAppFrameDomId(blk.id))}">${_pkcAppFrameHtml(blk)}</div>
+    </section>`).join('');
+}
+function _pkcAppFrameDomId(blockId) { return 'pkcAppFrame_' + String(blockId).replace(/[^A-Za-z0-9_-]/g, '_'); }
+function _pkcAppLiveRefresh(id) {
+  const host = document.getElementById('pkcAppLive');
+  if (host && _pkc && _pkc.sel === id) host.innerHTML = _pkcAppLiveHtml(id);
+}
+// RIGHT: the editor card.
+function _pkcAppEditorHtml(id) {
+  const d = _pkc && _pkc.drafts[id];
+  if (!d || !d.bank) return '';
+  const idq = `'${escapeHtml(id)}'`;
+  const apps = _pkcApps(d.bank);
+  const codeBox = (blockId, html) => {
+    const sz = _pkcAppSizeText(html);
+    return `<label class="pkc-fld full"><span>HTML code</span>
+        <textarea class="form-input pkc-app-code" id="${escapeHtml(_pkcAppCodeDomId(blockId))}" rows="10" spellcheck="false" autocomplete="off" aria-label="App HTML code" placeholder="Paste the whole app here: one HTML file with its CSS and JavaScript inside it." oninput="pkcAppSet(${idq},'${escapeHtml(blockId)}','html',this.value)">${escapeHtml(html)}</textarea></label>
+      <div class="pkc-app-bar">
+        <button type="button" class="pkc-mini" onclick="pkcAppPaste(${idq},'${escapeHtml(blockId)}')" title="Replace the code with what is on your clipboard">📋 Paste from clipboard</button>
+        <label class="pkc-mini pkc-app-file" title="Load the code from an .html file">📂 Import .html<input type="file" accept=".html,.htm,text/html" onchange="pkcAppImport(${idq},'${escapeHtml(blockId)}',this)"></label>
+        <span class="pkc-app-size${sz.over ? ' over' : ''}" id="${escapeHtml(_pkcAppSizeDomId(blockId))}">${escapeHtml(sz.text)}</span>
+      </div>`;
+  };
+  if (!apps.length) {
+    return `<section class="pkc-card pkc-app-card" id="pkcAppCard">
+      <h3>🧩 Interactive app</h3>
+      <p class="pkc-ro">This question has no app yet. Paste one in and it runs under the question straight away; 💾 Save adds it to the question and makes its QR code.</p>
+      ${codeBox('', '')}
+      <p class="pkc-app-tip">One self-contained HTML file (CSS and JavaScript inside it), up to 300 KB. Outside scripts, pictures and internet requests are blocked. To have the AI build one, use ✏️ Edit the question itself.</p>
+    </section>`;
+  }
+  return `<section class="pkc-card pkc-app-card" id="pkcAppCard">
+    <h3>🧩 Interactive app${apps.length > 1 ? 's' : ''}</h3>
+    ${apps.map((blk, i) => {
+      const st = _pkcAppLinkState(blk);
+      const QA = _pkcQA();
+      const h = QA ? QA.normalizeHeight(blk.height) : (Number(blk.height) || 560);
+      return `<div class="pkc-app-one">
+        ${apps.length > 1 ? `<div class="pkc-keyblk-h">App ${i + 1}</div>` : ''}
+        <div class="pkc-app-state ${st.cls}" id="${escapeHtml(_pkcAppStateDomId(blk.id))}">${escapeHtml(st.text)}${st.url ? ` <a href="${escapeHtml(st.url)}" target="_blank" rel="noopener noreferrer">Open student link ↗</a>` : ''}</div>
+        <div class="pkc-grid">
+          ${_pkcField('App title', `<input class="form-input" type="text" maxlength="120" value="${escapeHtml(blk.title || 'Explore this question')}" oninput="pkcAppSet(${idq},'${escapeHtml(blk.id)}','title',this.value)">`, 'wide')}
+          ${_pkcField('Window height (px)', `<input class="form-input" type="number" min="240" max="900" step="20" value="${escapeHtml(String(h))}" onchange="pkcAppSet(${idq},'${escapeHtml(blk.id)}','height',this.value)">`)}
+          <div class="pkc-fld pkc-app-rm"><span>&nbsp;</span><button type="button" class="pkc-mini" onclick="pkcAppRemove(${idq},'${escapeHtml(blk.id)}')" title="Take this app off the question (only once you press 💾 Save)">🗑 Remove app</button></div>
+        </div>
+        ${codeBox(blk.id, _pkcAppHtmlOf(blk))}
+      </div>`;
+    }).join('')}
+    <p class="pkc-app-tip">Changes show on the left as you type. 💾 Save keeps them and updates the QR link. The AI builder is in ✏️ Edit the question itself.</p>
+  </section>`;
+}
+function _pkcAppCodeDomId(blockId) { return 'pkcAppCode_' + (String(blockId).replace(/[^A-Za-z0-9_-]/g, '_') || 'new'); }
+function _pkcAppSizeDomId(blockId) { return 'pkcAppSize_' + (String(blockId).replace(/[^A-Za-z0-9_-]/g, '_') || 'new'); }
+function _pkcAppStateDomId(blockId) { return 'pkcAppState_' + String(blockId).replace(/[^A-Za-z0-9_-]/g, '_'); }
+// A fresh widget block, exactly as the question editor makes one.
+function _pkcAppNewBlock() {
+  if (typeof createBlock === 'function') { try { const b = createBlock('widget'); if (b && b.type === 'widget') return b; } catch (e) {} }
+  const id = (typeof generateBlockId === 'function') ? generateBlockId() : 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  return { id, type: 'widget', html: '', comments: '', engine: 'openai', effort: 'standard', maxTokens: 4096, title: 'Explore this question', height: 480 };
+}
+// The block a box writes to. blockId '' = the "no app yet" box: the first
+// widget on the draft, made on the first keystroke that has code in it.
+function _pkcAppBlock(d, blockId, create) {
+  if (!d || !d.bank) return null;
+  const bl = d.bank.blocks || (d.bank.blocks = []);
+  if (blockId) return bl.find(b => b && b.id === blockId && b.type === 'widget') || null;
+  if (d.appNewId) { const made = bl.find(b => b && b.id === d.appNewId); if (made) return made; }
+  if (!create) return null;
+  const blk = _pkcAppNewBlock();
+  bl.push(blk);
+  d.appNewId = blk.id;
+  return blk;
+}
+function _pkcAppSchedule(id) {
+  if (_pkcAppTimer) clearTimeout(_pkcAppTimer);
+  _pkcAppTimer = setTimeout(() => { _pkcAppTimer = null; _pkcAppLiveRefresh(id); }, PKC_APP_PREVIEW_MS);
+}
+function _pkcAppStatus(blockId, blk) {
+  const sz = document.getElementById(_pkcAppSizeDomId(blockId));
+  if (sz) { const s = _pkcAppSizeText(_pkcAppHtmlOf(blk)); sz.textContent = s.text; sz.classList.toggle('over', s.over); }
+  const stEl = blk && blk.id ? document.getElementById(_pkcAppStateDomId(blk.id)) : null;
+  if (stEl) {
+    const st = _pkcAppLinkState(blk);
+    stEl.className = 'pkc-app-state ' + st.cls;
+    stEl.textContent = st.text;
+  }
+}
+function pkcAppSet(id, blockId, field, value) {
+  const d = _pkcDraft(id); if (!d || !d.bank) return;
+  if (!['html', 'title', 'height'].includes(field)) return;
+  const text = String(value == null ? '' : value);
+  const hadApp = _pkcHasApp(id);
+  let blk = _pkcAppBlock(d, blockId, field === 'html' && !!text.trim());
+  if (!blk) return;
+  if (field === 'html') blk.html = text;
+  else if (field === 'title') blk.title = text.slice(0, 120);
+  else { const QA = _pkcQA(); blk.height = QA ? QA.normalizeHeight(text) : Math.max(240, Math.min(900, Number(text) || 480)); }
+  // The box this checker added and then emptied again goes away again.
+  if (!blockId && d.appNewId === blk.id && field === 'html' && !text.trim()) {
+    d.bank.blocks = (d.bank.blocks || []).filter(b => b !== blk);
+    delete d.appNewId;
+  }
+  _pkcTouch(id, 'bank');
+  _pkcAppStatus(blockId, blk);
+  if (field === 'html') _pkcAppSchedule(id); else _pkcAppLiveRefresh(id);
+  if (hadApp !== _pkcHasApp(id)) _pkcRenderRailSoon();   // the 🧩 flag on the list
+}
+let _pkcRailTimer = null;
+function _pkcRenderRailSoon() {
+  if (_pkcRailTimer) return;
+  _pkcRailTimer = setTimeout(() => { _pkcRailTimer = null; try { if (_pkc) _pkcRenderRail(_pkcRows()); } catch (e) {} }, 600);
+}
+// Puts code into a box as if it had been typed there.
+function _pkcAppPut(id, blockId, html) {
+  const box = document.getElementById(_pkcAppCodeDomId(blockId));
+  if (box) box.value = html;
+  pkcAppSet(id, blockId, 'html', html);
+}
+function _pkcAppLooksLikeHtml(html) { return /<(?:!doctype|html|head|body|div|main|section|script|canvas|svg|style)\b/i.test(String(html || '')); }
+async function pkcAppPaste(id, blockId) {
+  let text = '';
+  try { text = await navigator.clipboard.readText(); }
+  catch (e) { showToast('The browser would not hand over the clipboard. Click in the code box and press Ctrl+V (⌘V on a Mac).', 'info'); return; }
+  if (!String(text).trim()) { showToast('The clipboard is empty', 'info'); return; }
+  if (!_pkcAppLooksLikeHtml(text)) { showToast('That does not look like HTML code, so nothing was changed', 'error'); return; }
+  _pkcAppPut(id, blockId, text);
+  showToast('App code pasted. Try it on the left, then press 💾 Save.', 'success');
+}
+async function pkcAppImport(id, blockId, input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  try {
+    if (file.size > _pkcAppMax()) throw new Error('Use an HTML file smaller than 300 KB');
+    const html = await file.text();
+    if (!_pkcAppLooksLikeHtml(html)) throw new Error('This file does not contain an HTML app');
+    if (!_pkc || _pkc.sel !== id) return;
+    _pkcAppPut(id, blockId, html);
+    showToast('App imported. Try it on the left, then press 💾 Save.', 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+  finally { try { input.value = ''; } catch (e) {} }
+}
+function pkcAppRestart(id, blockId) {
+  const d = _pkc && _pkc.drafts[id];
+  const blk = _pkcAppBlock(d, blockId, false);
+  const host = document.getElementById(_pkcAppFrameDomId(blockId));
+  if (blk && host) host.innerHTML = _pkcAppFrameHtml(blk);
+}
+function pkcAppRemove(id, blockId) {
+  const d = _pkcDraft(id); if (!d || !d.bank) return;
+  const before = (d.bank.blocks || []).length;
+  d.bank.blocks = (d.bank.blocks || []).filter(b => !(b && b.id === blockId && b.type === 'widget'));
+  if (d.bank.blocks.length === before) return;
+  if (d.appNewId === blockId) delete d.appNewId;
+  _pkcTouch(id, 'bank');
+  showToast('App taken off this question. Press 💾 Save to keep that change.', 'info');
+  pkcRender({ keepRail: true });
 }
 
 // ── 🤖 the AI second marker ──────────────────────────────────────────────
@@ -85624,6 +85855,11 @@ window.pkcSave = pkcSave;
 window.pkcSaveAll = pkcSaveAll;
 window.pkcTick = pkcTick;
 window.pkcEditInBlockEditor = pkcEditInBlockEditor;
+window.pkcAppSet = pkcAppSet;
+window.pkcAppPaste = pkcAppPaste;
+window.pkcAppImport = pkcAppImport;
+window.pkcAppRestart = pkcAppRestart;
+window.pkcAppRemove = pkcAppRemove;
 window.pkcAiCheckOne = pkcAiCheckOne;
 window.pkcAiCheckAll = pkcAiCheckAll;
 window.pkcAiStop = pkcAiStop;

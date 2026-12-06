@@ -20,6 +20,9 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const core = fs.readFileSync(new URL('../psle-key-check-core.mjs', import.meta.url), 'utf8');
 const cost = fs.readFileSync(new URL('../ai-cost-core.mjs', import.meta.url), 'utf8');
+// 🧩 the app's OWN sandboxed frame renderer (question-apps.js), so the app
+// the checker runs is drawn exactly as students and the QR viewer see it.
+const qapps = fs.readFileSync(new URL('../question-apps.js', import.meta.url), 'utf8');
 const css = [...html.slice(0, html.indexOf('</head>')).matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]).join('\n');
 const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + from.length); assert.ok(a >= 0 && b > a, 'found ' + from.slice(0, 40)); return src.slice(a, b); };
 const overlay = cut(html, '<div class="pkc-overlay" id="pkcOverlay"', '<!-- ==================== PAST PAPER — EDIT A QUESTION');
@@ -154,13 +157,15 @@ async function fixture(width, height = 900) {
     const p = new URL(route.request().url()).pathname;
     if (p.endsWith('/pkc-core.mjs')) return route.fulfill({ contentType: 'text/javascript', body: core });
     if (p.endsWith('/cost-core.mjs')) return route.fulfill({ contentType: 'text/javascript', body: cost });
+    if (p.endsWith('/question-apps.js')) return route.fulfill({ contentType: 'text/javascript', body: qapps });
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: shell });
   });
   await page.goto('https://pkc.test/');
   await page.evaluate(async ({ world, block, kwBlock }) => {
     const PKC = await import('/pkc-core.mjs');
     const COST = await import('/cost-core.mjs');
-    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
+    await import('/question-apps.js');
+    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
     const api = new Function('PKC', 'COST', world + kwBlock + block + '\nreturn {' + names.map(n => n + ':' + n).join(',') + ', get state(){ return _pkc; }, world: { ppData, questionBank, paperMap } };')(PKC, COST);
     Object.assign(window, api);
     window.api = api;
@@ -480,6 +485,88 @@ try {
     ok(!f.errors.length, 'no page errors: ' + f.errors.join(' | '));
     await f.close();
   }
+  // ───────── 🧩 the question's interactive app ─────────
+  {
+    const f = await fixture(1360), page = f.page;
+    const APP = '<div id="app">Spring lab</div><script>document.getElementById("app").dataset.ran = "yes";</script>';
+    await page.evaluate(html => {
+      const b1 = api.world.questionBank.find(q => q.id === 'b1');
+      b1.blocks.push({ id: 'b1_w', type: 'widget', html, title: 'Spring lab', height: 320 });
+    }, APP);
+    await page.evaluate(() => pkcOpen('all', '', 's_2023_1'));
+    await page.waitForSelector('#pkcOverlay.show #pkcRi_s_2023_1.sel');
+    ok(await page.locator('#pkcRi_s_2023_1 .pkc-ri-app').count() === 1, 'the list marks a question that has an app');
+    ok(await page.locator('#pkcRi_s_2023_2 .pkc-ri-app').count() === 0, 'and not one without');
+    // LEFT: the app runs under the question, in the sandboxed student frame
+    const frame = page.locator('#pkcMain #pkcAppLive iframe.question-app-frame');
+    ok(await frame.count() === 1, 'the app runs under the question');
+    ok((await frame.getAttribute('sandbox')) === 'allow-scripts', 'in the same sandbox students get');
+    ok((await frame.getAttribute('srcdoc')).includes('Content-Security-Policy'), 'with the network shut off');
+    ok((await frame.evaluate(el => el.getBoundingClientRect().height)) > 300, 'at the app\'s own height');
+    const box = await page.evaluate(() => ({ q: document.getElementById('pkcPrev').getBoundingClientRect().top, a: document.getElementById('pkcAppLive').getBoundingClientRect().top }));
+    ok(box.q < box.a, 'the question stays first, the app comes under it');
+    await page.waitForFunction(() => { const fr = document.querySelector('#pkcAppLive iframe'); try { return fr.contentDocument && fr.contentDocument.getElementById('app') && fr.contentDocument.getElementById('app').dataset.ran === 'yes'; } catch (e) { return false; } }).catch(() => {});
+    // RIGHT: the code, editable, with its status
+    const code = page.locator('#pkcAppCode_b1_w');
+    ok((await code.inputValue()) === APP, 'the code box holds the app\'s code');
+    ok(/No QR link yet/.test(await page.locator('#pkcAppState_b1_w').innerText()), 'says the QR link is made on save');
+    const sideOrder = await page.evaluate(() => [...document.querySelectorAll('#pkcSide .pkc-card h3')].map(h => h.textContent.trim().slice(0, 24)));
+    ok(sideOrder[0].includes('Answer keys') && sideOrder[1].includes('Interactive app'), 'app card comes straight after the keys: ' + sideOrder.join(' | '));
+    await code.fill('<p id="v2">Version two</p>');
+    ok(!(await page.locator('#pkcSaveBtn').isDisabled()), 'an edit can be saved');
+    await page.waitForFunction(() => (document.querySelector('#pkcAppLive iframe')?.getAttribute('srcdoc') || '').includes('Version two'));
+    ok(true, 'the live window follows the code');
+    await page.locator('#pkcSide input[maxlength="120"]').fill('Spring lab 2');
+    ok((await page.locator('.pkc-app-live-t').innerText()).includes('Spring lab 2'), 'the title follows too');
+    await page.locator('#pkcSide input[type=number][min="240"]').fill('600');
+    await page.locator('#pkcSide input[type=number][min="240"]').dispatchEvent('change');
+    ok((await page.locator('#pkcAppLive iframe').evaluate(el => el.getBoundingClientRect().height)) > 590, 'and the window height');
+    await page.locator('#pkcSaveBtn').click();
+    await page.waitForFunction(() => S.qsaves.some(q => q.id === 'b1'));
+    const saved = await page.evaluate(() => { const q = S.qsaves.filter(q => q.id === 'b1').pop(); return { w: q.blocks.find(b => b.type === 'widget'), n: q.blocks.length, hist: S.history.length && S.history[S.history.length - 1].afterQsaves === S.qsaves.length - 1 }; });
+    ok(saved.w.html === '<p id="v2">Version two</p>' && saved.w.title === 'Spring lab 2' && saved.w.height === 600, 'saved on the bank question\'s own app block');
+    ok(saved.n === 5, 'nothing else added or lost');
+    ok(saved.hist, 'the before-copy is filed first');
+    // a question with NO app: paste one in
+    await page.locator('#pkcRi_s_2023_2').click();
+    ok((await page.locator('#pkcAppLive .pkc-app-none').count()) === 1, 'no app yet says so under the question');
+    const empty = page.locator('#pkcAppCode_new');
+    ok(await empty.count() === 1, 'and offers an empty code box');
+    await empty.fill('<button id="go">Go</button>');
+    await page.waitForSelector('#pkcAppLive iframe.question-app-frame');
+    ok(true, 'pasted code runs at once');
+    await page.waitForFunction(() => document.querySelector('#pkcRi_s_2023_2 .pkc-ri-app'));
+    ok(true, 'the list picks up the new app');
+    await empty.fill('');
+    await page.waitForFunction(() => !document.querySelector('#pkcAppLive iframe'));
+    ok((await page.evaluate(() => api.state.drafts.s_2023_2.bank.blocks.filter(b => b.type === 'widget').length)) === 0, 'emptied again, the added block goes away');
+    await empty.fill('<button id="go">Go</button>');
+    await page.waitForSelector('#pkcAppLive iframe.question-app-frame');
+    await page.locator('#pkcSaveBtn').click();
+    await page.waitForFunction(() => S.qsaves.some(q => q.id === 'b2'));
+    const made = await page.evaluate(() => S.qsaves.filter(q => q.id === 'b2').pop().blocks.filter(b => b.type === 'widget'));
+    ok(made.length === 1 && made[0].html === '<button id="go">Go</button>' && made[0].title === 'Explore this question' && made[0].id, 'saved as a new app block, the editor\'s defaults');
+    ok(await page.locator('#pkcSide .pkc-app-one').count() === 1, 'after saving it is edited like any app');
+    // remove it again
+    await page.locator('#pkcSide button', { hasText: 'Remove app' }).click();
+    ok(await page.locator('#pkcAppLive iframe').count() === 0, 'remove takes it off the preview');
+    await page.locator('#pkcSaveBtn').click();
+    await page.waitForFunction(() => { const q = S.qsaves.filter(q => q.id === 'b2').pop(); return q && !q.blocks.some(b => b.type === 'widget'); });
+    ok(true, 'and off the question on save');
+    // import a file
+    await page.locator('#pkcAppCode_new').waitFor();
+    await page.setInputFiles('#pkcSide .pkc-app-file input', { name: 'lab.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><html><body><canvas id="c"></canvas></body></html>') });
+    await page.waitForFunction(() => (document.querySelector('#pkcAppLive iframe')?.getAttribute('srcdoc') || '').includes('canvas id="c"'));
+    ok((await page.locator('#pkcAppCode_new').inputValue()).includes('<canvas id="c">'), 'an imported .html file goes into the box and runs');
+    // the keyboard still walks the list from the app, and never while typing code
+    await page.locator('#pkcAppCode_new').focus();
+    const sel = await page.locator('.pkc-ri.sel').getAttribute('id');
+    await page.keyboard.press('ArrowRight');
+    ok((await page.locator('.pkc-ri.sel').getAttribute('id')) === sel, '→ in the code box moves the caret, not the question');
+    await page.screenshot({ path: out + 'desktop-app.png' });
+    ok(!f.errors.length, 'app: no page errors: ' + f.errors.join(' | '));
+    await f.close();
+  }
   // ───────── tablet and phone ─────────
   for (const [w, h, tag] of [[1024, 800, 'tablet'], [390, 844, 'phone']]) {
     const f = await fixture(w, h), page = f.page;
@@ -501,6 +588,13 @@ try {
     const fit = await page.evaluate(() => { const s = document.getElementById('pkcSide').getBoundingClientRect(); return [...document.querySelectorAll('.pkc-aibar, .pkc-kw')].every(el => { const r = el.getBoundingClientRect(); return r.left >= s.left - 1 && r.right <= s.right + 1; }); });
     ok(fit, tag + ': the keyword strips and AI buttons stay inside the keys pane');
     await page.locator('#pkcKw_b31_aa_content').scrollIntoViewIfNeeded();
+    // 🧩 an app and its code box fit a narrow screen
+    await page.locator('#pkcRi_s_2023_1').click();
+    await page.locator('#pkcAppCode_new').fill('<div style="width:300px">Lab</div>');
+    await page.waitForSelector('#pkcAppLive iframe');
+    await noOverflow(page, tag + ' with an app');
+    const appFit = await page.evaluate(() => { const m = document.getElementById('pkcMain').getBoundingClientRect(), s = document.getElementById('pkcSide').getBoundingClientRect(); const a = document.querySelector('#pkcAppLive iframe').getBoundingClientRect(), c = document.getElementById('pkcAppCard').getBoundingClientRect(); return a.left >= m.left - 1 && a.right <= m.right + 1 && c.left >= s.left - 1 && c.right <= s.right + 1; });
+    ok(appFit, tag + ': the app stays in the question pane and its code in the keys pane');
     await page.screenshot({ path: out + tag + '-keywords.png', fullPage: false });
     ok(!f.errors.length, tag + ': no page errors: ' + f.errors.join(' | '));
     await f.close();

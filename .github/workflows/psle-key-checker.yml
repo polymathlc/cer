@@ -2,10 +2,10 @@ name: PSLE answer key checker
 
 on:
   pull_request:
-    paths: ['app.js', 'index.html', 'psle-key-check-core.mjs', 'ai-cost-core.mjs', 'tools/psle-key-checker*.mjs', '.github/workflows/psle-key-checker.yml']
+    paths: ['app.js', 'index.html', 'psle-key-check-core.mjs', 'ai-cost-core.mjs', 'question-apps.js', 'tools/psle-key-checker*.mjs', '.github/workflows/psle-key-checker.yml']
   push:
     branches: [main]
-    paths: ['app.js', 'index.html', 'psle-key-check-core.mjs', 'ai-cost-core.mjs', 'tools/psle-key-checker*.mjs', '.github/workflows/psle-key-checker.yml']
+    paths: ['app.js', 'index.html', 'psle-key-check-core.mjs', 'ai-cost-core.mjs', 'question-apps.js', 'tools/psle-key-checker*.mjs', '.github/workflows/psle-key-checker.yml']
 
 permissions:
   contents: read

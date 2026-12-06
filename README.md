@@ -1,5 +1,11 @@
 # CER Science Learning Portal
 
+## 🧩 The answer key checker shows each question's interactive app (v1.470.0)
+
+The 🔍 answer key checker runs the question's interactive app under the question, exactly as students see it after their
+answer is marked, and its code can be edited, pasted or imported (.html) on the right, with the app updating as you type.
+A question with no app can have one pasted in. 💾 Save keeps it on the question and makes the QR link for the answer key.
+
 ## 🤖 AI answer follows your own answer to the same question (v1.469.0)
 
 - In the question editor, 🤖 AI answer now really follows Mr Chung's own answer from Ans Key when he has answered the
