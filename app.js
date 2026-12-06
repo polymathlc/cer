@@ -85814,7 +85814,7 @@ document.addEventListener('keydown', (e) => {
 //    kind 'psle-marks-reader'); refused history = that question not saved.
 //    The paper record's own "Marks" becomes the sum of the parts.
 //  • MCQ-only questions are left alone (their marks are fixed).
-//  • AI calls go through askGeminiVision (authoring order) on the shared 💲
+//  • The page reads use the vision door (authoring order) on the shared 💲
 //    meter; pages are read PMR_PAGES_PER_CALL at a time, 3 calls at once.
 // =====================================================================
 const PMR_PAR = 3;

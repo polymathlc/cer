@@ -547,6 +547,7 @@ const AUTHORING_FUNCTIONS = [
                               // flag is checked once for both of them
   'epReadKey',                // 📄 Exam Paper — the marking scheme
   '_rapidKeyReadFiles',       // ⚡ Rapid add — the paper's own marking scheme (v1.462.0)
+  'pmrRead',                  // 📏 Read marks — the teacher's own PSLE paper, read for its printed marks (v1.473.0)
   'qcmdBuildVariant',         // 🔄 Regenerate / 🪄 the command box
   'aiGenerateBlockAnswer',    // 🤖 AI answer
   'aiGenerateBlockExplanation', // 📝 AI explanation
