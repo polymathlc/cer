@@ -2,6 +2,30 @@
 
 Guidance for Claude when working in this repo.
 
+## 📏 Each part's marks beside its model answer in the answer key checker (v1.480.0)
+
+Owner asked (2026-12-06): show the marks assigned to each part next to its model answer in the 🔍 checker, to assign
+them where none are set and edit them where they are. Section `// ── 📏 each part's marks beside its model answer` in
+the checker block (`_pkcMarksInfo`, `_pkcPartMarksHtml`, `_pkcPartSumHtml`, `pkcSetPartMarks`, `pkcPartsToPaper`,
+`_pkcMarksRefresh`), `.pkc-pm*` CSS, pure rules in `psle-marks-core.mjs` (`cleanPartMarks`, `partMarksView`,
+`setPartMarks`, `paperTotalAfter`; import now `?v=2`).
+- **The same numbers 📏 Read marks writes.** Slots come from `_pmrSlots` (`PMR.slotsFor` with the app's `qPartMap`):
+  `block.marks` on the TEXT block whose wording the part's [n] follows, leaf parts only, typed (b)(i)/(b)(ii) included,
+  one slot for a question with no parts. The box sits on the heading of each part's FIRST answer (model answer, or an
+  MCQ inside a Booklet B part); a part with no answer box shown gets its box in the strip. A part with no wording of
+  its own (`no-text` / `shared`) shows "marks: no place" and is not editable. Setting a part goes through
+  `PMR.applyMarks`, so a stray `marks` on any other block is taken off (it would add into `cpbQuestionMarks`).
+- **The 📏 strip** above the answers lists every part's marks and says: none set / n still need marks / ⚠ the parts
+  add up to X but the paper says Y (button "Make the paper X") / ✓ the same as the paper, plus no-place and stray notes.
+- **The paper record's marks follow the parts only while they agreed** (or the paper had none): `paperTotalAfter`. A
+  total that already disagreed is never overwritten, only flagged. The header's "n marks" and the Codes Marks box
+  update live (`#pkcQMarks`, `#pkcPaperMarks`); editing the Codes Marks box refreshes the strip.
+- **MCQ-only questions** show "🔒 n marks · MCQ, fixed" (the paper's marks) and no box.
+- Typing edits the DRAFT only; 💾 Save files the before-copy first as for every bank edit. `_pkcBoxTarget` now also
+  hands 🤖 Answer / ✍️ Complete the part's slot marks when the answer block has none.
+- Tests: `tools/psle-marks-reader-tests.mjs` (core + real qPartMap + wiring) and `tools/psle-key-checker-browser.mjs`
+  (now loads the real marks core, `_pmrSlots` and `qIsMcqOnly`).
+
 ## 📸 Copy exported question screenshot in the answer key checker (v1.479.0)
 
 Owner asked (2026-12-06): a button on the checker's right bar that copies a screenshot of the ENTIRE question to the

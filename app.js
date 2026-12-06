@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.479.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.479.0';
+import { createGameInsightsController } from './game-insights.js?v=1.480.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.480.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -12,7 +12,7 @@ import { cropSourcesFor, normalizeCropBox, cropPixelRect, cropSourceUpdate } fro
 import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepairPlan } from './question-repair-core.mjs?v=3';
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
 import * as PKC from './psle-key-check-core.mjs?v=7';
-import * as PMR from './psle-marks-core.mjs?v=1';
+import * as PMR from './psle-marks-core.mjs?v=2';
 import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
 import { measureCrop, figureFacts, figureHardIssues, questionFacts, questionHardIssues, decideReview, failuresToFindings, recropReasons, migrateDecisionsReviewState, DECISIONS_MAY_SKIP } from './decisions-review-core.mjs?v=2';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.479.0';
+const APP_VERSION = 'v1.480.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.479.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.480.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.479.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.480.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.479.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.480.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.479.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.480.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.479.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.480.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -65337,7 +65337,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.479.0';
+      f.src = 'science-legends.html?v=1.480.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66694,7 +66694,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.479.0';
+  window.location.href = 'fps.html?v=1.480.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84861,7 +84861,7 @@ function _pkcRenderMain(rows) {
       <span class="pkc-qcode">PSLE ${escapeHtml(String(pq.year))} · Booklet ${escapeHtml(String(pq.bk || 'A'))} · Q${escapeHtml(String(pq.n))}</span>
       <span class="pkc-qkind k-${escapeHtml(r.kind)}">${r.kind === 'oeq' ? '✍️ Open-ended' : '🔘 MCQ'}</span>
       ${bq && qNoLabel(bq) ? `<span class="pkc-qno" title="The bank question's number — search ${escapeHtml(qNoLabel(bq))} anywhere to find it">${escapeHtml(qNoLabel(bq))}</span>` : ''}
-      <span class="pkc-qmarks">${escapeHtml(String(pq.marks || 0))} mark${Number(pq.marks) === 1 ? '' : 's'}</span>
+      <span class="pkc-qmarks" id="pkcQMarks">${escapeHtml(_pkcMarksWord(d.paper.marks))}</span>
     </div>`;
   main.innerHTML = nav + qhead + (bq
     ? `<div class="pp-pe-preview pkc-preview" id="pkcPrev"></div>`
@@ -84894,6 +84894,10 @@ function _pkcRenderMain(rows) {
     // that has none (v1.479.0). See _pkcExplainSlots.
     let exSlots = new Map(); try { exSlots = _pkcExplainSlots(bl); } catch (e) { exSlots = new Map(); }
     const addExHtml = blk => exSlots.has(blk.id) ? _pkcAddExHtml(id, blk.id, exSlots.get(blk.id)) : '';
+    // 📏 Each part's marks beside its model answer (v1.480.0). See _pkcMarksInfo.
+    let mk = null; try { mk = _pkcMarksInfo(b, d.paper.marks); } catch (e) { console.warn('answer key checker marks', e); mk = null; }
+    const pmHtml = blk => mk ? _pkcPartMarksHtml(id, mk, blk) : '';
+    if (mk && !mk.mcq && mk.view.state !== 'none') pieces.push(`<div class="pkc-pm-sum" id="pkcPmSum">${_pkcPartSumHtml(id, mk)}</div>`);
     bl.forEach(blk => {
       if (!blk) return;
       const part = partOf(blk);
@@ -84904,12 +84908,12 @@ function _pkcRenderMain(rows) {
           let lbl = String(i + 1); try { lbl = mcqLabelOf(i, lab); } catch (e) {}
           return `<label class="pkc-opt${on ? ' on' : ''}"><input type="radio" name="pkcCorrect_${escapeHtml(blk.id)}" ${on ? 'checked' : ''} onchange="pkcSetCorrect(${idq},'${escapeHtml(blk.id)}','${escapeHtml(o.id)}')"><span class="pkc-opt-n">(${escapeHtml(lbl)})</span><span class="pkc-opt-t">${escapeHtml(_cqOptText(o) || '(blank)')}</span></label>`;
         }).join('');
-        pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}Correct option students are marked against</div>${opts}</div>` + addExHtml(blk));
+        pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}Correct option students are marked against${pmHtml(blk)}</div>${opts}</div>` + addExHtml(blk));
         return;
       }
       const fields = _pkcAnswerFields(blk);
       if (fields.length) {
-        pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}${blk.type === 'answer' ? 'Model answer (Claim · Evidence · Reasoning)' : 'Model answer'}${qMarksOf(blk) ? ` <span class="pkc-mk">${qMarksBracket(qMarksOf(blk))}</span>` : ''}</div>
+        pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}${blk.type === 'answer' ? 'Model answer (Claim · Evidence · Reasoning)' : 'Model answer'}${qMarksOf(blk) ? ` <span class="pkc-mk">${qMarksBracket(qMarksOf(blk))}</span>` : ''}${pmHtml(blk)}</div>
           ${fields.map(f => {
             const key = blk.id + '|' + f.field;
             const val = key in d.texts ? d.texts[key] : _pkcHtmlToText(blk[f.field] || '');
@@ -84965,7 +84969,7 @@ function _pkcRenderMain(rows) {
         ${_pkcField('Year', `<input class="form-input" type="text" value="${escapeHtml(String(pq.year))}" disabled title="Change the year from 🗂 Edit whole paper">`)}
         ${_pkcField('Q no.', `<input class="form-input" type="number" min="1" value="${escapeHtml(String(P.n == null ? '' : P.n))}" oninput="pkcSetP(${idq},'n',this.value)">`)}
         ${_pkcField('Booklet', `<select class="form-select" onchange="pkcSetP(${idq},'bk',this.value)"><option ${P.bk === 'A' ? 'selected' : ''}>A</option><option ${P.bk === 'B' ? 'selected' : ''}>B</option></select>`)}
-        ${_pkcField('Marks', `<input class="form-input" type="number" min="1" max="20" value="${escapeHtml(String(P.marks == null ? '' : P.marks))}" oninput="pkcSetP(${idq},'marks',this.value)">`)}
+        ${_pkcField('Marks', `<input class="form-input" id="pkcPaperMarks" type="number" min="1" max="20" value="${escapeHtml(String(P.marks == null ? '' : P.marks))}" oninput="pkcSetP(${idq},'marks',this.value)">`)}
         ${_pkcField('Topic on the paper', topicSel(P.topic), 'wide')}
         ${b ? _pkcField('Topic on the bank question <small>(the one the analysis uses)</small>', bankTopicSel(b.topic), 'wide') : ''}
         ${_pkcField('Skill tested', `<select class="form-select" onchange="pkcSetP(${idq},'type',this.value)">${ppPeSkillOptions(P.type || 'recall')}</select>`)}
@@ -84982,6 +84986,143 @@ function _pkcRenderMain(rows) {
       <button type="button" class="btn ${r.checked ? 'btn-outline' : 'btn-primary'}" onclick="pkcTick(${idq})" title="Saves any changes, marks this question as checked by you and moves to the next one">${r.checked ? '↩ Untick' : '✓ Looks right — tick off & next'}</button>
       ${bq ? `<button type="button" class="btn btn-outline" onclick="pkcEditInBlockEditor(${idq})" title="Open the bank question in the full block editor (wording, pictures, options). You come back here afterwards.">✏️ Edit the question itself</button>` : ''}
     </div>`;
+}
+
+// ── 📏 each part's marks beside its model answer (v1.480.0) ───────────────
+// Zhi Kai asked (2026-12-06) to see the marks given to each part next to its
+// model answer, to set them where none are set and change them where they are.
+// They are the SAME numbers 📏 Read marks writes (PMR.slotsFor through
+// _pmrSlots): `block.marks` on the text block whose wording the part's "[n]"
+// follows, leaf parts only, (b)(i)/(b)(ii) typed into the wording included.
+// The box sits on the heading of the part's FIRST answer (model answer, or an
+// MCQ inside a Booklet B part). Typing edits the DRAFT (💾 Save files the
+// before-copy first, as every bank edit here). The paper record's marks follow
+// the parts while they agreed (PMR.paperTotalAfter); a total that already
+// disagreed is left alone and flagged above the answers with a one-press fix.
+// An MCQ-only question's marks are fixed: shown, never edited here.
+function _pkcMarksWord(m) {
+  const n = Number(m) > 0 ? Number(m) : 0;
+  return `${n} mark${n === 1 ? '' : 's'}`;
+}
+function _pkcMarksInfo(b, paperMarks) {
+  if (!b) return null;
+  const bl = b.blocks || [];
+  let mcq = false; try { mcq = qIsMcqOnly(bl); } catch (e) { mcq = false; }
+  if (mcq) {
+    const first = bl.find(x => x && x.type === 'mcq');
+    return { mcq: true, host: new Map(first ? [[first.id, null]] : []), hosted: new Set(), paper: Number(paperMarks) > 0 ? Number(paperMarks) : 0 };
+  }
+  const slots = _pmrSlots(b);
+  const view = PMR.partMarksView(slots, paperMarks, cpbQuestionMarks(b));
+  let map = null; try { map = qPartMap(bl); } catch (e) { map = new Map(); }
+  const host = new Map(), hosted = new Set();
+  bl.forEach(blk => {
+    if (!blk) return;
+    let shows = blk.type === 'mcq';
+    if (!shows) { try { shows = _pkcAnswerFields(blk).length > 0; } catch (e) { shows = false; } }
+    if (!shows) return;
+    try { if (qPartUnfiled(blk)) return; } catch (e) {}
+    let k = ''; try { k = qPartOf(map, blk) || ''; } catch (e) { k = ''; }
+    if (hosted.has(k)) return;
+    const slot = slots.find(sl => sl.key === k);
+    if (!slot) return;
+    hosted.add(k); host.set(blk.id, slot);
+  });
+  return { mcq: false, slots, view, host, hosted };
+}
+function _pkcPartName(key) {
+  if (!key) return 'this question';
+  try { return qPartLabel(key); } catch (e) { return PMR.keyLabel(key); }
+}
+function _pkcPartBoxHtml(id, slot) {
+  const idq = `'${escapeHtml(id)}'`;
+  const v = Number(slot.current) || 0;
+  const name = _pkcPartName(slot.key);
+  if (slot.target < 0) {
+    return `<span class="pkc-pm off" title="${escapeHtml(name)} has no wording of its own before its answer, so there is nowhere for its marks to print. Give it its own line of wording in ✏️ Edit the question itself.">marks: no place</span>`;
+  }
+  return `<span class="pkc-pm${v ? '' : ' unset'}" data-pkc-pm="${escapeHtml(slot.key)}"><input type="number" class="pkc-pm-in" min="0" max="${PMR.PMR_PART_MAX}" step="1" inputmode="numeric" value="${v || ''}" placeholder="–" aria-label="Marks for ${escapeHtml(name)}" title="Marks for ${escapeHtml(name)} (1 to ${PMR.PMR_PART_MAX}; empty = not set). Prints as [n] at the end of its wording." oninput="pkcSetPartMarks(${idq},'${escapeHtml(slot.key)}',this.value)"><span class="pkc-pm-w">${v ? (v === 1 ? 'mark' : 'marks') : 'marks not set'}</span></span>`;
+}
+function _pkcPartMarksHtml(id, mk, blk) {
+  if (!mk || !blk || !mk.host.has(blk.id)) return '';
+  if (mk.mcq) {
+    const n = mk.paper || CPB_MCQ_MARKS;
+    return `<span class="pkc-pm fixed" title="An MCQ's marks are fixed by the paper. Change the paper's marks under 🏷 Codes and filing if they are wrong.">🔒 <b>${escapeHtml(_pkcMarksWord(n))}</b> · MCQ, fixed</span>`;
+  }
+  return _pkcPartBoxHtml(id, mk.host.get(blk.id));
+}
+function _pkcPartChipsHtml(id, mk) {
+  return mk.view.parts.map(p => {
+    const slot = mk.slots.find(sl => sl.key === p.key);
+    // A part with no answer box shown here gets its box in the strip instead.
+    if (slot && p.place === 'ok' && !mk.hosted.has(p.key)) return `<span class="pkc-pm-chip edit"><b>${escapeHtml(p.key ? _pkcPartName(p.key) : 'Whole question')}</b> ${_pkcPartBoxHtml(id, slot)}</span>`;
+    const val = p.place !== 'ok' ? 'no place' : p.value ? String(p.value) : '–';
+    return `<span class="pkc-pm-chip${p.value ? '' : ' unset'}${p.place !== 'ok' ? ' off' : ''}"><b>${escapeHtml(p.key ? _pkcPartName(p.key) : 'Whole question')}</b> ${escapeHtml(val)}</span>`;
+  }).join('<span class="pkc-pm-plus">+</span>');
+}
+function _pkcPartMsgHtml(id, mk) {
+  const v = mk.view, idq = `'${escapeHtml(id)}'`;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  let msg = '';
+  if (v.state === 'unset') msg = `<span class="pkc-pm-st warn">No part has marks yet.</span> Type each part's marks in the box beside its model answer.`;
+  else if (v.state === 'partial') msg = `<span class="pkc-pm-st warn">${v.unset ? plural(v.unset, 'part') + ' still need' + (v.unset === 1 ? 's' : '') + ' marks.' : 'Not every part can hold marks.'}</span> So far the parts add up to <b>${v.sum}</b>${v.paper ? `; the paper says <b>${v.paper}</b>` : ''}.`;
+  else if (v.state === 'mismatch') msg = `<span class="pkc-pm-st bad">⚠ The parts add up to ${v.sum}, but the paper says ${v.paper}.</span> <button type="button" class="pkc-mini" onclick="pkcPartsToPaper(${idq})" title="Sets the paper's marks (🏷 Codes and filing) to what the parts add up to">Make the paper ${Math.min(PMR.PMR_MAX_MARKS, v.sum)}</button> or change a part.`;
+  else if (v.state === 'ok') msg = v.paper ? `<span class="pkc-pm-st ok">✓ The parts add up to ${v.sum}, the same as the paper.</span>` : `<span class="pkc-pm-st ok">The parts add up to ${v.sum}.</span>`;
+  if (v.noPlace) msg += ` <span class="pkc-pm-note">${plural(v.noPlace, 'part')} ha${v.noPlace === 1 ? 's' : 've'} no wording of its own to carry marks; give ${v.noPlace === 1 ? 'it' : 'them'} a line in ✏️ Edit the question itself.</span>`;
+  if (v.stray) msg += ` <span class="pkc-pm-note">${plural(v.stray, 'more mark')} sit${v.stray === 1 ? 's' : ''} on a block that is not a part's place; changing any part's marks tidies ${v.stray === 1 ? 'it' : 'them'} away, as 📏 Read marks does.</span>`;
+  return msg;
+}
+function _pkcPartSumHtml(id, mk) {
+  return `<div class="pkc-pm-h">📏 Marks for each part</div><div class="pkc-pm-parts">${_pkcPartChipsHtml(id, mk)}</div><div class="pkc-pm-msg">${_pkcPartMsgHtml(id, mk)}</div>`;
+}
+// Repaints the totals (and the header's "3 marks") without touching the boxes
+// being typed in.
+function _pkcMarksRefresh(id) {
+  const d = _pkc && _pkc.drafts[id]; if (!d) return;
+  const qm = document.getElementById('pkcQMarks'); if (qm) qm.textContent = _pkcMarksWord(d.paper.marks);
+  document.querySelectorAll('#pkcSide .pkc-pm.fixed b').forEach(el => { el.textContent = _pkcMarksWord(Number(d.paper.marks) || CPB_MCQ_MARKS); });
+  const el = document.getElementById('pkcPmSum'); if (!el || !d.bank) return;
+  let mk = null; try { mk = _pkcMarksInfo(d.bank, d.paper.marks); } catch (e) { mk = null; }
+  if (!mk || mk.mcq) return;
+  const msg = el.querySelector('.pkc-pm-msg'); if (msg) msg.innerHTML = _pkcPartMsgHtml(id, mk);
+  const chips = el.querySelector('.pkc-pm-parts');
+  if (chips && !chips.contains(document.activeElement)) chips.innerHTML = _pkcPartChipsHtml(id, mk);
+}
+function pkcSetPartMarks(id, key, raw) {
+  const d = _pkcDraft(id); if (!d || !d.bank) return;
+  const bl = d.bank.blocks || [];
+  const slots = _pmrSlots(d.bank);
+  const before = PMR.partMarksView(slots, d.paper.marks, cpbQuestionMarks(d.bank));
+  const res = PMR.setPartMarks(bl, slots, key, raw);
+  const wraps = document.querySelectorAll(`#pkcSide [data-pkc-pm="${CSS.escape(String(key))}"]`);
+  if (!res.ok) {
+    wraps.forEach(w => { w.classList.add('bad'); const t = w.querySelector('.pkc-pm-w'); if (t) t.textContent = `whole number 1–${PMR.PMR_PART_MAX}`; });
+    return;
+  }
+  wraps.forEach(w => {
+    w.classList.remove('bad');
+    w.classList.toggle('unset', !res.value);
+    const t = w.querySelector('.pkc-pm-w'); if (t) t.textContent = res.value ? (res.value === 1 ? 'mark' : 'marks') : 'marks not set';
+  });
+  const after = PMR.partMarksView(_pmrSlots(d.bank), d.paper.marks, cpbQuestionMarks(d.bank));
+  const follow = PMR.paperTotalAfter(before.sum, after.sum, d.paper.marks);
+  if (res.changed || res.cleared) _pkcTouch(id, 'bank');
+  if (follow != null) {
+    d.paper.marks = follow;
+    const inp = document.getElementById('pkcPaperMarks'); if (inp) inp.value = String(follow);
+    _pkcTouch(id, 'paper');
+  }
+  _pkcMarksRefresh(id);
+}
+function pkcPartsToPaper(id) {
+  const d = _pkcDraft(id); if (!d || !d.bank) return;
+  const v = PMR.partMarksView(_pmrSlots(d.bank), d.paper.marks, cpbQuestionMarks(d.bank));
+  if (!(v.sum > 0)) return;
+  d.paper.marks = Math.min(PMR.PMR_MAX_MARKS, v.sum);
+  const inp = document.getElementById('pkcPaperMarks'); if (inp) inp.value = String(d.paper.marks);
+  _pkcTouch(id, 'paper');
+  _pkcMarksRefresh(id);
+  showToast(`The paper now says ${_pkcMarksWord(d.paper.marks)} — press 💾 Save to keep it`, 'info');
 }
 
 // ── 🔑 keywords (v1.465.0) ───────────────────────────────────────────────
@@ -85221,6 +85362,9 @@ function _pkcBoxTarget(d, key) {
   let part = '';
   try { if (qHasParts(bl)) part = qPartOf(qPartMap(bl), blk) || ''; } catch (e) { part = ''; }
   let marks = 0; try { marks = qMarksOf(blk) || 0; } catch (e) {}
+  // 📏 The part's own marks (v1.480.0) — where Read marks and the checker's
+  // marks boxes keep them — so 🤖 Answer / ✍️ Complete write for that many.
+  if (!marks) { try { const sl = _pmrSlots(d.bank).find(x => x.key === part && x.target >= 0); if (sl) marks = Number(sl.current) || 0; } catch (e) {} }
   if (blk.type === 'explanation') return field === 'content' ? { kind: 'explanation', blk, field, part, label: 'Explanation' } : null;
   const f = _pkcAnswerFields(blk).find(x => x.field === field);
   if (!f) return null;
@@ -85378,6 +85522,7 @@ function pkcSetP(id, field, value) {
   const d = _pkcDraft(id); if (!d) return;
   d.paper[field] = value;
   _pkcTouch(id, 'paper');
+  if (field === 'marks') _pkcMarksRefresh(id);
 }
 function pkcSetBankTopic(id, value) {
   const d = _pkcDraft(id); if (!d || !d.bank) return;
@@ -87069,6 +87214,8 @@ window.pkcSetP = pkcSetP;
 window.pkcSetBankTopic = pkcSetBankTopic;
 window.pkcSetCorrect = pkcSetCorrect;
 window.pkcSetBankText = pkcSetBankText;
+window.pkcSetPartMarks = pkcSetPartMarks;
+window.pkcPartsToPaper = pkcPartsToPaper;
 window.pkcAddExplanation = pkcAddExplanation;
 window.pkcRemoveExplanation = pkcRemoveExplanation;
 window.pkcKwToggle = pkcKwToggle;

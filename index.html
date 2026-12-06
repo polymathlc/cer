@@ -299,9 +299,9 @@
 <!-- Start fetching the app module immediately. Without this the browser only
      discovers app.js once it has parsed its way down to the <script> tag near
      the end of the document, so the download would start hundreds of ms late. -->
-  <link rel="modulepreload" href="app.js?v=1.479.0">
+  <link rel="modulepreload" href="app.js?v=1.480.0">
 <!-- 🙋 Consults (v1.446.0): the archive window shared with Study Buddy, Ans Key and the Maths portal. -->
-<link rel="stylesheet" href="consult-answer.css?v=1.479.0">
+<link rel="stylesheet" href="consult-answer.css?v=1.480.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- The "Your next lightbulb moment" card (practice-preview.js) asks the sample service for its
@@ -324,7 +324,7 @@
      preview copy these links with media="all"). quest-frames.css is loaded the
      same non-blocking way. -->
 <link rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Pixelify+Sans:wght@400..700&display=swap">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="quest-frames.css?v=1.479.0">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="quest-frames.css?v=1.480.0">
 
 <!-- Tailwind, prebuilt. This used to be <script src="cdn.tailwindcss.com">:
      the Play CDN, which ships a full CSS compiler to the browser, scans the
@@ -5953,6 +5953,27 @@ body.pkc-open { overflow:hidden; }
 .pkc-kw-total { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:#e8f0f8; color:var(--accent-blue,#2d6ca8); font-size:0.7rem; font-weight:700; text-transform:none; letter-spacing:0; }
 .pkc-part { display:inline-block; font-weight:800; color:var(--primary,#0b6b4f); }
 .pkc-mk { font-weight:600; color:var(--text-muted); }
+.pkc-pm { display:inline-flex; align-items:center; gap:5px; margin-left:10px; font-size:0.78rem; font-weight:600; color:var(--text-muted); vertical-align:middle; }
+.pkc-pm-in { width:3.4em; padding:3px 4px; border:1.5px solid var(--primary,#0b6b4f); border-radius:8px; font:inherit; font-weight:800; font-size:0.9rem; text-align:center; color:var(--primary,#0b6b4f); background:#fff; }
+.pkc-pm.unset .pkc-pm-in { border-style:dashed; border-color:#d97706; background:#fffbeb; }
+.pkc-pm.unset .pkc-pm-w { color:#b45309; }
+.pkc-pm.bad .pkc-pm-in { border-color:#dc2626; background:#fef2f2; }
+.pkc-pm.bad .pkc-pm-w { color:#dc2626; }
+.pkc-pm.off { color:#b45309; font-style:italic; }
+.pkc-pm.fixed { padding:2px 8px; border-radius:999px; background:var(--bg-secondary,#f1f5f9); }
+.pkc-pm-sum { margin:6px 0 10px; padding:8px 10px; border:1px dashed var(--border,#cbd5e1); border-radius:10px; background:#f8fafc; font-size:0.8rem; }
+.pkc-pm-h { font-weight:700; margin-bottom:4px; }
+.pkc-pm-parts { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:4px; }
+.pkc-pm-chip { padding:1px 8px; border-radius:999px; background:#e6f4ef; color:var(--primary,#0b6b4f); font-weight:600; }
+.pkc-pm-chip.unset { background:#fffbeb; color:#b45309; }
+.pkc-pm-chip.off { background:#fef2f2; color:#b91c1c; }
+.pkc-pm-chip.edit { background:transparent; padding:0; }
+.pkc-pm-chip.edit .pkc-pm { margin-left:4px; }
+.pkc-pm-plus { color:var(--text-muted); }
+.pkc-pm-st.ok { color:var(--primary,#0b6b4f); font-weight:700; }
+.pkc-pm-st.warn { color:#b45309; font-weight:700; }
+.pkc-pm-st.bad { color:#b91c1c; font-weight:700; }
+.pkc-pm-note { display:block; margin-top:3px; color:var(--text-muted); }
 .pkc-opt { display:flex; align-items:flex-start; gap:8px; padding:7px 9px; border:1px solid var(--border); border-radius:9px; cursor:pointer; font-size:0.84rem; line-height:1.45; }
 .pkc-opt input { -webkit-appearance:radio; appearance:auto; width:16px; height:16px; margin:2px 0 0; flex:none; accent-color:var(--primary,#0b6b4f); background:none; border:none; }
 .pkc-opt.on { border-color:var(--primary,#0b6b4f); background:var(--primary-light,#eaf3ef); }
@@ -13733,7 +13754,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Tower Defense MCQ — answer 3 science questions before each round. Every question also pays 🪙 points into your wallet for booster packs.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-defenders.html?v=1.479.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-defenders.html?v=1.480.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="defendersFrame" class="embed-frame" title="Science Defenders — Tower Defense MCQ"></iframe>
     </div>
@@ -13747,7 +13768,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Roguelite top-down shooter — clear rooms, answer science questions to pick power-ups. Every question also pays 🪙 points into your wallet for booster packs.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-raiders.html?v=1.479.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-raiders.html?v=1.480.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="raidersFrame" class="embed-frame" title="Science Raiders — Roguelite Shooter MCQ"></iframe>
     </div>
@@ -13763,7 +13784,7 @@ html { scroll-behavior:smooth; }
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><button class="btn btn-primary" id="spireBookBtn" type="button" style="font-size:0.82rem;">🃏 Spellbook &amp; Packs</button>
-          <a class="btn btn-outline" href="science-spire.html?v=1.479.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a>
+          <a class="btn btn-outline" href="science-spire.html?v=1.480.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a>
         </div>
       </div>
       <iframe id="spireFrame" class="embed-frame" title="Science Spire — Deck-building MCQ Roguelike"></iframe>
@@ -13778,7 +13799,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Top-down action RPG — pick a class, grow a Diablo-style skill tree, and answer a science question every 20 seconds. Beta: no game leaderboard yet, but questions still count.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-legends.html?v=1.479.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-legends.html?v=1.480.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="legendsFrame" class="embed-frame" title="Science Legends — Top-Down Action RPG MCQ (BETA)"></iframe>
     </div>
@@ -13792,7 +13813,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Dungeon crawler — procedural floors, idle monster packs, boss loot, and questions powered by action points: answer wrong and you fight the next turn on ⅓ actions.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-slayers.html?v=1.479.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-slayers.html?v=1.480.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="slayersFrame" class="embed-frame" title="Science Slayers — Dungeon Crawler MCQ (BETA)"></iframe>
     </div>
@@ -17360,20 +17381,20 @@ body.lore-reading { overflow: hidden; }
      before the page can paint, and the browser fetches and compiles it in
      parallel with the markup instead of afterwards. -->
 <script defer src="landing-motion.js"></script>
-<link rel="stylesheet" href="game-insights.css?v=1.479.0">
+<link rel="stylesheet" href="game-insights.css?v=1.480.0">
 <script defer src="rpg-svg-art.js"></script>
 <script defer src="rpg-hero-svg.js"></script>
 <script defer src="spire-svg-art.js"></script>
 <script defer src="shape-snap.js"></script>
-<script defer src="pwa-install.js?v=1.479.0"></script>
-  <script src="worksheet-cover.js?v=1.479.0"></script>
-  <script src="quest-frames.js?v=1.479.0"></script>
-  <script defer src="consult-answer.js?v=1.479.0"></script>
-  <script defer src="consult-bridge.js?v=1.479.0"></script>
-  <script src="game-question-pressure.js?v=1.479.0"></script>
-  <script src="game-question-flag.js?v=1.479.0"></script>
-  <script src="teacher-voice.js?v=1.479.0"></script>
-  <script type="module" src="app.js?v=1.479.0"></script>
+<script defer src="pwa-install.js?v=1.480.0"></script>
+  <script src="worksheet-cover.js?v=1.480.0"></script>
+  <script src="quest-frames.js?v=1.480.0"></script>
+  <script defer src="consult-answer.js?v=1.480.0"></script>
+  <script defer src="consult-bridge.js?v=1.480.0"></script>
+  <script src="game-question-pressure.js?v=1.480.0"></script>
+  <script src="game-question-flag.js?v=1.480.0"></script>
+  <script src="teacher-voice.js?v=1.480.0"></script>
+  <script type="module" src="app.js?v=1.480.0"></script>
 <!-- 🔐 Polymath student access (v1.0.0): the enrolment pop-up every Polymath app shares. A signed-in student is
      blocked here until an admin approves them at polymathlc.com.sg/student/#admin. Source: polymathlc/cer student/access-gate.js -->
 <script defer src="student/access-gate.js?v=1.2.0" data-app="science" data-subject="science"></script>

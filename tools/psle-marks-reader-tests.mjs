@@ -234,7 +234,7 @@ test('the prompt asks for each sub-part on its own and forbids invented MCQ mark
 });
 
 test('wiring: import, doors, overlay, before-copy first, window exports', () => {
-  assert.match(APP, /import \* as PMR from '\.\/psle-marks-core\.mjs\?v=1';/);
+  assert.match(APP, /import \* as PMR from '\.\/psle-marks-core\.mjs\?v=2';/);
   assert.match(APP, /onclick="pmrOpen\('\$\{escapeHtml\(y\)\}'\)">📏 Read marks</);
   assert.match(APP, /onclick="pmrOpen\(\)">📏 Read marks from a PDF</);
   assert.match(HTML, /id="pmrOverlay"/);
@@ -248,4 +248,102 @@ test('wiring: import, doors, overlay, before-copy first, window exports', () => 
   }
   // MCQ-only questions are never written.
   assert.match(APP, /recs\.filter\(pq => !_pmrIsMcqRecord\(pq\)\)/);
+});
+
+// ── v1.480.0: each part's marks beside its model answer in the 🔍 checker ──
+test('checker marks: cleanPartMarks takes 1..10 whole numbers, blank/0 clears, refuses the rest', () => {
+  assert.deepEqual(PMR.cleanPartMarks(''), { ok: true, value: 0 });
+  assert.deepEqual(PMR.cleanPartMarks('0'), { ok: true, value: 0 });
+  assert.deepEqual(PMR.cleanPartMarks(' 2 '), { ok: true, value: 2 });
+  assert.equal(PMR.cleanPartMarks('10').value, 10);
+  assert.equal(PMR.cleanPartMarks('11').ok, false);
+  assert.equal(PMR.cleanPartMarks('2.5').ok, false);
+  assert.equal(PMR.cleanPartMarks('-1').ok, false);
+  assert.equal(PMR.cleanPartMarks('two').ok, false);
+});
+
+test('checker marks: setting (b)(ii) typed into the wording writes its own block and nothing else', () => {
+  const bl = [
+    T('(a) Which is heavier?', { part: 'a', marks: 1 }), A(),
+    T('(b) The phone was dropped.', { part: 'b' }),
+    T('(i) Explain why it broke.', { marks: 1 }), A(),
+    T('(ii) Suggest a change.'), A(),
+  ];
+  const s = slots(bl);
+  const before = PMR.partMarksView(s, 4, 2);
+  assert.equal(before.state, 'partial');
+  assert.equal(before.unset, 1);
+  assert.equal(before.sum, 2);
+  const r = PMR.setPartMarks(bl, s, 'b.ii', '2');
+  assert.equal(r.ok, true);
+  assert.equal(bl[5].marks, 2);
+  assert.equal(bl[0].marks, 1);
+  assert.equal(bl[3].marks, 1);
+  assert.equal(bl[2].marks, undefined, 'the (b) stem never gets marks');
+  const after = PMR.partMarksView(slots(bl), 4, 4);
+  assert.equal(after.state, 'ok');
+  assert.equal(after.sum, 4);
+});
+
+test('checker marks: blank clears one part, others keep theirs; a stray number is tidied away', () => {
+  const bl = [T('(a) Q', { part: 'a', marks: 2 }), A({ marks: 3 }), T('(b) Q', { part: 'b', marks: 1 }), A()];
+  const s = slots(bl);
+  const v = PMR.partMarksView(s, 3, 6);
+  assert.equal(v.stray, 3);
+  const r = PMR.setPartMarks(bl, s, 'a', '');
+  assert.equal(r.ok, true);
+  assert.equal(bl[0].marks, undefined);
+  assert.equal(bl[2].marks, 1);
+  assert.equal(bl[1].marks, undefined, 'the stray mark on the answer box is taken off');
+});
+
+test('checker marks: a single unlabelled answer has one box for the whole question', () => {
+  const bl = [T('Look at the set-up.'), { type: 'image', url: 'u' }, T('Explain what happens.'), A()];
+  const s = slots(bl);
+  assert.equal(PMR.partMarksView(s, 2, 0).state, 'unset');
+  assert.equal(PMR.setPartMarks(bl, s, '', '2').ok, true);
+  assert.equal(bl[2].marks, 2);
+  assert.equal(PMR.partMarksView(slots(bl), 2, 2).state, 'ok');
+});
+
+test('checker marks: a part with no place is refused and counted', () => {
+  const bl = [T('(a) one', { part: 'a' }), A({ part: 'b' }), A()];
+  const s = slots(bl);
+  assert.equal(PMR.setPartMarks(bl, s, 'b', '1').ok, false);
+  assert.equal(PMR.setPartMarks(bl, s, 'z', '1').why, 'no-part');
+  assert.equal(PMR.partMarksView(s, 2, 0).noPlace, 1);
+});
+
+test('checker marks: mismatch only when every part is set; paper total follows only while it agreed', () => {
+  const bl = [T('(a) Q', { part: 'a', marks: 1 }), A(), T('(b) Q', { part: 'b', marks: 1 }), A()];
+  assert.equal(PMR.partMarksView(slots(bl), 3, 2).state, 'mismatch');
+  assert.equal(PMR.partMarksView(slots(bl), 2, 2).state, 'ok');
+  assert.equal(PMR.partMarksView(slots(bl), 0, 2).state, 'ok');
+  assert.equal(PMR.partMarksView([], 2, 0).state, 'none');
+  assert.equal(PMR.paperTotalAfter(2, 3, 2), 3, 'agreed before → follows');
+  assert.equal(PMR.paperTotalAfter(0, 1, 0), 1, 'no paper marks → takes the parts');
+  assert.equal(PMR.paperTotalAfter(2, 3, 5), null, 'a hand-set total that disagreed is left alone');
+  assert.equal(PMR.paperTotalAfter(0, 1, 3), null, 'the first part typed does not shrink the paper');
+  assert.equal(PMR.paperTotalAfter(2, 0, 2), null, 'clearing every part leaves the paper');
+  assert.equal(PMR.paperTotalAfter(19, 25, 19), PMR.PMR_MAX_MARKS);
+});
+
+test('checker marks wiring: boxes on the part headings, totals strip, header, window exports, MCQ fixed', () => {
+  const blk = cut('// ── 📏 each part\'s marks beside its model answer (v1.480.0)', '// ── 🔑 keywords (v1.465.0)', 'checker marks');
+  assert.match(blk, /_pmrSlots\(b\)/, 'the same slots Read marks uses');
+  assert.match(blk, /PMR\.setPartMarks\(/);
+  assert.match(blk, /PMR\.paperTotalAfter\(/);
+  assert.match(blk, /_pkcTouch\(id, 'bank'\)/);
+  assert.match(blk, /qIsMcqOnly\(bl\)/);
+  assert.match(blk, /MCQ, fixed/);
+  assert.doesNotMatch(blk, /saveQuestion|setDoc\(|savePaperData/, 'nothing is written until 💾 Save');
+  assert.match(APP, /'Model answer'\}\$\{qMarksOf\(blk\)[^\n]*\$\{pmHtml\(blk\)\}<\/div>/);
+  assert.match(APP, /Correct option students are marked against\$\{pmHtml\(blk\)\}/);
+  assert.match(APP, /id="pkcPmSum"/);
+  assert.match(APP, /id="pkcQMarks"/);
+  assert.match(APP, /id="pkcPaperMarks"/);
+  assert.match(APP, /if \(field === 'marks'\) _pkcMarksRefresh\(id\);/);
+  assert.match(APP, /window\.pkcSetPartMarks = pkcSetPartMarks;/);
+  assert.match(APP, /window\.pkcPartsToPaper = pkcPartsToPaper;/);
+  assert.match(HTML, /\.pkc-pm-in \{/);
 });
