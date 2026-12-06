@@ -2,6 +2,30 @@
 
 Guidance for Claude when working in this repo.
 
+## ➕ Add explanations and ✨ Polish in the answer key checker (v1.477.0)
+
+Owner asked (2026-12-06): add an explanation block below a model answer straight from the 🔍 checker (no trip to the
+block editor), and a button on explanations and answer keys that improves grammar and sentence structure only,
+"does not change the length much and does not add anything new".
+- **➕ Add explanation** (`_pkcExplainSlots`, `_pkcAddExHtml`, `pkcAddExplanation`, `pkcRemoveExplanation`,
+  `_pkcDropEmptyNewExplanations`, `.pkc-addex*` / `.pkc-ex-*` CSS). A part HAS an explanation when an explanation
+  block is filed under its key or its whole letter (`qPartKeyIn(answerKey, explKey)`); a QPART_NONE note does not
+  count for a lettered part (same rule as `qPartsWithoutExplanation`). The button sits under the LAST answer of each
+  part without one (an MCQ block or the last model-answer block). It inserts `createBlock('explanation')` on the DRAFT
+  right after that answer, with NO `part` field, so `qPartMap` files it under the answer's part and sub-part (typed
+  romans included). The new box gets the AI bar like any explanation; `d.exNew` marks it (🗑 Remove until saved, a
+  "new" tag). An added box still empty at 💾 Save is dropped before the before-copy; adding alone is not dirty.
+- **✨ Polish** is a fourth `PKC.FIELD_AI_MODES` entry on every box the other three sit under. Prompt: grammar,
+  spelling, punctuation, sentence structure; same meaning, order, keywords, about the same length; no new or dropped
+  points; the official key is NOT given to it. `PKC_FIELD_AI.polish`: no pictures, `noGrounding` (no style corpus).
+  `PKC.polishVerdict` refuses a reply outside 0.8–1.25× the words (±4 words slack), one that loses more than
+  max(2, 15%) of the teacher's content words, one that brings in more than max(3, 30%) new content words, one that
+  drops a marked keyword (a new grammatical form is fine), or no change. Two or more changed/new words are named under
+  the box. Writes go through `pkcSetBankText`, so keyword marks follow via `PKC.remapKeywords`; one-step ↩ Undo and the
+  💲 meter as for the others. Empty box → toast, no call. Core import `?v=7`.
+- Tests: `tools/psle-key-checker-tests.mjs` (polish rules, wiring) and the browser harness (add/remove/save in place,
+  empty box dropped, Polish/Undo/refusal); its fake `qPartMap` now inherits the part like the app's.
+
 ## 📏 PSLE marks reader — the marks off a year's PDF onto its questions (v1.475.0)
 
 Owner asked (2026-12-06): upload one year's PSLE paper PDF(s), have the system read the marks of each question and assign
