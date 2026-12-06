@@ -177,7 +177,11 @@ function buildOpenBody(q, sel, cfg) {
       : b.type === 'explanation' ? ''
       : b.type === 'plainanswer' ? '<div class="open-answer-section"><textarea class="open-answer" placeholder="Type or speak your answer..."></textarea></div>'
       : '<p>' + stripHtml(b.content || '') + '</p>';
-    const a = anchors && _FAKE_ANCHOR.includes(b.type);
+    const a = anchors && (_FAKE_ANCHOR.includes(b.type) || (b.type === 'image' && q.annotation && b.annotate !== false));
+    if (b.type === 'image' && q.annotation && b.annotate !== false) {
+      const pad = '<div class="dgn-pad"><img alt="diagram to annotate" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="320" height="180"></div>';
+      return (a ? '<span class="qkey-anchor" data-key-from="' + escapeHtml(b.id) + '" hidden></span>' : '') + pad + (a ? '<span class="qkey-anchor" data-key-to="' + escapeHtml(b.id) + '" hidden></span>' : '');
+    }
     return (a ? '<span class="qkey-anchor" data-key-from="' + escapeHtml(b.id) + '" hidden></span>' : '') + body + (a ? '<span class="qkey-anchor" data-key-to="' + escapeHtml(b.id) + '" hidden></span>' : '');
   }).join('') + '</div></div>';
 }
@@ -191,6 +195,9 @@ const marksKit = [
   "var QPART_NONE = '-';\nfunction qPartUnfiled(b) { return !!b && String(b.part == null ? '' : b.part).trim() === QPART_NONE; }\n",
   cut(app, 'function qIsMcqOnly(blocks) {', '// Take a printed marks marker back out'),
   cut(app, 'function _pmrSlots(bq) {', '\nfunction pmrOpen('),
+  // ✍️ v1.483.0: the app's own annotation-pad rules
+  'function qPartFind(bs, letter, want) { const m = qPartMap(bs); return bs.find(b => b && want(b) && qPartKeyIn(qPartOf(m, b), letter)) || null; }\nfunction _fbHasBlanks() { return false; }\nfunction handleImgError() {}\n',
+  cut(app, 'function qAnnotKeyed(block) {', "// An annotation pad's own answer"),
 ].join('');
 
 async function fixture(width, height = 900, opts = {}) {
@@ -216,7 +223,7 @@ async function fixture(width, height = 900, opts = {}) {
     const COST = await import('/cost-core.mjs');
     const PMR = await import('/pmr-core.mjs');
     await import('/question-apps.js');
-    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', 'pkcSetPartMarks', 'pkcPartsToPaper', 'pkcToggleStudentView', 'pkcCopyQuestionShot', '_pkcShotScale', '_pkcShotName', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
+    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', 'pkcSetPartMarks', 'pkcPartsToPaper', 'pkcToggleStudentView', 'pkcCopyQuestionShot', 'pkcSetAnnotWords', '_pkcShotScale', '_pkcShotName', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
     const api = new Function('PKC', 'COST', 'PMR', world + kwBlock + block + '\nreturn {' + names.map(n => n + ':' + n).join(',') + ', get state(){ return _pkc; }, world: { ppData, questionBank, paperMap } };')(PKC, COST, PMR);
     Object.assign(window, api);
     window.api = api;
@@ -905,6 +912,41 @@ function buildWorksheetHtml(sel, title, o) {
     { const t = await page.locator('#pkcPrev .pkc-pm.fixed').innerText(); ok(/2 marks\s*·\s*MCQ, fixed/i.test(t), 'marks: an MCQ shows its fixed marks: ' + t); }
     ok(await page.locator('#pkcPrev .pkc-pm-in').count() === 0 && await page.locator('#pkcPmSum').count() === 0, 'marks: no box and no strip on an MCQ');
     ok(!f.errors.length, 'marks: no page errors: ' + f.errors.join(' | '));
+    await f.close();
+  }
+  // ───────── ✍️ annotation questions: the answer screenshot IS the key (v1.483.0) ─────────
+  {
+    const extra = `
+      questionBank.push({ id: 'b32', qno: 32, title: 'Seed dispersal', topic: 'Plant Systems', annotation: true, blocks: [
+        { id: 'b32_t', type: 'text', content: '<p>Tick the box under the fruit dispersed by splitting.</p>' },
+        { id: 'b32_i', type: 'image', url: 'https://img.test/seeds.png', answerImg: 'https://img.test/seeds-key.png', answerKey: '' } ] });
+      questionBank.push({ id: 'b33', qno: 33, title: 'Label the bulb', topic: 'Light', annotation: true, blocks: [
+        { id: 'b33_t', type: 'text', content: '<p>Label the bulb.</p>' },
+        { id: 'b33_i', type: 'image', url: 'https://img.test/bulb.png' } ] });
+      ppData.questions.push({ id: 's_2023_32', year: '2023', n: 32, bk: 'B', marks: 1, topic: 'Plant Systems', type: 'recall', title: 'Seed dispersal', ans: '' });
+      ppData.questions.push({ id: 's_2023_33', year: '2023', n: 33, bk: 'B', marks: 1, topic: 'Light', type: 'recall', title: 'Label the bulb', ans: '' });
+      paperMap.s_2023_32 = 'b32'; paperMap.s_2023_33 = 'b33';
+      window.handleImgError = function () {};   // the app's own is global; the pictures do not load here
+    `;
+    const f = await fixture(1360, 900, { extra }), page = f.page;
+    await page.evaluate(() => pkcOpen('all'));
+    await page.waitForSelector('#pkcOverlay.show #pkcRail .pkc-ri');
+    await page.locator('#pkcRi_s_2023_32').click();
+    await page.waitForSelector('#pkcPrev .pkc-annot');
+    ok(await page.locator('#pkcPrev .pkc-annot .pkc-annot-img').getAttribute('src') === 'https://img.test/seeds-key.png', 'annotation: the answer screenshot is shown as the key');
+    ok(await page.evaluate(() => { const pad = document.querySelector('#pkcPrev .dgn-pad'), key = document.querySelector('#pkcPrev .pkc-annot'); return !!pad && !!key && !!(pad.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'annotation: the key sits under its diagram');
+    ok(await page.locator('#pkcPrev .dgn-pad').isVisible(), 'annotation: the diagram stays in view in the key view');
+    ok(await page.locator('#pkcPrev .pkc-addex-btn').count() === 0, 'annotation: no ➕ Add explanation for an annotation answer');
+    { const side = await page.locator('#pkcSide').innerText(); ok(!/No explanation|model answer.*blank|no answer screenshot/i.test(side), 'annotation: no missing-key or explanation finding: ' + side.slice(0, 300)); }
+    // the words are optional and plain text on the block
+    await page.locator('#pkcAnnotWords_b32_i').fill('A tick under the pea pod');
+    ok(await page.evaluate(() => api.state.drafts.s_2023_32.bank.blocks[1].answerKey) === 'A tick under the pea pod', 'annotation: the words go on the draft as typed');
+    // a pad with no screenshot and no words is still missing its key
+    await page.locator('#pkcRi_s_2023_33').click();
+    await page.waitForSelector('#pkcPrev .pkc-annot-warn');
+    { const side = await page.locator('#pkcSide').innerText(); ok(/no answer screenshot/i.test(side), 'annotation: a pad with no key is flagged'); ok(!/No explanation/.test(side), 'annotation: but not for an explanation'); }
+    await page.screenshot({ path: out + 'desktop-annotation-key.png' });
+    ok(!f.errors.length, 'annotation: no page errors: ' + f.errors.join(' | '));
     await f.close();
   }
   // ───────── tablet and phone ─────────

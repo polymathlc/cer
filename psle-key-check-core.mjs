@@ -77,6 +77,10 @@ function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(
 //     id, qno, topic, marks,           // marks = sum of every part's marks (0 = none set)
 //     mcq: null | { options: ['…', …], correct: 0-based index | -1 },
 //     answers: [{ blockId, part, kind, text }],   // every answer-bearing block
+//                                     // kind 'annot' (v1.483.0): an annotation pad;
+//                                     // its key is the answer screenshot (img: its url)
+//                                     // and/or the words in text. It needs no
+//                                     // explanation: the picture IS the answer.
 //     explanations: [{ blockId, part, text }],
 //     pictures, emptyPictures, markable, hasParts
 //   },
@@ -139,7 +143,15 @@ export function localFindings(ctx) {
     } else if (isA && Number(p.n) <= 30 && b.answers && b.answers.length && !b.answers.some(a => a.kind === 'mcq')) {
       out.push(finding('oeq-in-a', 'Details', 'low', 'An open-ended question filed under Booklet A', 'PSLE Booklet A is multiple choice. Check the booklet on the paper details.', { kind: 'booklet', value: 'B' }));
     }
-    const blanks = (b.answers || []).filter(a => a.kind !== 'mcq' && !clean(a.text));
+    const blanks = (b.answers || []).filter(a => a.kind !== 'mcq' && a.kind !== 'annot' && !clean(a.text));
+    const bareAnnot = (b.answers || []).filter(a => a.kind === 'annot' && !a.img && !clean(a.text));
+    if (bareAnnot.length) {
+      out.push(finding('annot-no-key', 'Answer key', 'high',
+        bareAnnot.length === 1
+          ? `The annotation${bareAnnot[0].part ? ' for part (' + bareAnnot[0].part + ')' : ''} has no answer screenshot`
+          : `${bareAnnot.length} annotation diagrams have no answer screenshot`,
+        'Paste the diagram with the correct annotations into its 🔑 Answer screenshot, so students and the marker can see the right answer.'));
+    }
     if (blanks.length) {
       out.push(finding('bank-answer-blank', 'Answer key', 'high',
         blanks.length === 1 ? `The model answer${blanks[0].part ? ' for part (' + blanks[0].part + ')' : ''} is blank` : `${blanks.length} model answers are blank`,
@@ -148,7 +160,10 @@ export function localFindings(ctx) {
     if (!b.markable) {
       out.push(finding('bank-unmarkable', 'Answer key', 'high', 'The bank question has no answer section', 'Practice cannot score this question at all.'));
     }
-    if (!(b.explanations || []).some(e => clean(e.text))) {
+    // An answer given only by annotation carries its own key (the marked-up
+    // picture), so no explanation applies to it (v1.483.0).
+    const needsExpl = !(b.answers || []).length || (b.answers || []).some(a => a.kind !== 'annot');
+    if (needsExpl && !(b.explanations || []).some(e => clean(e.text))) {
       out.push(finding('no-explanation', 'Explanation', 'low', 'No explanation', 'Students who get it wrong see no explanation of the answer.'));
     }
     if (b.marks > 0 && Number(p.marks) > 0 && b.marks !== Number(p.marks)) {
@@ -202,7 +217,7 @@ export function contextSig(ctx, repr) {
     AKC_VERSION, p.year, p.n, p.bk, p.marks, clean(p.topic), clean(p.ans),
     ctx && ctx.official ? [ctx.official.option || 0, clean(ctx.official.text).slice(0, 400)] : 0,
     ctx && ctx.bank ? [ctx.bank.id, ctx.bank.marks, clean(ctx.bank.topic), ctx.bank.mcq ? [ctx.bank.mcq.correct, (ctx.bank.mcq.options || []).map(clean)] : 0,
-      (ctx.bank.answers || []).map(a => clean(a.text)), (ctx.bank.explanations || []).map(e => clean(e.text)), ctx.bank.pictures || 0] : 0,
+      (ctx.bank.answers || []).map(a => clean(a.text) + (a.kind === 'annot' && a.img ? ' ⟦' + String(a.img) + '⟧' : '')), (ctx.bank.explanations || []).map(e => clean(e.text)), ctx.bank.pictures || 0] : 0,
     String(repr || ''),
   ]);
   let h = 2166136261;
@@ -226,6 +241,7 @@ export function buildPrompt(ctx, repr, opts = {}) {
   lines.push('2. Compare your answer with the ANSWER KEYS below. Is the ticked option right? Is each model answer correct, complete for the marks, and does it answer what each part actually asks?');
   lines.push('3. Check the DETAILS: are the marks sensible for what is asked, is the topic the right one from the list, is the explanation correct and does it match the key?');
   lines.push('4. Report only real problems. If the key is right, say so — do not invent issues. Minor wording style is not a problem.');
+  if (b && (b.answers || []).some(a => a.kind === 'annot')) lines.push('5. A part marked byAnnotation is answered by drawing, ticking or labelling on a diagram. Its answer key is the marked-up diagram (the answer screenshot) itself; it needs NO written model answer and NO explanation, so never report either as missing for that part.');
   if (off.option) lines.push(`The OFFICIAL PSLE answer key says Option ${off.option}. Treat it as authoritative unless the question as stored here is clearly different from the original (then say so).`);
   if (off.text) lines.push(`The OFFICIAL answer from the marking scheme${off.ocr ? ' (read by OCR from a scan, so expect spelling slips like "o" for "a")' : ''} is: """${clean(off.text).slice(0, 1800)}"""`);
   if (opts.grounding) lines.push(String(opts.grounding));
@@ -238,7 +254,9 @@ export function buildPrompt(ctx, repr, opts = {}) {
       code: b.qno ? '#' + b.qno : '', topic: clean(b.topic), totalMarks: b.marks || 0,
       options: b.mcq ? (b.mcq.options || []).map((t, i) => `(${i + 1}) ${clean(t)}`) : undefined,
       tickedOption: b.mcq ? (b.mcq.correct >= 0 ? b.mcq.correct + 1 : null) : undefined,
-      modelAnswers: (b.answers || []).filter(a => a.kind !== 'mcq').map(a => ({ part: a.part || '', answer: clean(a.text) })),
+      modelAnswers: (b.answers || []).filter(a => a.kind !== 'mcq').map(a => a.kind === 'annot'
+        ? { part: a.part || '', answer: (a.img ? '[annotated diagram: the answer screenshot is attached as a picture] ' : '[annotated diagram, no answer screenshot] ') + clean(a.text), byAnnotation: true }
+        : { part: a.part || '', answer: clean(a.text) }),
       explanations: (b.explanations || []).map(e => ({ part: e.part || '', text: clean(e.text) })),
       pictures: b.pictures || 0,
     }));

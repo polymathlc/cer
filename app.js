@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.482.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.482.0';
+import { createGameInsightsController } from './game-insights.js?v=1.483.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.483.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -11,7 +11,7 @@ import { whiteboardSnapshotBytes, whiteboardDigest, whiteboardViewerUrl, validWh
 import { cropSourcesFor, normalizeCropBox, cropPixelRect, cropSourceUpdate } from './question-crop-core.mjs?v=2';
 import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepairPlan } from './question-repair-core.mjs?v=3';
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
-import * as PKC from './psle-key-check-core.mjs?v=7';
+import * as PKC from './psle-key-check-core.mjs?v=8';
 import * as PMR from './psle-marks-core.mjs?v=2';
 import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.482.0';
+const APP_VERSION = 'v1.483.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.482.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.483.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.482.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.483.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.482.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.483.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.482.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.483.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.482.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.483.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -27003,10 +27003,16 @@ function qApplyAiParts(blocks) {
 // The parts of a question that have no explanation of their own. A note filed
 // under QPART_NONE — the one about the WHOLE question — deliberately does not
 // count for any of them: it is not what a pupil reads under part (b).
-function qPartsWithoutExplanation(blocks) {
+//
+// A part answered ONLY by an annotation pad (v1.483.0) needs no explanation:
+// its answer key is the marked-up picture itself (see qAnnotOnlyPart). Pass
+// the question as `q` where it is known, so an image pad is recognised exactly
+// as practice draws it; without it, an image counts once it carries a key.
+function qPartsWithoutExplanation(blocks, q) {
   const bs = Array.isArray(blocks) ? blocks : [];
   return qPartsUsed(bs).filter(letter =>
-    !qPartFind(bs, letter, b => b.type === 'explanation' && stripHtml(b.content || '').trim()));
+    !qPartFind(bs, letter, b => b.type === 'explanation' && stripHtml(b.content || '').trim())
+    && !qAnnotOnlyPart(bs, letter, q));
 }
 
 // "(a) … <br> (b) …" written into ONE explanation box is the per-part notes
@@ -27738,6 +27744,45 @@ function clearAllParts() {
   if (!n) { showToast('This question has no parts to clear', 'error'); return; }
   renderBlocks();
   showToast('Cleared ' + n + ' part label' + (n === 1 ? '' : 's'), 'success');
+}
+
+// ── ✍️ An annotation pad's answer screenshot IS the answer key (v1.483.0) ──
+// Zhi Kai (2026-12-06): "for annotation questions the system dont recognise
+// that this is the answer key, explanation not applicable". A part students
+// answer by drawing, ticking or labelling on a diagram is keyed by the 🔑
+// Answer screenshot on that image block (`answerImg`), with the "Answer key in
+// words" (`answerKey`) as an optional extra. Before this, every check that
+// looked for a key only knew written boxes and MCQs, so such a part read as
+// keyless and was nagged for an explanation that does not apply to it.
+//
+// qIsAnnotPad: is this block a pad students annotate? A working area with
+// `annotate`, or an image not unticked from annotating on an annotation
+// question (as buildOpenBody draws it). With no question to hand, an image
+// counts once it carries an answer screenshot or words, which only a pad has.
+function qAnnotKeyed(block) {
+  return !!block && (!!String(block.answerImg || '').trim() || !!stripHtml(block.answerKey || '').trim());
+}
+function qIsAnnotPad(block, q) {
+  if (!block) return false;
+  if (block.type === 'workingSpace') return !!block.annotate;
+  if (block.type !== 'image' || block.annotate === false) return false;
+  return (q && q.annotation) ? !!(block.url || block.answerImg) : qAnnotKeyed(block);
+}
+// A block that holds a WRITTEN key (or an MCQ's ticked option). A part with
+// one of these is answered in words, so it still wants its explanation.
+function qIsWrittenKeyBlock(b) {
+  if (!b) return false;
+  if (['mcq', 'answer', 'plainanswer', 'answerLine', 'answerKey'].indexOf(b.type) >= 0) return true;
+  try { return _fbHasBlanks(b); } catch (e) { return false; }
+}
+// Is this part (a part key, or '' for a question with no parts) answered by
+// annotation alone? Then the screenshot is its key and no explanation applies.
+function qAnnotOnlyPart(blocks, letter, q) {
+  const bs = (blocks || []).filter(Boolean);
+  if (!letter) return bs.some(b => qIsAnnotPad(b, q)) && !bs.some(qIsWrittenKeyBlock);
+  try {
+    return !!qPartFind(bs, letter, b => qIsAnnotPad(b, q)) && !qPartFind(bs, letter, qIsWrittenKeyBlock);
+  } catch (e) { return false; }
 }
 
 // An annotation pad's own answer — the marked-up screenshot and/or the words —
@@ -37480,7 +37525,10 @@ function buildOpenBody(q, containerSel, markCfg) {
   const keyAnchors = !!(markCfg && markCfg.keyAnchors);
   q.blocks.forEach(block => {
     const pLab = pOf(block);
-    const anchorIt = keyAnchors && block && block.id != null && QKEY_ANCHOR_TYPES.indexOf(block.type) >= 0;
+    // An image students annotate is an answer too (v1.483.0): its key is the
+    // answer screenshot, so the checker hangs it under the diagram.
+    const anchorIt = keyAnchors && block && block.id != null
+      && (QKEY_ANCHOR_TYPES.indexOf(block.type) >= 0 || (block.type === 'image' && isAnnot && block.annotate !== false));
     if (anchorIt) add(`<span class="qkey-anchor" data-key-from="${escapeHtml(String(block.id))}" hidden></span>`);
     switch (block.type) {
       case 'mcq':
@@ -45718,6 +45766,8 @@ function _akeRows(blocks) {
 // answer" offer — a question showing "No answer recorded" is exactly the one
 // a teacher wants to be able to fix from here.
 function _akeHasAnswer(blocks) {
+  // An annotation pad's answer screenshot / words print on the key too (v1.483.0).
+  if ((blocks || []).some(b => b && qAnnotKeyed(b) && qIsAnnotPad(b))) return true;
   return _akeRows(blocks).some(r => r.kind !== 'explanation');
 }
 
@@ -65349,7 +65399,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.482.0';
+      f.src = 'science-legends.html?v=1.483.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66706,7 +66756,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.482.0';
+  window.location.href = 'fps.html?v=1.483.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -83055,12 +83105,14 @@ function pfPartsWithoutMarks(blocks) {
 }
 // The parts with no explanation. `qPartsWithoutExplanation` is the filler's
 // own definition; a question with no parts needs one note about the whole.
-function pfPartsWithoutExplanation(blocks) {
+// A part answered only by annotation needs none (v1.483.0, qAnnotOnlyPart).
+function pfPartsWithoutExplanation(blocks, q) {
   const bs = Array.isArray(blocks) ? blocks : [];
   if (!qPartsUsed(bs).length) {
+    if (qAnnotOnlyPart(bs, '', q)) return [];
     return bs.some(b => b && b.type === 'explanation' && stripHtml(b.content || '').trim()) ? [] : [''];
   }
-  return qPartsWithoutExplanation(bs);
+  return qPartsWithoutExplanation(bs, q);
 }
 // Can a keyword be assigned on this question at all?
 function pfTakesKeywords(q) {
@@ -83076,7 +83128,7 @@ function pfPartsText(parts) {
 function pfCheckQuestion(q) {
   const bs = (q && q.blocks) || [];
   const issues = [], skipped = [];
-  const ex = pfPartsWithoutExplanation(bs);
+  const ex = pfPartsWithoutExplanation(bs, q);
   if (ex.length) issues.push({ kind: 'explanation', parts: ex, text: 'No explanation for ' + pfPartsText(ex) });
   if (pfTakesKeywords(q)) {
     if (!qHasKeywords(q)) issues.push({ kind: 'keywords', parts: [], text: 'No keywords assigned' });
@@ -84453,6 +84505,12 @@ function _pkcBankSummary(bq) {
       answers.push({ blockId: b.id, part: partOf(b), kind: 'mcq', text: ci >= 0 ? 'Option ' + (ci + 1) : '' });
       return;
     }
+    // ✍️ An annotation pad is answered on the diagram; its key is the answer
+    // screenshot (and the words, when typed). v1.483.0.
+    if (qIsAnnotPad(b, bq)) {
+      answers.push({ blockId: b.id, part: partOf(b), kind: 'annot', img: String(b.answerImg || '').trim(), text: stripHtml(b.answerKey || '').trim() });
+      return;
+    }
     const fields = _pkcAnswerFields(b);
     if (fields.length) answers.push({ blockId: b.id, part: partOf(b), kind: b.type, text: fields.map(f => stripHtml(b[f.field] || '')).filter(Boolean).join(' | ') });
     if (b.type === 'explanation') explanations.push({ blockId: b.id, part: partOf(b), text: stripHtml(b.content || '') });
@@ -84918,6 +84976,13 @@ function _pkcRenderMain(rows) {
         put(blk, `<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}Correct option students are marked against${pmHtml(blk)}</div><div class="pkc-opts">${opts}</div></div>` + addExHtml(blk));
         return;
       }
+      // ✍️ An annotation pad: its 🔑 answer screenshot IS the key (v1.483.0).
+      // No ➕ Add explanation and no "No explanation" for a part answered this
+      // way; the words are an optional extra.
+      if (qIsAnnotPad(blk, b)) {
+        put(blk, _pkcAnnotKeyHtml(id, b, blk, pl));
+        return;
+      }
       const fields = _pkcAnswerFields(blk);
       if (fields.length) {
         put(blk, `<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}${blk.type === 'answer' ? 'Model answer (Claim · Evidence · Reasoning)' : 'Model answer'}${qMarksOf(blk) ? ` <span class="pkc-mk">${qMarksBracket(qMarksOf(blk))}</span>` : ''}${pmHtml(blk)}</div>
@@ -85021,6 +85086,41 @@ function _pkcRenderMain(rows) {
     </div>`;
 }
 
+// ── ✍️ an annotation pad's key in the checker (v1.483.0) ──────────────────
+// Zhi Kai (2026-12-06): an annotation part's pasted answer screenshot was not
+// recognised as its answer key, and the checker still asked for an
+// explanation. The pad's key panel now shows the screenshot itself as the
+// answer key, with the "answer key in words" box (optional) under it. A pad
+// with neither is flagged by the core (annot-no-key). The screenshot is
+// pasted or changed in the block editor (✏️ Edit the question itself).
+function _pkcAnnotKeyHtml(id, bank, blk, pl) {
+  const img = String(blk.answerImg || '').trim();
+  const d = _pkcDraft(id);
+  const key = blk.id + '|answerKey';
+  const val = d && key in d.texts ? d.texts[key] : stripHtml(blk.answerKey || '');
+  const name = String(blk.dgnLabel || '').trim();
+  const lab = 'Answer key: the annotated diagram' + (name ? ' — ' + name : '');
+  const words = `<label class="pkc-annot-wl">Answer key in words <span>(optional: what a correct annotation must show)</span></label>
+    <textarea class="form-input" id="pkcAnnotWords_${escapeHtml(String(blk.id))}" rows="${Math.min(6, Math.max(1, Math.ceil(val.length / 90)))}" placeholder="${img ? 'Not needed: the screenshot above is the answer key' : 'e.g. a tick in the box under the pea pod'}" oninput="pkcSetAnnotWords('${escapeHtml(id)}','${escapeHtml(blk.id)}',this.value)">${escapeHtml(val)}</textarea>`;
+  const body = img
+    ? `<img class="pkc-annot-img" src="${escapeHtml(transformImageUrl(img))}" onerror="handleImgError(this)" alt="Answer screenshot: the diagram with the correct annotations">
+       <div class="pkc-annot-ok">✓ This screenshot is the answer key. No explanation is needed for an annotation answer.</div>`
+    : (stripHtml(blk.answerKey || '').trim()
+      ? `<div class="pkc-annot-warn">No answer screenshot yet; the words below are the key. Paste the marked-up diagram in the block editor (✏️ Edit the question itself) to show students the right answer.</div>`
+      : `<div class="pkc-annot-warn">⚠ No answer key: paste the diagram with the correct annotations into this picture's 🔑 Answer screenshot in the block editor (✏️ Edit the question itself).</div>`);
+  return `<div class="pkc-keyblk pkc-annot"><div class="pkc-keyblk-h">${pl}${escapeHtml(lab)}</div>${body}${words}</div>`;
+}
+// The words are plain text on the block (the block editor's own field), not
+// HTML, so they skip the model-answer setter's HTML and keyword handling.
+function pkcSetAnnotWords(id, blockId, text) {
+  const d = _pkcDraft(id); if (!d || !d.bank) return;
+  const blk = (d.bank.blocks || []).find(b => b && String(b.id) === String(blockId));
+  if (!blk) return;
+  d.texts[blockId + '|answerKey'] = text;
+  blk.answerKey = String(text || '');
+  _pkcTouch(id, 'bank');
+}
+
 // ── 🔑 the keys under each part of the question (v1.482.0) ─────────────────
 // Zhi Kai asked (2026-12-06): "rather than the explanation and model answers be
 // at the bar on the right which requires me to scroll, have them and all the
@@ -85061,7 +85161,8 @@ function _pkcPlaceKeys(host, keyList) {
         const wrap = document.createElement('div');
         wrap.className = 'pkc-stu';
         wrap.appendChild(range.extractContents());
-        if (wrap.querySelector('.mcq-block, input[type=radio], table')) wrap.classList.add('keep');
+        // an annotation diagram is the question itself, so it stays in view (v1.483.0)
+        if (wrap.querySelector('.mcq-block, input[type=radio], table, .dgn-pad')) wrap.classList.add('keep');
         from.parentNode.insertBefore(wrap, to);
       }
       if (empty && cur && cur.parentNode === to.parentNode && onlyMarkers(cur, from)) {
@@ -87327,6 +87428,7 @@ window.pkcSetP = pkcSetP;
 window.pkcSetBankTopic = pkcSetBankTopic;
 window.pkcSetCorrect = pkcSetCorrect;
 window.pkcSetBankText = pkcSetBankText;
+window.pkcSetAnnotWords = pkcSetAnnotWords;
 window.pkcSetPartMarks = pkcSetPartMarks;
 window.pkcPartsToPaper = pkcPartsToPaper;
 window.pkcAddExplanation = pkcAddExplanation;

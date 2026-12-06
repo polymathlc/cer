@@ -217,7 +217,7 @@ const END = APP.indexOf('// End PSLE answer key checker');
 const BLOCK = APP.slice(START, END);
 
 test('app.js imports the core and ships the block', () => {
-  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=7';"), 'the core changed in v1.478.0 (✨ Polish), so its ?v= moved with it');
+  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=8';"), 'the core changed in v1.483.0 (annotation answers), so its ?v= moved with it');
   assert.ok(START > 0 && END > START, 'block present');
 });
 
@@ -633,7 +633,7 @@ test('typed concepts: the screen shows the note under the box and Undo still put
   assert.match(fn, /live\.aiUndo\[key\] = now/, 'Undo keeps what was typed');
   assert.match(fn, /aiNote\[key\] = res\.flag/, 'the note is kept for the box');
   assert.match(BLOCK, /pkc-ai-note/, 'and drawn under it');
-  assert.match(APP, /psle-key-check-core\.mjs\?v=7/, 'the core import was bumped');
+  assert.match(APP, /psle-key-check-core\.mjs\?v=8/, 'the core import was bumped');
 });
 
 // ── ✨ Polish: grammar and sentence structure only (v1.478.0) ──────────────
@@ -784,4 +784,50 @@ test('v1.482.0: model answers and explanations sit under each part, and only in 
   assert.match(INDEX, /\.pkc-preview \.qkey-anchor \{ display:none !important; \}/);
   assert.match(INDEX, /\.pkc-preview\.pkc-keys \.pkc-stu:not\(\.keep\) \{ display:none; \}/);
   assert.match(INDEX, /\.pkc-preview:not\(\.pkc-keys\) \.pkc-inkey \{ display:none; \}/);
+});
+
+test('v1.483.0: an annotation answer screenshot IS the answer key, and needs no explanation', () => {
+  const annotOnly = (a) => ctx({ bk: 'B', n: 31, ans: '' }, bank({ mcq: null, explanations: [], answers: [{ blockId: 'img', part: '', kind: 'annot', img: 'https://x/ans.png', text: '', ...a }] }));
+  // keyed by the screenshot alone: no blank-answer, no missing-key, no "No explanation"
+  let f = ids(PKC.localFindings(annotOnly()));
+  for (const gone of ['bank-answer-blank', 'annot-no-key', 'no-explanation']) assert.ok(!f.includes(gone), gone + ' is not raised for a keyed annotation');
+  // the words alone are a key too
+  f = ids(PKC.localFindings(annotOnly({ img: '', text: 'tick under the pea pod' })));
+  assert.ok(!f.includes('annot-no-key'));
+  // neither: still flagged as missing its key (but not as needing an explanation)
+  f = ids(PKC.localFindings(annotOnly({ img: '', text: '' })));
+  assert.ok(f.includes('annot-no-key'), 'an annotation with no screenshot and no words has no key');
+  assert.ok(!f.includes('no-explanation'));
+  // a written part beside it still wants its explanation
+  const mixed = ctx({ bk: 'B', n: 31, ans: '' }, bank({ mcq: null, explanations: [], answers: [
+    { blockId: 'img', part: 'a', kind: 'annot', img: 'https://x/ans.png', text: '' },
+    { blockId: 'p', part: 'b', kind: 'plainanswer', text: 'It expands.' }] }));
+  assert.ok(ids(PKC.localFindings(mixed)).includes('no-explanation'));
+  // the AI second marker is told the picture is the key
+  const prompt = PKC.buildPrompt(annotOnly(), 'Q', {});
+  assert.match(prompt, /byAnnotation/);
+  assert.match(prompt, /NO explanation/);
+  // a new screenshot makes an old AI verdict stale
+  assert.notEqual(PKC.contextSig(annotOnly(), 'Q'), PKC.contextSig(annotOnly({ img: 'https://x/other.png' }), 'Q'));
+});
+
+test('v1.483.0: the app reads annotation pads as answers everywhere a key or explanation is looked for', () => {
+  assert.match(APP, /function qIsAnnotPad\(block, q\)/);
+  assert.match(APP, /function qAnnotOnlyPart\(blocks, letter, q\)/);
+  // the explanation rules skip a part answered by annotation alone
+  assert.match(APP, /&& !qAnnotOnlyPart\(bs, letter, q\)\);/, 'qPartsWithoutExplanation');
+  assert.match(APP, /if \(qAnnotOnlyPart\(bs, '', q\)\) return \[\];/, 'the paper format report, whole question');
+  assert.match(APP, /const ex = pfPartsWithoutExplanation\(bs, q\);/);
+  // the checker summary hands the core an 'annot' answer with the screenshot
+  assert.match(BLOCK, /kind: 'annot', img: String\(b\.answerImg \|\| ''\)\.trim\(\)/);
+  // the panel shows the screenshot under the diagram, never a ➕ Add explanation
+  const panel = BLOCK.slice(BLOCK.indexOf('function _pkcAnnotKeyHtml('), BLOCK.indexOf('function pkcSetAnnotWords('));
+  assert.match(panel, /pkc-annot-img/);
+  assert.doesNotMatch(panel, /_pkcAddExHtml|pkcAddExplanation/);
+  assert.match(BLOCK, /if \(qIsAnnotPad\(blk, b\)\) \{\s*put\(blk, _pkcAnnotKeyHtml\(id, b, blk, pl\)\);/);
+  // the diagram itself stays in view in the key view, and an annotated image is anchored
+  assert.match(BLOCK, /input\[type=radio\], table, \.dgn-pad'\)\) wrap\.classList\.add\('keep'\)/);
+  assert.match(APP, /block\.type === 'image' && isAnnot && block\.annotate !== false\)\);/);
+  assert.match(APP, /window\.pkcSetAnnotWords = pkcSetAnnotWords;/);
+  assert.match(INDEX, /\.pkc-annot \.pkc-annot-img/);
 });

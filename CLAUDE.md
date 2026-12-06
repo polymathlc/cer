@@ -2,6 +2,29 @@
 
 Guidance for Claude when working in this repo.
 
+## ✍️ An annotation answer screenshot IS the answer key; no explanation applies (v1.483.0)
+
+Owner report (2026-12-06): "for annotation questions the system dont recognise that this is the answer key, explanation not
+applicable" and "the answer block system doesn't work for annotation". A part students answer by drawing / ticking /
+labelling on a diagram is keyed by that image block's 🔑 Answer screenshot (`answerImg`); "Answer key in words"
+(`answerKey`) is optional. Every key / explanation check only knew written boxes and MCQs. Now (helpers right before
+`_pushAnnotAnswerKey`):
+- `qAnnotKeyed(b)`, `qIsAnnotPad(b, q)` (workingSpace with `annotate`; an image not unticked on an annotation question,
+  or, with no question to hand, an image carrying a screenshot/words), `qIsWrittenKeyBlock(b)` and
+  `qAnnotOnlyPart(blocks, letter, q)` ('' = a question with no parts).
+- **No explanation is asked for a part answered by annotation alone**: `qPartsWithoutExplanation(blocks, q)` and
+  `pfPartsWithoutExplanation(blocks, q)` (the 💡 paper format report). A written answer in the same part still needs one.
+- **🔍 Checker**: `_pkcBankSummary` hands the core `{ kind: 'annot', img, text }`. Core (`?v=8`): no blank-answer and no
+  "No explanation" for annot answers; `annot-no-key` (high) when a pad has neither screenshot nor words; the AI prompt
+  marks them `byAnnotation` and says no written answer / explanation is needed; `contextSig` includes the screenshot.
+  The pad's panel (`_pkcAnnotKeyHtml`) sits under the diagram (`buildOpenBody` anchors an annotated image with
+  `keyAnchors`; `_pkcPlaceKeys` keeps `.dgn-pad` in view): the screenshot as the key, a warning when it is missing, and
+  the optional words box (`pkcSetAnnotWords`, plain text, draft only). No ➕ Add explanation there. The screenshot is
+  still pasted/changed in the block editor.
+- `_akeHasAnswer` (✏️ edit answer) counts a keyed pad. The printed key already showed pads (`_pushAnnotAnswerKey`).
+- Tests: `tools/psle-key-checker-tests.mjs`, `tools/paper-format-tests.mjs`, the checker browser harness (two annotation
+  questions: keyed and unkeyed).
+
 ## 🔑 Answer key checker: model answers and explanations under each part (v1.482.0)
 
 Owner asked (2026-12-06): the model answers and explanations, with all their buttons, should sit under the question
