@@ -26,7 +26,15 @@ the checker block (`_pkcMarksInfo`, `_pkcPartMarksHtml`, `_pkcPartSumHtml`, `pkc
 - Tests: `tools/psle-marks-reader-tests.mjs` (core + real qPartMap + wiring) and `tools/psle-key-checker-browser.mjs`
   (now loads the real marks core, `_pmrSlots` and `qIsMcqOnly`).
 
-## 📸 Copy exported question screenshot in the answer key checker (v1.479.0)
+## 📸 Copy exported question screenshot in the answer key checker (v1.479.0; model answers added v1.481.0)
+
+**v1.481.0 (owner, same day): "this button also copies the model answers so the app can be generated to reflect them."**
+The question's own `.print-answer-key-page` from the same `buildWorksheetHtml` call is now KEPT under the question (it
+gets `pm-fit` and `#pkcShotPage .print-answer-key-page` CSS: natural height, a rule above it), so the picture carries
+each part's model answer exactly as the exported key prints it (paper number, part labels, keywords bold). Explanations
+stay out (`PKC_SHOT_DROP`, `answerKeyExtras: false`). The harness checks the orange fake model answers sit under the
+question's table. The text below predates this where it says the key is removed.
+
 
 Owner asked (2026-12-06): a button on the checker's right bar that copies a screenshot of the ENTIRE question to the
 clipboard, to paste by hand into an AI chat that builds the question's interactive app. `_pkcShot*` /

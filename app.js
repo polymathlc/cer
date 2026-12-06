@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.480.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.480.0';
+import { createGameInsightsController } from './game-insights.js?v=1.481.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.481.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.480.0';
+const APP_VERSION = 'v1.481.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.480.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.481.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.480.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.481.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.480.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.481.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.480.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.481.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.480.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.481.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -65337,7 +65337,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.480.0';
+      f.src = 'science-legends.html?v=1.481.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66694,7 +66694,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.480.0';
+  window.location.href = 'fps.html?v=1.481.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -86095,10 +86095,13 @@ function pkcAiStop() { if (_pkc && _pkc.running) { _pkc.stop = true; showToast('
 // print CSS in a hidden frame exactly as the 📖 Study Buddy export lays its
 // sheets out (`_wsAppCssForPreview` + `WS_PREVIEW_CSS`, the same fonts). It is
 // NOT paginated: the whole question, top to bottom, is one tall picture, so a
-// results table below the fold is in it. Left out: the answer key pages, the
-// worksheet header and name strip, the explanations, and any 🧩 app block (its
-// printed QR code is the very thing being built). Answer boxes print empty, as
-// on the paper.
+// results table below the fold is in it. Under it comes the question's own
+// ANSWER KEY exactly as the exported key prints it (each part's model answer,
+// keywords bold; v1.481.0, Zhi Kai: "this button also copies the model answers
+// so the app can be generated to reflect them"). Left out: the worksheet header
+// and name strip, the explanations, and any 🧩 app block (its printed QR code is
+// the very thing being built). Answer boxes on the question print empty, as on
+// the paper.
 //
 // PICTURES ARE INLINED FIRST. A question's diagrams are on another origin; a
 // picture drawn onto a canvas without CORS taints it, and a tainted canvas
@@ -86126,6 +86129,9 @@ const PKC_SHOT_CSS = `
   html,body{ background:#fff !important; margin:0; }
   #pkcShotPage{ position:static !important; left:auto !important; width:178mm; padding:8mm 9mm; margin:0; background:#fff; box-sizing:content-box; }
   #pkcShotPage .print-question-chunk{ break-inside:auto; }
+  /* v1.481.0: the question's own answer key rides under it, at its natural
+     height (a key sheet is otherwise one fixed A4 page box), set off by a rule. */
+  #pkcShotPage .print-answer-key-page{ height:auto !important; min-height:0 !important; margin-top:9mm; padding-top:5mm; border-top:1.5pt solid #333; }
 `;
 let _pkcShotLast = null;   // { id, sig, blob, name, w, h, failed }
 let _pkcShotBusy = false;
@@ -86134,8 +86140,8 @@ function _pkcShotHtml(id) {
   const idq = `'${escapeHtml(id)}'`;
   const busy = _pkcShotBusy;
   return `<div class="pkc-shot" id="pkcShot">
-      <button type="button" class="pkc-mini pkc-shot-btn${busy ? ' busy' : ''}" id="pkcShotBtn" ${busy ? 'disabled' : ''} onclick="pkcCopyQuestionShot(${idq})" title="Copies one picture of the whole question, top to bottom, as it prints on the exported paper (no answers). Paste it into your AI chat to have it build the app.">📸 Copy exported question screenshot</button>
-      <p class="pkc-shot-note" id="pkcShotNote">The whole question as one picture, as it prints, without answers. Paste it into your AI chat (Ctrl+V / ⌘V) to build the app, then paste the code it gives you below.</p>
+      <button type="button" class="pkc-mini pkc-shot-btn${busy ? ' busy' : ''}" id="pkcShotBtn" ${busy ? 'disabled' : ''} onclick="pkcCopyQuestionShot(${idq})" title="Copies one picture of the whole question, top to bottom, as it prints on the exported paper, with its model answers under it as the exported answer key prints them. Paste it into your AI chat to have it build the app.">📸 Copy exported question screenshot</button>
+      <p class="pkc-shot-note" id="pkcShotNote">The whole question as one picture, as it prints, with its model answers under it. Paste it into your AI chat (Ctrl+V / ⌘V) to build the app, then paste the code it gives you below.</p>
     </div>`;
 }
 // The question to photograph: the checker's DRAFT of the bank question (so it
@@ -86200,8 +86206,11 @@ function _pkcShotFrame(q, num) {
     '<style>' + _wsAppCssForPreview() + WS_PREVIEW_CSS + PKC_SHOT_CSS + '</style></head><body>' +
     '<div id="printOutput"><div id="pkcShotPage" class="print-question-page pm-fit">' + html + '</div></div></body></html>');
   doc.close();
-  // Only the question itself: no key, no cover, no header or name strip.
-  doc.querySelectorAll('.print-answer-key-page, .print-front-page, .print-worksheet-header, .print-student-info').forEach(n => n.remove());
+  // The question and its model answers: no cover, no header or name strip.
+  // The answer key stays (v1.481.0, so the app the AI builds reflects the
+  // model answers), at its natural height.
+  doc.querySelectorAll('.print-front-page, .print-worksheet-header, .print-student-info').forEach(n => n.remove());
+  doc.querySelectorAll('.print-answer-key-page').forEach(n => n.classList.add('pm-fit'));
   return frame;
 }
 // Every picture becomes a data: URL, so the canvas is never tainted.

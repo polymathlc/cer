@@ -725,13 +725,15 @@ test('question screenshot: on the right bar in the 🧩 card, wired, styled', ()
   assert.match(INDEX, /\.pkc-shot-note\.ok \{/);
 });
 
-test('question screenshot: the exported paper\'s rendering, question only, no answers or app', () => {
+test('question screenshot: the exported paper\'s rendering, the question and its model answers, no explanations or app', () => {
   const frame = BLOCK.slice(BLOCK.indexOf('function _pkcShotFrame('), BLOCK.indexOf('async function _pkcShotInlineImages('));
   assert.match(frame, /buildWorksheetHtml\(\[q\], /, 'the one builder every exported paper uses');
   assert.match(frame, /answerKeyExtras: false/);
   assert.match(frame, /_wsAppCssForPreview\(\) \+ WS_PREVIEW_CSS \+ PKC_SHOT_CSS/, 'the print CSS the exported preview uses');
   assert.match(frame, /class="print-question-page pm-fit"/, 'not paginated: the natural height, top to bottom');
-  assert.match(frame, /\.print-answer-key-page, \.print-front-page, \.print-worksheet-header, \.print-student-info/);
+  assert.match(frame, /querySelectorAll\('\.print-front-page, \.print-worksheet-header, \.print-student-info'\)\.forEach\(n => n\.remove\(\)\)/);
+  assert.match(frame, /querySelectorAll\('\.print-answer-key-page'\)\.forEach\(n => n\.classList\.add\('pm-fit'\)\)/, 'v1.481.0: the model answers ride under the question, at natural height');
+  assert.match(BLOCK, /#pkcShotPage \.print-answer-key-page\{ height:auto !important;/);
   assert.match(BLOCK, /const PKC_SHOT_DROP = \['widget', 'explanation'\];/, 'the app QR and explanations never go on the picture');
   const q = BLOCK.slice(BLOCK.indexOf('function _pkcShotQuestion('), BLOCK.indexOf('function _pkcShotSig('));
   assert.match(q, /JSON\.parse\(JSON\.stringify\(src\)\)/, 'a clone: the draft is never changed');
