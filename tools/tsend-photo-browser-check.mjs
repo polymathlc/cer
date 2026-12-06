@@ -52,13 +52,14 @@ const styleOf = (html) => [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g
 const INDEX = read('index.html');
 const APP = read('app.js');
 const PATH = ['doScaleAndPrint', '_printLearnImgDims', '_printStampImgDims', '_printFlowFallback', '_printPlanPages',
-  '_printFontLinksHtml', '_wsAppCssForPreview', '_wsPreviewWhenReady', '_printPlanIn', '_printPagePxFor', '_printSetContentZoom',
+  '_printFontLinksHtml', '_wsAppCssForPreview', '_wsPreviewWhenReady', '_printPlanIn', '_printFlowSheetsIn', '_printPagePxFor', '_printSetContentZoom',
   '_printFooterHeightIn', '_printNumberHeightIn', '_printSeparatorHeightIn', '_classifyPrintChunks', 'packChunkIndices',
   '_printVerifiedZoom', '_printPlanAkPages', '_packAkRows', '_printAkPageEl', '_akPageTitle', '_printFrontPlacement', '_printFrontAnchor',
   '_printFrontRestarts', '_createPrintPageFooter', '_printApplyZoom', '_printStampPlanHeight', '_printApplyPageNumbers',
   '_printPadTallPage', '_printWrapPageContent', '_wsWritePreview', '_wsPreviewPack',
+  '_printSplittableIdx', '_printMarkSplittable',
   '_tsendPrepSheet', '_tsendSheetToJpeg', '_tsendSliceStarts', '_tsendSplitTallSheet', '_tsendSplitTallSheets', '_tsendNumberSheets'];
-const CONSTS = ['_printImgNatural', 'PRINT_ZOOM_FLOOR', 'PRINT_FIT_SAFETY', 'PRINT_GENTLE_ZOOM', 'PRINT_PAGE_RESERVE', 'A4_CONTENT_PX', 'PRINT_PAGE_PX', 'WS_PREVIEW_CSS', 'TSEND_SCALE'];
+const CONSTS = ['_printImgNatural', 'PRINT_ZOOM_FLOOR', 'PRINT_FIT_SAFETY', 'PRINT_GENTLE_ZOOM', 'PRINT_PAGE_RESERVE', 'A4_CONTENT_PX', 'PRINT_PAGE_PX', 'WS_PREVIEW_CSS', 'TSEND_SCALE', 'PRINT_KEEP_WHOLE_SEL'];
 const kitJs = [
   ...CONSTS.map((n) => topConst(APP, n)),
   ...PATH.map((n) => topFn(APP, n)),

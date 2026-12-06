@@ -2,6 +2,32 @@
 
 Guidance for Claude when working in this repo.
 
+## ✂ Printed worksheets never cut an answer box in half (v1.473.0)
+
+Owner report (2026-12-06): part (d) of a long question printed two ruled lines of its answer box at the foot of one
+page and four at the top of the next. Cause: a question taller than a sheet is "tall" and flows, and the print CSS
+released `break-inside: avoid` on EVERY box inside a `.print-chunk-tall` / `.print-page-tall`. Fix (search `KEEP WHOLE`
+in `index.html` and `app.js`):
+- **A box stays whole even on a tall question.** Only a box the planner MEASURED taller than a sheet's question room
+  gets `.print-may-split` (`PRINT_KEEP_WHOLE_SEL`, `_printSplittableIdx` / `_printMarkSplittable` in `_printPlanIn`;
+  `plan.splitIdx` is positions in each chunk's own `querySelectorAll` order, re-applied by `doScaleAndPrint`). With
+  the line caps none should ever qualify; one that does still flows instead of leaving a blank sheet. The answer
+  key's `.print-page-tall .print-ak-question` release is unchanged (a key sheet is tall only for one oversize row).
+- **Same rule for** MCQ option lists (`.mcq-block` and each option), `.print-table` and its rows, `.ws-working`,
+  `.ws-open-lines`, `.print-mcq-answer`. Pictures need nothing (never fragmented).
+- **A box keeps its question with it**: `break-before: avoid` on the boxes and `break-inside: avoid` on a
+  `.print-text-block:has(+ box)`, so a part's words are not left at the foot of a sheet with the box overleaf.
+- **Flowing pages count their sheets by letting the browser fragment them** (`_printFlowSheetsIn`: the page in a
+  one-column multicol box one sheet tall; the footer's column = sheets, +1 if the page number will not fit).
+  `plan.pageSheets` → `data-plan-sheets` → `_printPadTallPage`, and the preview's "Pages 2–5" span. Height ÷ sheet
+  under-counted once boxes jump whole, which would have numbered every later page one too low.
+- **📖 Study Buddy export** (`_tsendSliceStarts`): every keep-whole box, and each box together with the text block
+  above it, is a span the cut backs up over (still never past the 40% floor).
+- Run `PW=… PDFJS=<pdfjs-dist 3.x folder> node tools/print-keep-whole-browser.mjs` (prints a flowing question to PDF
+  with index.html's own CSS and reads each box's top/bottom markers back per page; `OLD_CSS=` an older index.html
+  shows the bug). CI: `.github/workflows/print-keep-whole.yml`. `tools/tsend-photo-browser-check.mjs` and
+  `tools/quest-frames-browser-check.mjs` carry the new helpers in their kits.
+
 ## 🧩 The question's interactive app in the answer key checker (v1.470.0)
 
 Owner asked (2026-12-06) for the 🔍 answer key checker to show the question's interactive app and let them edit or paste
@@ -1178,7 +1204,7 @@ email → drop the bank statement → apply → remind whoever is left.
     - **`usable` must reserve the page number.** `measurePage` assembles content + footer; `.print-page-number` is stamped on AFTER planning, so `usable = PRINT_PAGE_PX − numH − PRINT_FIT_SAFETY`. It used to be `PRINT_PAGE_PX − PRINT_FIT_SAFETY`, and `PRINT_FIT_SAFETY` (16px) is smaller than the number's own line (~22.7px) — every page packed to the bar printed ~7px past the box. `budget` derives from the same ceiling (`contentSpace − PRINT_PAGE_RESERVE`), so the packer and the verifier cannot drift apart; `_classifyPrintChunks` takes `usable` as a parameter for the same reason.
     - **A page promoted to tall must promote its CHUNKS too.** `.print-page-tall` opens the page box; every `.print-question-chunk` still carries `break-inside: avoid`. A chunk that cannot break on an over-sheet page does not flow, it overflows — so `_printPlanIn` writes `cls.tallFlags[idx]` and adds `.print-chunk-tall` for the whole group, because `cls.tallFlags` is what `doScaleAndPrint` re-reads.
     - **The measuring iframe must get the real fonts.** Both font `<link>`s in `index.html` are `media="print"`; the iframe is a SCREEN medium, so copying them verbatim measures every stem in fallback metrics while the printer uses DM Sans (wider → more lines → ~100px+ per page of unbudgeted growth). `_printFontLinksHtml` forces `media="all"` on the COPIES. Use it — never copy `link.outerHTML` directly.
-    - **No box may be taller than a sheet.** `PRINT_LINES_MANUAL_MAX` (24) caps the author's "Printed lines" override and `_wsBlockLines` / `WS_BLOCK_LINES_MAX` (30) cap the raw pixel heights `openLines` / `workingSpace` write. An unbreakable box bigger than the paper jumps a whole sheet and still does not fit. The tall pages release their inner boxes in CSS (`.print-chunk-tall`/`.print-page-tall` → `.print-open-answer-box`, `.print-open-cer-box`, `.print-cer-section`, `.print-ak-question`).
+    - **No box may be taller than a sheet.** `PRINT_LINES_MANUAL_MAX` (24) caps the author's "Printed lines" override and `_wsBlockLines` / `WS_BLOCK_LINES_MAX` (30) cap the raw pixel heights `openLines` / `workingSpace` write. An unbreakable box bigger than the paper jumps a whole sheet and still does not fit. Since v1.473.0 a tall page does NOT release its inner boxes; only a box measured bigger than a sheet gets `.print-may-split` (see ✂ Printed worksheets never cut an answer box in half). The answer key's `.print-page-tall .print-ak-question` release stays.
   - **`.print-text-block img` must not set `max-height`.** Every printed picture is wrapped in a `.print-text-block`, and that selector has the SAME specificity (0,1,1) as the `.print-question-page img` 92mm cap while sitting later in the file. A `max-height` there wins, which puts the one flat 170mm cap back on every Auto picture, makes `print-img-lg` (140mm) *smaller* than Auto and makes `print-img-full` a no-op. The ladder must read 60 / 92 / 140 / 170mm — check it if you touch either rule.
   - **Fill-in-the-blank must print BLANK.** `renderImportedBlockStudent`'s `fillblank` branch is `_fbReadonlyHtml`, a REVIEW rendering that puts each answer inside its slot — so a print path that falls through to it hands the class a worksheet with the answers already filled in. Both print builders carry an explicit `case 'fillblank'` that uses `_fbPrintHtml` (empty rules, all one standard width — see 🔲 A printed blank must not measure its own answer) and pushes `_fbAnswerKeyText` onto the key instead. Do not delete either case.
   - **EVERY question gets an answer on the printed key** (`_pushBlockAnswerKey` / `_qFallbackKeySection` / `_akQuestionSections`, v1.284.0). Most answers live in an `answer` / `plainanswer` box and were always keyed; the rest do not, and were silently dropped — an **MCQ**'s correct option, an **`answerLine`**'s answer, a 🔑 **`answerKey`** block. A key that omits a question prints perfectly and looks tidy, so the teacher only finds out in front of the class.
@@ -7352,9 +7378,9 @@ pupil writes, in their own words, what they were learning.
     disagree.
 - The height needs no reservation: the CER planner MEASURES the finished page
   in a print-CSS iframe, so an extra box re-paginates for free. What it does
-  need is the `.print-chunk-tall` / `.print-page-tall` release — a box that
-  keeps `break-inside: avoid` on a page that is already flowing does not flow,
-  it overflows onto the next question.
+  needs is to stay whole: since v1.473.0 a tall question keeps every box that
+  fits on a sheet whole, and only a box measured bigger than a sheet is
+  released (`.print-may-split`, see ✂ KEEP WHOLE).
 - **A question carrying a box is not "MCQ only"** (`qIsMcqOnly`): a box is
   somewhere a pupil WRITES, and on 🗂️ Custom Paper that decides the booklet —
   Booklet A is answered on a separate answer sheet, where there is nowhere to

@@ -1,0 +1,22 @@
+name: Printed worksheets never cut an answer box in half
+on:
+  pull_request:
+    paths: ['app.js', 'index.html', 'tools/print-keep-whole-browser.mjs', '.github/workflows/print-keep-whole.yml']
+  push:
+    branches: [main]
+    paths: ['app.js', 'index.html', 'tools/print-keep-whole-browser.mjs', '.github/workflows/print-keep-whole.yml']
+permissions:
+  contents: read
+jobs:
+  print-keep-whole:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1 pdfjs-dist@3.11.174
+      - run: npx playwright install --with-deps chromium
+      - name: Print a long flowing question to PDF and read every box back page by page
+        run: node tools/print-keep-whole-browser.mjs

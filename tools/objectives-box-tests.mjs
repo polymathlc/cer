@@ -288,11 +288,17 @@ test('the print CSS defines the box, inside @media print', () => {
   ok(html.indexOf('.ws-objectives-line{') >= 0, 'the screen box has no ruled lines');
 });
 
-test('a question tall enough to flow releases the box with it', () => {
-  // .print-chunk-tall opens the page box; a box that keeps break-inside:avoid
-  // on a flowing page does not flow, it overflows — over the next question.
-  ok(html.indexOf('.print-chunk-tall .print-objectives-box,') >= 0, 'no chunk-tall release');
-  ok(html.indexOf('.print-page-tall .print-objectives-box,') >= 0, 'no page-tall release');
+test('a question tall enough to flow keeps the box whole unless it is bigger than a sheet', () => {
+  // ✂ KEEP WHOLE (v1.473.0): a tall question flows, but a box that fits on a
+  // sheet must not be cut. Only a box the planner measured bigger than a sheet
+  // is released (.print-may-split); releasing EVERY box on a tall question was
+  // what cut answer boxes in half across two pages.
+  ok(html.indexOf('.print-chunk-tall .print-objectives-box') < 0, 'a tall question must not release its objectives box');
+  ok(html.indexOf('.print-page-tall .print-objectives-box') < 0, 'a tall page must not release its objectives box');
+  ok(/\.print-may-split,[\s\S]{0,80}break-inside: auto !important/.test(html), 'the oversize release is missing');
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const sel = (app.match(/const PRINT_KEEP_WHOLE_SEL = '([^']*)'/) || [])[1] || '';
+  ok(sel.split(',').includes('.print-objectives-box'), 'the planner does not measure the objectives box');
 });
 
 // ---- the box is somewhere a pupil WRITES -----------------------------------

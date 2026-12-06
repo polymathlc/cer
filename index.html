@@ -299,9 +299,9 @@
 <!-- Start fetching the app module immediately. Without this the browser only
      discovers app.js once it has parsed its way down to the <script> tag near
      the end of the document, so the download would start hundreds of ms late. -->
-  <link rel="modulepreload" href="app.js?v=1.470.0">
+  <link rel="modulepreload" href="app.js?v=1.473.0">
 <!-- 🙋 Consults (v1.446.0): the archive window shared with Study Buddy, Ans Key and the Maths portal. -->
-<link rel="stylesheet" href="consult-answer.css?v=1.470.0">
+<link rel="stylesheet" href="consult-answer.css?v=1.473.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- The "Your next lightbulb moment" card (practice-preview.js) asks the sample service for its
@@ -324,7 +324,7 @@
      preview copy these links with media="all"). quest-frames.css is loaded the
      same non-blocking way. -->
 <link rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Pixelify+Sans:wght@400..700&display=swap">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="quest-frames.css?v=1.470.0">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="quest-frames.css?v=1.473.0">
 
 <!-- Tailwind, prebuilt. This used to be <script src="cdn.tailwindcss.com">:
      the Play CDN, which ships a full CSS compiler to the browser, scans the
@@ -4110,33 +4110,81 @@ option {
 
   /* A question (or answer key) measured taller than one sheet flows across
      sheets instead of being shrunk unreadably or spilling blank pages.
-     Writing boxes and CER sections keep their own page-break-inside:avoid,
-     so no answer box is ever cut in half. Must come last in this block so
+     Writing boxes and CER sections keep their own break-inside: avoid (see
+     KEEP WHOLE below), so no answer box is ever cut in half. Must come last in this block so
      it overrides the avoid/flex rules above. */
   .print-chunk-tall {
     page-break-inside: auto !important;
     break-inside: auto !important;
   }
-  /* Releasing the CHUNK is not enough on its own. A writing box, a CER section
-     or an answer-key entry keeps its own `break-inside: avoid`, and a box that
-     is taller than a sheet cannot honour that: Chrome jumps it whole to a fresh
-     sheet, discovers it still does not fit, and fragments it there — so the
-     sheet it came from is left mostly blank and every page number after it is
-     one too low. On a page that is already flowing, let these flow too.
-     (.print-open-cer-section has had this release for a while; these are its
-     missing siblings, plus the answer key, whose page is the one most certain
-     to be tall since it carries every question's answers.) */
-  .print-chunk-tall .print-open-answer-box,
-  .print-chunk-tall .print-open-cer-box,
-  .print-chunk-tall .print-cer-section,
-  .print-chunk-tall .print-objectives-box,
-  .print-page-tall .print-open-answer-box,
-  .print-page-tall .print-open-cer-box,
-  .print-page-tall .print-cer-section,
-  .print-page-tall .print-objectives-box,
+  /* ✂ KEEP WHOLE (v1.473.0). Releasing the CHUNK is one thing; releasing
+     every box INSIDE it was another, and that was the bug: a long question
+     (four parts, a table, a QR card) is flagged tall and flows across sheets,
+     and the old rule here then took `break-inside: avoid` off EVERY writing
+     box in it — so part (d)'s six ruled lines printed two at the foot of one
+     sheet and four at the top of the next. A box that fits on a sheet must
+     never be cut, tall page or not.
+     The release now goes ONLY to a box the planner MEASURED taller than a
+     whole sheet (`_printMarkSplittable` → `.print-may-split`). That case is
+     what the old release existed for: Chrome cannot honour `avoid` on a box
+     bigger than the paper, so it jumps it whole to a fresh sheet, finds it
+     still does not fit, fragments it there, and leaves the sheet behind it
+     mostly blank. With the planner's caps (PRINT_LINES_MANUAL_MAX,
+     WS_BLOCK_LINES_MAX) no writing box should ever get there, so in practice
+     nothing is released — but one that does still flows instead of leaving a
+     blank sheet. The answer key's rows keep their old release: a key sheet is
+     only tall when ONE row is too big for it (_printPlanAkPages pops the rest
+     off), so that row is the oversize case by definition. */
+  .print-may-split,
   .print-page-tall .print-ak-question {
     page-break-inside: auto !important;
     break-inside: auto !important;
+  }
+  /* The other things on a sheet that read wrong cut in half: an MCQ's option
+     list (A and B on one sheet, C and D on the next), a table row, a working
+     space, a blank-lines box. Same rule — whole, unless measured bigger than a
+     sheet (then `.print-may-split` above wins, it is `!important`). A table may
+     still break BETWEEN rows when it is too long to move, never through one.
+     Pictures need nothing: an <img> is never fragmented by the printer. */
+  .print-question-page .mcq-block,
+  .print-question-page .mcq-block > label,
+  .print-question-page .ws-working,
+  .print-question-page .ws-open-lines,
+  .print-question-page .print-mcq-answer,
+  .print-table,
+  .print-table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  /* …and keep a box WITH the words just above it. A part's question left at
+     the foot of a sheet with its answer box on the next is the same fault one
+     step removed: the student reads (d), turns over, and finds a box that
+     belongs to nothing on that sheet. `break-before: avoid` asks the printer
+     to break above the question text instead; it is a preference, so a
+     question with no room for that (text + box taller than a sheet) still
+     breaks rather than leaving a blank sheet. */
+  .print-open-answer-box,
+  .print-open-cer-section,
+  .print-objectives-box,
+  .print-question-page .mcq-block,
+  .print-question-page .ws-working,
+  .print-question-page .ws-open-lines,
+  .print-mcq-answer {
+    page-break-before: avoid;
+    break-before: avoid;
+  }
+  /* The question words themselves stay in one piece when a box follows them,
+     or the printer simply breaks INSIDE the paragraph instead: the first line
+     of (d) at the foot of one sheet, the rest with its box on the next. A
+     very long passage is still allowed to break (avoid is a preference). */
+  .print-text-block:has(+ .print-open-answer-box),
+  .print-text-block:has(+ .print-open-cer-section),
+  .print-text-block:has(+ .print-objectives-box),
+  .print-text-block:has(+ .mcq-block),
+  .print-text-block:has(+ .ws-working),
+  .print-text-block:has(+ .ws-open-lines) {
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
   /* One long token — a pasted URL, a filename, a chemical formula — must not be
      able to push the 178mm column wider than the sheet and carry the right-hand
@@ -13597,7 +13645,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Tower Defense MCQ — answer 3 science questions before each round. Every question also pays 🪙 points into your wallet for booster packs.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-defenders.html?v=1.470.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-defenders.html?v=1.473.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="defendersFrame" class="embed-frame" title="Science Defenders — Tower Defense MCQ"></iframe>
     </div>
@@ -13611,7 +13659,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Roguelite top-down shooter — clear rooms, answer science questions to pick power-ups. Every question also pays 🪙 points into your wallet for booster packs.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-raiders.html?v=1.470.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-raiders.html?v=1.473.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="raidersFrame" class="embed-frame" title="Science Raiders — Roguelite Shooter MCQ"></iframe>
     </div>
@@ -13627,7 +13675,7 @@ html { scroll-behavior:smooth; }
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><button class="btn btn-primary" id="spireBookBtn" type="button" style="font-size:0.82rem;">🃏 Spellbook &amp; Packs</button>
-          <a class="btn btn-outline" href="science-spire.html?v=1.470.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a>
+          <a class="btn btn-outline" href="science-spire.html?v=1.473.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a>
         </div>
       </div>
       <iframe id="spireFrame" class="embed-frame" title="Science Spire — Deck-building MCQ Roguelike"></iframe>
@@ -13642,7 +13690,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Top-down action RPG — pick a class, grow a Diablo-style skill tree, and answer a science question every 20 seconds. Beta: no game leaderboard yet, but questions still count.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-legends.html?v=1.470.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-legends.html?v=1.473.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="legendsFrame" class="embed-frame" title="Science Legends — Top-Down Action RPG MCQ (BETA)"></iframe>
     </div>
@@ -13656,7 +13704,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Dungeon crawler — procedural floors, idle monster packs, boss loot, and questions powered by action points: answer wrong and you fight the next turn on ⅓ actions.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-slayers.html?v=1.470.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-slayers.html?v=1.473.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="slayersFrame" class="embed-frame" title="Science Slayers — Dungeon Crawler MCQ (BETA)"></iframe>
     </div>
@@ -17214,20 +17262,20 @@ body.lore-reading { overflow: hidden; }
      before the page can paint, and the browser fetches and compiles it in
      parallel with the markup instead of afterwards. -->
 <script defer src="landing-motion.js"></script>
-<link rel="stylesheet" href="game-insights.css?v=1.470.0">
+<link rel="stylesheet" href="game-insights.css?v=1.473.0">
 <script defer src="rpg-svg-art.js"></script>
 <script defer src="rpg-hero-svg.js"></script>
 <script defer src="spire-svg-art.js"></script>
 <script defer src="shape-snap.js"></script>
-<script defer src="pwa-install.js?v=1.470.0"></script>
-  <script src="worksheet-cover.js?v=1.470.0"></script>
-  <script src="quest-frames.js?v=1.470.0"></script>
-  <script defer src="consult-answer.js?v=1.470.0"></script>
-  <script defer src="consult-bridge.js?v=1.470.0"></script>
-  <script src="game-question-pressure.js?v=1.470.0"></script>
-  <script src="game-question-flag.js?v=1.470.0"></script>
-  <script src="teacher-voice.js?v=1.470.0"></script>
-  <script type="module" src="app.js?v=1.470.0"></script>
+<script defer src="pwa-install.js?v=1.473.0"></script>
+  <script src="worksheet-cover.js?v=1.473.0"></script>
+  <script src="quest-frames.js?v=1.473.0"></script>
+  <script defer src="consult-answer.js?v=1.473.0"></script>
+  <script defer src="consult-bridge.js?v=1.473.0"></script>
+  <script src="game-question-pressure.js?v=1.473.0"></script>
+  <script src="game-question-flag.js?v=1.473.0"></script>
+  <script src="teacher-voice.js?v=1.473.0"></script>
+  <script type="module" src="app.js?v=1.473.0"></script>
 <!-- 🔐 Polymath student access (v1.0.0): the enrolment pop-up every Polymath app shares. A signed-in student is
      blocked here until an admin approves them at polymathlc.com.sg/student/#admin. Source: polymathlc/cer student/access-gate.js -->
 <script defer src="student/access-gate.js?v=1.2.0" data-app="science" data-subject="science"></script>
