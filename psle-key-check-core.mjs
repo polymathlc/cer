@@ -547,7 +547,22 @@ export function keywordSummary(words, idxs) {
 //                  part's model answer, one field of a Claim/Evidence/Reasoning
 //                  answer, an answer line, or the explanation.
 //   ✂️ Shorten   — cuts the wordiness out of what is in the box.
-//   ✍️ Complete  — carries on from where the box stops; adds, never rewrites.
+//   ✍️ Complete  — finishes what the teacher started in the box.
+//
+// YOUR WORDS ARE COMPULSORY (v1.476.0). When the box already holds words,
+// 🤖 Answer and ✍️ Complete treat them as the teacher's must-have key
+// concepts, not as a draft to replace or a sentence to tack onto:
+//   ✍️ Complete keeps the teacher's wording and order, fixes typos and rough
+//      grammar, and fills in only what the answer still needs.
+//   🤖 Answer writes the best full-mark answer it can, restructured freely,
+//      but built around every one of the teacher's concepts.
+// A concept that is wrong science for the question is never written into the
+// key as it stands and never silently dropped: the nearest correct version
+// goes in, and a "NOTE FOR TEACHER" line says what was changed and why; it is
+// shown under the box (`splitTeacherNote`). `conceptCoverage` checks the reply
+// against the teacher's own words: an 🤖 Answer that leaves out most of them
+// is refused, and any word that went missing is named under the box.
+// An empty box is answered from nothing, as before.
 //
 // Unlike the block editor's ✂️ / ✍️ (which see only the text in the box), all
 // three here are shown THE QUESTION, its pictures and the official key, and
@@ -567,13 +582,15 @@ export function keywordSummary(words, idxs) {
 export const FIELD_AI_MODES = ['answer', 'shorten', 'complete'];
 export const FIELD_AI_LABEL = { answer: '🤖 Answer', shorten: '✂️ Shorten', complete: '✍️ Complete' };
 export const FIELD_AI_TITLE = {
-  answer: 'Ask the AI to write this box from the question, its pictures and the official key. It replaces what is in the box (↩ Undo puts it back). Nothing is saved until you press Save.',
+  answer: 'Ask the AI to write this box from the question, its pictures and the official key. If you have typed words in the box, they are compulsory key concepts and the answer is built around them (↩ Undo puts back what you typed). Nothing is saved until you press Save.',
   shorten: 'Ask the AI to cut the wordiness out of this box. Every keyword, science fact and the exact meaning stay.',
-  complete: 'Ask the AI to carry on writing from where this box stops. Nothing already in the box is changed.',
+  complete: 'Ask the AI to finish this box. Your words are compulsory key concepts: it keeps your wording and order, fixes typos, and adds only what the answer still needs (↩ Undo puts back what you typed).',
 };
 export const FIELD_AI_SHORTEN_MIN_WORDS = 12;   // under this there is nothing worth cutting
 export const FIELD_AI_COMPLETE_WORDS = 60;      // the most Complete may add
 export const FIELD_AI_MAX_CHARS = 2400;         // a reply longer than this is cut at a sentence
+export const FIELD_AI_CONCEPT_MIN_SHARE = 0.5;  // an 🤖 Answer must keep at least this share of the teacher's words
+export const TEACHER_NOTE_LABEL = 'NOTE FOR TEACHER';
 
 const countWords = t => (String(t == null ? '' : t).trim().match(/\S+/g) || []).length;
 export function fieldWordCount(t) { return countWords(t); }
@@ -649,7 +666,7 @@ export function buildFieldPrompt(ctx, repr, info = {}) {
   if (mode === 'answer') {
     lines.push('Read the question and every attached picture carefully, work out the correct answer as a PSLE marker would, then:');
     answerBrief(target, ctx).forEach(l => lines.push(l));
-    if (current) lines.push('The box currently holds the text under CURRENT TEXT. Write the answer afresh; keep from it only what is correct.');
+    if (current) conceptRules('answer').forEach(l => lines.push(l));
   } else if (mode === 'shorten') {
     lines.push('SHORTEN the text under CURRENT TEXT. It is part of this question\'s answer key.');
     lines.push('1. Keep the EXACT same meaning. Do not add, remove or change any science fact, idea, conclusion or cause-and-effect link.');
@@ -659,17 +676,13 @@ export function buildFieldPrompt(ctx, repr, info = {}) {
     lines.push('5. Keep the same order of ideas and the same line breaks and part labels such as "(a)".');
     if (target.kind === 'paper' && (off.option || (b && b.mcq))) lines.push('6. Keep the "Option N" at the front exactly as it is.');
   } else {
-    lines.push('CARRY ON WRITING the text under CURRENT TEXT, which stops part-way. It is part of this question\'s answer key.');
-    lines.push('1. Return ONLY the NEW text that continues it. Do NOT repeat, quote or restate any part of what is already there, not even its last few words.');
-    lines.push('2. Do NOT rewrite, correct or re-order what is already there. Your text is added straight after it.');
-    lines.push('3. Continue from exactly where it stops. If it stops in the middle of a sentence, carry THAT sentence on from that word.');
-    lines.push(`4. Finish the sentence and the answer, then STOP. About ${FIELD_AI_COMPLETE_WORDS} words at most; fewer if the answer is complete sooner.`);
-    lines.push('5. Match its voice and tense, and make what you add correct science for THIS question.');
-    lines.push('What the finished box should be:');
+    lines.push('COMPLETE the box. The teacher has started it: CURRENT TEXT holds their own words (often rough notes, with typos), and it is part of this question\'s answer key.');
+    lines.push('Read the question and every attached picture carefully, work out the correct answer as a PSLE marker would. What the finished box should be:');
     answerBrief(target, ctx).forEach(l => lines.push('   ' + l.replace(/^WRITE: /, '')));
+    conceptRules('complete').forEach(l => lines.push(l));
   }
   if (keywords.length) {
-    lines.push(mode === 'shorten'
+    lines.push(mode === 'shorten' || current
       ? 'The teacher marked these as KEYWORDS — every one of them MUST still be in your text, spelt the same: ' + JSON.stringify(keywords)
       : 'The teacher marked these as KEYWORDS for this question — use them where they belong: ' + JSON.stringify(keywords));
   }
@@ -698,8 +711,81 @@ export function buildFieldPrompt(ctx, repr, info = {}) {
   }
   lines.push('');
   lines.push('Plain text only: no markdown, no asterisks, no quotation marks around your reply, no labels such as "Answer:", no commentary, no [[brackets]].');
-  lines.push(mode === 'answer' ? 'Return ONLY the text that goes in the box.' : mode === 'shorten' ? 'Return ONLY the shortened text.' : 'Return ONLY the continuation.');
+  if (mode === 'shorten') lines.push('Return ONLY the shortened text.');
+  else if (current) lines.push(`Return ONLY the WHOLE finished text that goes in the box, with the teacher's concepts in it (not just the part you added). Then, only if one of their concepts had to be corrected, one last line starting "${TEACHER_NOTE_LABEL}:".`);
+  else lines.push('Return ONLY the text that goes in the box.');
   return lines.join('\n');
+}
+
+// What 🤖 Answer and ✍️ Complete are told when the box already holds the
+// teacher's words. The words are COMPULSORY: built in, never dropped or tacked on.
+function conceptRules(mode) {
+  const lines = [];
+  lines.push('THE TEACHER\'S COMPULSORY KEY CONCEPTS: the words under CURRENT TEXT were typed by the teacher. They are NOT a draft to replace and NOT a sentence to carry on from. They are the key concepts the answer MUST be built around:');
+  lines.push('A. Every idea the teacher typed MUST be in your answer, as a working part of the explanation (cause, effect, link), not tacked on at the end. Do not drop, contradict or water down any of them.');
+  lines.push('B. Keep the teacher\'s own science keywords and key terms (their nouns and verbs, e.g. "flexible", "no definite shape", "in various directions"). Fix their spelling slips, typos, split or joined words and rough grammar.');
+  lines.push('C. Add only what is still needed to make the answer complete and correct for THIS question (what is asked, the marks, the pictures, the official key). Nothing the question does not need.');
+  if (mode === 'complete') {
+    lines.push('D. Stay CLOSE to the teacher: keep their wording and their order of ideas, change a word only to fix it, and put each missing link or marking point where it belongs, which may be in the middle rather than at the end.');
+  } else {
+    lines.push('D. You may reorder and restructure freely into the clearest full-mark answer, as long as every one of the teacher\'s concepts is in it.');
+  }
+  lines.push(`E. If one of the teacher's concepts is scientifically WRONG or does not fit this question: do NOT write the wrong science into the key, and do NOT silently leave it out. Write the nearest correct version of that idea in the answer, then add ONE last line starting "${TEACHER_NOTE_LABEL}:" that says in one short sentence which of their words you changed and why. Leave that line out when all their concepts are right.`);
+  return lines;
+}
+
+// Take the "NOTE FOR TEACHER:" line off a reply. Returns { body, note }.
+export function splitTeacherNote(raw) {
+  const t = String(raw == null ? '' : raw);
+  const re = new RegExp('(^|\\n)[ \\t>*_-]*' + TEACHER_NOTE_LABEL.replace(/ /g, '\\s+') + '[*_]*\\s*[:：-]\\s*', 'i');
+  const m = re.exec(t);
+  if (!m) return { body: t, note: '' };
+  let note = t.slice(m.index + m[0].length).replace(/\s+/g, ' ').replace(/^[*_]+|[*_]+$/g, '').trim();
+  const q = note.match(/^["“]([^"“”]*)["”]$/);
+  if (q) note = q[1].trim();
+  note = note.slice(0, 400);
+  return { body: t.slice(0, m.index), note };
+}
+
+// The words that carry the teacher's concepts: content words of 4+ letters.
+const CONCEPT_STOP = new Set(('also been being both does done each even from have having here into just more most much must only over same some such than that them then there these they this those very what when where which while will with would your about above after again because before below between could during other should their through under until upon were').split(' '));
+export function conceptWords(text) {
+  const seen = new Set(), out = [];
+  (String(text == null ? '' : text).toLowerCase().match(/[a-z]+/g) || []).forEach(w => {
+    if (w.length < 4 || CONCEPT_STOP.has(w) || seen.has(w)) return;
+    seen.add(w); out.push(w);
+  });
+  return out;
+}
+function editWithin1(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, diff = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++diff > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return diff + (a.length - i) + (b.length - j) <= 1;
+}
+// One of the teacher's words is "kept" when the reply has it, a form of it
+// (push → pushes, deflates → deflating) or it with a one-letter typo fixed.
+function wordKept(w, replyWords) {
+  for (const r of replyWords) {
+    if (r === w) return true;
+    let k = 0; while (k < r.length && k < w.length && r[k] === w[k]) k++;
+    if (k >= 4 && k >= Math.min(r.length, w.length) - 2) return true;
+    if (w.length >= 5 && editWithin1(w, r)) return true;
+  }
+  return false;
+}
+// How much of what the teacher typed the reply still holds.
+//   { total, kept, missing: [words] }
+export function conceptCoverage(typed, reply) {
+  const words = conceptWords(typed);
+  const rw = String(reply == null ? '' : reply).toLowerCase().match(/[a-z]+/g) || [];
+  const missing = words.filter(w => !wordKept(w, rw));
+  return { total: words.length, kept: words.length - missing.length, missing };
 }
 
 // A model told "plain text only" still wraps, labels and decorates. Take that
@@ -775,7 +861,8 @@ export function fieldAiGate(mode, current) {
 // a shorter answer missing the word it is marked on is a worse answer.
 export function applyFieldReply(mode, current, raw, keywords) {
   const before = String(current == null ? '' : current).trim();
-  const out = cleanFieldReply(raw);
+  const split = mode === 'shorten' ? { body: raw, note: '' } : splitTeacherNote(raw);
+  const out = cleanFieldReply(split.body);
   if (!out) return { ok: false, why: 'The AI returned nothing. Try again' };
   if (mode === 'shorten') {
     const b = countWords(before), a = countWords(out);
@@ -786,10 +873,30 @@ export function applyFieldReply(mode, current, raw, keywords) {
     if (lost.length) return { ok: false, why: 'The shorter version dropped the keyword' + (lost.length === 1 ? ' ' : 's ') + lost.join(', ') + ', so the box was left unchanged' };
     return { ok: true, text: out, note: `Shortened ✂️ ${b} → ${a} words` };
   }
+  const low = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!before) return { ok: true, text: out, note: 'Written 🤖 by the AI', flag: split.note };
+  if (low(out) === low(before)) return { ok: false, why: 'The AI only gave back what was already written. Nothing was changed' };
+  const cov = conceptCoverage(before, out);
+  const flagOf = missing => [
+    split.note,
+    missing.length ? 'Check these of your words, the AI reworded or left them out: ' + missing.slice(0, 8).join(', ') : '',
+  ].filter(Boolean).join(' · ');
   if (mode === 'complete') {
-    const add = trimFieldEcho(before, out);
-    if (!add) return { ok: false, why: 'The AI only gave back what was already written. Nothing was added' };
-    return { ok: true, text: before + fieldJoin(before, add) + add, note: `Carried on ✍️ ${countWords(add)} word${countWords(add) === 1 ? '' : 's'} added` };
+    // The model was asked for the WHOLE finished box. A reply that starts
+    // with the teacher's last few words, or holds few of their words, came
+    // back as a bare continuation anyway: add it after their words.
+    const startsWhole = low(out).startsWith(low(before));
+    const add = startsWhole ? '' : trimFieldEcho(before, out);
+    const echoedTail = !startsWhole && add !== out;
+    const tooFew = cov.total > 0 && cov.kept / cov.total < FIELD_AI_CONCEPT_MIN_SHARE;
+    if (!startsWhole && (echoedTail || tooFew || !cov.total && countWords(out) < countWords(before))) {
+      if (!add) return { ok: false, why: 'The AI only gave back what was already written. Nothing was added' };
+      return { ok: true, text: before + fieldJoin(before, add) + add, note: `Carried on ✍️ ${countWords(add)} word${countWords(add) === 1 ? '' : 's'} added after yours`, flag: split.note };
+    }
+    return { ok: true, text: out, note: `Completed ✍️ around your words (${countWords(before)} → ${countWords(out)} words)`, flag: flagOf(cov.missing) };
   }
-  return { ok: true, text: out, note: before ? 'Rewritten 🤖 by the AI' : 'Written 🤖 by the AI' };
+  if (cov.total && cov.kept / cov.total < FIELD_AI_CONCEPT_MIN_SHARE) {
+    return { ok: false, why: `The AI's answer left out most of what you typed (${cov.missing.slice(0, 5).join(', ')}), so the box was left as you have it. Try again` };
+  }
+  return { ok: true, text: out, note: cov.total ? 'Rewritten 🤖 around your words' : 'Rewritten 🤖 by the AI', flag: flagOf(cov.missing) };
 }

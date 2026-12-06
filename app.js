@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.475.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.475.0';
+import { createGameInsightsController } from './game-insights.js?v=1.476.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.476.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -11,7 +11,7 @@ import { whiteboardSnapshotBytes, whiteboardDigest, whiteboardViewerUrl, validWh
 import { cropSourcesFor, normalizeCropBox, cropPixelRect, cropSourceUpdate } from './question-crop-core.mjs?v=2';
 import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepairPlan } from './question-repair-core.mjs?v=3';
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
-import * as PKC from './psle-key-check-core.mjs?v=5';
+import * as PKC from './psle-key-check-core.mjs?v=6';
 import * as PMR from './psle-marks-core.mjs?v=1';
 import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.475.0';
+const APP_VERSION = 'v1.476.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.475.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.476.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.475.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.476.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.475.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.476.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.475.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.476.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.475.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.476.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -65285,7 +65285,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.475.0';
+      f.src = 'science-legends.html?v=1.476.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66642,7 +66642,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.475.0';
+  window.location.href = 'fps.html?v=1.476.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -85118,7 +85118,9 @@ const PKC_PAPER_BOX = 'paper|ans';
 const PKC_FIELD_AI = {
   answer:   { maxOutputTokens: 2400, temperature: 0.2, reasoningEffort: 'medium', pictures: true },
   shorten:  { maxOutputTokens: 1200, temperature: 0.2, reasoningEffort: 'low', pictures: false },
-  complete: { maxOutputTokens: 1200, temperature: 0.4, reasoningEffort: 'low', pictures: true },
+  // Complete returns the WHOLE finished box built on the teacher's words
+  // (v1.476.0), so it gets Answer's room and care, not a short continuation's.
+  complete: { maxOutputTokens: 2400, temperature: 0.2, reasoningEffort: 'medium', pictures: true },
 };
 function _pkcBoxDomId(key) { return 'pkcBox_' + String(key).replace(/[^A-Za-z0-9_-]/g, '_'); }
 function _pkcAiBarDomId(key) { return 'pkcAiBar_' + String(key).replace(/[^A-Za-z0-9_-]/g, '_'); }
@@ -85129,9 +85131,13 @@ function _pkcAiBarInner(id, key) {
   const busy = (_pkc && _pkc.boxBusy && _pkc.boxBusy.get(_pkcBoxBusyKey(id, key))) || '';   // '' or the mode that is running
   const d = _pkc && _pkc.drafts[id];
   const canUndo = !!(d && d.aiUndo && Object.prototype.hasOwnProperty.call(d.aiUndo, key));
+  // What the AI said about the teacher's typed concepts (a corrected one, or
+  // words it reworded or left out). Stays until the next AI press or ↩ Undo.
+  const aiNote = (d && d.aiNote && d.aiNote[key]) || '';
+  const noteHtml = aiNote ? `<div class="pkc-ai-note" role="note">⚠️ ${escapeHtml(aiNote)}</div>` : '';
   return PKC.FIELD_AI_MODES.map(mode =>
     `<button type="button" class="pkc-mini pkc-ai-btn pkc-ai-${mode}" data-mode="${mode}" ${busy ? 'disabled' : ''} title="${escapeHtml(PKC.FIELD_AI_TITLE[mode])}" onclick="pkcAiField(${idq},${kq},'${mode}')">${busy === mode ? escapeHtml(PKC.FIELD_AI_LABEL[mode].split(' ')[0]) + ' …' : escapeHtml(PKC.FIELD_AI_LABEL[mode])}</button>`
-  ).join('') + (canUndo ? `<button type="button" class="pkc-mini pkc-ai-btn pkc-ai-undo" ${busy ? 'disabled' : ''} title="Put back what was in this box before the AI changed it" onclick="pkcAiUndo(${idq},${kq})">↩ Undo</button>` : '');
+  ).join('') + (canUndo ? `<button type="button" class="pkc-mini pkc-ai-btn pkc-ai-undo" ${busy ? 'disabled' : ''} title="Put back what was in this box before the AI changed it" onclick="pkcAiUndo(${idq},${kq})">↩ Undo</button>` : '') + noteHtml;
 }
 function _pkcAiBarHtml(id, key) {
   return `<div class="pkc-aibar" id="${escapeHtml(_pkcAiBarDomId(key))}" role="group" aria-label="AI help for this box">${_pkcAiBarInner(id, key)}</div>`;
@@ -85235,6 +85241,7 @@ async function pkcAiField(id, key, mode) {
   if (!ready) { showToast('AI is not ready yet. Try again in a moment', 'error'); return; }
   const session = _pkc;
   _pkcMeterOn();
+  if (d.aiNote) delete d.aiNote[key];
   _pkc.boxBusy.set(bk, mode);
   _pkcAiBarRefresh(id, key);
   const pq = ppFindQ(id);
@@ -85269,9 +85276,13 @@ async function pkcAiField(id, key, mode) {
     if (res.text.trim() === now.trim()) { showToast('The AI wrote what is already in the box', 'info'); return; }
     if (!live.aiUndo) live.aiUndo = {};
     live.aiUndo[key] = now;
+    // Your typed concepts: a corrected one or a missing word is named under
+    // the box (and in the toast), never fixed or dropped without a word.
+    if (!live.aiNote) live.aiNote = {};
+    if (res.flag) live.aiNote[key] = res.flag; else delete live.aiNote[key];
     _pkcBoxWrite(id, key, res.text);
     const off = _pkc.sel !== id;
-    showToast(`${res.note}${off ? ' in ' + name : ''}. Check it, then press 💾 Save`, 'success');
+    showToast(`${res.note}${off ? ' in ' + name : ''}. ${res.flag ? '⚠️ See the note under the box. ' : ''}Check it, then press 💾 Save`, res.flag ? 'info' : 'success');
     if (off) pkcRender({ keepRail: false });
   } catch (e) {
     console.warn('answer key checker box AI', e);
@@ -85288,6 +85299,7 @@ function pkcAiUndo(id, key) {
   if (!_pkcBoxTarget(d, key)) return;
   const prev = d.aiUndo[key];
   delete d.aiUndo[key];
+  if (d.aiNote) delete d.aiNote[key];
   _pkcBoxWrite(id, key, prev);
   _pkcAiBarRefresh(id, key);
   showToast('Put back what was in the box', 'info');
