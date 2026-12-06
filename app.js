@@ -11,7 +11,7 @@ import { whiteboardSnapshotBytes, whiteboardDigest, whiteboardViewerUrl, validWh
 import { cropSourcesFor, normalizeCropBox, cropPixelRect, cropSourceUpdate } from './question-crop-core.mjs?v=2';
 import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepairPlan } from './question-repair-core.mjs?v=3';
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
-import * as PKC from './psle-key-check-core.mjs?v=3';
+import * as PKC from './psle-key-check-core.mjs?v=4';
 import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
 import { measureCrop, figureFacts, figureHardIssues, questionFacts, questionHardIssues, decideReview, failuresToFindings, recropReasons, migrateDecisionsReviewState, DECISIONS_MAY_SKIP } from './decisions-review-core.mjs?v=2';
@@ -84172,6 +84172,7 @@ function _pkcRowNow(id) {
   const ai = rec && !aiStale ? rec : null;
   return {
     id, pq, ctx, findings, ai: rec || null, aiStale, sig,
+    kind: PKC.questionKind(ctx),
     status: PKC.statusOf(findings, ai),
     checked: !!(pq && pq.keyChecked && pq.keyChecked.at),
   };
@@ -84190,13 +84191,44 @@ function _pkcScopeName(scope) {
   if (scope.kind === 'year') return 'PSLE ' + scope.value;
   return 'the topic ' + scope.value;
 }
+// ✍️ / 🔘 By question type (v1.472.0). A TOPIC check is worked through by
+// TYPE first, whatever the year: every open-ended question together, then
+// every MCQ (PKC.sortByKind), under two headings in the rail. One paper and
+// every paper keep paper order (Booklet A then B is already MCQ then
+// open-ended). In every scope the All / Open-ended / MCQ chips narrow the
+// list itself, so ◀ Previous / Next ▶, the arrow keys, "tick off & next" and
+// 🤖 AI-check all stay inside the chosen type.
+let _pkcKindPref = 'all';        // the last type chosen, kept while the page is open
+function _pkcByKind() { return !!_pkc && !!_pkc.scope && _pkc.scope.kind === 'topic'; }
 function _pkcRows() {
   if (!_pkc) return [];
-  return _pkc.ids.map(id => _pkcRow(id)).filter(Boolean);
+  const rows = _pkc.ids.map(id => _pkcRow(id)).filter(Boolean);
+  return _pkcByKind() ? PKC.sortByKind(rows) : rows;
+}
+// The rows of the chosen type (before the status filter).
+function _pkcKindRows(rows) {
+  const k = _pkc ? _pkc.qkind : 'all';
+  return (rows || _pkcRows()).filter(r => PKC.passesKind(r, k));
 }
 function _pkcVisible(rows) {
   const f = _pkc ? _pkc.filter : 'all';
-  return (rows || _pkcRows()).filter(r => PKC.passesFilter(r, f) || (_pkc && r.id === _pkc.sel));
+  return _pkcKindRows(rows).filter(r => PKC.passesFilter(r, f) || (_pkc && r.id === _pkc.sel));
+}
+function pkcSetKind(k) {
+  if (!_pkc) return;
+  const key = PKC.KINDS.some(x => x.key === k) ? k : 'all';
+  _pkc.qkind = key; _pkcKindPref = key;
+  const rows = _pkcRows();
+  const inKind = _pkcKindRows(rows);
+  if (!inKind.some(r => r.id === _pkc.sel)) {
+    const vis = inKind.filter(r => PKC.passesFilter(r, _pkc.filter));
+    _pkc.sel = (vis.find(r => !r.checked) || vis[0] || inKind.find(r => !r.checked) || inKind[0] || {}).id || _pkc.sel;
+  }
+  pkcRender();
+  const main = document.getElementById('pkcMain'); if (main) main.scrollTop = 0;
+  const rail = document.getElementById('pkcRail'); if (rail) rail.scrollTop = 0;
+  const el = _pkc.sel && document.getElementById('pkcRi_' + _pkc.sel);
+  if (el) { try { el.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
 }
 
 // ── open / close ─────────────────────────────────────────────────────────
@@ -84220,7 +84252,7 @@ async function pkcOpen(kind, value, selId) {
     _pkcSetScope({ kind: k, value: String(v) }, selId);
   } else {
     _pkc = {
-      scope: { kind: k, value: String(v) }, filter: (_pkc && _pkc.filter) || 'all', ids: [], sel: null, drafts: {},
+      scope: { kind: k, value: String(v) }, filter: (_pkc && _pkc.filter) || 'all', qkind: (_pkc && _pkc.qkind) || _pkcKindPref || 'all', ids: [], sel: null, drafts: {},
       running: false, stop: false, queue: 0, done: 0, failed: 0, busy: new Set(),
       tally: createTally(), meter: null, lastErr: '', rows: {},
     };
@@ -84234,7 +84266,9 @@ function _pkcSetScope(scope, selId) {
   _pkc.scope = scope;
   _pkc.ids = _pkcScopeQs(scope).map(q => q.id);
   const rows = _pkcRows();
-  const vis = rows.filter(r => PKC.passesFilter(r, _pkc.filter));
+  // Asked for one question (a chip's door): show its type, never hide it.
+  if (selId && _pkc.qkind !== 'all') { const sr = rows.find(r => r.id === selId); if (sr && sr.kind !== _pkc.qkind) _pkc.qkind = 'all'; }
+  const vis = _pkcKindRows(rows).filter(r => PKC.passesFilter(r, _pkc.filter));
   _pkc.sel = (selId && _pkc.ids.includes(selId)) ? selId
     : (vis.find(r => r.status === 'red') || vis.find(r => r.status === 'amber') || vis[0] || rows[0] || {}).id || null;
   pkcRender();
@@ -84296,6 +84330,8 @@ function pkcRender(opts) {
 function _pkcRenderHead(rows) {
   const el = document.getElementById('pkcHead');
   if (!el) return;
+  const allRows = rows;
+  rows = _pkcKindRows(allRows);
   const s = PKC.summarise(rows);
   const years = ppYears();
   const topics = _pkcTopicList();
@@ -84338,6 +84374,13 @@ function _pkcRenderHead(rows) {
       <span class="pkc-cost" title="What the AI checks opened from this screen have cost in this session. ≈ means part of it is estimated, because some routes do not report their token counts. Lifetime on this browser: ${escapeHtml(aiMoney(_pkcSpent()))}.">💲 ${spent}</span>
       <button type="button" class="pkc-mini" title="AI prices used by the meter" onclick="aiPriceDialogOpen()">⚙ Prices</button>
     </div>
+    <div class="pkc-head-row pkc-kinds" role="tablist" aria-label="Question type">
+      ${PKC.KINDS.map(k => {
+        const n = allRows.filter(r => PKC.passesKind(r, k.key)).length;
+        const tip = k.key === 'oeq' ? 'Only the open-ended questions, every year together' : k.key === 'mcq' ? 'Only the MCQs, every year together' : (_pkcByKind() ? 'Every question: open-ended first, then MCQ' : 'Every question, in paper order');
+        return `<button type="button" role="tab" aria-selected="${_pkc.qkind === k.key}" class="pkc-kind${_pkc.qkind === k.key ? ' on' : ''}" data-kind="${k.key}" title="${escapeHtml(tip)}" onclick="pkcSetKind('${k.key}')">${escapeHtml(k.label)} <b>${n}</b></button>`;
+      }).join('')}
+    </div>
     <div class="pkc-head-row pkc-filters" role="tablist" aria-label="Show">
       ${PKC.FILTERS.map(f => {
         const n = rows.filter(r => PKC.passesFilter(r, f.key)).length;
@@ -84352,21 +84395,30 @@ function _pkcRenderRail(rows) {
   const keep = el.scrollTop;
   const vis = _pkcVisible(rows);
   if (!vis.length) {
-    el.innerHTML = `<div class="pkc-empty">${rows.length ? 'Nothing here with this filter. 🎉' : 'No questions in ' + escapeHtml(_pkcScopeName(_pkc.scope)) + '.'}</div>`;
+    const inKind = _pkcKindRows(rows).length;
+    el.innerHTML = `<div class="pkc-empty">${inKind ? 'Nothing here with this filter. 🎉' : rows.length ? 'No ' + escapeHtml(PKC.KIND_WORD[_pkc.qkind] || '') + ' questions in ' + escapeHtml(_pkcScopeName(_pkc.scope)) + '.' : 'No questions in ' + escapeHtml(_pkcScopeName(_pkc.scope)) + '.'}</div>`;
     return;
   }
   const multiYear = new Set(vis.map(r => String(r.pq.year))).size > 1 || _pkc.scope.kind !== 'year';
-  let lastY = null;
+  const kindHeads = _pkcByKind() && _pkc.qkind === 'all';
+  const kindN = {};
+  vis.forEach(r => { kindN[r.kind] = (kindN[r.kind] || 0) + 1; });
+  let lastY = null, lastK = null;
   el.innerHTML = vis.map(r => {
     const y = String(r.pq.year);
-    const head = multiYear && y !== lastY ? `<div class="pkc-rail-y">PSLE ${escapeHtml(y)}</div>` : '';
+    let head = '';
+    if (kindHeads && r.kind !== lastK) {
+      head += `<div class="pkc-rail-k k-${escapeHtml(r.kind)}">${r.kind === 'oeq' ? '✍️' : '🔘'} ${escapeHtml(PKC.KIND_WORD[r.kind] || '')} <b>${kindN[r.kind] || 0}</b></div>`;
+      lastK = r.kind; lastY = null;
+    }
+    head += multiYear && y !== lastY ? `<div class="pkc-rail-y">PSLE ${escapeHtml(y)}</div>` : '';
     lastY = y;
     const busy = _pkc.busy.has(r.id);
     const top = r.findings.concat(r.ai && !r.aiStale ? r.ai.issues || [] : []).sort((a, b) => (PKC.SEVERITY_RANK[b.severity] || 0) - (PKC.SEVERITY_RANK[a.severity] || 0))[0];
     return head + `<button type="button" class="pkc-ri st-${r.status}${r.id === _pkc.sel ? ' sel' : ''}" id="pkcRi_${escapeHtml(r.id)}" onclick="pkcSelect('${escapeHtml(r.id)}')" title="${escapeHtml(PKC_STATUS_WORD[r.status] + (top ? ': ' + top.title : ''))}">
         <span class="pkc-ri-dot" aria-hidden="true">${busy ? '⏳' : PKC_DOT[r.status]}</span>
         <span class="pkc-ri-main">
-          <span class="pkc-ri-q">Q${escapeHtml(String(r.pq.n))} <span class="pkc-ri-bk">${escapeHtml(String(r.pq.bk || 'A'))} · ${escapeHtml(String(r.pq.marks || 0))}m</span>${_pkcDirty(r.id) ? '<span class="pkc-ri-dirty" title="Unsaved changes">●</span>' : ''}</span>
+          <span class="pkc-ri-q">Q${escapeHtml(String(r.pq.n))} <span class="pkc-ri-bk">${escapeHtml(String(r.pq.bk || 'A'))} · ${escapeHtml(String(r.pq.marks || 0))}m${_pkcByKind() && _pkc.qkind !== 'all' ? '' : ' · ' + (r.kind === 'oeq' ? 'OE' : 'MCQ')}</span>${_pkcDirty(r.id) ? '<span class="pkc-ri-dirty" title="Unsaved changes">●</span>' : ''}</span>
           <span class="pkc-ri-t">${escapeHtml(top ? top.title : (r.pq.title || ppTopicOf(r.pq) || ''))}</span>
         </span>
         <span class="pkc-ri-flags">${r.ai && !r.aiStale ? '<span title="Checked by the AI">🤖</span>' : (r.aiStale ? '<span title="Changed since the AI checked it">🤖⟳</span>' : '')}${r.checked ? '<span class="pkc-ri-tick" title="Ticked off">✓</span>' : ''}</span>
@@ -84452,6 +84504,7 @@ function _pkcRenderMain(rows) {
     </div>`;
   const qhead = `<div class="pkc-qhead">
       <span class="pkc-qcode">PSLE ${escapeHtml(String(pq.year))} · Booklet ${escapeHtml(String(pq.bk || 'A'))} · Q${escapeHtml(String(pq.n))}</span>
+      <span class="pkc-qkind k-${escapeHtml(r.kind)}">${r.kind === 'oeq' ? '✍️ Open-ended' : '🔘 MCQ'}</span>
       ${bq && qNoLabel(bq) ? `<span class="pkc-qno" title="The bank question's number — search ${escapeHtml(qNoLabel(bq))} anywhere to find it">${escapeHtml(qNoLabel(bq))}</span>` : ''}
       <span class="pkc-qmarks">${escapeHtml(String(pq.marks || 0))} mark${Number(pq.marks) === 1 ? '' : 's'}</span>
     </div>`;
@@ -85555,6 +85608,7 @@ window.ppTopicCheck = ppTopicCheck;
 window.pkcClose = pkcClose;
 window.pkcSetScope = pkcSetScope;
 window.pkcSetFilter = pkcSetFilter;
+window.pkcSetKind = pkcSetKind;
 window.pkcSelect = pkcSelect;
 window.pkcStep = pkcStep;
 window.pkcSetP = pkcSetP;
