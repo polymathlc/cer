@@ -457,7 +457,7 @@ try {
       await page.screenshot({ path: out + 'desktop-ai-buttons.png' });
     }
 
-    // ───────── ➕ add an explanation under a model answer, ✨ Polish (v1.477.0) ─────────
+    // ───────── ➕ add an explanation under a model answer, ✨ Polish (v1.478.0) ─────────
     {
       const calls = () => page.evaluate(() => S.aiCalls);
       const lastToast = () => page.evaluate(() => JSON.stringify(S.toasts.slice(-1)));

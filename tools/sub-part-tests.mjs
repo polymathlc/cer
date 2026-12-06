@@ -349,6 +349,51 @@ test('a letter still covers its typed sub-parts', () => {
   eq(span.last, 6, 'runs through (b)(ii)');
 });
 
+// ── (a) never labelled, in front of a labelled (b) (v1.477.0) ──────────────
+// The reported key: "Question 1" then an unlabelled answer, then (b) (c) (d).
+
+test('typed "(a)" on the second line of the stem files the first answer as (a)', () => {
+  const blocks = [txt('', '', 'Ali hung masses on spring P.<br>(a) Describe the pattern.'), ans(),
+    txt('b', '', 'Why use a pin?'), ans(), txt('c', '', 'Name the energy.'), ans()];
+  deep(keysOf(blocks), ['', 'a', 'b', 'b', 'c', 'c'], 'the stem stays unfiled, the answer is (a)');
+});
+
+test('typed "(a)" on its own block opens (a) there', () => {
+  const blocks = [txt('', '', 'Ali hung masses on spring P.'), txt('', '', '(a) Describe the pattern.'), ans(),
+    txt('b', '', 'Why?'), ans()];
+  deep(keysOf(blocks), ['', 'a', 'a', 'b', 'b'], 'from the typed marker');
+});
+
+test('nothing typed at all: everything before (b) is (a)', () => {
+  const blocks = [txt('', '', 'Describe the pattern.'), ans(), txt('b', '', 'Why?'), ans()];
+  deep(keysOf(blocks), ['a', 'a', 'b', 'b'], 'a paper never starts at (b)');
+});
+
+test('the implied (a) never fires when the first labelled part is not (b)', () => {
+  const blocks = [txt('', '', 'Stem.'), ans(), txt('c', '', 'Why?'), ans()];
+  deep(keysOf(blocks), ['', '', 'c', 'c'], 'left as it was');
+});
+
+test('the implied (a) needs an answer before (b)', () => {
+  const blocks = [txt('', '', 'A long stem.'), txt('b', '', 'Why?'), ans()];
+  deep(keysOf(blocks), ['', 'b', 'b'], 'a bare stem is not (a)');
+});
+
+test('a stray typed letter other than (a) before (b) leaves it alone', () => {
+  const blocks = [txt('', '', 'Stem.<br>(c) odd.'), ans(), txt('b', '', 'Why?'), ans()];
+  deep(keysOf(blocks), ['', '', 'b', 'b'], 'two people disagreeing is for a human');
+});
+
+test('an unfiled note before (b) stays unfiled', () => {
+  const blocks = [txt('', '', 'Describe.'), ans(), { id: 'x1', type: 'explanation', part: '-', content: 'All.' }, txt('b', '', 'Why?'), ans()];
+  deep(keysOf(blocks), ['a', 'a', '', 'b', 'b'], 'QPART_NONE still wins');
+});
+
+test('an (a) set by the field is untouched', () => {
+  const blocks = [txt('', '', 'Stem.'), txt('a', '', 'Describe.'), ans(), txt('b', '', 'Why?'), ans()];
+  deep(keysOf(blocks), ['', 'a', 'a', 'b', 'b'], 'the field wins');
+});
+
 // ── runner ───────────────────────────────────────────────────────────────────
 
 const only = process.argv[2];

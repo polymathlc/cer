@@ -592,7 +592,7 @@ export const FIELD_AI_COMPLETE_WORDS = 60;      // the most Complete may add
 export const FIELD_AI_MAX_CHARS = 2400;         // a reply longer than this is cut at a sentence
 export const FIELD_AI_CONCEPT_MIN_SHARE = 0.5;  // an 🤖 Answer must keep at least this share of the teacher's words
 export const TEACHER_NOTE_LABEL = 'NOTE FOR TEACHER';
-// ✨ Polish (v1.477.0) may move the length only this much, and keep this share of the words.
+// ✨ Polish (v1.478.0) may move the length only this much, and keep this share of the words.
 export const FIELD_AI_POLISH_MIN_RATIO = 0.8;
 export const FIELD_AI_POLISH_MAX_RATIO = 1.25;
 export const FIELD_AI_POLISH_SLACK_WORDS = 4;    // a short box may still gain or lose a few small words

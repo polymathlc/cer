@@ -217,7 +217,7 @@ const END = APP.indexOf('// End PSLE answer key checker');
 const BLOCK = APP.slice(START, END);
 
 test('app.js imports the core and ships the block', () => {
-  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=7';"), 'the core changed in v1.477.0 (✨ Polish), so its ?v= moved with it');
+  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=7';"), 'the core changed in v1.478.0 (✨ Polish), so its ?v= moved with it');
   assert.ok(START > 0 && END > START, 'block present');
 });
 
@@ -636,7 +636,7 @@ test('typed concepts: the screen shows the note under the box and Undo still put
   assert.match(APP, /psle-key-check-core\.mjs\?v=7/, 'the core import was bumped');
 });
 
-// ── ✨ Polish: grammar and sentence structure only (v1.477.0) ──────────────
+// ── ✨ Polish: grammar and sentence structure only (v1.478.0) ──────────────
 test('polish: the prompt asks for grammar only, no new points, same length, keywords kept', () => {
   const p = PKC.buildFieldPrompt(ctx({}, bank()), 'Q text', { mode: 'polish', current: 'metal conduct heat fast', keywords: ['conduct'], target: { kind: 'explanation' } });
   assert.match(p, /POLISH the text under CURRENT TEXT/);
@@ -702,7 +702,7 @@ test('polish: the screen wires Polish without pictures or the style corpus, and 
   assert.match(fn, /_pkcBoxWrite\(id, key, res\.text\)/, 'the text goes through pkcSetBankText, which carries keyword marks (remapKeywords)');
 });
 
-// ── ➕ Add an explanation below a model answer (v1.477.0) ──────────────────
+// ── ➕ Add an explanation below a model answer (v1.478.0) ──────────────────
 test('add explanation: wired, stored as the editor\'s own block, empty ones dropped at Save', () => {
   assert.match(APP, /window\.pkcAddExplanation = pkcAddExplanation;/);
   assert.match(APP, /window\.pkcRemoveExplanation = pkcRemoveExplanation;/);
