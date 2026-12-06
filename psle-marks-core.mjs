@@ -1,4 +1,4 @@
-// 📏 PSLE MARKS READER — the pure rules (v1.473.0)
+// 📏 PSLE MARKS READER — the pure rules (v1.474.0)
 //
 // The owner uploads one year's PSLE Science paper (one PDF or several: Booklet
 // A and Booklet B apart, or one combined file). Every page is read by the AI

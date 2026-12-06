@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## 📏 PSLE marks reader — the marks off a year's PDF onto its questions (v1.473.0)
+## 📏 PSLE marks reader — the marks off a year's PDF onto its questions (v1.474.0)
 
 Owner asked (2026-12-06): upload one year's PSLE paper PDF(s), have the system read the marks of each question and assign
 them to the open-ended questions, recognising parts and sub-parts such as (b)(i) / (b)(ii). `pmr*` / `_pmr*` / `PMR_*` in
@@ -29,6 +29,7 @@ them to the open-ended questions, recognising parts and sub-parts such as (b)(i)
 - Tests: `node --test tools/psle-marks-reader-tests.mjs` (core + the real qPartMap cut from app.js + wiring) and
   `PW=… node tools/psle-marks-reader-browser.mjs` (the shipped block, fake AI and pdf.js, desktop + phone). CI:
   `.github/workflows/psle-marks-reader.yml`.
+
 ## ✂ Printed worksheets never cut an answer box in half (v1.473.0)
 
 Owner report (2026-12-06): part (d) of a long question printed two ruled lines of its answer box at the foot of one

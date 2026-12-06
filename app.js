@@ -85794,7 +85794,7 @@ document.addEventListener('keydown', (e) => {
 // End PSLE answer key checker
 
 // =====================================================================
-// 📏 PSLE MARKS READER (v1.473.0)
+// 📏 PSLE MARKS READER (v1.474.0)
 // =====================================================================
 // Owner asked (2026-12-06): upload one year's PSLE paper (one PDF or several)
 // and have the system read the marks printed for every question and assign
