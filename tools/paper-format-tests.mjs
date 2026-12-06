@@ -72,7 +72,8 @@ const section =
   cut('function qPartsUsed', 'function qPartOf(map, block)', 'part spans') +
   cut('function qPartOf(map, block)', '\n// The next unused letter', 'partOf + opens') +
   cut('function qMarksOf(b) {', '// The bracket convention', 'marks reader') +
-  cut('function qPartsWithoutExplanation(blocks) {', '\n// "(a) … <br> (b) …"', 'parts without explanation') +
+  cut('function qPartsWithoutExplanation(blocks, q) {', '\n// "(a) … <br> (b) …"', 'parts without explanation') +
+  cut('function qAnnotKeyed(block) {', "// An annotation pad's own answer", 'annotation pads (v1.483.0)') +
   cut('const PF_KINDS = [', '\n// ── The report', 'format check');
 
 const M = new Function(PRELUDE + section + `
@@ -149,6 +150,30 @@ test('an EMPTY explanation box is no explanation', () => {
 test('a question with no parts needs one note about the whole', () => {
   eq(M.partsWithoutExplanation([text(), ans(), expl()]), [], 'has one');
   eq(M.partsWithoutExplanation([text(), ans()]), [''], 'has none');
+});
+
+// ---- ✍️ annotation answers (v1.483.0) ----------------------------------------
+const pad = (extra) => Object.assign({ id: 'b' + (++n), type: 'image', url: 'https://x/d.png' }, extra || {});
+test('a part answered only by an annotated diagram needs no explanation', () => {
+  // the answer screenshot is that part's key
+  eq(M.partsWithoutExplanation([text('a'), ans(), expl('a'), text('b'), pad({ answerImg: 'https://x/k.png' })]), [], '(b) is annotation only');
+  // the words alone are a key too
+  eq(M.partsWithoutExplanation([text('a'), pad({ answerKey: 'a tick under B' })]), [], 'words only');
+  // on an annotation question the pad counts even before it is keyed
+  eq(M.partsWithoutExplanation([text('a'), pad()], { annotation: true }), [], 'annotation question');
+  // …but not an ordinary picture on an ordinary question
+  eq(M.partsWithoutExplanation([text('a'), pad(), ans()]), ['a'], 'a picture beside a written answer');
+  // a written answer in the same part still wants its explanation
+  eq(M.partsWithoutExplanation([text('a'), pad({ answerImg: 'https://x/k.png' }), ans()]), ['a'], 'written beside annotation');
+  // a picture unticked from annotating is a reference picture
+  eq(M.partsWithoutExplanation([text('a'), pad({ annotate: false })], { annotation: true }), ['a'], 'reference picture');
+});
+test('the report does not ask an annotation question for an explanation', () => {
+  const q = Q([text('', 1), pad({ answerImg: 'https://x/k.png' })], { annotation: true });
+  ok(!kinds(M.check(q)).includes('explanation'), 'no explanation flag: ' + JSON.stringify(M.check(q)));
+  const w = Q([text('a', 1), pad({ answerImg: 'https://x/k.png' }), text('b', 1), ans()], { annotation: true });
+  const ex = M.check(w).issues.find(i => i.kind === 'explanation');
+  ok(ex && JSON.stringify(ex.parts) === '["b"]', 'only the written part (b) is flagged');
 });
 
 // ---- keywords --------------------------------------------------------------
