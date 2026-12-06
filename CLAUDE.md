@@ -21,6 +21,23 @@ its code there. Section `// ── 🧩 the question's interactive app` inside t
   AI generation stays in the block editor (✏️ Edit the question itself).
 - Tests: `tools/psle-key-checker-tests.mjs` (static) and the browser harness, which now loads the real `question-apps.js`.
 
+## ✍️ / 🔘 Answer key checker by question type (v1.472.0)
+
+Owner asked (2026-12-06): a by-topic check should sort the questions into open-ended and MCQ regardless of year, so all the
+open-ended answers can be checked together. In the checker (`pkc*`):
+- **Every row has `kind`** (`'oeq'` / `'mcq'`) from `PKC.questionKind(ctx)` in the core: any written answer box on the bank
+  question (model answer, claim/evidence/reasoning, answer line, answer key) → open-ended, even beside an MCQ block (Booklet
+  B parts sometimes tick statements); only an MCQ block → MCQ; no bank question or no answer block → the booklet (A = MCQ,
+  B = open-ended).
+- **A TOPIC scope is ordered by type first** (`PKC.sortByKind`: open-ended, then MCQ; year, booklet, number inside each)
+  with ✍️ / 🔘 headings in the rail (`.pkc-rail-k`). One paper and every paper keep paper order (`_pkcByKind()`).
+- **All types / ✍️ Open-ended / 🔘 MCQ chips** (`.pkc-kind`, `pkcSetKind`, every scope) narrow the list itself through
+  `_pkcKindRows`, which `_pkcVisible` starts from, so Previous/Next, the arrow keys, "tick off & next", the status-filter
+  counts, the header tallies and 🤖 AI-check all stay inside the chosen type. The choice is kept while the page is open
+  (`_pkcKindPref`); opening on a question of the other type resets it to All so that question is never hidden.
+- Core import moved to `?v=4`. Tests: `tools/psle-key-checker-tests.mjs` (type rules, order, wiring) and the browser harness
+  (Heat topic: order, headings, chip counts, Open-ended / MCQ lists, "1 of 1").
+
 ## (b)(i) typed into the wording prints as its own sub-part on the answer key (v1.469.0)
 
 Owner report (2026-12-06): part (b) with "(i) …" and "(ii) …" printed ONE "(b)" heading on the answer key with both
@@ -124,7 +141,7 @@ buttons on each field (answer, shorten, auto complete), and for every Gemini mod
   - 💲 `ai-cost-core.mjs` (`?v=2`, prices as of 2026-11-26): new `gemini-4-hydrogen` row, the Gemini default; the 3.8
     row stays for old calls; `gemini-nano-banana*` prices as the Gemini image row.
   - Other repos that keep their model equal to this one (tutor, anskey, math, scan…) were NOT changed here.
-- The core is imported as `psle-key-check-core.mjs?v=3`; bump it whenever the core changes.
+- The core is imported as `psle-key-check-core.mjs?v=4` (v1.472.0); bump it whenever the core changes.
 - Tests: `node --test tools/psle-key-checker-tests.mjs` and the browser harness, which now cuts the app's real keyword
   walker out of `app.js` beside the checker block.
 

@@ -184,13 +184,40 @@ test('filters and summary', () => {
   assert.match(PKC.fixLabel({ kind: 'bankOption', option: 2 }), /option 2/);
 });
 
+// ── ✍️ / 🔘 question type (v1.472.0) ─────────────────────────────────────
+test('type: the bank question decides when it says plainly, else the booklet', () => {
+  assert.equal(PKC.questionKind(ctx()), 'mcq', 'only an MCQ block');
+  const oeq = bank({ mcq: null, answers: [{ blockId: 'a', part: 'a', kind: 'plainanswer', text: 'It expands.' }] });
+  assert.equal(PKC.questionKind(ctx({ bk: 'B', n: 31 }, oeq)), 'oeq');
+  const mixed = bank({ answers: [{ blockId: 'm', part: 'a', kind: 'mcq', text: 'Option 1' }, { blockId: 'c', part: 'b', kind: 'answer', text: 'Claim' }] });
+  assert.equal(PKC.questionKind(ctx({ bk: 'B', n: 32 }, mixed)), 'oeq', 'a written answer box anywhere makes it open-ended');
+  assert.equal(PKC.questionKind(ctx({ bk: 'A' }, oeq)), 'oeq', 'the real question wins over a wrong booklet');
+  assert.equal(PKC.questionKind(ctx({ bk: 'B', n: 33 }, null)), 'oeq', 'not attached: Booklet B is open-ended');
+  assert.equal(PKC.questionKind(ctx({ bk: 'A' }, null)), 'mcq', 'not attached: Booklet A is MCQ');
+  assert.equal(PKC.questionKind(ctx({ bk: 'b' }, bank({ answers: [] }))), 'oeq', 'no answer block: booklet, any case');
+  assert.equal(PKC.questionKind(ctx({ bk: undefined }, null)), 'mcq');
+});
+
+test('type: chips, filter and the order across years', () => {
+  assert.deepEqual(PKC.KINDS.map(k => k.key), ['all', 'oeq', 'mcq']);
+  const r = (kind, year, bk, n) => ({ kind, pq: { year, bk, n } });
+  const rows = [r('mcq', '2023', 'A', 5), r('oeq', '2023', 'B', 31), r('mcq', '2021', 'A', 9), r('oeq', '2021', 'B', 40), r('oeq', '2021', 'B', 32), r('mcq', '2021', 'A', 2)];
+  const sorted = PKC.sortByKind(rows).map(x => x.kind + x.pq.year + '-' + x.pq.n);
+  assert.deepEqual(sorted, ['oeq2021-32', 'oeq2021-40', 'oeq2023-31', 'mcq2021-2', 'mcq2021-9', 'mcq2023-5'], 'open-ended first, then MCQ; year then number inside each');
+  assert.equal(rows[0].kind, 'mcq', 'sortByKind does not reorder its input');
+  assert.equal(rows.filter(x => PKC.passesKind(x, 'oeq')).length, 3);
+  assert.equal(rows.filter(x => PKC.passesKind(x, 'mcq')).length, 3);
+  assert.equal(rows.filter(x => PKC.passesKind(x, 'all')).length, 6);
+  assert.equal(PKC.passesKind(null, 'oeq'), false);
+});
+
 // ── static wiring ────────────────────────────────────────────────────────
 const START = APP.indexOf('// 🔍 PSLE ANSWER KEY CHECKER');
 const END = APP.indexOf('// End PSLE answer key checker');
 const BLOCK = APP.slice(START, END);
 
 test('app.js imports the core and ships the block', () => {
-  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=3';"), 'the core changed in v1.465.0, so its ?v= moved with it');
+  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=4';"), 'the core changed in v1.472.0 (question type), so its ?v= moved with it');
   assert.ok(START > 0 && END > START, 'block present');
 });
 
@@ -520,4 +547,13 @@ test('the app is the editor\'s own widget block, drawn by the shared sandboxed f
   const main = BLOCK.slice(BLOCK.indexOf('function _pkcRenderMain('), BLOCK.indexOf('// ── 🔑 keywords (v1.465.0)'));
   assert.ok(main.indexOf('id="pkcAppLive"') > main.indexOf('buildOpenBody('), 'the app runs UNDER the question');
   assert.ok(main.indexOf('_pkcAppEditorHtml(id)') > main.indexOf('🔑 Answer keys') && main.indexOf('_pkcAppEditorHtml(id)') < main.indexOf('🏷 Codes and filing'), 'its code sits between the keys and the codes');
+});
+
+test('type: the screen narrows the list itself, so Previous/Next and tick-off stay in the type', () => {
+  assert.match(BLOCK, /kind: PKC\.questionKind\(ctx\)/, 'every row knows its type');
+  assert.match(BLOCK, /function _pkcVisible\(rows\) \{\s*const f = [^;]+;\s*return _pkcKindRows\(rows\)/, 'the visible list (Previous/Next, tick off & next, AI-check all) is inside the type');
+  assert.match(BLOCK, /_pkcByKind\(\) \? PKC\.sortByKind\(rows\) : rows/, 'a topic list is ordered by type first');
+  assert.match(BLOCK, /scope\.kind === 'topic'/, 'papers keep their printed order');
+  assert.match(BLOCK, /onclick="pkcSetKind\('\$\{k\.key\}'\)"/);
+  assert.ok(INDEX.includes('.pkc-kind {') && INDEX.includes('.pkc-rail-k {'), 'chip and group-heading styles');
 });

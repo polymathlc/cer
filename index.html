@@ -5788,6 +5788,15 @@ body.pkc-open { overflow:hidden; }
 .pkc-err { font-size:0.78rem; color:var(--accent-red,#b23b36); }
 .pkc-body { flex:1; min-height:0; display:grid; grid-template-columns:230px minmax(0,1fr) minmax(360px,440px); }
 .pkc-rail { overflow-y:auto; border-right:1px solid var(--border); padding:10px 8px 24px; background:var(--surface-alt,#fafbfa); }
+.pkc-kinds { gap:6px; }
+.pkc-kind { border:1px solid var(--border); background:var(--surface,#fff); color:var(--text); border-radius:10px; padding:7px 14px; font-size:0.85rem; font-weight:600; cursor:pointer; font-family:inherit; }
+.pkc-kind b { font-weight:700; margin-left:4px; color:var(--text-muted); }
+.pkc-kind.on { background:#1e3a8a; border-color:#1e3a8a; color:#fff; }
+.pkc-kind.on b { color:#fff; }
+.pkc-rail-k { position:sticky; top:0; z-index:1; background:var(--surface-2,#f3f4f6); border-radius:8px; font-size:0.78rem; font-weight:800; color:var(--text); padding:8px 10px; margin:10px 0 2px; }
+.pkc-rail-k b { font-weight:700; color:var(--text-muted); margin-left:4px; }
+.pkc-qkind { font-size:0.75rem; font-weight:700; border-radius:999px; padding:2px 9px; background:#eef2ff; color:#1e3a8a; }
+.pkc-qkind.k-mcq { background:#f0fdf4; color:#166534; }
 .pkc-rail-y { font-size:0.7rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); padding:12px 8px 6px; }
 .pkc-ri { width:100%; display:flex; align-items:flex-start; gap:8px; padding:8px 9px; border:1px solid transparent; border-radius:10px; background:none; text-align:left; cursor:pointer; font-family:inherit; color:var(--text); }
 .pkc-ri:hover { background:var(--surface,#fff); border-color:var(--border); }
@@ -5947,7 +5956,7 @@ body.pkc-open { overflow:hidden; }
   .pkc-scope { flex:1 1 100%; max-width:none; }
   .pkc-body { display:flex; flex-direction:column; overflow-y:auto; }
   .pkc-rail { display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; border-right:none; border-bottom:1px solid var(--border); padding:8px; flex:none; }
-  .pkc-rail-y { display:none; }
+  .pkc-rail-y, .pkc-rail-k { display:none; }
   .pkc-ri { width:auto; flex:none; max-width:150px; }
   .pkc-ri-t { display:none; }
   .pkc-main { padding:14px 16px 20px; }

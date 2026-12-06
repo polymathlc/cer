@@ -165,7 +165,7 @@ async function fixture(width, height = 900) {
     const PKC = await import('/pkc-core.mjs');
     const COST = await import('/cost-core.mjs');
     await import('/question-apps.js');
-    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
+    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
     const api = new Function('PKC', 'COST', world + kwBlock + block + '\nreturn {' + names.map(n => n + ':' + n).join(',') + ', get state(){ return _pkc; }, world: { ppData, questionBank, paperMap } };')(PKC, COST);
     Object.assign(window, api);
     window.api = api;
@@ -445,6 +445,26 @@ try {
     await page.locator('#pkcSaveBtn').click();
     await page.waitForFunction(() => S.qsaves.some(q => q.id === 'b3' && q.topic === 'Heat'));
     ok(true, 'bank topic edited from the topic view');
+
+    // ✍️ / 🔘 by question type in a topic, whatever the year (v1.472.0)
+    await page.evaluate(() => { pkcSetScope('all'); pkcOpen('topic', 'Heat'); pkcSetFilter('all'); });
+    const heat = await page.locator('#pkcRail .pkc-ri').evaluateAll(els => els.map(e => e.id.replace('pkcRi_', '')));
+    ok(heat[0] === 's_2023_31' && heat.length === 4, 'topic list: open-ended first, then the MCQs (' + heat.join(',') + ')');
+    const heads = await page.locator('#pkcRail .pkc-rail-k').allInnerTexts();
+    ok(heads.length === 2 && /Open-ended/.test(heads[0]) && /MCQ/.test(heads[1]), 'the rail has an Open-ended and an MCQ heading');
+    const chips = await page.locator('.pkc-kind').allInnerTexts();
+    ok(/All types\s*4/.test(chips[0]) && /Open-ended\s*1/.test(chips[1]) && /MCQ\s*3/.test(chips[2]), 'type chips carry their counts: ' + chips.join(' | '));
+    await page.locator('.pkc-kind[data-kind="oeq"]').click();
+    const oe = await page.locator('#pkcRail .pkc-ri').evaluateAll(els => els.map(e => e.id));
+    ok(oe.length === 1 && oe[0] === 'pkcRi_s_2023_31', 'Open-ended shows only the open-ended questions');
+    ok((await page.locator('.pkc-ri.sel').getAttribute('id')) === 'pkcRi_s_2023_31', 'choosing a type selects a question of that type');
+    ok(/1 of 1/.test(await page.locator('.pkc-nav-pos').innerText()), 'Previous/Next count only the chosen type');
+    ok(/Open-ended/.test(await page.locator('.pkc-qkind').innerText()), 'the question says its type');
+    await page.locator('.pkc-kind[data-kind="mcq"]').click();
+    const mc = await page.locator('#pkcRail .pkc-ri').evaluateAll(els => els.map(e => e.id.replace('pkcRi_', '')));
+    ok(mc.length === 3 && !mc.includes('s_2023_31'), 'MCQ shows only the MCQs');
+    await page.screenshot({ path: out + 'desktop-topic-by-type.png' });
+    await page.evaluate(() => pkcSetKind('all'));
 
     // keyboard: → moves, but never while typing
     await page.evaluate(() => pkcSetScope('all'));

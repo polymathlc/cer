@@ -357,6 +357,47 @@ export function passesFilter(row, filter) {
   }
 }
 
+// ── Question type: open-ended or MCQ (v1.472.0) ─────────────────────────
+// Zhi Kai checks a topic's keys one KIND at a time: every open-ended answer
+// together, then every MCQ, whatever the year. The type is the question's
+// real one where the bank question says it plainly:
+//   • only an MCQ block, no written answer box → MCQ;
+//   • any written answer box (model answer, claim/evidence/reasoning, answer
+//     line, answer key) → open-ended, even if a part also has an MCQ block
+//     (Booklet B parts sometimes tick statements);
+// otherwise (no bank question attached, or a bank question with no answer
+// block at all) the PSLE booklet decides: Booklet A is MCQ, Booklet B is
+// open-ended.
+export const KINDS = [
+  { key: 'all', label: 'All types' },
+  { key: 'oeq', label: '✍️ Open-ended' },
+  { key: 'mcq', label: '🔘 MCQ' },
+];
+export const KIND_WORD = { oeq: 'Open-ended', mcq: 'MCQ' };
+export function questionKind(ctx) {
+  const bank = ctx && ctx.bank;
+  const answers = bank && Array.isArray(bank.answers) ? bank.answers : [];
+  if (answers.some(a => a && a.kind && a.kind !== 'mcq')) return 'oeq';
+  if (answers.some(a => a && a.kind === 'mcq')) return 'mcq';
+  const bk = String((ctx && ctx.paper && ctx.paper.bk) || 'A').toUpperCase();
+  return bk === 'B' ? 'oeq' : 'mcq';
+}
+export function passesKind(row, kind) {
+  if (!kind || kind === 'all') return true;
+  return !!row && row.kind === kind;
+}
+// The order to work through a list that mixes years: by type first (open-ended
+// first, since that is what takes the reading), then year, booklet, number.
+// `rows` need { kind, pq: { year, bk, n } }. Returns a new array.
+export function sortByKind(rows) {
+  const rank = { oeq: 0, mcq: 1 };
+  return (rows || []).slice().sort((a, b) =>
+    ((rank[a.kind] ?? 2) - (rank[b.kind] ?? 2))
+    || String(a.pq.year).localeCompare(String(b.pq.year))
+    || String(a.pq.bk || 'A').localeCompare(String(b.pq.bk || 'A'))
+    || (Number(a.pq.n) || 0) - (Number(b.pq.n) || 0));
+}
+
 // One-line description of what a fix will do, for the button.
 export function fixLabel(fix) {
   if (!fix) return '';
