@@ -164,7 +164,23 @@ async function _fakeAsk(prompt, media) {
 }
 async function askGemini(p, o) { return _fakeAsk(p, null); }
 async function askGeminiVision(p, m, o) { return _fakeAsk(p, m); }
-function buildOpenBody(q, sel) { return '<div class="qp-fake">' + (q.blocks || []).map(b => b.type === 'image' ? '<img alt="figure" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="320" height="180">' : b.type === 'mcq' ? '<ol>' + b.options.map(o => '<li>' + escapeHtml(o.text) + '</li>').join('') + '</ol>' : '<p>' + stripHtml(b.content || '') + '</p>').join('') + '</div>'; }
+// Like the app's: answer boxes are empty "Type or speak" boxes, explanations
+// draw nothing, and ONLY a caller passing keyAnchors (the checker) gets the
+// empty markers around each answer / explanation block (QKEY_ANCHOR_TYPES).
+const _FAKE_ANCHOR = ['mcq', 'answer', 'plainanswer', 'openLines', 'workingSpace', 'answerLine', 'answerKey', 'explanation'];
+function buildOpenBody(q, sel, cfg) {
+  S.openCfgs = (S.openCfgs || []).concat([cfg || {}]);
+  const anchors = !!(cfg && cfg.keyAnchors);
+  return '<div class="qp-fake"><div class="qp-part">' + (q.blocks || []).map(b => {
+    const body = b.type === 'image' ? '<img alt="figure" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="320" height="180">'
+      : b.type === 'mcq' ? '<div class="mcq-block"><ol>' + b.options.map(o => '<li><input type="radio" name="s_' + b.id + '">' + escapeHtml(o.text) + '</li>').join('') + '</ol></div>'
+      : b.type === 'explanation' ? ''
+      : b.type === 'plainanswer' ? '<div class="open-answer-section"><textarea class="open-answer" placeholder="Type or speak your answer..."></textarea></div>'
+      : '<p>' + stripHtml(b.content || '') + '</p>';
+    const a = anchors && _FAKE_ANCHOR.includes(b.type);
+    return (a ? '<span class="qkey-anchor" data-key-from="' + escapeHtml(b.id) + '" hidden></span>' : '') + body + (a ? '<span class="qkey-anchor" data-key-to="' + escapeHtml(b.id) + '" hidden></span>' : '');
+  }).join('') + '</div></div>';
+}
 `;
 
 // 📏 the app's own pieces the marks boxes stand on, cut from app.js
@@ -200,7 +216,7 @@ async function fixture(width, height = 900, opts = {}) {
     const COST = await import('/cost-core.mjs');
     const PMR = await import('/pmr-core.mjs');
     await import('/question-apps.js');
-    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', 'pkcSetPartMarks', 'pkcPartsToPaper', 'pkcCopyQuestionShot', '_pkcShotScale', '_pkcShotName', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
+    const names = ['pkcOpen', 'pkcClose', 'pkcSetScope', 'pkcSetFilter', 'pkcSetKind', 'pkcSelect', 'pkcStep', 'pkcSetP', 'pkcSetBankTopic', 'pkcSetCorrect', 'pkcSetBankText', 'pkcKwToggle', 'pkcKwClear', 'pkcAiField', 'pkcAiUndo', 'pkcApplyFix', 'pkcSave', 'pkcSaveAll', 'pkcTick', 'pkcEditInBlockEditor', 'pkcAiCheckOne', 'pkcAiCheckAll', 'pkcAiStop', 'pkcCrossCheck', 'pkcAppSet', 'pkcAppPaste', 'pkcAppImport', 'pkcAppRestart', 'pkcAppRemove', 'pkcAddExplanation', 'pkcRemoveExplanation', 'pkcSetPartMarks', 'pkcPartsToPaper', 'pkcToggleStudentView', 'pkcCopyQuestionShot', '_pkcShotScale', '_pkcShotName', '_pkcRows', '_pkcOfficial', '_pkcBankSummary'];
     const api = new Function('PKC', 'COST', 'PMR', world + kwBlock + block + '\nreturn {' + names.map(n => n + ':' + n).join(',') + ', get state(){ return _pkc; }, world: { ppData, questionBank, paperMap } };')(PKC, COST, PMR);
     Object.assign(window, api);
     window.api = api;
@@ -224,7 +240,7 @@ try {
     // three panes side by side: list | question | keys
     const box = await page.evaluate(() => ['pkcRail', 'pkcMain', 'pkcSide'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { x: r.x, w: r.width, h: r.height }; }));
     ok(box[0].x < box[1].x && box[1].x < box[2].x, 'rail, question and keys are left to right');
-    ok(box[1].w > box[0].w && box[2].w >= 360, 'question pane is the widest, keys pane at least 360px');
+    ok(box[1].w > box[0].w && box[2].w >= 320, 'question pane is the widest, side bar at least 320px');
     ok(box.every(b => b.h > 500), 'panes fill the height');
     // the free checks: lights on every question with no AI call
     ok((await page.evaluate(() => S.aiCalls)) === 0, 'opening costs nothing');
@@ -244,7 +260,7 @@ try {
     ok(/Students are marked against Option 1, the official key says Option 3/.test(side), 'the finding names both options');
     // apply the fix → draft only → save → before-copy first, then the bank save
     await page.locator('.pkc-apply', { hasText: 'Tick option 3' }).click();
-    ok(await page.locator('#pkcSide input[type=radio]:checked').evaluate(el => el.closest('.pkc-opt').innerText.includes('Plastic')), 'option 3 ticked in the draft');
+    ok(await page.locator('#pkcPrev .pkc-inkey input[type=radio]:checked').evaluate(el => el.closest('.pkc-opt').innerText.includes('Plastic')), 'option 3 ticked in the draft');
     ok((await page.evaluate(() => S.qsaves.length)) === 0, 'nothing saved before Save');
     ok(/●/.test(await page.locator('#pkcRi_s_2023_2').innerText()), 'rail marks the unsaved question');
     await page.locator('#pkcSaveBtn').click();
@@ -261,7 +277,7 @@ try {
     ok(/Traffic light/i.test(await page.locator('#pkcVerdict').innerText()), 'standing traffic-light finding is shown');
     await page.locator('.pkc-apply', { hasText: 'Record Option 4' }).click();
     ok((await page.locator('#pkcSide textarea').first().inputValue()) === 'Option 4', 'paper answer restamped in the box');
-    await page.locator('button', { hasText: 'Looks right — tick off & next' }).click();
+    await page.locator('#pkcSide button', { hasText: 'Looks right — tick off & next' }).click();
     await page.waitForFunction(() => api.world.ppData.questions[2].keyChecked);
     ok((await page.evaluate(() => api.world.ppData.questions[2].ans)) === 'Option 4', 'paper answer saved');
     ok(/✓/.test(await page.locator('#pkcRi_s_2023_3').innerText()), 'ticked off in the rail');
@@ -304,9 +320,28 @@ try {
     // OEQ: official marking scheme, per-part model answers, apply the AI's text
     await page.locator('#pkcRi_s_2023_31').click();
     ok(/Official marking scheme/i.test(await page.locator('#pkcSide').innerText()), 'open-ended official answer shown');
-    ok((await page.locator('#pkcSide .pkc-part').count()) >= 2, 'model answers labelled by part');
+    ok((await page.locator('#pkcPrev .pkc-inkey .pkc-part').count()) >= 2, 'model answers labelled by part');
+    // 🔑 v1.482.0: each model answer sits UNDER its own part of the question, not in the side bar
+    {
+      const order = await page.evaluate(() => {
+        const at = el => el ? el.getBoundingClientRect().top : -1;
+        const word = t => [...document.querySelectorAll('#pkcPrev p')].find(p => p.textContent.includes(t));
+        return { qa: at(word('(a) Why')), ka: at(document.getElementById('pkcBox_b31_aa_content')), qb: at(word('(b) Explain')), kb: at(document.getElementById('pkcBox_b31_ab_content')) };
+      });
+      ok(order.qa >= 0 && order.qa < order.ka && order.ka < order.qb && order.qb < order.kb, 'question (a), its model answer, question (b), its model answer, top to bottom: ' + JSON.stringify(order));
+      ok(await page.locator('#pkcSide #pkcBox_b31_aa_content, #pkcSide .pkc-kw, #pkcSide .pkc-pm-in').count() === 0, 'the side bar no longer holds model answers, keywords or marks boxes');
+      ok(await page.locator('#pkcPrev .open-answer').first().isHidden(), 'the student\'s empty "Type or speak" box gives way to the key');
+      ok(await page.locator('#pkcPrev .qkey-anchor').first().isHidden(), 'the markers are invisible');
+      ok((await page.evaluate(() => S.openCfgs.filter(c => c.keyAnchors).length)) > 0, 'the checker asks the renderer for its markers');
+      // 👁 Student view and back: nothing is lost
+      await page.locator('#pkcViewBtn').click();
+      ok(await page.locator('#pkcPrev .open-answer').first().isVisible() && await page.locator('#pkcBox_b31_aa_content').isHidden(), '👁 Student view: the empty answer boxes, no keys');
+      ok(await page.locator('#pkcKeyHead').isHidden(), '👁 Student view: the key note and marks strip go too');
+      await page.locator('#pkcViewBtn').click();
+      ok(await page.locator('#pkcBox_b31_aa_content').isVisible() && await page.locator('#pkcPrev .open-answer').first().isHidden(), '🔑 and back to the keys');
+    }
     await page.locator('.pkc-apply', { hasText: 'model answer for (b)' }).click();
-    ok(/Heat flows from the hot water/.test(await page.locator('#pkcSide textarea').nth(2).inputValue()), 'part (b) filled in the draft');
+    ok(/Heat flows from the hot water/.test(await page.locator('#pkcBox_b31_ab_content').inputValue()), 'part (b) filled in the draft');
     await page.locator('#pkcSaveBtn').click();
     await page.waitForFunction(() => S.qsaves.some(q => q.id === 'b31'));
     ok((await page.evaluate(() => S.qsaves.find(q => q.id === 'b31').blocks.find(b => b.id === 'b31_ab').content)).startsWith('Heat flows'), 'part (b) saved');
@@ -375,7 +410,7 @@ try {
 
     // ───────── 🤖 ✂️ ✍️ on every answer box ─────────
     {
-      const boxes = await page.locator('#pkcSide .pkc-card').first().locator('textarea').count();
+      const boxes = (await page.locator('#pkcPrev .pkc-inkey textarea').count()) + (await page.locator('#pkcSide .pkc-card').first().locator('textarea').count());
       ok(boxes === 3 && (await page.locator('.pkc-aibar').count()) === boxes, 'every answer box has its own AI buttons');
       ok(JSON.stringify(await page.locator('#pkcAiBar_b31_ab_content .pkc-ai-btn').evaluateAll(els => els.map(e => e.dataset.mode))) === '["answer","shorten","complete","polish"]', 'Answer, Shorten, Complete and ✨ Polish');
       const calls = () => page.evaluate(() => S.aiCalls);
@@ -827,10 +862,10 @@ function buildWorksheetHtml(sel, title, o) {
     await page.waitForSelector('#pkcOverlay.show #pkcRail .pkc-ri');
     await page.locator('#pkcRi_s_2023_31').click();
     await page.waitForSelector('#pkcPmSum');
-    const boxA = page.locator('#pkcSide [data-pkc-pm="a"] input'), boxB = page.locator('#pkcSide [data-pkc-pm="b"] input');
+    const boxA = page.locator('#pkcPrev [data-pkc-pm="a"] input'), boxB = page.locator('#pkcPrev [data-pkc-pm="b"] input');
     ok(await boxA.count() === 1 && await boxB.count() === 1, 'marks: one box beside each part\'s model answer');
-    ok(await page.locator('#pkcSide .pkc-keyblk-h', { hasText: 'Model answer' }).first().locator('[data-pkc-pm="a"]').count() === 1, 'marks: the box is on the part\'s Model answer heading');
-    ok(/marks not set/.test(await page.locator('#pkcSide [data-pkc-pm="a"]').innerText()), 'marks: a part with none says not set');
+    ok(await page.locator('#pkcPrev .pkc-keyblk-h', { hasText: 'Model answer' }).first().locator('[data-pkc-pm="a"]').count() === 1, 'marks: the box is on the part\'s Model answer heading');
+    ok(/marks not set/.test(await page.locator('#pkcPrev [data-pkc-pm="a"]').innerText()), 'marks: a part with none says not set');
     const sum = () => page.locator('#pkcPmSum').innerText();
     ok(/No part has marks yet/.test(await sum()), 'marks: the strip says no part has marks');
     ok(/2 more marks sit on a block/.test(await sum()), 'marks: stray marks on answer boxes are named');
@@ -849,10 +884,10 @@ function buildWorksheetHtml(sel, title, o) {
     ok(await page.locator('#pkcPaperMarks').inputValue() === '2', 'marks: while they agreed, the paper follows the parts');
     ok(/✓ The parts add up to 2/.test(await sum()), 'marks: still agree');
     await boxB.fill('12');
-    ok(await page.locator('#pkcSide [data-pkc-pm="b"].bad').count() === 1, 'marks: 12 is refused (whole numbers 1 to 10)');
+    ok(await page.locator('#pkcPrev [data-pkc-pm="b"].bad').count() === 1, 'marks: 12 is refused (whole numbers 1 to 10)');
     ok(await page.locator('#pkcPaperMarks').inputValue() === '2', 'marks: a refused number changes nothing');
     await boxB.fill('1');
-    ok(await page.locator('#pkcSide [data-pkc-pm="b"].bad').count() === 0, 'marks: a good number clears the warning');
+    ok(await page.locator('#pkcPrev [data-pkc-pm="b"].bad').count() === 0, 'marks: a good number clears the warning');
     ok((await page.evaluate(() => S.qsaves.length)) === savesBefore, 'marks: nothing is saved by typing');
     ok(!(await page.locator('#pkcSaveBtn').isDisabled()), 'marks: Save is offered');
     await page.screenshot({ path: out + 'part-marks.png', fullPage: false });
@@ -866,9 +901,9 @@ function buildWorksheetHtml(sel, title, o) {
     ok(await boxA.inputValue() === '1' && await boxB.inputValue() === '1', 'marks: the boxes show the saved marks after Save');
     // an MCQ's marks are fixed: shown, not editable
     await page.locator('#pkcRi_s_2023_1').click();
-    await page.waitForSelector('#pkcSide .pkc-pm.fixed');
-    { const t = await page.locator('#pkcSide .pkc-pm.fixed').innerText(); ok(/2 marks\s*·\s*MCQ, fixed/i.test(t), 'marks: an MCQ shows its fixed marks: ' + t); }
-    ok(await page.locator('#pkcSide .pkc-pm-in').count() === 0 && await page.locator('#pkcPmSum').count() === 0, 'marks: no box and no strip on an MCQ');
+    await page.waitForSelector('#pkcPrev .pkc-pm.fixed');
+    { const t = await page.locator('#pkcPrev .pkc-pm.fixed').innerText(); ok(/2 marks\s*·\s*MCQ, fixed/i.test(t), 'marks: an MCQ shows its fixed marks: ' + t); }
+    ok(await page.locator('#pkcPrev .pkc-pm-in').count() === 0 && await page.locator('#pkcPmSum').count() === 0, 'marks: no box and no strip on an MCQ');
     ok(!f.errors.length, 'marks: no page errors: ' + f.errors.join(' | '));
     await f.close();
   }
@@ -890,8 +925,12 @@ function buildWorksheetHtml(sel, title, o) {
     await page.locator('#pkcRi_s_2023_31').click();
     await page.waitForSelector('#pkcKw_b31_aa_content .pkc-kw-w.on');
     await noOverflow(page, tag + ' with keywords');
-    const fit = await page.evaluate(() => { const s = document.getElementById('pkcSide').getBoundingClientRect(); return [...document.querySelectorAll('.pkc-aibar, .pkc-kw, .pkc-addex')].every(el => { const r = el.getBoundingClientRect(); return r.left >= s.left - 1 && r.right <= s.right + 1; }); });
-    ok(fit, tag + ': the keyword strips and AI buttons stay inside the keys pane');
+    const fit = await page.evaluate(() => { const s = document.getElementById('pkcPrev').getBoundingClientRect(); return [...document.querySelectorAll('#pkcPrev .pkc-aibar, #pkcPrev .pkc-kw, #pkcPrev .pkc-addex, #pkcPrev .pkc-inkey textarea')].every(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left >= s.left - 1 && r.right <= s.right + 1; }); });
+    ok(fit, tag + ': the model answers, keyword strips and AI buttons stay inside the question');
+    // Save and tick off are always in reach under the question too
+    ok(await page.locator('#pkcMain .pkc-actions-main .pkc-save-btn').isVisible(), tag + ': Save is under the question as well');
+    await page.locator('#pkcBox_b31_aa_content').fill('The ball expands when heated.');
+    ok(!(await page.locator('#pkcMain .pkc-save-btn').isDisabled()) && !(await page.locator('#pkcSaveBtn').isDisabled()), tag + ': both Save buttons wake on an edit');
     await page.locator('#pkcKw_b31_aa_content').scrollIntoViewIfNeeded();
     // 🧩 an app and its code box fit a narrow screen
     await page.locator('#pkcRi_s_2023_1').click();

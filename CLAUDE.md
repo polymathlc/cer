@@ -2,6 +2,29 @@
 
 Guidance for Claude when working in this repo.
 
+## 🔑 Answer key checker: model answers and explanations under each part (v1.482.0)
+
+Owner asked (2026-12-06): the model answers and explanations, with all their buttons, should sit under the question
+box instead of the narrow right bar that had to be scrolled; their checking view only, never students'.
+- **Placement**: `_pkcRenderMain` builds each block's key panel (MCQ correct option, model answer + marks box + 🤖✂️✍️✨
+  bar + 🔑 keyword strip + ➕ Add explanation, explanation + its bar) into `keyList`, renders the question with
+  `buildOpenBody(bq, '#pkcPrev', { …, keyAnchors: true })`, then `_pkcPlaceKeys` puts each panel (`.pkc-inkey`) right
+  after its block. A ➕ new explanation (draft only, not in the rendered saved question) joins the panel before it; a
+  key with no place goes in "More answer keys" at the bottom of the preview, never lost.
+- **Markers**: with `markCfg.keyAnchors` ONLY, `buildOpenBody` adds an empty hidden `<span class="qkey-anchor">` before
+  (`data-key-from`) and after (`data-key-to`) each `QKEY_ANCHOR_TYPES` block. The checker is the only caller passing the
+  flag (a test counts it), so practice, worksheets, exports, the 📸 picture (built from `buildWorksheetHtml`) and app
+  previews never carry markers or keys.
+- The student's own box between the markers is wrapped `.pkc-stu` and hidden in the key view (MCQ options/tables stay,
+  `.keep`). 👁 Student view (`pkcToggleStudentView`, `_pkc.studentView`) flips classes only, no re-render.
+- `.pp-pe-preview` is `pointer-events:none`; `.pkc-inkey` turns them back on. Refreshers look in `#pkcOverlay`, not
+  `#pkcSide`. The 📏 strip and a note sit above the question (`#pkcKeyHead`); the keyword total and 👁 are in the
+  header. The right bar keeps the verdict, official key, the paper's answer (with its AI bar), 🧩 app, codes and the
+  sticky Save / tick off; it is 320–390px now. Under 1180px a second Save / tick off bar (`.pkc-actions-main`,
+  `.pkc-save-btn`) sits under the question.
+- Tests: `tools/psle-key-checker-tests.mjs` (flag only in the checker, side bar holds no keys) and the browser harness
+  (fake `buildOpenBody` emits the markers like the app; order (a) question, (a) key, (b) question, (b) key; Student view).
+
 ## 📏 Each part's marks beside its model answer in the answer key checker (v1.480.0)
 
 Owner asked (2026-12-06): show the marks assigned to each part next to its model answer in the 🔍 checker, to assign

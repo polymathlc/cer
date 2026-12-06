@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.481.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.481.0';
+import { createGameInsightsController } from './game-insights.js?v=1.482.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.482.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.481.0';
+const APP_VERSION = 'v1.482.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.481.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.482.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.481.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.482.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.481.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.482.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.481.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.482.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.481.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.482.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -37429,6 +37429,9 @@ document.addEventListener('click', function (e) {
 // markCfg ({ scoreElId, scorePrefix, mode, onAllMarked }) tells the per-part
 // Check answer buttons where to show the running score and what to do once every
 // part of the question has been marked.
+// Block types the 🔍 answer key checker hangs its key tools under. None of
+// them opens a new part card, so both markers land in the same card.
+const QKEY_ANCHOR_TYPES = ['mcq', 'answer', 'plainanswer', 'openLines', 'workingSpace', 'answerLine', 'answerKey', 'explanation'];
 function buildOpenBody(q, containerSel, markCfg) {
   _resetOpenScienceCoaches(containerSel);
   // Answer boxes consult the mode while rendering, before the stores below
@@ -37469,8 +37472,16 @@ function buildOpenBody(q, containerSel, markCfg) {
   const partsOn = qHasParts(q.blocks);
   const pMap = partsOn ? qPartMap(q.blocks) : null;
   const pOf = b => (partsOn && qPartOf(pMap, b)) ? qPartLabel(qPartOf(pMap, b)) : '';
+  // 🔍 The answer key checker ONLY (markCfg.keyAnchors, v1.482.0): an empty,
+  // hidden marker before and after each answer / explanation block, so the
+  // checker can put that block's model answer, marks, keywords and
+  // explanation tools right under it. No other caller passes the flag, so
+  // practice, worksheets, exports and previews never carry a marker.
+  const keyAnchors = !!(markCfg && markCfg.keyAnchors);
   q.blocks.forEach(block => {
     const pLab = pOf(block);
+    const anchorIt = keyAnchors && block && block.id != null && QKEY_ANCHOR_TYPES.indexOf(block.type) >= 0;
+    if (anchorIt) add(`<span class="qkey-anchor" data-key-from="${escapeHtml(String(block.id))}" hidden></span>`);
     switch (block.type) {
       case 'mcq':
         addAnswer(
@@ -37582,6 +37593,7 @@ function buildOpenBody(q, containerSel, markCfg) {
         add(renderImportedBlockStudent(block, q));
         break;
     }
+    if (anchorIt) add(`<span class="qkey-anchor" data-key-to="${escapeHtml(String(block.id))}" hidden></span>`);
   });
   // Single-part questions render plain (no extra frame); multi-part questions
   // get one softly-bordered card per part so the structure is obvious.
@@ -65337,7 +65349,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.481.0';
+      f.src = 'science-legends.html?v=1.482.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66694,7 +66706,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.481.0';
+  window.location.href = 'fps.html?v=1.482.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84863,17 +84875,11 @@ function _pkcRenderMain(rows) {
       ${bq && qNoLabel(bq) ? `<span class="pkc-qno" title="The bank question's number — search ${escapeHtml(qNoLabel(bq))} anywhere to find it">${escapeHtml(qNoLabel(bq))}</span>` : ''}
       <span class="pkc-qmarks" id="pkcQMarks">${escapeHtml(_pkcMarksWord(d.paper.marks))}</span>
     </div>`;
-  main.innerHTML = nav + qhead + (bq
-    ? `<div class="pp-pe-preview pkc-preview" id="pkcPrev"></div>`
-    : `<div class="pkc-noq"><b>No bank question is attached.</b><br>There is nothing a student can see yet. Attach or build one from the PSLE Papers page (click the question's chip), then check it here.</div>`);
-  if (bq) {
-    const host = document.getElementById('pkcPrev');
-    try { host.innerHTML = buildOpenBody(bq, '#pkcPrev', { scoreElId: 'pkcScore', scorePrefix: '', mode: 'preview' }); }
-    catch (e) { console.warn('answer key checker preview', e); host.innerHTML = `<div class="pkc-noq">This question could not be previewed — open it in the block editor to check it.</div>`; }
-    // 🧩 the question's interactive app runs under it, from the DRAFT
-    main.insertAdjacentHTML('beforeend', `<div class="pkc-app-host" id="pkcAppLive">${_pkcAppLiveHtml(id)}</div>`);
-  }
-  // ── RIGHT: keys and details ──
+  // ── THE KEYS (v1.482.0): built per block, then placed UNDER the part they
+  // answer in the question on the left (see _pkcPlaceKeys). Zhi Kai asked
+  // (2026-12-06) to stop scrolling a narrow right bar for them. Only the
+  // checker's own preview gets them; the student renderer only leaves empty
+  // markers here because this call passes keyAnchors.
   const P = d.paper;
   const off = r.ctx.official;
   const idq = `'${escapeHtml(id)}'`;
@@ -84883,13 +84889,14 @@ function _pkcRenderMain(rows) {
       ? `<details class="pkc-off pkc-off-oeq"${pq.bk === 'B' ? ' open' : ''}><summary><span class="pkc-off-l">Official marking scheme</span>${off.ocr ? '<span class="pkc-ocr" title="Read from a scanned PDF — expect small spelling slips">scanned</span>' : ''}</summary><div class="pkc-off-t">${escapeHtml(off.text)}</div></details>`
       : `<div class="pkc-off none"><span class="pkc-off-l">Official PSLE key</span><span>Not on file for this question</span></div>`;
   const b = d.bank;
-  let bankKey = '';
+  const keyList = [];          // [{ blockId, html }] in the draft's block order
+  let sumHtml = '', extraKey = '';
   if (b) {
     const bl = b.blocks || [];
     let pMap = null; try { pMap = qHasParts(bl) ? qPartMap(bl) : null; } catch (e) {}
     const partOf = blk => { try { return pMap ? (qPartOf(pMap, blk) || '') : ''; } catch (e) { return ''; } };
     let lab = 'numbers'; try { lab = mcqLabelStyle(b); } catch (e) {}
-    const pieces = [];
+    const put = (blk, html) => keyList.push({ blockId: String(blk.id), html });
     // ➕ Where an explanation can be added: under the LAST answer of a part
     // that has none (v1.479.0). See _pkcExplainSlots.
     let exSlots = new Map(); try { exSlots = _pkcExplainSlots(bl); } catch (e) { exSlots = new Map(); }
@@ -84897,7 +84904,7 @@ function _pkcRenderMain(rows) {
     // 📏 Each part's marks beside its model answer (v1.480.0). See _pkcMarksInfo.
     let mk = null; try { mk = _pkcMarksInfo(b, d.paper.marks); } catch (e) { console.warn('answer key checker marks', e); mk = null; }
     const pmHtml = blk => mk ? _pkcPartMarksHtml(id, mk, blk) : '';
-    if (mk && !mk.mcq && mk.view.state !== 'none') pieces.push(`<div class="pkc-pm-sum" id="pkcPmSum">${_pkcPartSumHtml(id, mk)}</div>`);
+    if (mk && !mk.mcq && mk.view.state !== 'none') sumHtml = `<div class="pkc-pm-sum" id="pkcPmSum">${_pkcPartSumHtml(id, mk)}</div>`;
     bl.forEach(blk => {
       if (!blk) return;
       const part = partOf(blk);
@@ -84908,16 +84915,16 @@ function _pkcRenderMain(rows) {
           let lbl = String(i + 1); try { lbl = mcqLabelOf(i, lab); } catch (e) {}
           return `<label class="pkc-opt${on ? ' on' : ''}"><input type="radio" name="pkcCorrect_${escapeHtml(blk.id)}" ${on ? 'checked' : ''} onchange="pkcSetCorrect(${idq},'${escapeHtml(blk.id)}','${escapeHtml(o.id)}')"><span class="pkc-opt-n">(${escapeHtml(lbl)})</span><span class="pkc-opt-t">${escapeHtml(_cqOptText(o) || '(blank)')}</span></label>`;
         }).join('');
-        pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}Correct option students are marked against${pmHtml(blk)}</div>${opts}</div>` + addExHtml(blk));
+        put(blk, `<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}Correct option students are marked against${pmHtml(blk)}</div><div class="pkc-opts">${opts}</div></div>` + addExHtml(blk));
         return;
       }
       const fields = _pkcAnswerFields(blk);
       if (fields.length) {
-        pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}${blk.type === 'answer' ? 'Model answer (Claim · Evidence · Reasoning)' : 'Model answer'}${qMarksOf(blk) ? ` <span class="pkc-mk">${qMarksBracket(qMarksOf(blk))}</span>` : ''}${pmHtml(blk)}</div>
+        put(blk, `<div class="pkc-keyblk"><div class="pkc-keyblk-h">${pl}${blk.type === 'answer' ? 'Model answer (Claim · Evidence · Reasoning)' : 'Model answer'}${qMarksOf(blk) ? ` <span class="pkc-mk">${qMarksBracket(qMarksOf(blk))}</span>` : ''}${pmHtml(blk)}</div>
           ${fields.map(f => {
             const key = blk.id + '|' + f.field;
             const val = key in d.texts ? d.texts[key] : _pkcHtmlToText(blk[f.field] || '');
-            return _pkcField(escapeHtml(f.label), `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(key))}" rows="${Math.min(8, Math.max(2, Math.ceil(val.length / 55)))}" oninput="pkcSetBankText(${idq},'${escapeHtml(blk.id)}','${f.field}',this.value)">${escapeHtml(val)}</textarea>`, 'full')
+            return _pkcField(escapeHtml(f.label), `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(key))}" rows="${Math.min(10, Math.max(2, Math.ceil(val.length / 90)))}" oninput="pkcSetBankText(${idq},'${escapeHtml(blk.id)}','${f.field}',this.value)">${escapeHtml(val)}</textarea>`, 'full')
               + _pkcAiBarHtml(id, key)
               + _pkcKwStripHtml(id, b, blk, f.field);
           }).join('')}</div>` + addExHtml(blk));
@@ -84928,13 +84935,39 @@ function _pkcRenderMain(rows) {
         const val = key in d.texts ? d.texts[key] : _pkcHtmlToText(blk.content || '');
         const added = !!(d.exNew && d.exNew[blk.id]);
         const rm = added ? `<button type="button" class="pkc-mini pkc-ex-rm" title="Take this new explanation box away again (it has not been saved yet)" onclick="pkcRemoveExplanation(${idq},'${escapeHtml(blk.id)}')">🗑 Remove</button>` : '';
-        pieces.push(`<div class="pkc-keyblk expl${added ? ' pkc-ex-new' : ''}"><div class="pkc-keyblk-h">${pl}Explanation students see${added ? ' <span class="pkc-ex-tag">new</span>' : ''}${rm}</div>${_pkcField('', `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(key))}" rows="${Math.min(8, Math.max(2, Math.ceil(val.length / 55)))}" placeholder="${added ? 'Type the explanation students read after answering, or press 🤖 Answer to have the AI write it' : ''}" oninput="pkcSetBankText(${idq},'${escapeHtml(blk.id)}','content',this.value)">${escapeHtml(val)}</textarea>`, 'full')}${_pkcAiBarHtml(id, key)}</div>`);
+        put(blk, `<div class="pkc-keyblk expl${added ? ' pkc-ex-new' : ''}"><div class="pkc-keyblk-h">${pl}Explanation students see${added ? ' <span class="pkc-ex-tag">new</span>' : ''}${rm}</div>${_pkcField('', `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(key))}" rows="${Math.min(10, Math.max(2, Math.ceil(val.length / 90)))}" placeholder="${added ? 'Type the explanation students read after answering, or press 🤖 Answer to have the AI write it' : ''}" oninput="pkcSetBankText(${idq},'${escapeHtml(blk.id)}','content',this.value)">${escapeHtml(val)}</textarea>`, 'full')}${_pkcAiBarHtml(id, key)}</div>`);
       }
     });
-    if (b.answerKeyImage) pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">Answer-key picture</div><img class="pkc-akimg" src="${escapeHtml(transformImageUrl(b.answerKeyImage))}" alt="Answer key picture"></div>`);
-    if (b.answerKeyNote) pieces.push(`<div class="pkc-keyblk"><div class="pkc-keyblk-h">Answer-key note</div><div class="pkc-ro">${escapeHtml(stripHtml(b.answerKeyNote))}</div></div>`);
-    bankKey = pieces.join('') || `<div class="pkc-ro">This bank question has no answer section.</div>`;
+    if (b.answerKeyImage) extraKey += `<div class="pkc-keyblk"><div class="pkc-keyblk-h">Answer-key picture</div><img class="pkc-akimg" src="${escapeHtml(transformImageUrl(b.answerKeyImage))}" alt="Answer key picture"></div>`;
+    if (b.answerKeyNote) extraKey += `<div class="pkc-keyblk"><div class="pkc-keyblk-h">Answer-key note</div><div class="pkc-ro">${escapeHtml(stripHtml(b.answerKeyNote))}</div></div>`;
   }
+  const studentView = !!_pkc.studentView;
+  const kwTotal = b && _pkcKwTargets(b).length ? ` <span class="pkc-kw-total" id="pkcKwTotal" title="Keywords print bold and underlined on the exported answer key, and are the blanks in Fill-in-the-Blanks practice">${escapeHtml(_pkcKwTotalText(b))}</span>` : '';
+  const viewBtn = bq ? `<button type="button" class="pkc-mini pkc-view-btn" id="pkcViewBtn" onclick="pkcToggleStudentView()" title="Switch between the question with your answer keys under each part, and the question exactly as a student sees it">${studentView ? '🔑 Show my answer keys' : '👁 Student view'}</button>` : '';
+  main.innerHTML = nav + qhead.replace('</div>', `${kwTotal}${viewBtn}</div>`) + (bq
+    ? `<div class="pkc-keyhead${studentView ? ' off' : ''}" id="pkcKeyHead"><span class="pkc-keyhead-t">🔑 Model answers and explanations are under each part below. <b>Only you see them</b>, never students.</span>${sumHtml}</div>
+       <div class="pp-pe-preview pkc-preview${studentView ? '' : ' pkc-keys'}" id="pkcPrev"></div>`
+    : `<div class="pkc-noq"><b>No bank question is attached.</b><br>There is nothing a student can see yet. Attach or build one from the PSLE Papers page (click the question's chip), then check it here.</div>`);
+  if (bq) {
+    const host = document.getElementById('pkcPrev');
+    let rendered = false;
+    try { host.innerHTML = buildOpenBody(bq, '#pkcPrev', { scoreElId: 'pkcScore', scorePrefix: '', mode: 'preview', keyAnchors: true }); rendered = true; }
+    catch (e) { console.warn('answer key checker preview', e); host.innerHTML = `<div class="pkc-noq">This question could not be previewed — open it in the block editor to check it.</div>`; }
+    // 🔑 each block's key under its part; anything with no place goes below
+    let left = keyList;
+    try { left = rendered ? _pkcPlaceKeys(host, keyList) : keyList; } catch (e) { console.warn('answer key checker placing keys', e); left = keyList; }
+    if (left.length || extraKey) host.insertAdjacentHTML('beforeend', `<div class="pkc-inkey pkc-inkey-rest">${left.length && rendered ? '<div class="pkc-sub-h">More answer keys</div>' : ''}${left.map(x => x.html).join('')}${extraKey}</div>`);
+    if (!keyList.length && !extraKey) host.insertAdjacentHTML('beforeend', `<div class="pkc-inkey pkc-inkey-rest"><div class="pkc-ro">This bank question has no answer section.</div></div>`);
+    // 🧩 the question's interactive app runs under it, from the DRAFT
+    main.insertAdjacentHTML('beforeend', `<div class="pkc-app-host" id="pkcAppLive">${_pkcAppLiveHtml(id)}</div>`);
+  }
+  // Save / tick off stay in reach under the question too, where the side bar
+  // drops below it (tablet and phone).
+  main.insertAdjacentHTML('beforeend', `<div class="pkc-actions pkc-actions-main">
+      <button type="button" class="btn btn-primary pkc-save-btn" onclick="pkcSave(${idq})" ${_pkcDirty(id) ? '' : 'disabled'}>💾 Save</button>
+      <button type="button" class="btn ${r.checked ? 'btn-outline' : 'btn-primary'}" onclick="pkcTick(${idq})">${r.checked ? '↩ Untick' : '✓ Looks right — tick off & next'}</button>
+    </div>`);
+  // ── RIGHT: verdict, official key, the paper's answer, app, codes ──
   const bs = r.ctx.bank;
   let stats = null; try { stats = bq ? questionStats(bq.id) : null; } catch (e) {}
   let tl = null; try { tl = bq ? tlStateOf(bq) : null; } catch (e) {}
@@ -84949,7 +84982,7 @@ function _pkcRenderMain(rows) {
       ${offHtml}
       ${_pkcField('Answer recorded on the paper', `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(PKC_PAPER_BOX))}" rows="${Math.min(8, Math.max(2, Math.ceil(String(P.ans || '').length / 55)))}" placeholder="e.g. Option 3 — …" oninput="pkcSetP(${idq},'ans',this.value)">${escapeHtml(String(P.ans || ''))}</textarea>`, 'full')}
       ${_pkcAiBarHtml(id, PKC_PAPER_BOX)}
-      ${b ? `<div class="pkc-sub-h">On the bank question${_pkcKwTargets(b).length ? ` <span class="pkc-kw-total" id="pkcKwTotal" title="Keywords print bold and underlined on the exported answer key, and are the blanks in Fill-in-the-Blanks practice">${escapeHtml(_pkcKwTotalText(b))}</span>` : ''}</div>${bankKey}` : ''}
+      ${b ? `<p class="pkc-keys-where">The bank question's model answers, marks, keywords and explanations are under each part of the question.</p>` : ''}
     </section>
 
     ${b ? _pkcAppEditorHtml(id) : ''}
@@ -84982,10 +85015,81 @@ function _pkcRenderMain(rows) {
 
     ${r.checked && pq.keyChecked ? `<p class="pkc-ticked">✓ Ticked off ${escapeHtml(new Date(pq.keyChecked.at).toLocaleString())}${pq.keyChecked.by ? ' by ' + escapeHtml(pq.keyChecked.by) : ''}</p>` : ''}
     <div class="pkc-actions">
-      <button type="button" class="btn btn-primary" onclick="pkcSave(${idq})" ${_pkcDirty(id) ? '' : 'disabled'} id="pkcSaveBtn">💾 Save</button>
+      <button type="button" class="btn btn-primary pkc-save-btn" onclick="pkcSave(${idq})" ${_pkcDirty(id) ? '' : 'disabled'} id="pkcSaveBtn">💾 Save</button>
       <button type="button" class="btn ${r.checked ? 'btn-outline' : 'btn-primary'}" onclick="pkcTick(${idq})" title="Saves any changes, marks this question as checked by you and moves to the next one">${r.checked ? '↩ Untick' : '✓ Looks right — tick off & next'}</button>
       ${bq ? `<button type="button" class="btn btn-outline" onclick="pkcEditInBlockEditor(${idq})" title="Open the bank question in the full block editor (wording, pictures, options). You come back here afterwards.">✏️ Edit the question itself</button>` : ''}
     </div>`;
+}
+
+// ── 🔑 the keys under each part of the question (v1.482.0) ─────────────────
+// Zhi Kai asked (2026-12-06): "rather than the explanation and model answers be
+// at the bar on the right which requires me to scroll, have them and all the
+// associated functions and buttons under the question box". buildOpenBody,
+// called with keyAnchors by the checker ONLY, leaves an empty hidden marker
+// before (data-key-from) and after (data-key-to) every answer / explanation
+// block. Here each block's key panel goes right after its own end marker, and
+// the student's box between the two markers is wrapped (.pkc-stu) so the key
+// view can hide it and 👁 Student view can bring it back. A key whose block is
+// not in the saved question yet (a ➕ new explanation lives on the draft only)
+// joins the panel of the block before it. Returns the keys with no place.
+function _pkcPlaceKeys(host, keyList) {
+  const left = [];
+  const find = (attr, bid) => {
+    const all = host.querySelectorAll('[' + attr + ']');
+    for (let i = 0; i < all.length; i++) if (all[i].getAttribute(attr) === bid) return all[i];
+    return null;
+  };
+  // Only hidden markers and blank text between two nodes?
+  const onlyMarkers = (a, b) => {
+    for (let n = a.nextSibling; n; n = n.nextSibling) {
+      if (n === b) return true;
+      if (n.nodeType === 3 && !n.textContent.trim()) continue;
+      if (n.nodeType === 1 && n.classList.contains('qkey-anchor')) continue;
+      return false;
+    }
+    return false;
+  };
+  let cur = null;
+  keyList.forEach(item => {
+    const from = find('data-key-from', item.blockId), to = find('data-key-to', item.blockId);
+    if (from && to && from.parentNode === to.parentNode) {
+      // the student's own box for this block, kept for 👁 Student view
+      const empty = from.nextSibling === to;          // an explanation draws nothing for students
+      if (!empty) {
+        const range = document.createRange();
+        range.setStartAfter(from); range.setEndBefore(to);
+        const wrap = document.createElement('div');
+        wrap.className = 'pkc-stu';
+        wrap.appendChild(range.extractContents());
+        if (wrap.querySelector('.mcq-block, input[type=radio], table')) wrap.classList.add('keep');
+        from.parentNode.insertBefore(wrap, to);
+      }
+      if (empty && cur && cur.parentNode === to.parentNode && onlyMarkers(cur, from)) {
+        cur.insertAdjacentHTML('beforeend', item.html);
+        to.parentNode.insertBefore(cur, to.nextSibling);    // keep it after this block's markers
+        return;
+      }
+      const panel = document.createElement('div');
+      panel.className = 'pkc-inkey';
+      panel.innerHTML = item.html;
+      to.parentNode.insertBefore(panel, to.nextSibling);
+      cur = panel;
+      return;
+    }
+    if (cur) { cur.insertAdjacentHTML('beforeend', item.html); return; }
+    left.push(item);
+  });
+  return left;
+}
+// 👁 Student view: the question exactly as students get it (their empty boxes,
+// no keys), and back. Nothing is re-rendered, so typing is never lost.
+function pkcToggleStudentView() {
+  if (!_pkc) return;
+  _pkc.studentView = !_pkc.studentView;
+  const on = _pkc.studentView;
+  const prev = document.getElementById('pkcPrev'); if (prev) prev.classList.toggle('pkc-keys', !on);
+  const kh = document.getElementById('pkcKeyHead'); if (kh) kh.classList.toggle('off', on);
+  const btn = document.getElementById('pkcViewBtn'); if (btn) btn.textContent = on ? '🔑 Show my answer keys' : '👁 Student view';
 }
 
 // ── 📏 each part's marks beside its model answer (v1.480.0) ───────────────
@@ -85080,7 +85184,7 @@ function _pkcPartSumHtml(id, mk) {
 function _pkcMarksRefresh(id) {
   const d = _pkc && _pkc.drafts[id]; if (!d) return;
   const qm = document.getElementById('pkcQMarks'); if (qm) qm.textContent = _pkcMarksWord(d.paper.marks);
-  document.querySelectorAll('#pkcSide .pkc-pm.fixed b').forEach(el => { el.textContent = _pkcMarksWord(Number(d.paper.marks) || CPB_MCQ_MARKS); });
+  document.querySelectorAll('#pkcOverlay .pkc-pm.fixed b').forEach(el => { el.textContent = _pkcMarksWord(Number(d.paper.marks) || CPB_MCQ_MARKS); });
   const el = document.getElementById('pkcPmSum'); if (!el || !d.bank) return;
   let mk = null; try { mk = _pkcMarksInfo(d.bank, d.paper.marks); } catch (e) { mk = null; }
   if (!mk || mk.mcq) return;
@@ -85094,7 +85198,7 @@ function pkcSetPartMarks(id, key, raw) {
   const slots = _pmrSlots(d.bank);
   const before = PMR.partMarksView(slots, d.paper.marks, cpbQuestionMarks(d.bank));
   const res = PMR.setPartMarks(bl, slots, key, raw);
-  const wraps = document.querySelectorAll(`#pkcSide [data-pkc-pm="${CSS.escape(String(key))}"]`);
+  const wraps = document.querySelectorAll(`#pkcOverlay [data-pkc-pm="${CSS.escape(String(key))}"]`);
   if (!res.ok) {
     wraps.forEach(w => { w.classList.add('bad'); const t = w.querySelector('.pkc-pm-w'); if (t) t.textContent = `whole number 1–${PMR.PMR_PART_MAX}`; });
     return;
@@ -85515,7 +85619,7 @@ function _pkcTouch(id, which) {
   const d = _pkc && _pkc.drafts[id]; if (!d) return;
   if (which === 'bank') d.dirtyB = true; else d.dirtyP = true;
   _pkcForget(id);
-  const btn = document.getElementById('pkcSaveBtn'); if (btn) btn.disabled = false;
+  document.querySelectorAll('#pkcOverlay .pkc-save-btn').forEach(btn => { btn.disabled = false; });
   _pkcRenderVerdict(id);
 }
 function pkcSetP(id, field, value) {
@@ -85536,7 +85640,7 @@ function pkcSetCorrect(id, blockId, optId) {
   blk.correctId = optId;
   _pkcTouch(id, 'bank');
   // the ticked row's highlight
-  document.querySelectorAll(`#pkcSide input[name="pkcCorrect_${CSS.escape(blockId)}"]`).forEach(inp => {
+  document.querySelectorAll(`#pkcOverlay input[name="pkcCorrect_${CSS.escape(blockId)}"]`).forEach(inp => {
     inp.closest('.pkc-opt')?.classList.toggle('on', inp.checked);
   });
 }
@@ -87227,6 +87331,7 @@ window.pkcSetPartMarks = pkcSetPartMarks;
 window.pkcPartsToPaper = pkcPartsToPaper;
 window.pkcAddExplanation = pkcAddExplanation;
 window.pkcRemoveExplanation = pkcRemoveExplanation;
+window.pkcToggleStudentView = pkcToggleStudentView;
 window.pkcKwToggle = pkcKwToggle;
 window.pkcKwClear = pkcKwClear;
 window.pkcAiField = pkcAiField;
