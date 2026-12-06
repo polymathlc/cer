@@ -386,11 +386,26 @@ try {
       // ✍️ Complete: adds, never rewrites — on the paper's own answer box
       const taP = page.locator('#pkcBox_paper_ans'), barP = page.locator('#pkcAiBar_paper_ans');
       await taP.fill('(a) The ball gains heat and');
-      await page.evaluate(() => { S.aiReply = p => /CARRY ON WRITING/.test(p) ? '(a) The ball gains heat and expands, so it cannot pass through the ring.' : 'WRONG'; });
+      await page.evaluate(() => { S.aiReply = p => /COMPLETE the box/.test(p) ? '(a) The ball gains heat and expands, so it cannot pass through the ring.' : 'WRONG'; });
       await barP.locator('.pkc-ai-complete').click();
       await page.waitForFunction(() => /cannot pass through the ring\.$/.test(document.getElementById('pkcBox_paper_ans').value));
       ok((await taP.inputValue()) === '(a) The ball gains heat and expands, so it cannot pass through the ring.', 'the echoed opening is taken off and only the rest is added');
       ok((await page.evaluate(() => api.state.drafts['s_2023_31'].paper.ans)).endsWith('through the ring.'), 'the paper draft took it');
+      // ✍️ Complete on rough notes: ONE polished answer built on them, a corrected concept named under the box, Undo gives the notes back
+      {
+        const rough = 'ball gain heat and expnads. ring stay cold so ball cannot pass';
+        await taP.fill(rough);
+        await page.evaluate(() => { S.aiReply = p => /COMPULSORY KEY CONCEPTS/.test(p) && /CURRENT TEXT:\nball gain heat and expnads/.test(p)
+          ? 'The ball gains heat and expands, while the ring stays cold, so the ball cannot pass through the ring.\nNOTE FOR TEACHER: "expnads" was read as "expands".'
+          : 'WRONG'; });
+        await barP.locator('.pkc-ai-complete').click();
+        await page.waitForFunction(() => document.getElementById('pkcBox_paper_ans').value.startsWith('The ball gains heat and expands, while'));
+        ok((await taP.inputValue()) === 'The ball gains heat and expands, while the ring stays cold, so the ball cannot pass through the ring.', 'the typed notes became one polished answer, not notes plus a tacked-on sentence');
+        ok(/"expnads" was read as "expands"/.test(await barP.locator('.pkc-ai-note').innerText()), 'the AI\'s note about a corrected concept shows under the box');
+        ok(!/NOTE FOR TEACHER/.test(await taP.inputValue()), 'and never goes into the key');
+        await barP.locator('.pkc-ai-undo').click();
+        ok((await taP.inputValue()) === rough && (await barP.locator('.pkc-ai-note').count()) === 0, 'Undo puts back exactly what was typed, and clears the note');
+      }
       // an empty box cannot be completed, and says to use Answer
       await taP.fill('');
       n = await calls();

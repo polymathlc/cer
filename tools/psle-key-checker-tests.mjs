@@ -217,7 +217,7 @@ const END = APP.indexOf('// End PSLE answer key checker');
 const BLOCK = APP.slice(START, END);
 
 test('app.js imports the core and ships the block', () => {
-  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=5';"), 'the core changed in v1.474.0 (keyword summary repeats), so its ?v= moved with it');
+  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=6';"), 'the core changed in v1.476.0 (typed words are compulsory key concepts), so its ?v= moved with it');
   assert.ok(START > 0 && END > START, 'block present');
 });
 
@@ -397,7 +397,7 @@ test('box AI: each kind of box gets its own brief', () => {
   assert.match(PKC.buildFieldPrompt(mcq, 'Q', { mode: 'answer', target: { kind: 'explanation' } }), /"paperAnswer":"Option 3 — metal"/);
 });
 
-test('box AI: Shorten keeps the keywords and Complete only adds', () => {
+test('box AI: Shorten keeps the keywords and Complete finishes the teacher\'s words', () => {
   const s = PKC.buildFieldPrompt(oeqCtx(), 'Q', { mode: 'shorten', target: { kind: 'plainanswer', part: 'a' }, current: 'The ball expands a lot.', keywords: ['expands'] });
   assert.match(s, /SHORTEN the text under CURRENT TEXT/);
   assert.match(s, /every one of them MUST still be in your text[^\n]*"expands"/);
@@ -405,10 +405,13 @@ test('box AI: Shorten keeps the keywords and Complete only adds', () => {
   assert.match(s, /Return ONLY the shortened text\./);
   assert.match(PKC.buildFieldPrompt(ctx(), 'Q', { mode: 'shorten', target: { kind: 'paper' }, current: 'Option 3 — metal' }), /Keep the "Option N" at the front/);
   const c = PKC.buildFieldPrompt(oeqCtx(), 'Q', { mode: 'complete', target: { kind: 'plainanswer', part: 'a', marks: 1 }, current: 'The ball gains heat and' });
-  assert.match(c, /CARRY ON WRITING/);
-  assert.match(c, /Return ONLY the NEW text/);
+  assert.match(c, /COMPLETE the box\. The teacher has started it/);
   assert.match(c, /What the finished box should be:\n\s+the model answer for part \(a\) ONLY/);
-  assert.match(c, /Return ONLY the continuation\./);
+  assert.match(c, /COMPULSORY KEY CONCEPTS/);
+  assert.match(c, /D\. Stay CLOSE to the teacher: keep their wording and their order/);
+  assert.match(c, /Return ONLY the WHOLE finished text/);
+  assert.match(c, /CURRENT TEXT:\nThe ball gains heat and/);
+  assert.ok(!/CARRY ON WRITING|Return ONLY the continuation/.test(c), 'Complete no longer just tacks words on');
   assert.match(PKC.buildFieldPrompt(oeqCtx(), 'Q', { mode: 'nonsense', target: { kind: 'paper' } }), /Return ONLY the text that goes in the box/, 'an unknown mode is treated as Answer');
 });
 
@@ -443,10 +446,10 @@ test('box AI: what may go in the box', () => {
   assert.equal(PKC.applyFieldReply('complete', 'The ball gains heat and', 'expands.').text, 'The ball gains heat and expands.');
   assert.equal(PKC.applyFieldReply('complete', 'The ball expands', ', so it cannot pass.').text, 'The ball expands, so it cannot pass.');
   assert.equal(PKC.applyFieldReply('complete', 'The ball expands.', 'The ball expands.').ok, false, 'an echo adds nothing');
-  assert.match(PKC.applyFieldReply('complete', 'The ball', 'expands.').note, /1 word added/);
+  assert.match(PKC.applyFieldReply('complete', 'The ball', 'expands.').note, /1 word added after yours/);
   // answer: the cleaned reply replaces the box
-  assert.deepEqual(PKC.applyFieldReply('answer', '', '**Answer:** Option 3 — metal conducts heat.'), { ok: true, text: 'Option 3 — metal conducts heat.', note: 'Written 🤖 by the AI' });
-  assert.equal(PKC.applyFieldReply('answer', 'old', 'new').note, 'Rewritten 🤖 by the AI');
+  assert.deepEqual(PKC.applyFieldReply('answer', '', '**Answer:** Option 3 — metal conducts heat.'), { ok: true, text: 'Option 3 — metal conducts heat.', note: 'Written 🤖 by the AI', flag: '' });
+  assert.equal(PKC.applyFieldReply('answer', 'old', 'new').note, 'Rewritten 🤖 by the AI', 'nothing countable typed: an ordinary rewrite');
   for (const m of PKC.FIELD_AI_MODES) assert.equal(PKC.applyFieldReply(m, 'something here', '  ').ok, false, m + ': an empty reply is never written');
 });
 
@@ -558,4 +561,77 @@ test('type: the screen narrows the list itself, so Previous/Next and tick-off st
   assert.match(BLOCK, /scope\.kind === 'topic'/, 'papers keep their printed order');
   assert.match(BLOCK, /onclick="pkcSetKind\('\$\{k\.key\}'\)"/);
   assert.ok(INDEX.includes('.pkc-kind {') && INDEX.includes('.pkc-rail-k {'), 'chip and group-heading styles');
+});
+
+// ── your typed words are compulsory key concepts (v1.476.0) ──────────────
+const ROUGH = 'air has no definite shape, rubber balloon is flexible. air push the balloon inv arious directions as its opening points in different directions while it deflates.';
+const POLISHED = 'Air has no definite shape and the rubber balloon is flexible. As the balloon deflates, its opening points in different directions, so the escaping air pushes the balloon in various directions and it keeps changing its direction of movement.';
+
+test('typed concepts: Answer and Complete are told the box holds compulsory key concepts', () => {
+  for (const mode of ['answer', 'complete']) {
+    const p = PKC.buildFieldPrompt(oeqCtx(), 'Q', { mode, target: { kind: 'plainanswer', part: 'b', marks: 2 }, current: ROUGH, keywords: ['flexible'] });
+    assert.match(p, /COMPULSORY KEY CONCEPTS/, mode);
+    assert.match(p, /Every idea the teacher typed MUST be in your answer[^\n]*not tacked on at the end/, mode);
+    assert.match(p, /Fix their spelling slips, typos/, mode);
+    assert.match(p, /Add only what is still needed/, mode);
+    assert.match(p, /scientifically WRONG[\s\S]*do NOT silently leave it out[\s\S]*NOTE FOR TEACHER:/, mode);
+    assert.match(p, /MUST still be in your text, spelt the same: \["flexible"\]/, mode + ': marked keywords stay spelt the same so their marks carry over');
+    assert.match(p, new RegExp('CURRENT TEXT:\\n' + ROUGH.slice(0, 30)), mode);
+    assert.match(p, /Return ONLY the WHOLE finished text/, mode);
+  }
+  assert.match(PKC.buildFieldPrompt(oeqCtx(), 'Q', { mode: 'answer', target: { kind: 'paper' }, current: ROUGH }), /D\. You may reorder and restructure freely/);
+  // an empty box is answered from nothing, exactly as before
+  const blank = PKC.buildFieldPrompt(oeqCtx(), 'Q', { mode: 'answer', target: { kind: 'paper' }, current: '   ' });
+  assert.ok(!/COMPULSORY|CURRENT TEXT|NOTE FOR TEACHER/.test(blank));
+  assert.match(blank, /Return ONLY the text that goes in the box\./);
+  // Shorten is unchanged: same meaning, no concept rules
+  assert.ok(!/COMPULSORY/.test(PKC.buildFieldPrompt(oeqCtx(), 'Q', { mode: 'shorten', target: { kind: 'paper' }, current: ROUGH })));
+});
+
+test('typed concepts: the screenshot case comes back as one polished answer, not tacked on', () => {
+  const r = PKC.applyFieldReply('complete', ROUGH, POLISHED, []);
+  assert.equal(r.ok, true);
+  assert.equal(r.text, POLISHED, 'the whole box is the polished answer: no rough notes left in front of it');
+  assert.ok(!/inv arious/.test(r.text));
+  assert.match(r.note, /Completed ✍️ around your words/);
+  assert.equal(r.flag, '');
+  const a = PKC.applyFieldReply('answer', ROUGH, POLISHED, []);
+  assert.equal(a.ok, true); assert.equal(a.note, 'Rewritten 🤖 around your words');
+});
+
+test('typed concepts: coverage reads forms and typo fixes as kept', () => {
+  const c = PKC.conceptCoverage(ROUGH, POLISHED);
+  assert.equal(c.missing.length, 0, 'push→pushes, arious→various, deflates→deflates: ' + c.missing.join(','));
+  assert.deepEqual(PKC.conceptWords('The AIR has has no definite shape'), ['definite', 'shape']);
+  const lost = PKC.conceptCoverage(ROUGH, 'Air has no definite shape. The escaping air pushes the balloon in various directions.');
+  assert.ok(lost.missing.includes('flexible') && lost.missing.includes('rubber'));
+});
+
+test('typed concepts: an Answer that drops most of them is refused; a few missing are named', () => {
+  const r = PKC.applyFieldReply('answer', ROUGH, 'The escaping air exerts a force on the balloon in the opposite direction.', []);
+  assert.equal(r.ok, false);
+  assert.match(r.why, /left out most of what you typed/);
+  const some = PKC.applyFieldReply('answer', ROUGH, 'Air has no definite shape. As the balloon deflates, its opening points in different directions, so the escaping air pushes the balloon in various directions.', []);
+  assert.equal(some.ok, true);
+  assert.match(some.flag, /Check these of your words[^]*rubber[^]*flexible/);
+});
+
+test('typed concepts: a wrong concept is corrected and reported, never silent', () => {
+  const r = PKC.applyFieldReply('complete', 'the balloon moves because air is pulled in', POLISHED + '\nNOTE FOR TEACHER: "air is pulled in" was changed to "air escapes", because a deflating balloon pushes air out.', []);
+  assert.equal(r.ok, true);
+  assert.ok(!/NOTE FOR TEACHER/.test(r.text), 'the note never goes into the key');
+  assert.match(r.flag, /^"air is pulled in" was changed to "air escapes"/);
+  assert.deepEqual(PKC.splitTeacherNote('Answer.\n**Note for teacher**: x is wrong.'), { body: 'Answer.', note: 'x is wrong.' });
+  assert.equal(PKC.splitTeacherNote('A.\nNOTE FOR TEACHER: "x is wrong."').note, 'x is wrong.', 'a note wrapped in quotes loses them');
+  assert.deepEqual(PKC.splitTeacherNote('Answer only.'), { body: 'Answer only.', note: '' });
+  // Shorten never strips a line, so it can never lose words that way
+  assert.equal(PKC.applyFieldReply('shorten', 'a b c d e f g h i j k l m n o p q r s t u v w x y z NOTE FOR TEACHER: keep', 'a b c NOTE FOR TEACHER: keep', []).text, 'a b c NOTE FOR TEACHER: keep');
+});
+
+test('typed concepts: the screen shows the note under the box and Undo still puts back what was typed', () => {
+  const fn = BLOCK.slice(BLOCK.indexOf('async function pkcAiField('), BLOCK.indexOf('function pkcAiUndo('));
+  assert.match(fn, /live\.aiUndo\[key\] = now/, 'Undo keeps what was typed');
+  assert.match(fn, /aiNote\[key\] = res\.flag/, 'the note is kept for the box');
+  assert.match(BLOCK, /pkc-ai-note/, 'and drawn under it');
+  assert.match(APP, /psle-key-check-core\.mjs\?v=6/, 'the core import was bumped');
 });
