@@ -38744,7 +38744,10 @@ function _kwChipsHtml(blockId, block, field) {
   const marked = new Set(kwIndices(editorKeywords, block, field, parsed));
   // Old-rule repeats (bold because the same word is marked elsewhere) show as
   // dashed chips, so the panel shows everything the answer key prints bold.
-  const q = { blocks, answerKeywords: editorKeywords };
+  // emScope: in editing mode `blocks` is the whole sheet; the repeats are
+  // only this block's own question's.
+  const q = { answerKeywords: editorKeywords };
+  q.blocks = emScope(blockId);
   const exact = kwFieldIsExact(editorKeywords, block, field);
   const echo = exact ? null : qKwEchoWords(q);
   return parsed.words.map((w, i) => {
@@ -38811,7 +38814,7 @@ function kwSyncPanel(blockId) {
 function kwToggleWord(blockId, field, idx) {
   const block = blocks.find(b => b.id === blockId);
   if (!block) return;
-  kwToggleExact(editorKeywords, blocks, block, field, idx);
+  kwToggleExact(editorKeywords, emScope(blockId), block, field, idx);   // its own question only, in editing mode
   _kwOpen.forEach(id => kwSyncPanel(id));
 }
 
@@ -38827,7 +38830,7 @@ function kwForgetBlock(blockId) {
 function kwClearBlock(blockId) {
   const block = blocks.find(b => b.id === blockId);
   if (!block) return;
-  kwBlockFields(block).forEach(({ field }) => kwClearExact(editorKeywords, blocks, block, field));
+  kwBlockFields(block).forEach(({ field }) => kwClearExact(editorKeywords, emScope(blockId), block, field));
   _kwOpen.forEach(id => kwSyncPanel(id));
 }
 
