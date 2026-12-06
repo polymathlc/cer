@@ -1,4 +1,4 @@
-// 📏 PSLE marks reader — rules and wiring (v1.474.0).
+// 📏 PSLE marks reader — rules and wiring (v1.475.0).
 // Run with: node --test tools/psle-marks-reader-tests.mjs
 //
 // The owner uploads one year's PSLE paper; the AI reads the "[n]" printed for

@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## 📏 PSLE marks reader — the marks off a year's PDF onto its questions (v1.474.0)
+## 📏 PSLE marks reader — the marks off a year's PDF onto its questions (v1.475.0)
 
 Owner asked (2026-12-06): upload one year's PSLE paper PDF(s), have the system read the marks of each question and assign
 them to the open-ended questions, recognising parts and sub-parts such as (b)(i) / (b)(ii). `pmr*` / `_pmr*` / `PMR_*` in
