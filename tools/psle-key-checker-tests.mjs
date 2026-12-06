@@ -502,3 +502,22 @@ test('the Gemini model: Gemini 4 Hydrogen, with the previous model behind it', a
   await assert.rejects(() => g._geminiGenerate({}), /429/);
   assert.deepEqual(w.calls, []);
 });
+
+// ── 🧩 the question's interactive app (v1.471.0) ──────────────────────────
+test('the app is the editor\'s own widget block, drawn by the shared sandboxed frame', () => {
+  const app = BLOCK.slice(BLOCK.indexOf('// ── 🧩 the question\'s interactive app'), BLOCK.indexOf('// ── 🤖 the AI second marker'));
+  assert.ok(app.length > 1000, 'section present');
+  assert.match(app, /type === 'widget'/, 'reads the widget block');
+  assert.match(app, /createBlock\('widget'\)/, 'a new app is made exactly as the editor makes one');
+  assert.match(app, /QA\.frame\(blk\)/, 'runs in QuestionApps.frame, the students\' sandbox');
+  assert.ok(!/srcdoc=|sandbox=/.test(app), 'never a frame of its own');
+  assert.ok(!/saveQuestion\(|setDoc\(|uploadBytes\(/.test(app), 'no writer of its own: 💾 Save is the only way out');
+  assert.match(app, /_pkcTouch\(id, 'bank'\)/, 'edits are bank drafts');
+  assert.ok(!/blk\.html = [^;]*_pkcTextToHtml/.test(app), 'code is kept as typed, never turned into answer HTML');
+  // saveQuestion publishes the app link before it writes, so the QR is current
+  const save = APP.slice(APP.indexOf('async function saveQuestion('), APP.indexOf('async function saveQuestion(') + 2000);
+  assert.ok(save.includes('_widgetEnsurePublished([q])'), 'saveQuestion publishes apps');
+  const main = BLOCK.slice(BLOCK.indexOf('function _pkcRenderMain('), BLOCK.indexOf('// ── 🔑 keywords (v1.465.0)'));
+  assert.ok(main.indexOf('id="pkcAppLive"') > main.indexOf('buildOpenBody('), 'the app runs UNDER the question');
+  assert.ok(main.indexOf('_pkcAppEditorHtml(id)') > main.indexOf('🔑 Answer keys') && main.indexOf('_pkcAppEditorHtml(id)') < main.indexOf('🏷 Codes and filing'), 'its code sits between the keys and the codes');
+});

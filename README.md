@@ -1,5 +1,11 @@
 # CER Science Learning Portal
 
+## 🧩 The answer key checker shows each question's interactive app (v1.471.0)
+
+The 🔍 answer key checker runs the question's interactive app under the question, exactly as students see it after their
+answer is marked, and its code can be edited, pasted or imported (.html) on the right, with the app updating as you type.
+A question with no app can have one pasted in. 💾 Save keeps it on the question and makes the QR link for the answer key.
+
 ## ⏸️ Vouchers paused until February 2027 (v1.467.0)
 
 Every voucher (monthly boards, game boards, Strike, Realm of Embers, Ember Duel, All-Time grand prizes, the 30-day
