@@ -26582,11 +26582,16 @@ function printPartBlockHtml(lab, inner, cls) {
 // Read it with qPartOf(map, block).
 function qPartMap(blocks) {
   const map = new Map();
+  // Romans TYPED into the wording ("(i) The phone did not drop off…") under a
+  // lettered part, read only when the whole run is unmistakable — see
+  // _qTypedSubParts just below. A sub-part set on the block always wins.
+  const typed = _qTypedSubParts(blocks);
   let cur = '', sub = '';
   (blocks || []).forEach(b => {
     if (!b) return;
     const opens = qBlockOpensPart(b);
     const opensSub = qBlockOpensSub(b);
+    const t = typed ? typed.get(b) : null;
     // A NEW LETTER starts fresh: (c) is not still inside (b)(ii). It takes only
     // the sub-part its own block declares, which is how "(b)(i)" on one block
     // works. A sub-part on its own keeps whatever letter is current — that is
@@ -26598,12 +26603,88 @@ function qPartMap(blocks) {
     // inherit instead would file its answers under the PREVIOUS part, which is
     // worse than leaving them unlabelled.
     else if (b.type === 'part') { cur = ''; sub = ''; }
+    // A typed roman on the block's FIRST line makes the block itself that
+    // sub-question; one on a later line ("(b) A phone was…<br>(i) Explain…")
+    // leaves the block in the letter and opens the sub-part for what follows.
+    if (t && t.self) sub = t.sub;
     // QPART_NONE unfiles THIS block only and does not close the part: a
     // teacher's note about the whole question can sit anywhere among the
     // parts without detaching everything printed after it.
     map.set(b, qPartUnfiled(b) ? '' : qPartKey(cur, sub));
+    if (t && !t.self) sub = t.sub;
   });
   return map;
+}
+// =====================================================================
+// (b)(i) TYPED INTO THE WORDING — read, but only when it cannot be wrong
+//
+// The `subPart` field is how a sub-part is SET, but most questions in the bank
+// were written before it existed (or built by the AI, which types the marker):
+// part (b) carries its letter, and "(i) …" / "(ii) …" are simply the opening
+// characters of two text blocks, each followed by its own answer box. With no
+// field set, both answers inherited plain (b), so the answer key printed ONE
+// "(b)" heading with the (i) and (ii) answers run together under it, and the
+// AI marker was handed both sub-questions as one.
+//
+// The header above says sub-parts are never guessed out of unvetted text, and
+// this keeps to the spirit of that: nothing is written to the block, the typed
+// marker stays exactly where the author put it, and a run is only read when
+// every one of these holds —
+//   • no block in the question carries a `subPart` (the author's hand wins);
+//   • it sits inside a LETTERED part, set by the field;
+//   • the romans run (i), (ii)[, (iii)…] in order, at least two of them,
+//     lower-case, bracketed "(ii)" or "ii)" at the start of a line;
+//   • no text block in the part holds two romans (that is a list of
+//     statements, or both sub-questions in one box — no way to split answers);
+//   • the part holds no MCQ (its "(i) … (ii) …" lines are statements to
+//     choose between, not questions to answer);
+//   • every roman is followed by an answer of its own before the next one.
+// Anything less and the part stays exactly as it always printed.
+// Returns Map(block -> { sub, self }) or null when nothing qualifies.
+// =====================================================================
+const QPART_TYPED_SUB_RE = /^(?:[(（]\s*(i{1,3}|iv|vi{0,3})\s*[)）]|(i{1,3}|iv|vi{0,3})\s*[)）](?=\s|$))/;
+// Block types that never answer a sub-question on their own. A picture is
+// usually the question's diagram, so it does not count as the answer either.
+const QPART_TYPED_SUB_NOT_ANSWERS = ['text', 'explanation', 'part', 'image', 'table', 'video', 'widget', 'objectivesBox'];
+function _qTypedSubParts(blocks) {
+  const bs = blocks || [];
+  if (!bs.length || bs.some(b => b && qBlockOpensSub(b))) return null;
+  const out = new Map();
+  let run = null;
+  const close = () => {
+    if (!run) return;
+    const r = run; run = null;
+    if (r.bad || r.hasMcq || r.entries.length < 2) return;
+    if (!r.entries.every((e, i) => e.sub === QPART_ROMANS[i])) return;
+    if (!r.entries.every(e => e.answered)) return;
+    r.entries.forEach(e => out.set(e.block, { sub: e.sub, self: e.self }));
+  };
+  bs.forEach(b => {
+    if (!b) return;
+    const opens = qBlockOpensPart(b);
+    if (opens) { close(); run = { entries: [], bad: false, hasMcq: false }; }
+    else if (b.type === 'part') { close(); return; }
+    if (!run) return;
+    if (b.type === 'mcq') run.hasMcq = true;
+    if (b.type === 'text') {
+      const lines = qPartPlain(b.content || '').split('\n').map(l => l.trim()).filter(Boolean);
+      const hits = [];
+      lines.forEach((l, i) => {
+        const m = l.match(QPART_TYPED_SUB_RE);
+        if (m) hits.push({ sub: m[1] || m[2], line: i });
+      });
+      if (hits.length > 1) run.bad = true;
+      else if (hits.length === 1) {
+        run.entries.push({ block: b, sub: hits[0].sub, self: hits[0].line === 0, answered: false });
+      }
+      return;
+    }
+    if (QPART_TYPED_SUB_NOT_ANSWERS.indexOf(b.type) >= 0 || qPartUnfiled(b)) return;
+    const last = run.entries[run.entries.length - 1];
+    if (last) last.answered = true;
+  });
+  close();
+  return out.size ? out : null;
 }
 // A block explicitly filed under NO part — a note that belongs to the whole
 // question, not to whichever part happens to sit above it. Without this an

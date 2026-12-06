@@ -267,6 +267,88 @@ test('a question with no parts at all is still partless', () => {
   deep(keysOf(blocks), ['', ''], 'nothing filed');
 });
 
+// ── (i) / (ii) TYPED into the wording, no subPart field (v1.469.0) ──────────
+// The reported paper: part (b) carries its letter, and "(i) …" / "(ii) …" are
+// just the first characters of two text blocks, each with its own answer box.
+// Before v1.469.0 both answers were filed under plain (b) and the answer key
+// printed them as one run of text under a single "(b)" heading.
+
+const phone = () => [
+  txt('a', '', 'What property of rubber is shown?'), ans(),
+  txt('b', '', 'Lily plugged a charger into her phone and hung it as shown.'),
+  txt('', '', '(i) The phone did not drop off immediately in Diagram 2.<br>Explain why the phone did not drop off.'), ans(),
+  txt('', '', '(ii) The phone dropped to the ground after a few seconds as shown in Diagram 3.<br>Explain, in terms of forces, why the phone dropped.'), ans()
+];
+
+test('typed (i) and (ii) under a lettered part are filed as (b)(i) and (b)(ii)', () => {
+  deep(keysOf(phone()), ['a', 'a', 'b', 'b.i', 'b.i', 'b.ii', 'b.ii'], 'each answer under its own sub-part');
+});
+
+test('a typed roman on a LATER line of the stem opens the sub-part for what follows', () => {
+  const blocks = [
+    txt('b', '', 'Lily hung the phone.<br>(i) Explain why it did not drop off.'), ans(),
+    txt('', '', '(ii) Explain why it dropped.'), ans()
+  ];
+  deep(keysOf(blocks), ['b', 'b.i', 'b.ii', 'b.ii'], 'the stem stays (b), its answer is (b)(i)');
+});
+
+test('the typed marker is left in the wording and gives the block no printed label', () => {
+  const blocks = phone();
+  const m = M.map(blocks);
+  eq(M.opensKey(blocks[3], m), '', 'no margin label, so nothing prints twice');
+  ok(String(M.body(blocks[3])).indexOf('(i)') >= 0, 'the author\'s own (i) still prints');
+  eq(blocks[3].subPart, '', 'nothing written to the block');
+});
+
+test('a lone typed (i) with no (ii) is not read', () => {
+  const blocks = [txt('b', '', 'Stem.'), txt('', '', '(i) Explain.'), ans()];
+  deep(keysOf(blocks), ['b', 'b', 'b'], 'one roman is not a run');
+});
+
+test('typed romans out of order are not read', () => {
+  const blocks = [txt('b', '', 'Stem.'), txt('', '', '(ii) One.'), ans(), txt('', '', '(iii) Two.'), ans()];
+  deep(keysOf(blocks), ['b', 'b', 'b', 'b', 'b'], 'must start at (i)');
+});
+
+test('statements (i) (ii) (iii) above an MCQ are never read as sub-parts', () => {
+  const mcq = { id: 'm1', type: 'mcq', options: [], correctId: '' };
+  const blocks = [txt('a', '', 'Which are true?'), txt('', '', '(i) Light travels.'), txt('', '', '(ii) Shadows form.'), mcq];
+  deep(keysOf(blocks), ['a', 'a', 'a', 'a'], 'an MCQ part keeps its letter');
+});
+
+test('two romans in one box are not read', () => {
+  const blocks = [txt('b', '', 'Stem.'), txt('', '', '(i) One.<br>(ii) Two.'), ans(), ans()];
+  deep(keysOf(blocks), ['b', 'b', 'b', 'b'], 'cannot tell which answer is which');
+});
+
+test('a roman with no answer of its own before the next is not read', () => {
+  const blocks = [txt('b', '', 'Stem.'), txt('', '', '(i) One.'), txt('', '', '(ii) Two.'), ans()];
+  deep(keysOf(blocks), ['b', 'b', 'b', 'b'], 'both questions share one box');
+});
+
+test('typed romans with no lettered part are left alone', () => {
+  const blocks = [txt('', '', '(i) One.'), ans(), txt('', '', '(ii) Two.'), ans()];
+  deep(keysOf(blocks), ['', '', '', ''], 'unchanged');
+});
+
+test('a subPart set anywhere on the question wins over typed romans', () => {
+  const blocks = reported().concat([txt('c', '', 'Stem.'), txt('', '', '(i) One.'), ans(), txt('', '', '(ii) Two.'), ans()]);
+  deep(keysOf(blocks), ['b', 'b.i', 'b.i', 'b.ii', 'b.ii', 'c', 'c', 'c', 'c', 'c'], 'the author\'s fields only');
+});
+
+test('the next letter after typed romans starts fresh', () => {
+  const blocks = phone().concat([txt('c', '', 'Next.'), ans()]);
+  deep(keysOf(blocks).slice(-2), ['c', 'c'], '(c) is not (c)(ii)');
+  eq(M.label('b.ii'), '(b)(ii)', 'label');
+});
+
+test('a letter still covers its typed sub-parts', () => {
+  const blocks = phone();
+  const span = M.span(blocks, 'b');
+  eq(span.first, 2, 'starts at the stem');
+  eq(span.last, 6, 'runs through (b)(ii)');
+});
+
 // ── runner ───────────────────────────────────────────────────────────────────
 
 const only = process.argv[2];

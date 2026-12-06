@@ -2,6 +2,19 @@
 
 Guidance for Claude when working in this repo.
 
+## (b)(i) typed into the wording prints as its own sub-part on the answer key (v1.469.0)
+
+Owner report (2026-12-06): part (b) with "(i) …" and "(ii) …" printed ONE "(b)" heading on the answer key with both
+answers run together. Cause: those questions have no `subPart` field; the romans are only typed at the start of the
+text blocks, so both answers inherited plain (b). `qPartMap` now also reads TYPED romans through `_qTypedSubParts`
+(right after `qPartMap`), so every consumer (both print keys, the AI marker, the key editor) files them as (b)(i) /
+(b)(ii). Nothing is written to the block and the typed marker still prints as typed (no margin label: `qBlockOpensKey`
+still needs the field). Read ONLY when all hold: no block in the question has `subPart`; inside a lettered part;
+lower-case romans in order from (i), at least two; no text block holds two romans; no MCQ in the part (statements);
+every roman has its own answer block before the next. A roman on a later line of a block opens the sub-part for what
+follows; on the first line the block itself is in it. Typed romans with no lettered part are left alone.
+Tests: `node tools/sub-part-tests.mjs` (now in `.github/workflows/summary-sheet.yml`).
+
 ## ⏸️ Vouchers paused until February 2027 (v1.467.0)
 
 Owner asked (2026-12-02) for vouchers to switch off automatically, with a message that they resume in February 2027.
