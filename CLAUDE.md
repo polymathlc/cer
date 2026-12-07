@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## 📏 Annotation parts carry marks like any other part (v1.484.0)
+
+Owner report (2026-12-07): "why can't i assign marks to the annotation question". The 🔍 answer key checker only hung
+its per-part marks box on written answers and MCQs, so the annotation card had none. Now `_pmrSlots` counts an
+annotation pad (`qIsAnnotPad(b, bq)`) as the part's ANSWER, so the part's marks go on the wording just before its
+diagram (Read marks and the checker share this), `_pkcMarksInfo` hosts the box on the pad, and `_pkcAnnotKeyHtml`
+takes it as its 5th argument `pm`. Harnesses that cut `_pmrSlots` must also cut the `qAnnotKeyed` block.
+
 ## ✍️ An annotation answer screenshot IS the answer key; no explanation applies (v1.483.0)
 
 Owner report (2026-12-06): "for annotation questions the system dont recognise that this is the answer key, explanation not

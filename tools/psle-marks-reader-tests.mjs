@@ -42,7 +42,8 @@ const marksOf = b => { const n = parseInt(b && b.marks, 10); return n > 0 ? n : 
 const slots = blocks => PMR.slotsFor(blocks, {
   map: Q.map(blocks), partOf: Q.partOf,
   isText: b => !!b && Q.OPENERS.includes(b.type) && !Q.unfiled(b),
-  isAnswer: b => !!b && !Q.NOT_ANSWERS.includes(b.type) && !Q.unfiled(b),
+  // ✍️ v1.484.0: a picture students annotate is the part's answer (qIsAnnotPad, simplified)
+  isAnswer: b => !!b && !Q.unfiled(b) && (!Q.NOT_ANSWERS.includes(b.type) || (b.type === 'image' && b.annotate !== false && !!(b.answerImg || b.annotate))),
   marksOf,
 });
 const T = (content, extra) => Object.assign({ type: 'text', content }, extra || {});
@@ -346,4 +347,16 @@ test('checker marks wiring: boxes on the part headings, totals strip, header, wi
   assert.match(APP, /window\.pkcSetPartMarks = pkcSetPartMarks;/);
   assert.match(APP, /window\.pkcPartsToPaper = pkcPartsToPaper;/);
   assert.match(HTML, /\.pkc-pm-in \{/);
+});
+
+test('v1.484.0: an annotation part has a slot, on the wording before its diagram', () => {
+  const bl = [
+    T('(a) Complete the table below with X, Y and Z.', { part: 'a' }),
+    { type: 'image', url: 'u', answerImg: 'k' },
+    T('Liquids X, Y and Z were left in the sun.'),
+    T('(b) Explain why.', { part: 'b' }), A(),
+  ];
+  const s = slots(bl);
+  assert.deepEqual(s.map(x => [x.key, x.target]), [['a', 0], ['b', 3]]);
+  assert.match(APP, /\|\| qIsAnnotPad\(b, bq\)\)/, '_pmrSlots in app.js counts annotation pads as answers');
 });
