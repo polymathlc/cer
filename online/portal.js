@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.23.0';  // v1.23.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+  var APP_VERSION = 'v1.24.0';  // v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 

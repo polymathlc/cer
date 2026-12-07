@@ -34,6 +34,18 @@
  *        first move goes.
  *      · An archived class, a class with no day or lesson time, and the last
  *        worksheet of a list stay where they are.
+ *      · ONLY A FINISHED WORKSHEET MOVES (portal v1.24.0, Ans Key v1.228.0).
+ *        Zhi Kai, 7 Dec 2026: "do not move on to the next worksheet until all
+ *        questions in the previous worksheet has been completed or when i
+ *        manually indicated so". A lesson that is over moves the class on
+ *        only when the worksheet it is on is DONE: `doneDocs[<worksheet id>]`
+ *        on the class, written by Ans Key once the teacher's answers cover
+ *        the worksheet. Until then the class stays on it, lesson after
+ *        lesson. The teacher's own moves (Finished, Make current, opening the
+ *        Next worksheet in Ans Key) are the manual way on, as before. A
+ *        worksheet done after its lesson moves the class at once (the lesson
+ *        is already over); one done during a lesson moves it when that lesson
+ *        is over.
  * 2. ANSWER KEYS AND VIDEOS OF A LESSON ARE OUT AT ITS RELEASE. A student
  *    sees a class day's answer key PDF and the lesson videos recorded in a
  *    lesson only once that lesson is over (`dayOpen`, `recordingOpen`). The
@@ -171,6 +183,26 @@
     if (list.length && finished && finished >= list[0].start && finished < list[0].release) list = list.slice(1);
     return list;
   }
+  /* Is a worksheet of the class finished (`doneDocs`, a time or true)? */
+  function isDone(course, id) {
+    var m = course && course.doneDocs;
+    if (!m || typeof m !== 'object' || !id || !Object.prototype.hasOwnProperty.call(m, id)) return false;
+    return m[id] === true || stampMs(m[id]) > 0;
+  }
+
+  /* From when a worksheet's done mark can move the class (ms), or Infinity
+     when it is not done. Marked DURING one of the class's lessons: at the end
+     of that lesson (the class is still on it); otherwise at once. `true`
+     (no time) counts from the start. */
+  function doneFrom(course, id) {
+    if (!isDone(course, id)) return Infinity;
+    var v = course.doneDocs[id];
+    if (v === true) return 0;
+    var t = stampMs(v);
+    var lesson = course && validSlot(course.slot) ? lessonOn(course.day, course.slot, sgDayKey(t)) : null;
+    return lesson && t >= lesson.start && t < lesson.release ? lesson.release : t;
+  }
+
   // A manual Next (Ans Key's `nextIndex`) that is a real other place, or -1.
   function manualNext(course, at) {
     var ids = idsOf(course);
@@ -178,8 +210,10 @@
     return n >= 0 && n < ids.length && n !== at ? n : -1;
   }
   /* The class as it stands at `now`: the same object when no lesson has
-     ended since its place was written, otherwise a copy with
-       currentIndex, currentDocId   moved one per lesson over (last one stays)
+     ended since its place was written (or the worksheet it is on is not
+     done), otherwise a copy with
+       currentIndex, currentDocId   moved one per lesson over, while the
+                                    worksheet it is on is done (last one stays)
        progressAt                   the release that moved it last (ms)
        nextIndex, nextDocId         gone (a manual Next is used up)
        autoMoved                    how many worksheets it moved
@@ -192,14 +226,35 @@
     var at = Math.min(storedIndex(course), ids.length - 1);
     var from = at;
     var manual = manualNext(course, at);
-    lessons.forEach(function (lesson, i) {
-      if (i === 0 && manual >= 0) at = manual;
-      else if (at + 1 < ids.length) at += 1;
-    });
-    if (at === from) return course;      // on the last worksheet: it stays
+    var n = Number(now);
+    if (!isFinite(n) || n <= 0) n = Date.now();
+    // Walk the lessons over in order. `waiting` is the end of the latest
+    // lesson over on the worksheet the class is on that has not moved it
+    // (0: none since it came onto it). The class moves when that worksheet's
+    // done mark counts (`doneFrom`) — at the end of the lesson, or later
+    // when it is finished after the lesson — and every lesson waiting on it
+    // is used up by that one move.
+    var last = 0, waiting = 0, i = 0;
+    for (var guard = 0; guard < 4 * MAX_LESSONS + 8; guard++) {
+      var nextEnd = i < lessons.length ? lessons[i].release : Infinity;
+      if (waiting) {
+        var ready = doneFrom(course, ids[at]);
+        if (ready <= nextEnd && ready <= n) {
+          var to = !last && manual >= 0 ? manual : at + 1 < ids.length ? at + 1 : at;
+          if (to === at) break;          // on the last worksheet: it stays
+          at = to;
+          last = Math.max(ready, waiting);
+          waiting = 0;
+          continue;
+        }
+      }
+      if (i >= lessons.length) break;
+      waiting = lessons[i].release;
+      i++;
+    }
+    if (at === from || !last) return course;
     var out = {};
     Object.keys(course).forEach(function (k) { out[k] = course[k]; });
-    var last = lessons[lessons.length - 1].release;
     out.currentIndex = at;
     out.currentDocId = ids[at];
     out.progressAt = last;
@@ -252,7 +307,7 @@
   return {
     SG_OFFSET_MS: SG_OFFSET_MS, DAYS: DAYS, START_HOURS_WEEKDAY: START_HOURS_WEEKDAY, START_HOURS_WEEKEND: START_HOURS_WEEKEND,
     LESSON_MINUTES: LESSON_MINUTES, RELEASE_AFTER_MINUTES: RELEASE_AFTER_MINUTES,
-    stampMs: stampMs, sgDayKey: sgDayKey, startHour: startHour, lessonOn: lessonOn, lessonsBetween: lessonsBetween,
+    stampMs: stampMs, isDone: isDone, doneFrom: doneFrom, sgDayKey: sgDayKey, startHour: startHour, lessonOn: lessonOn, lessonsBetween: lessonsBetween,
     nextRelease: nextRelease, anchorOf: anchorOf, lessonsOver: lessonsOver, courseNow: courseNow, nextChange: nextChange,
     dayReleaseAt: dayReleaseAt, dayOpen: dayOpen, recordingOpen: recordingOpen
   };

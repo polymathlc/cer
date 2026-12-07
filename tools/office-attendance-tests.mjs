@@ -121,7 +121,7 @@ test('💬 a whole day: the record decides who is absent, and the office sees th
     { familyId: 'famA', studentId: 'kid1', name: 'Ethan Tan', level: 'P5', status: 'active', parentName: 'Mrs Tan', whatsapp: '91234567' },
     { familyId: 'famB', studentId: 'kid3', name: 'Ryan Lim', level: 'P5', status: 'active', parentName: 'Mr Lim', whatsapp: '98765432' }
   ]]]);
-  const courses = [{ id: 'cm', level: 'P5', subject: 'math', day: 'Thursday', slot: 1, worksheetIds: ['m1', 'm2', 'm3'], currentIndex: 1, clockAt: sg(2026, 11, 12, 19, 0) }];
+  const courses = [{ id: 'cm', level: 'P5', subject: 'math', day: 'Thursday', slot: 1, worksheetIds: ['m1', 'm2', 'm3'], currentIndex: 1, clockAt: sg(2026, 11, 12, 19, 0), doneDocs: { m1: true, m2: true, m3: true } }];
   const ctx = { day: DAY, schedule, roster, families, courses, docNames: { m1: 'Ratio 1', m2: 'Ratio 2', m3: 'Ratio 3' },
     live: { famA_kid1: [{ e: 9, d: START - 4 * 60000, q: 5, a: 5, r: 4, h: 0, k: 5, s: 30, f: 90, m: 100, l: '' }] }, clock, lu: L.normalizeLu({}), dayDoc: L.normalizeDay({}), att: day() };
   // During the lesson, 30 minutes in: Ryan has not joined, so his parent can get the one-tap WhatsApp.

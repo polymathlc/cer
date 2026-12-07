@@ -2,6 +2,21 @@
 
 Guidance for Claude when working in this repo.
 
+## 🎥 /online: live class videos, and a class waits until its worksheet is done (online v1.24.0, watch v1.4.0)
+
+Owner asked (2026-12-07): a live lesson's video should land on its class's slot on /online, and a class must not move
+to the next worksheet until every question of the current one is done or the teacher moves it by hand.
+- **Live class videos** are pills with `liveClassVideo: 'lc:<job>'` (filed by Ans Key v1.228.0 onto the worksheet the
+  class was on). `portal-core.js` `isLiveClassVideo` / `isRecordedLesson` count them with lesson recordings
+  (`lessonRecordings`, `stripLessonRecordings`, `libraryInfo`, `mergeAnnotations`); `watch-core.js` `liveLessonFrom`
+  plays them as kind `screen`, title "Live class", with `durationMs`.
+- **Lesson clock** (`online/lesson-clock.js`, byte for byte `shop-function/functions/lesson-clock.js` and the inline copy
+  in anskey index.html): a class moves on only when `doneDocs[currentId]` is set (`isDone`, `doneFrom`: marked during a
+  lesson counts from that lesson's end). Lessons that end before then are waiting; one move consumes them all. Ans Key
+  writes `doneDocs` (`worksheet-done.js`); ✓ Finished / Make current stay the manual way. Test fixtures that expect the
+  old weekly advance mark their worksheets done (`allDone`).
+- Run `node --test tools/online-portal-tests.mjs tools/office-attendance-tests.mjs` and the two online browser checks.
+
 ## 📏 Questions with no (a)/(b) always get a marks box; a typed "[2]" counts (v1.486.0)
 
 Owner follow-up (2026-12-07, "same", on a flat Q38: stem, two pictures, "Explain why … [2]", one answer box). `_pmrSlots`
