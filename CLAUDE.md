@@ -2,6 +2,16 @@
 
 Guidance for Claude when working in this repo.
 
+## 📏 Questions with no (a)/(b) always get a marks box; a typed "[2]" counts (v1.485.0)
+
+Owner follow-up (2026-12-07, "same", on a flat Q38: stem, two pictures, "Explain why … [2]", one answer box). `_pmrSlots`
+(shared by the 🔍 checker and 📏 Read marks): QPART_NONE ("not part of any part") is ignored on a question with NO parts,
+because honouring it there left no slot (no box at all) or no wording ("marks: no place"); `_pkcMarksInfo` hosts the
+same way. `marksOf` also reads a "[n]" typed at the end of a text block's wording (`_pmrTypedMarks`, imported papers
+arrive like that), so the box shows it; `pkcSetPartMarks` strips that typed marker from the part's wording once the box
+is used, so the field is the one number that prints. The checker harness's fake `qPartMap` now files a `'-'` block
+under '' like the app's, and its kit cuts `QMARKS_TAIL_RE` and `qStripTailMarks`.
+
 ## 📏 Annotation parts carry marks like any other part (v1.484.0)
 
 Owner report (2026-12-07): "why can't i assign marks to the annotation question". The 🔍 answer key checker only hung

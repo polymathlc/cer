@@ -811,9 +811,25 @@ test('v1.483.0: an annotation answer screenshot IS the answer key, and needs no 
   assert.notEqual(PKC.contextSig(annotOnly(), 'Q'), PKC.contextSig(annotOnly({ img: 'https://x/other.png' }), 'Q'));
 });
 
+test('v1.485.0: a question with no (a)/(b) always gets its marks box, and a typed [2] counts', () => {
+  const slots = APP.slice(APP.indexOf('function _pmrSlots(bq) {'), APP.indexOf('\nfunction pmrOpen('));
+  // QPART_NONE only counts on a question with parts
+  assert.match(slots, /const hasParts = bl\.some\(b => !!b && !!qPartOf\(map, b\)\);/);
+  assert.match(slots, /const off = b => hasParts && qPartUnfiled\(b\);/);
+  assert.doesNotMatch(slots, /&& !qPartUnfiled\(b\)/);
+  // a "[n]" typed at the end of the wording is the part's marks until the field is set
+  assert.match(slots, /marksOf: b => qMarksOf\(b\) \|\| _pmrTypedMarks\(b\)/);
+  assert.match(slots, /QMARKS_TAIL_RE\.exec/);
+  // using the box takes the typed marker out, so the number prints once
+  const set = BLOCK.slice(BLOCK.indexOf('function pkcSetPartMarks('), BLOCK.indexOf('function pkcPartsToPaper('));
+  assert.match(set, /tb\.content = qStripTailMarks\(tb\.content\);/);
+  const info = BLOCK.slice(BLOCK.indexOf('function _pkcMarksInfo('), BLOCK.indexOf('function _pkcPartName('));
+  assert.match(info, /qPartUnfiled\(blk\) && slots\.some\(sl => sl\.key\)/);
+});
+
 test('v1.484.0: an annotation part gets the same 📏 marks box as a written part', () => {
   // Read marks and the checker share _pmrSlots: an annotation pad is the part's answer there
-  assert.match(APP, /isAnswer: b => !!b && !qPartUnfiled\(b\) && \(!QPART_TYPED_SUB_NOT_ANSWERS\.includes\(b\.type\) \|\| qIsAnnotPad\(b, bq\)\)/);
+  assert.match(APP, /isAnswer: b => !!b && !off\(b\) && \(!QPART_TYPED_SUB_NOT_ANSWERS\.includes\(b\.type\) \|\| qIsAnnotPad\(b, bq\)\)/);
   // the marks host list counts the annotation card
   const info = BLOCK.slice(BLOCK.indexOf('function _pkcMarksInfo('), BLOCK.indexOf('function _pkcPartName('));
   assert.match(info, /shows = qIsAnnotPad\(blk, b\)/);
