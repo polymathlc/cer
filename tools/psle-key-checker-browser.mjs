@@ -923,9 +923,16 @@ function buildWorksheetHtml(sel, title, o) {
       questionBank.push({ id: 'b33', qno: 33, title: 'Label the bulb', topic: 'Light', annotation: true, blocks: [
         { id: 'b33_t', type: 'text', content: '<p>Label the bulb.</p>' },
         { id: 'b33_i', type: 'image', url: 'https://img.test/bulb.png' } ] });
-      ppData.questions.push({ id: 's_2023_32', year: '2023', n: 32, bk: 'B', marks: 1, topic: 'Plant Systems', type: 'recall', title: 'Seed dispersal', ans: '' });
       ppData.questions.push({ id: 's_2023_33', year: '2023', n: 33, bk: 'B', marks: 1, topic: 'Light', type: 'recall', title: 'Label the bulb', ans: '' });
-      paperMap.s_2023_32 = 'b32'; paperMap.s_2023_33 = 'b33';
+      // ✍️📏 v1.484.0: (a) answered on a table picture, (b) in words
+      questionBank.push({ id: 'b34', qno: 34, title: 'Evaporation', topic: 'Water', annotation: true, blocks: [
+        { id: 'b34_ta', type: 'text', part: 'a', content: '<p>(a) Complete the table below with X, Y and Z.</p>' },
+        { id: 'b34_i', type: 'image', url: 'https://img.test/table.png', answerImg: 'https://img.test/table-key.png' },
+        { id: 'b34_tb', type: 'text', part: 'b', content: '<p>(b) Explain why Z evaporated fastest.</p>' },
+        { id: 'b34_ab', type: 'plainanswer', content: 'Z had the largest exposed surface area.' } ] });
+      ppData.questions.push({ id: 's_2023_32', year: '2023', n: 32, bk: 'B', marks: 1, topic: 'Plant Systems', type: 'recall', title: 'Seed dispersal', ans: '' });
+      ppData.questions.push({ id: 's_2023_34', year: '2023', n: 34, bk: 'B', marks: 3, topic: 'Water', type: 'recall', title: 'Evaporation', ans: '' });
+      paperMap.s_2023_32 = 'b32'; paperMap.s_2023_33 = 'b33'; paperMap.s_2023_34 = 'b34';
       window.handleImgError = function () {};   // the app's own is global; the pictures do not load here
     `;
     const f = await fixture(1360, 900, { extra }), page = f.page;
@@ -945,6 +952,23 @@ function buildWorksheetHtml(sel, title, o) {
     await page.locator('#pkcRi_s_2023_33').click();
     await page.waitForSelector('#pkcPrev .pkc-annot-warn');
     { const side = await page.locator('#pkcSide').innerText(); ok(/no answer screenshot/i.test(side), 'annotation: a pad with no key is flagged'); ok(!/No explanation/.test(side), 'annotation: but not for an explanation'); }
+    // 📏 v1.484.0: an annotation part gets the same marks box as a written one
+    await page.locator('#pkcRi_s_2023_32').click();
+    await page.waitForSelector('#pkcPrev .pkc-annot .pkc-keyblk-h .pkc-pm-in');
+    await page.locator('#pkcPrev .pkc-annot .pkc-pm-in').fill('1');
+    ok(await page.evaluate(() => api.state.drafts.s_2023_32.bank.blocks[0].marks) == 1, 'annotation marks: a whole-question annotation sets its marks on its wording');
+    await page.locator('#pkcRi_s_2023_34').click();
+    await page.waitForSelector('#pkcPrev .pkc-annot .pkc-pm-in');
+    ok(await page.locator('#pkcPrev .pkc-pm-in').count() === 2, 'annotation marks: one box for (a) on the diagram key, one for (b) on its model answer');
+    ok(await page.locator('#pkcPrev .pkc-annot [data-pkc-pm="a"] .pkc-pm-in').count() === 1, 'annotation marks: the diagram card\'s box is part (a)\'s');
+    await page.locator('#pkcPrev .pkc-annot .pkc-pm-in').fill('1');
+    await page.locator('#pkcPrev [data-pkc-pm="b"] .pkc-pm-in').fill('2');
+    { const bl = await page.evaluate(() => api.state.drafts.s_2023_34.bank.blocks.map(b => Number(b.marks) || 0)); ok(bl.join(',') === '1,0,2,0', 'annotation marks: (a) on its wording, (b) on its wording: ' + bl.join(',')); }
+    await page.waitForFunction(() => /add up to 3, the same as the paper/.test((document.getElementById('pkcPmSum') || {}).innerText || ''));
+    ok(true, 'annotation marks: the annotation part counts in the parts-vs-paper total');
+    await page.screenshot({ path: out + 'desktop-annotation-marks.png' });
+    await page.locator('#pkcRi_s_2023_33').click();
+    await page.waitForSelector('#pkcPrev .pkc-annot-warn');
     await page.screenshot({ path: out + 'desktop-annotation-key.png' });
     ok(!f.errors.length, 'annotation: no page errors: ' + f.errors.join(' | '));
     await f.close();

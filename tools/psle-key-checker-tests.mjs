@@ -811,6 +811,18 @@ test('v1.483.0: an annotation answer screenshot IS the answer key, and needs no 
   assert.notEqual(PKC.contextSig(annotOnly(), 'Q'), PKC.contextSig(annotOnly({ img: 'https://x/other.png' }), 'Q'));
 });
 
+test('v1.484.0: an annotation part gets the same 📏 marks box as a written part', () => {
+  // Read marks and the checker share _pmrSlots: an annotation pad is the part's answer there
+  assert.match(APP, /isAnswer: b => !!b && !qPartUnfiled\(b\) && \(!QPART_TYPED_SUB_NOT_ANSWERS\.includes\(b\.type\) \|\| qIsAnnotPad\(b, bq\)\)/);
+  // the marks host list counts the annotation card
+  const info = BLOCK.slice(BLOCK.indexOf('function _pkcMarksInfo('), BLOCK.indexOf('function _pkcPartName('));
+  assert.match(info, /shows = qIsAnnotPad\(blk, b\)/);
+  // and the card's heading carries the box
+  const panel = BLOCK.slice(BLOCK.indexOf('function _pkcAnnotKeyHtml('), BLOCK.indexOf('function pkcSetAnnotWords('));
+  assert.match(panel, /function _pkcAnnotKeyHtml\(id, bank, blk, pl, pm\)/);
+  assert.match(panel, /\$\{escapeHtml\(lab\)\}\$\{pm \|\| ''\}<\/div>/);
+});
+
 test('v1.483.0: the app reads annotation pads as answers everywhere a key or explanation is looked for', () => {
   assert.match(APP, /function qIsAnnotPad\(block, q\)/);
   assert.match(APP, /function qAnnotOnlyPart\(blocks, letter, q\)/);
@@ -824,7 +836,7 @@ test('v1.483.0: the app reads annotation pads as answers everywhere a key or exp
   const panel = BLOCK.slice(BLOCK.indexOf('function _pkcAnnotKeyHtml('), BLOCK.indexOf('function pkcSetAnnotWords('));
   assert.match(panel, /pkc-annot-img/);
   assert.doesNotMatch(panel, /_pkcAddExHtml|pkcAddExplanation/);
-  assert.match(BLOCK, /if \(qIsAnnotPad\(blk, b\)\) \{\s*put\(blk, _pkcAnnotKeyHtml\(id, b, blk, pl\)\);/);
+  assert.match(BLOCK, /if \(qIsAnnotPad\(blk, b\)\) \{\s*put\(blk, _pkcAnnotKeyHtml\(id, b, blk, pl, pmHtml\(blk\)\)\);/);
   // the diagram itself stays in view in the key view, and an annotated image is anchored
   assert.match(BLOCK, /input\[type=radio\], table, \.dgn-pad'\)\) wrap\.classList\.add\('keep'\)/);
   assert.match(APP, /block\.type === 'image' && isAnnot && block\.annotate !== false\)\);/);

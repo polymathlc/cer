@@ -24,7 +24,8 @@ const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to
 const overlay = cut(html, '<div class="pmr-overlay" id="pmrOverlay"', '<!-- ==================== PAST PAPER — EDIT A QUESTION');
 const block = cut(app, '// 📏 PSLE MARKS READER', '// End PSLE marks reader');
 const parts = cut(app, 'const QPART_LETTERS', 'function qPartsUsed') + cut(app, 'function qPartOf(map, block)', '\n// The next unused letter')
-  + cut(app, 'const QPART_OPENER_TYPES', '\n') + '\n';   // qMarksOf and qIsMcqOnly sit inside the first cut
+  + cut(app, 'const QPART_OPENER_TYPES', '\n') + '\n'   // qMarksOf and qIsMcqOnly sit inside the first cut
+  + cut(app, 'function qAnnotKeyed(block) {', "// An annotation pad's own answer") + '\n';   // ✍️ _pmrSlots asks qIsAnnotPad (v1.484.0)
 const shell = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css
   + '</style></head><body>' + overlay + '<div id="toasts"></div></body></html>';
 

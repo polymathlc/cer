@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.483.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.483.0';
+import { createGameInsightsController } from './game-insights.js?v=1.484.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.484.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.483.0';
+const APP_VERSION = 'v1.484.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.483.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.484.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.483.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.484.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.483.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.484.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.483.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.484.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.483.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.484.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -65399,7 +65399,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.483.0';
+      f.src = 'science-legends.html?v=1.484.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66756,7 +66756,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.483.0';
+  window.location.href = 'fps.html?v=1.484.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84980,7 +84980,7 @@ function _pkcRenderMain(rows) {
       // No ➕ Add explanation and no "No explanation" for a part answered this
       // way; the words are an optional extra.
       if (qIsAnnotPad(blk, b)) {
-        put(blk, _pkcAnnotKeyHtml(id, b, blk, pl));
+        put(blk, _pkcAnnotKeyHtml(id, b, blk, pl, pmHtml(blk)));
         return;
       }
       const fields = _pkcAnswerFields(blk);
@@ -85093,7 +85093,8 @@ function _pkcRenderMain(rows) {
 // answer key, with the "answer key in words" box (optional) under it. A pad
 // with neither is flagged by the core (annot-no-key). The screenshot is
 // pasted or changed in the block editor (✏️ Edit the question itself).
-function _pkcAnnotKeyHtml(id, bank, blk, pl) {
+// pm: the part's 📏 marks box (v1.484.0), the same one a model answer has.
+function _pkcAnnotKeyHtml(id, bank, blk, pl, pm) {
   const img = String(blk.answerImg || '').trim();
   const d = _pkcDraft(id);
   const key = blk.id + '|answerKey';
@@ -85108,7 +85109,7 @@ function _pkcAnnotKeyHtml(id, bank, blk, pl) {
     : (stripHtml(blk.answerKey || '').trim()
       ? `<div class="pkc-annot-warn">No answer screenshot yet; the words below are the key. Paste the marked-up diagram in the block editor (✏️ Edit the question itself) to show students the right answer.</div>`
       : `<div class="pkc-annot-warn">⚠ No answer key: paste the diagram with the correct annotations into this picture's 🔑 Answer screenshot in the block editor (✏️ Edit the question itself).</div>`);
-  return `<div class="pkc-keyblk pkc-annot"><div class="pkc-keyblk-h">${pl}${escapeHtml(lab)}</div>${body}${words}</div>`;
+  return `<div class="pkc-keyblk pkc-annot"><div class="pkc-keyblk-h">${pl}${escapeHtml(lab)}${pm || ''}</div>${body}${words}</div>`;
 }
 // The words are plain text on the block (the block editor's own field), not
 // HTML, so they skip the model-answer setter's HTML and keyword handling.
@@ -85225,6 +85226,9 @@ function _pkcMarksInfo(b, paperMarks) {
     if (!blk) return;
     let shows = blk.type === 'mcq';
     if (!shows) { try { shows = _pkcAnswerFields(blk).length > 0; } catch (e) { shows = false; } }
+    // ✍️ An annotation part's card (the answer screenshot) carries its marks
+    // box too (v1.484.0); before, only written answers and MCQs had one.
+    if (!shows) { try { shows = qIsAnnotPad(blk, b); } catch (e) { shows = false; } }
     if (!shows) return;
     try { if (qPartUnfiled(blk)) return; } catch (e) {}
     let k = ''; try { k = qPartOf(map, blk) || ''; } catch (e) { k = ''; }
@@ -86601,7 +86605,10 @@ function _pmrSlots(bq) {
   return PMR.slotsFor(bl, {
     map, partOf: qPartOf,
     isText: b => !!b && QPART_OPENER_TYPES.includes(b.type) && !qPartUnfiled(b),
-    isAnswer: b => !!b && !QPART_TYPED_SUB_NOT_ANSWERS.includes(b.type) && !qPartUnfiled(b),
+    // ✍️ A picture students annotate IS the part's answer (v1.484.0), so an
+    // annotation part's marks go on the wording just before its diagram, the
+    // same as a written part's go on the wording before its answer box.
+    isAnswer: b => !!b && !qPartUnfiled(b) && (!QPART_TYPED_SUB_NOT_ANSWERS.includes(b.type) || qIsAnnotPad(b, bq)),
     marksOf: qMarksOf,
   });
 }
