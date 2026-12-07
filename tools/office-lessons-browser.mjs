@@ -80,8 +80,8 @@ const FAMILIES = {
   'officeFamilies/left': { code: 'LEF7FF', parentName: 'Mr Left', email: 'left@example.com', whatsapp: '91110006', status: 'withdrawn', lastMonth: '2026-09', students: [kid('k8', 'Gone Kid', 'P5', ['SAT-1'])] }
 };
 const COURSES = {
-  // Plant Transport was current; the 9am lesson (released 11am) moved it on.
-  'onlineCourses/sci5': { level: 'P5', subject: 'science', day: 'Saturday', slot: 0, worksheetIds: ['w1', 'w2', 'w3', 'w4', 'w5'], currentIndex: 2, clockAt: sg(2026, 11, 14, 11) },
+  // Plant Transport was current and marked done; the 9am lesson (released 11am) moved it on.
+  'onlineCourses/sci5': { level: 'P5', subject: 'science', day: 'Saturday', slot: 0, worksheetIds: ['w1', 'w2', 'w3', 'w4', 'w5'], currentIndex: 2, clockAt: sg(2026, 11, 14, 11), doneDocs: { w3: true } },
   // The 11am P6 Maths lesson is on now, on Ratio 2.
   'onlineCourses/math6': { level: 'P6', subject: 'math', day: 'Saturday', slot: 1, worksheetIds: ['m1', 'm2', 'm3'], currentIndex: 1, clockAt: sg(2026, 11, 14, 13) }
 };
