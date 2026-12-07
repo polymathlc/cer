@@ -127,7 +127,7 @@ function ppPeDiffOptions(cur) { return '<option value="">◻ No difficulty</opti
 function qNoLabel(q) { return q && q.qno ? '#' + q.qno : ''; }
 function questionStats(id) { return id === 'b1' ? { attempts: 10, correct: 7, percent: 70 } : { attempts: 0, correct: 0, percent: null }; }
 function qHasParts(bl) { return bl.some(b => b.part); }
-function qPartMap(bl) { const m = new Map(); let cur = ''; bl.forEach(b => { if (b.part) cur = b.part; m.set(b, cur); }); return m; }   // a block with no part inherits the one above, like the app's
+function qPartMap(bl) { const m = new Map(); let cur = ''; bl.forEach(b => { if (b.part === '-') { m.set(b, ''); return; } if (b.part) cur = b.part; m.set(b, cur); }); return m; }   // a block with no part inherits the one above, like the app's
 function qPartKeyIn(key, want) { const k = String(key || ''), w = String(want || ''); if (!w) return !k; return w.includes('.') ? k === w : k.split('.')[0] === w; }
 
 function qPartOf(m, b) { return (m && m.get(b)) || ''; }
@@ -196,6 +196,9 @@ const marksKit = [
   "var QPART_NONE = '-';\nfunction qPartUnfiled(b) { return !!b && String(b.part == null ? '' : b.part).trim() === QPART_NONE; }\n",
   cut(app, 'function qIsMcqOnly(blocks) {', '// Take a printed marks marker back out'),
   cut(app, 'function _pmrSlots(bq) {', '\nfunction pmrOpen('),
+  // 📏 v1.486.0: a "[2]" typed into the wording counts, and goes when the box is used
+  cut(app, 'const QMARKS_TAIL_RE = ', '\n') + '\n',
+  cut(app, '// Take a printed marks marker back out', '// …and put one back'),
   // ✍️ v1.483.0: the app's own annotation-pad rules
   'function qPartFind(bs, letter, want) { const m = qPartMap(bs); return bs.find(b => b && want(b) && qPartKeyIn(qPartOf(m, b), letter)) || null; }\nfunction _fbHasBlanks() { return false; }\nfunction handleImgError() {}\n',
   cut(app, 'function qAnnotKeyed(block) {', "// An annotation pad's own answer"),
@@ -913,6 +916,46 @@ function buildWorksheetHtml(sel, title, o) {
     { const t = await page.locator('#pkcPrev .pkc-pm.fixed').innerText(); ok(/2 marks\s*·\s*MCQ, fixed/i.test(t), 'marks: an MCQ shows its fixed marks: ' + t); }
     ok(await page.locator('#pkcPrev .pkc-pm-in').count() === 0 && await page.locator('#pkcPmSum').count() === 0, 'marks: no box and no strip on an MCQ');
     ok(!f.errors.length, 'marks: no page errors: ' + f.errors.join(' | '));
+    await f.close();
+  }
+  // ───────── 📏 a question with no (a)/(b): every shape gets its marks box (v1.486.0) ─────────
+  {
+    const stem = (p, x) => [
+      Object.assign({ id: p + '_t1', type: 'text', content: '<p>Wenhao went for a swim. When he came out of the water, he felt cold.</p>' }, x || {}),
+      Object.assign({ id: p + '_i1', type: 'image', url: 'https://img.test/a.png' }, x || {}),
+      Object.assign({ id: p + '_t2', type: 'text', content: '<p>At that moment, a strong wind blew, and he felt even colder.</p>' }, x || {}),
+      Object.assign({ id: p + '_i2', type: 'image', url: 'https://img.test/b.png' }, x || {}) ];
+    const extra = `
+      const stem = ${stem.toString()};
+      // the "[2]" typed into the wording, as imported past-paper questions arrive
+      questionBank.push({ id: 'b38', qno: 38, title: 'Wind', topic: 'Heat', blocks: stem('b38').concat([
+        { id: 'b38_t3', type: 'text', content: '<p>Explain why he felt even colder when a strong wind blew. [2]</p>' },
+        { id: 'b38_a', type: 'plainanswer', content: 'The wind increased the rate of evaporation.' } ]) });
+      // every block ticked "not part of any part" on a question with no parts
+      questionBank.push({ id: 'b39', qno: 39, title: 'Wind again', topic: 'Heat', blocks: stem('b39', { part: '-' }).concat([
+        { id: 'b39_t3', type: 'text', part: '-', content: '<p>Explain why he felt even colder.</p>' },
+        { id: 'b39_a', type: 'plainanswer', part: '-', content: 'Faster evaporation.' } ]) });
+      ppData.questions.push({ id: 's_2023_38', year: '2023', n: 38, bk: 'B', marks: 2, topic: 'Heat', type: 'recall', title: 'Wind', ans: '' });
+      ppData.questions.push({ id: 's_2023_39', year: '2023', n: 39, bk: 'B', marks: 0, topic: 'Heat', type: 'recall', title: 'Wind again', ans: '' });
+      paperMap.s_2023_38 = 'b38'; paperMap.s_2023_39 = 'b39';
+      window.handleImgError = function () {};
+    `;
+    const f = await fixture(1360, 900, { extra }), page = f.page;
+    await page.evaluate(() => pkcOpen('all'));
+    await page.waitForSelector('#pkcOverlay.show #pkcRail .pkc-ri');
+    await page.locator('#pkcRi_s_2023_38').click();
+    await page.waitForSelector('#pkcPrev .pkc-pm-in');
+    ok(await page.locator('#pkcPrev .pkc-pm-in').inputValue() === '2', 'no parts: a [2] typed in the wording shows in the box');
+    ok(/add up to 2, the same as the paper/.test(await page.locator('#pkcPmSum').innerText()), 'no parts: the typed [2] counts in the total');
+    await page.locator('#pkcPrev .pkc-pm-in').fill('3');
+    { const t = await page.evaluate(() => api.state.drafts.s_2023_38.bank.blocks.find(b => b.id === 'b38_t3')); ok(t.marks === 3 && !/\[2\]/.test(t.content), 'no parts: the box sets the field and the typed [2] goes: ' + JSON.stringify(t)); }
+    await page.locator('#pkcRi_s_2023_39').click();
+    await page.waitForSelector('#pkcPrev .pkc-keyblk');
+    ok(await page.locator('#pkcPrev .pkc-pm-in').count() === 1, 'no parts, all unfiled: the model answer still has a marks box');
+    await page.locator('#pkcPrev .pkc-pm-in').fill('2');
+    ok(await page.evaluate(() => api.state.drafts.s_2023_39.bank.blocks.find(b => b.id === 'b39_t3').marks) === 2, 'no parts, all unfiled: marks go on the wording before the answer');
+    await page.screenshot({ path: out + 'desktop-no-parts-marks.png' });
+    ok(!f.errors.length, 'no parts: no page errors: ' + f.errors.join(' | '));
     await f.close();
   }
   // ───────── ✍️ annotation questions: the answer screenshot IS the key (v1.483.0) ─────────

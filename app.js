@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.485.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.485.0';
+import { createGameInsightsController } from './game-insights.js?v=1.486.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.486.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.485.0';
+const APP_VERSION = 'v1.486.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.485.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.486.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.485.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.486.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.485.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.486.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.485.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.486.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.485.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.486.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -65453,7 +65453,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.485.0';
+      f.src = 'science-legends.html?v=1.486.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66810,7 +66810,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.485.0';
+  window.location.href = 'fps.html?v=1.486.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -85288,7 +85288,8 @@ function _pkcMarksInfo(b, paperMarks) {
     // box too (v1.484.0); before, only written answers and MCQs had one.
     if (!shows) { try { shows = qIsAnnotPad(blk, b); } catch (e) { shows = false; } }
     if (!shows) return;
-    try { if (qPartUnfiled(blk)) return; } catch (e) {}
+    // QPART_NONE counts only on a question with parts, as in _pmrSlots (v1.486.0).
+    try { if (qPartUnfiled(blk) && slots.some(sl => sl.key)) return; } catch (e) {}
     let k = ''; try { k = qPartOf(map, blk) || ''; } catch (e) { k = ''; }
     if (hosted.has(k)) return;
     const slot = slots.find(sl => sl.key === k);
@@ -85361,6 +85362,16 @@ function pkcSetPartMarks(id, key, raw) {
   const slots = _pmrSlots(d.bank);
   const before = PMR.partMarksView(slots, d.paper.marks, cpbQuestionMarks(d.bank));
   const res = PMR.setPartMarks(bl, slots, key, raw);
+  // A "[2]" typed into this part's wording goes: the marks are the field now,
+  // so the number typed here is the one that prints (v1.486.0).
+  if (res.ok) {
+    const slot = slots.find(sl => sl.key === key);
+    const tb = slot && slot.target >= 0 ? bl[slot.target] : null;
+    if (tb && tb.type === 'text' && QMARKS_TAIL_RE.test(String(tb.content || ''))) {
+      tb.content = qStripTailMarks(tb.content);
+      res.changed = (res.changed || 0) + 1;
+    }
+  }
   const wraps = document.querySelectorAll(`#pkcOverlay [data-pkc-pm="${CSS.escape(String(key))}"]`);
   if (!res.ok) {
     wraps.forEach(w => { w.classList.add('bad'); const t = w.querySelector('.pkc-pm-w'); if (t) t.textContent = `whole number 1–${PMR.PMR_PART_MAX}`; });
@@ -86802,15 +86813,32 @@ function _pmrSlots(bq) {
   const bl = (bq && bq.blocks) || [];
   let map = null;
   try { map = qPartMap(bl); } catch (e) { map = new Map(); }
+  // "Not part of any part" (QPART_NONE) only means something when the
+  // question HAS parts (v1.486.0). On a question with no (a)/(b) it is a
+  // left-over tick, and honouring it left the whole question with no slot (no
+  // marks box at all) or with its wording out of reach ("marks: no place").
+  const hasParts = bl.some(b => !!b && !!qPartOf(map, b));
+  const off = b => hasParts && qPartUnfiled(b);
   return PMR.slotsFor(bl, {
     map, partOf: qPartOf,
-    isText: b => !!b && QPART_OPENER_TYPES.includes(b.type) && !qPartUnfiled(b),
+    isText: b => !!b && QPART_OPENER_TYPES.includes(b.type) && !off(b),
     // ✍️ A picture students annotate IS the part's answer (v1.484.0), so an
     // annotation part's marks go on the wording just before its diagram, the
     // same as a written part's go on the wording before its answer box.
-    isAnswer: b => !!b && !qPartUnfiled(b) && (!QPART_TYPED_SUB_NOT_ANSWERS.includes(b.type) || qIsAnnotPad(b, bq)),
-    marksOf: qMarksOf,
+    isAnswer: b => !!b && !off(b) && (!QPART_TYPED_SUB_NOT_ANSWERS.includes(b.type) || qIsAnnotPad(b, bq)),
+    // A "[2]" typed at the end of the wording (how imported past-paper
+    // questions arrive) counts as the part's marks until the field is set
+    // (v1.486.0), so the box shows 2 instead of "marks not set".
+    marksOf: b => qMarksOf(b) || _pmrTypedMarks(b),
   });
+}
+// The number in a "[n]" typed at the very end of a text block's wording; 0 if none.
+function _pmrTypedMarks(b) {
+  if (!b || b.type !== 'text') return 0;
+  const m = QMARKS_TAIL_RE.exec(String(b.content || ''));
+  if (!m) return 0;
+  const n = parseInt(m[0].replace(/[^0-9]/g, ''), 10);
+  return n > 0 && n <= PMR.PMR_PART_MAX ? n : 0;
 }
 
 function pmrOpen(year) {
