@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.484.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.484.0';
+import { createGameInsightsController } from './game-insights.js?v=1.485.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.485.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=1';
@@ -11,7 +11,7 @@ import { whiteboardSnapshotBytes, whiteboardDigest, whiteboardViewerUrl, validWh
 import { cropSourcesFor, normalizeCropBox, cropPixelRect, cropSourceUpdate } from './question-crop-core.mjs?v=2';
 import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepairPlan } from './question-repair-core.mjs?v=3';
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
-import * as PKC from './psle-key-check-core.mjs?v=8';
+import * as PKC from './psle-key-check-core.mjs?v=9';
 import * as PMR from './psle-marks-core.mjs?v=2';
 import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.484.0';
+const APP_VERSION = 'v1.485.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.484.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.485.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.484.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.485.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.484.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.485.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.484.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.485.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.484.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.485.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -10491,6 +10491,9 @@ function aiExplainBtnHtml(blockId) {
     ` <button type="button" class="improve-btn" data-aiexplain-more="${blockId}" title="Expanded, kept concise — the principle behind the answer, the reasoning it takes for granted, the mistake students make and what earns the mark, one sentence each.">📖 Expanded (concise)</button>` +
     ` <button type="button" class="improve-btn" data-aiexplain-full="${blockId}" title="Expanded in full — the same four, worked through properly, with the reasoning stepped out and an example where it helps. For the questions you teach from.">📚 Expanded (long)</button>`;
 }
+// The most pictures one 🤖 AI explanation sends (v1.485.0; was 3). The part's
+// annotated answer screenshot is always one of them.
+const EXPL_PICS_MAX = 4;
 async function aiGenerateBlockExplanation(blockId, btn, level) {
   const more = level === 'more', full = level === 'full', deep = more || full;
   const block = blocks.find(b => b.id === blockId);
@@ -10514,20 +10517,68 @@ async function aiGenerateBlockExplanation(blockId, btn, level) {
   // The question in block order — including the model answers, which the
   // explanation must justify. Diagrams go along as images (best effort), and
   // when the box is scoped to one part only that part's pictures are sent.
+  //
+  // ✍️ An annotation part (v1.485.0): Zhi Kai (2026-12-07) — "the explanation
+  // ai generator must read the context of the question and answer". A part
+  // answered on a diagram has no written answer; its ANSWER is the 🔑 Answer
+  // screenshot (the diagram with the correct annotations) and the "Answer key
+  // in words". Both now go along, the screenshot as a NUMBERED picture named
+  // as the answer, and it is always among the pictures sent (EXPL_PICS_MAX).
   const ctxBits = [];
   const media = [];
   let mark = '';
+  const inScope = b => { if (!scoped) return true; const p = qPartOf(pmap, b); return !p || p === target; };
+  const padOf = b => { try { return qIsAnnotPad(b, null) && qAnnotKeyed(b); } catch (e) { return false; } };
+  const picPlan = new Set();
+  {
+    const wantAns = [], rest = [];
+    scope.forEach(b => {
+      if (!b || !inScope(b)) return;
+      if (padOf(b) && String(b.answerImg || '').trim()) wantAns.push(b.id + '|answerImg');
+      if (b.type === 'image' && b.url) rest.push(b.id + '|url');
+    });
+    wantAns.slice(0, 2).forEach(k => picPlan.add(k));
+    rest.forEach(k => { if (picPlan.size < EXPL_PICS_MAX) picPlan.add(k); });
+  }
+  const attach = async (key, getter) => {
+    if (!picPlan.has(key)) return 0;
+    try { const m = await getter(); if (m && m.data) { media.push(m); return media.length; } } catch (e) { console.warn('AI explanation: picture skipped', e); }
+    return 0;
+  };
+  const answerImgInline = async url => {
+    const dataUrl = await _urlToDataUrlRobust(transformImageUrl(url));
+    const parsed = _parseImageDataUrl(dataUrl);
+    return parsed ? { mimeType: parsed.mime, data: dataUrl.split(',')[1] || '' } : null;
+  };
+  let annotAnswer = false;
   for (const b of scope) {
     if (scoped) {
       const p = qPartOf(pmap, b);
       const line = _aiPartScopeLine(p, target, mark);
       if (line) { mark = line.tag; if (line.text) ctxBits.push(line.text); }
-      if (p && p !== target && (b.type === 'image' || b.type === 'table')) continue;   // background needs no pictures
+      if (p && p !== target && (b.type === 'image' || b.type === 'table' || b.type === 'workingSpace')) continue;   // background needs no pictures
     }
     if (b.type === 'text' && stripHtml(b.content || '').trim()) ctxBits.push(stripHtml(b.content));
     else if (b.type === 'part' && ((b.label || '') + stripHtml(b.content || '')).trim()) ctxBits.push(((b.label || '') + ' ' + stripHtml(b.content || '')).trim());
-    else if (b.type === 'image' && b.url) { ctxBits.push('[diagram — attached as an image]'); if (media.length < 3) { try { media.push(await _blockImageToInline(b.id)); } catch (e) { console.warn('AI explanation: diagram skipped', e); } } }
+    else if ((b.type === 'image' && b.url) || (b.type === 'workingSpace' && padOf(b))) {
+      const pad = padOf(b);
+      if (b.type === 'image') {
+        const n = await attach(b.id + '|url', () => _blockImageToInline(b.id));
+        ctxBits.push(pad
+          ? `[diagram students answer ON (they draw, tick, label or fill it in)${n ? ' — attached as image ' + n : ''}]`
+          : `[diagram${n ? ' — attached as image ' + n : ' (not attached)'}]`);
+      }
+      if (pad) {
+        annotAnswer = true;
+        const words = stripHtml(b.answerKey || '').trim();
+        const img = String(b.answerImg || '').trim();
+        const n = img ? await attach(b.id + '|answerImg', () => answerImgInline(img)) : 0;
+        if (img) ctxBits.push(`[CORRECT ANSWER for this ${scoped ? 'part' : 'question'}: the teacher's marked-up diagram showing the correct annotations${n ? ' — attached as image ' + n : ' (could not be attached)'}]`);
+        if (words) ctxBits.push('[CORRECT ANSWER in words] ' + words);
+      }
+    }
     else if (b.type === 'table') { try { ctxBits.push('[table] ' + (b.data || []).map(row => (row || []).map(c => stripHtml(String(c || ''))).join(' | ')).join(' ; ')); } catch (e) {} }
+    else if (b.type === 'answerLine' && stripHtml(b.answer || '').trim()) ctxBits.push('[model answer]' + (b.label ? ' (' + stripHtml(b.label) + ')' : '') + ' ' + stripHtml(b.answer || ''));
     else if (b.type === 'mcq') {
       const opts = b.options || [];
       const ci = opts.findIndex(o => o.id === b.correctId);
@@ -10564,6 +10615,9 @@ async function aiGenerateBlockExplanation(blockId, btn, level) {
       ? `This question has several lettered parts. Explain ONLY part (${target}) — the sub-question marked ">>>" above, which is the one printed directly above this explanation box — and its answer. The other parts are shown only so you understand the context; do NOT explain them, do NOT summarise the whole question, and do not mention a part other than (${target}) unless part (${target}) genuinely depends on it.\n`
       : '') +
     `If a correct answer / model answer is shown above, your explanation MUST justify THAT answer (never contradict it); if none is shown, work the correct answer out yourself first.\n` +
+    (annotAnswer
+      ? `This ${scoped ? 'part' : 'question'} is answered by drawing, ticking, labelling or filling in ON the diagram, so its correct answer is the marked-up diagram marked CORRECT ANSWER above (and its words, when given). Look at exactly what is marked on it — each label, tick, arrow, letter or order — and explain the science that makes it right, naming what is marked. Do not describe how to draw it, and never invent a marking that is not on that picture.\n`
+      : '') +
     _explDepthRules(depth.hasAnswer, depth.asksExplain, level) +
     `Return ONLY JSON: {"explanation":"..."}\n` +
     `Rules: clear teacher voice ${audienceFor(qLv)} student understands; plain text only, no markdown, no [[brackets]].`;
@@ -65399,7 +65453,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.484.0';
+      f.src = 'science-legends.html?v=1.485.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66756,7 +66810,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.484.0';
+  window.location.href = 'fps.html?v=1.485.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84957,7 +85011,9 @@ function _pkcRenderMain(rows) {
     const put = (blk, html) => keyList.push({ blockId: String(blk.id), html });
     // ➕ Where an explanation can be added: under the LAST answer of a part
     // that has none (v1.479.0). See _pkcExplainSlots.
-    let exSlots = new Map(); try { exSlots = _pkcExplainSlots(bl); } catch (e) { exSlots = new Map(); }
+    // An annotation pad counts as an answer here too (v1.485.0), so a part
+    // answered on its diagram gets the same optional ➕ as a written one.
+    let exSlots = new Map(); try { exSlots = _pkcExplainSlots(bl, b); } catch (e) { exSlots = new Map(); }
     const addExHtml = blk => exSlots.has(blk.id) ? _pkcAddExHtml(id, blk.id, exSlots.get(blk.id)) : '';
     // 📏 Each part's marks beside its model answer (v1.480.0). See _pkcMarksInfo.
     let mk = null; try { mk = _pkcMarksInfo(b, d.paper.marks); } catch (e) { console.warn('answer key checker marks', e); mk = null; }
@@ -84977,10 +85033,11 @@ function _pkcRenderMain(rows) {
         return;
       }
       // ✍️ An annotation pad: its 🔑 answer screenshot IS the key (v1.483.0).
-      // No ➕ Add explanation and no "No explanation" for a part answered this
-      // way; the words are an optional extra.
+      // Nothing nags for an explanation on a part answered this way, but Zhi
+      // Kai asked (2026-12-07) to be able to ADD one, the same ➕ a written
+      // answer has (v1.485.0). The words are an optional extra.
       if (qIsAnnotPad(blk, b)) {
-        put(blk, _pkcAnnotKeyHtml(id, b, blk, pl, pmHtml(blk)));
+        put(blk, _pkcAnnotKeyHtml(id, b, blk, pl, pmHtml(blk), addExHtml(blk)));
         return;
       }
       const fields = _pkcAnswerFields(blk);
@@ -85094,7 +85151,7 @@ function _pkcRenderMain(rows) {
 // with neither is flagged by the core (annot-no-key). The screenshot is
 // pasted or changed in the block editor (✏️ Edit the question itself).
 // pm: the part's 📏 marks box (v1.484.0), the same one a model answer has.
-function _pkcAnnotKeyHtml(id, bank, blk, pl, pm) {
+function _pkcAnnotKeyHtml(id, bank, blk, pl, pm, addEx) {
   const img = String(blk.answerImg || '').trim();
   const d = _pkcDraft(id);
   const key = blk.id + '|answerKey';
@@ -85105,11 +85162,12 @@ function _pkcAnnotKeyHtml(id, bank, blk, pl, pm) {
     <textarea class="form-input" id="pkcAnnotWords_${escapeHtml(String(blk.id))}" rows="${Math.min(6, Math.max(1, Math.ceil(val.length / 90)))}" placeholder="${img ? 'Not needed: the screenshot above is the answer key' : 'e.g. a tick in the box under the pea pod'}" oninput="pkcSetAnnotWords('${escapeHtml(id)}','${escapeHtml(blk.id)}',this.value)">${escapeHtml(val)}</textarea>`;
   const body = img
     ? `<img class="pkc-annot-img" src="${escapeHtml(transformImageUrl(img))}" onerror="handleImgError(this)" alt="Answer screenshot: the diagram with the correct annotations">
-       <div class="pkc-annot-ok">✓ This screenshot is the answer key. No explanation is needed for an annotation answer.</div>`
+       <div class="pkc-annot-ok">✓ This screenshot is the answer key. An explanation is optional: add one below if students should read why it is right.</div>`
     : (stripHtml(blk.answerKey || '').trim()
       ? `<div class="pkc-annot-warn">No answer screenshot yet; the words below are the key. Paste the marked-up diagram in the block editor (✏️ Edit the question itself) to show students the right answer.</div>`
       : `<div class="pkc-annot-warn">⚠ No answer key: paste the diagram with the correct annotations into this picture's 🔑 Answer screenshot in the block editor (✏️ Edit the question itself).</div>`);
-  return `<div class="pkc-keyblk pkc-annot"><div class="pkc-keyblk-h">${pl}${escapeHtml(lab)}${pm || ''}</div>${body}${words}</div>`;
+  // ➕ Add explanation (v1.485.0): optional, under the card like a written answer's.
+  return `<div class="pkc-keyblk pkc-annot"><div class="pkc-keyblk-h">${pl}${escapeHtml(lab)}${pm || ''}</div>${body}${words}</div>` + (addEx || '');
 }
 // The words are plain text on the block (the block editor's own field), not
 // HTML, so they skip the model-answer setter's HTML and keyword handling.
@@ -85602,9 +85660,10 @@ function _pkcBoxWrite(id, key, text) {
 }
 // What the other boxes of the question hold, so one box neither repeats nor
 // contradicts its neighbours.
-function _pkcBoxOthers(d, key) {
+function _pkcBoxOthers(d, key, skip) {
   const out = [];
   if (!d) return out;
+  const skipped = k => !!(skip && skip.has && skip.has(k));
   if (key !== PKC_PAPER_BOX && d.paper && String(d.paper.ans || '').trim()) out.push({ label: 'Answer recorded on the paper', text: String(d.paper.ans) });
   const bl = (d.bank && d.bank.blocks) || [];
   let pMap = null; try { pMap = qHasParts(bl) ? qPartMap(bl) : null; } catch (e) {}
@@ -85612,10 +85671,20 @@ function _pkcBoxOthers(d, key) {
     if (!blk) return;
     let part = ''; try { part = pMap ? (qPartOf(pMap, blk) || '') : ''; } catch (e) {}
     const lead = part ? '(' + part + ') ' : '';
+    // ✍️ an annotation pad's key in words, and that its picture is the key (v1.485.0)
+    let pad = false; try { pad = qIsAnnotPad(blk, d.bank); } catch (e) {}
+    if (pad) {
+      const k = blk.id + '|answerKey';
+      if (k === key || skipped(k)) return;
+      const words = (d.texts && k in d.texts ? String(d.texts[k] || '') : stripHtml(blk.answerKey || '')).trim();
+      const img = !!String(blk.answerImg || '').trim();
+      if (words || img) out.push({ label: lead + 'Answer key: the annotated diagram', text: [img ? '[the marked-up diagram is the key]' : '', words].filter(Boolean).join(' ') });
+      return;
+    }
     const fields = blk.type === 'explanation' ? [{ field: 'content', label: 'Explanation students see' }] : _pkcAnswerFields(blk);
     fields.forEach(f => {
       const k = blk.id + '|' + f.field;
-      if (k === key) return;
+      if (k === key || skipped(k)) return;
       const text = _pkcBoxText(d, k).trim();
       if (text) out.push({ label: lead + (f.label || 'Answer'), text });
     });
@@ -85624,19 +85693,140 @@ function _pkcBoxOthers(d, key) {
 }
 // The pictures of a bank question, ready to send. Shared with the 🤖 check.
 async function _pkcMedia(bq) {
-  const media = [];
-  if (!bq) return media;
-  try {
-    const targets = _cqImageTargets(bq).slice(0, PKC_MAX_IMAGES);
-    for (const t of targets) {
-      try {
-        const dataUrl = await _urlToDataUrlRobust(transformImageUrl(t.value));
-        const parsed = _parseImageDataUrl(dataUrl);
-        if (parsed) media.push({ mimeType: parsed.mime, data: dataUrl.split(',')[1] || '' });
-      } catch (e) { console.warn('answer key checker: a picture could not be read', e); }
+  try { return (await _pkcMediaFor(bq)).media; } catch (e) { return []; }
+}
+// ── 💡 the pictures, NAMED (v1.485.0) ───────────────────────────────────────
+// Zhi Kai (2026-12-07): "the explanation ai generator must read the context of
+// the question and answer". The pictures always went along, but unnamed, so
+// the model could not tell the diagram a student draws on from the teacher's
+// marked-up ANSWER to it. Each attached picture now has a line saying what it
+// is, and `priority` (block ids) makes sure the answer screenshot of the part
+// being explained is never one of the pictures left out by PKC_MAX_IMAGES.
+// Returns { media, labels } with labels[i] describing media[i].
+function _pkcPictureLabel(bq, t) {
+  const m = /^block:([^:]+):(url|answerImg)$/.exec(String((t && t.id) || ''));
+  if (!m) return String((t && t.label) || 'Picture');
+  let bid = ''; try { bid = decodeURIComponent(m[1]); } catch (e) { bid = m[1]; }
+  const bl = (bq && bq.blocks) || [];
+  const blk = bl.find(b => b && String(b.id) === bid);
+  let part = '';
+  try { if (blk && qHasParts(bl)) part = qPartOf(qPartMap(bl), blk) || ''; } catch (e) { part = ''; }
+  const inPart = part ? ' in part ' + qPartLabel(part) : '';
+  const forPart = part ? ' for part ' + qPartLabel(part) : '';
+  if (m[2] === 'answerImg') return `ANSWER KEY${forPart}: the teacher's marked-up diagram showing the CORRECT annotations (what a student must draw, tick, label or fill in). It is the correct answer, not part of the question.`;
+  let pad = false; try { pad = !!blk && qIsAnnotPad(blk, bq); } catch (e) {}
+  if (pad) return `The question's diagram${inPart}, as students see it: they answer by drawing, ticking, labelling or filling in on it.`;
+  if (blk && blk.type === 'answerKey') return `Answer-key diagram${forPart}.`;
+  if (blk && blk.type === 'explanation') return `A picture in an explanation${inPart}.`;
+  return `The question's diagram${inPart}.`;
+}
+async function _pkcMediaFor(bq, opts = {}) {
+  const out = { media: [], labels: [] };
+  if (!bq) return out;
+  let all = [];
+  try { all = _cqImageTargets(bq); } catch (e) { return out; }
+  const want = new Set((opts.priority || []).map(String));
+  const isWanted = t => {
+    const m = /^block:([^:]+):answerImg$/.exec(String((t && t.id) || ''));
+    if (!m) return false;
+    try { return want.has(decodeURIComponent(m[1])); } catch (e) { return want.has(m[1]); }
+  };
+  // Keep the question's order; when there are too many, the wanted answer
+  // screenshots take the places of the LAST other pictures, never the reverse.
+  let pick = all.slice(0, PKC_MAX_IMAGES);
+  const missing = all.slice(PKC_MAX_IMAGES).filter(isWanted);
+  if (missing.length) {
+    const keep = all.filter(isWanted);
+    const room = Math.max(0, PKC_MAX_IMAGES - keep.length);
+    const rest = all.filter(t => !isWanted(t)).slice(0, room);
+    const chosen = new Set(rest.concat(keep));
+    pick = all.filter(t => chosen.has(t)).slice(0, PKC_MAX_IMAGES);
+  }
+  for (const t of pick) {
+    try {
+      const dataUrl = await _urlToDataUrlRobust(transformImageUrl(t.value));
+      const parsed = _parseImageDataUrl(dataUrl);
+      if (!parsed) continue;
+      out.media.push({ mimeType: parsed.mime, data: dataUrl.split(',')[1] || '' });
+      out.labels.push(_pkcPictureLabel(bq, t));
+    } catch (e) { console.warn('answer key checker: a picture could not be read', e); }
+  }
+  return out;
+}
+// ── 💡 what an explanation is FOR (v1.485.0) ────────────────────────────────
+// The part's own correct answer (model answers, an answer line, the MCQ's
+// ticked option, or an annotation pad's screenshot and words), the part's
+// wording with the question's shared opening, and whether the part is
+// answered on a diagram. `others` used to carry the answer only as a box
+// "not to repeat", which is the opposite of what an explanation needs.
+function _pkcExplainContext(d, target) {
+  const out = { answerFor: [], keys: new Set(), partText: '', byAnnotation: false, priority: [] };
+  const bq = d && d.bank;
+  if (!bq || !target || target.kind !== 'explanation') return out;
+  const bl = (bq.blocks || []).filter(Boolean);
+  let pMap = null; try { pMap = qHasParts(bl) ? qPartMap(bl) : null; } catch (e) { pMap = null; }
+  const partOf = b => { try { return pMap ? (qPartOf(pMap, b) || '') : ''; } catch (e) { return ''; } };
+  const want = String(target.part || '');
+  // An answer is this explanation's when it sits in the explained part, or in
+  // a sub-part of it ((b)'s explanation covers (b)(i) and (b)(ii)).
+  const mine = p => { if (!want) return true; try { return qPartKeyIn(p, want); } catch (e) { return p === want; } };
+  let lab = 'numbers'; try { lab = mcqLabelStyle(bq); } catch (e) {}
+  let written = false;
+  const text = [];
+  bl.forEach(b => {
+    const p = partOf(b);
+    const lead = p ? qPartLabel(p) + ' ' : '';
+    if (b.type === 'text' || b.type === 'part') {
+      // the stem (no part) and this part's own wording; a parent letter's
+      // wording counts for its sub-part
+      let ok = !p || mine(p);
+      if (!ok && want) { try { ok = qPartKeyIn(want, p); } catch (e) { ok = false; } }
+      const t = (b.type === 'part' ? ((b.label || '') + ' ') : '') + stripHtml(b.content || '');
+      if (ok && t.trim()) text.push(t.trim());
+      return;
     }
-  } catch (e) { return []; }
-  return media;
+    if (!mine(p)) return;
+    if (b.type === 'mcq') {
+      const opts = b.options || [];
+      const ci = opts.findIndex(o => o && o.id === b.correctId);
+      if (ci >= 0) {
+        let l = String(ci + 1); try { l = mcqLabelOf(ci, lab); } catch (e) {}
+        out.answerFor.push({ label: lead + 'Correct option', text: '(' + l + ') ' + _cqOptText(opts[ci]) });
+        written = true;
+      }
+      return;
+    }
+    let pad = false; try { pad = qIsAnnotPad(b, bq); } catch (e) {}
+    if (pad) {
+      const img = String(b.answerImg || '').trim();
+      const k = b.id + '|answerKey';
+      const words = (d.texts && k in d.texts ? String(d.texts[k] || '') : stripHtml(b.answerKey || '')).trim();
+      if (img || words) {
+        out.answerFor.push({
+          label: lead + 'Answer key: the annotated diagram' + (String(b.dgnLabel || '').trim() ? ' (' + String(b.dgnLabel).trim() + ')' : ''),
+          picture: img ? 'the marked-up diagram is attached: see the picture named ANSWER KEY' : '',
+          text: words ? 'In words: ' + words : '',
+        });
+        out.keys.add(k);
+        if (img) out.priority.push(String(b.id));
+      }
+      out.byAnnotation = true;
+      return;
+    }
+    let fields = []; try { fields = _pkcAnswerFields(b); } catch (e) { fields = []; }
+    fields.forEach(f => {
+      const k = b.id + '|' + f.field;
+      const t = _pkcBoxText(d, k).trim();
+      if (!t) return;
+      out.answerFor.push({ label: lead + (f.label || 'Model answer'), text: t });
+      out.keys.add(k);
+      written = true;
+    });
+  });
+  // A part with a written answer beside its diagram is explained from the words.
+  if (written) out.byAnnotation = false;
+  out.partText = text.join('\n');
+  return out;
 }
 async function pkcAiField(id, key, mode) {
   if (!_pkc) return;
@@ -85664,15 +85854,23 @@ async function pkcAiField(id, key, mode) {
     const ctx = _pkcCtx(id);
     if (!ctx) throw new Error('That question is no longer on the paper.');
     const cfg = PKC_FIELD_AI[mode];
-    const media = cfg.pictures ? await _pkcMedia(ctx.bq) : [];
+    // 💡 An explanation is written from the question AND its answer (v1.485.0):
+    // the part's own key (an annotation's marked-up picture included), its
+    // wording with the shared opening, and every picture named.
+    const ex = _pkcExplainContext(d, target);
+    const pics = cfg.pictures ? await _pkcMediaFor(ctx.bq, { priority: ex.priority }) : { media: [], labels: [] };
+    const media = pics.media;
     let grounding = '';
     if (!cfg.noGrounding) { try { grounding = aiGrounding('answer', ctx.paper.topic, ctx.bq || current) || ''; } catch (e) {} }
     let keywords = [];
     try { if (d.bank && typeof qKeywordWords === 'function') keywords = Array.from(qKeywordWords(d.bank)); } catch (e) { keywords = []; }
     const prompt = PKC.buildFieldPrompt(ctx, _pkcRepr(ctx.bq), {
       mode, current, keywords, grounding,
-      target: { kind: target.kind, part: target.part || '', field: target.field || '', label: target.label || '', marks: target.marks || 0 },
-      others: _pkcBoxOthers(d, key),
+      target: { kind: target.kind, part: target.part || '', field: target.field || '', label: target.label || '', marks: target.marks || 0, byAnnotation: !!ex.byAnnotation },
+      others: _pkcBoxOthers(d, key, ex.keys),
+      answerFor: ex.answerFor,
+      partText: ex.partText,
+      pictureList: pics.labels,
       picturesSent: cfg.pictures ? media.length : null,
     });
     const opts = { maxOutputTokens: cfg.maxOutputTokens, temperature: cfg.temperature, reasoningEffort: cfg.reasoningEffort };
@@ -85777,19 +85975,21 @@ function pkcSetBankText(id, blockId, field, text) {
 // unfiled from every part (QPART_NONE) does not count for a lettered part —
 // the same rule as qPartsWithoutExplanation. The button sits under the LAST
 // answer of each part that has none (the MCQ, or the last model-answer box).
-function _pkcIsAnswerBlock(blk) {
+function _pkcIsAnswerBlock(blk, q) {
   if (!blk) return false;
   if (blk.type === 'mcq') return true;
+  // ✍️ an annotation pad is its part's answer (v1.485.0)
+  try { if (qIsAnnotPad(blk, q)) return true; } catch (e) {}
   try { return _pkcAnswerFields(blk).length > 0; } catch (e) { return false; }
 }
 // Map(answer block id → part key) of the answers that get a ➕ button.
-function _pkcExplainSlots(blocks) {
+function _pkcExplainSlots(blocks, q) {
   const bl = (blocks || []).filter(Boolean);
   const map = qPartMap(bl);
   const keyOf = b => { try { return qPartOf(map, b) || ''; } catch (e) { return ''; } };
   const exKeys = bl.filter(b => b.type === 'explanation').map(keyOf);
   const last = new Map();                                // part key → last answer block
-  bl.forEach(b => { if (_pkcIsAnswerBlock(b)) last.set(keyOf(b), b); });
+  bl.forEach(b => { if (_pkcIsAnswerBlock(b, q)) last.set(keyOf(b), b); });
   const out = new Map();
   last.forEach((b, key) => {
     const covered = exKeys.some(ek => { try { return qPartKeyIn(key, ek); } catch (e) { return ek === key; } });
@@ -85807,7 +86007,7 @@ function pkcAddExplanation(id, afterBlockId) {
   const bl = d.bank.blocks || (d.bank.blocks = []);
   const at = bl.findIndex(b => b && String(b.id) === String(afterBlockId));
   if (at < 0) { showToast('That answer is not on the question any more', 'error'); return; }
-  let slots = new Map(); try { slots = _pkcExplainSlots(bl); } catch (e) {}
+  let slots = new Map(); try { slots = _pkcExplainSlots(bl, d.bank); } catch (e) {}
   if (!slots.has(String(afterBlockId))) { showToast('That part already has an explanation', 'info'); pkcRender({ keepRail: true }); return; }
   let nb = null;
   if (typeof createBlock === 'function') { try { nb = createBlock('explanation'); } catch (e) { nb = null; } }

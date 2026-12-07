@@ -241,7 +241,7 @@ export function buildPrompt(ctx, repr, opts = {}) {
   lines.push('2. Compare your answer with the ANSWER KEYS below. Is the ticked option right? Is each model answer correct, complete for the marks, and does it answer what each part actually asks?');
   lines.push('3. Check the DETAILS: are the marks sensible for what is asked, is the topic the right one from the list, is the explanation correct and does it match the key?');
   lines.push('4. Report only real problems. If the key is right, say so — do not invent issues. Minor wording style is not a problem.');
-  if (b && (b.answers || []).some(a => a.kind === 'annot')) lines.push('5. A part marked byAnnotation is answered by drawing, ticking or labelling on a diagram. Its answer key is the marked-up diagram (the answer screenshot) itself; it needs NO written model answer and NO explanation, so never report either as missing for that part.');
+  if (b && (b.answers || []).some(a => a.kind === 'annot')) lines.push('5. A part marked byAnnotation is answered by drawing, ticking or labelling on a diagram. Its answer key is the marked-up diagram (the answer screenshot) itself; it needs NO written model answer, and an explanation is optional, so never report either as missing for that part.');
   if (off.option) lines.push(`The OFFICIAL PSLE answer key says Option ${off.option}. Treat it as authoritative unless the question as stored here is clearly different from the original (then say so).`);
   if (off.text) lines.push(`The OFFICIAL answer from the marking scheme${off.ocr ? ' (read by OCR from a scan, so expect spelling slips like "o" for "a")' : ''} is: """${clean(off.text).slice(0, 1800)}"""`);
   if (opts.grounding) lines.push(String(opts.grounding));
@@ -648,6 +648,11 @@ function answerBrief(target, ctx) {
   if (t.kind === 'explanation') {
     lines.push(`WRITE: the explanation a student reads after answering${forPart}.`);
     lines.push('It says WHY the correct answer is correct, in 2 to 4 short sentences a Primary 6 pupil can follow, using the correct science terms.');
+    lines.push('First read the question wording (the shared opening of the question as well as this part), then the correct answer under THE CORRECT ANSWER THIS EXPLANATION IS FOR. The explanation MUST justify THAT answer and never contradict it.');
+    if (t.byAnnotation) {
+      lines.push('This part is answered by drawing, ticking, labelling or filling in ON the diagram, not in words. Its correct answer is the teacher\'s marked-up diagram (the attached picture named "ANSWER KEY" in the picture list), plus the answer key in words when there is one.');
+      lines.push('Look at exactly what is marked on that answer picture (each label, tick, arrow, letter or order) and explain the science that makes it right, naming what is marked (e.g. "Y is at the slowest end because …"). Do not describe how to draw it, and do not invent markings that are not on the picture.');
+    }
     if (b && b.mcq) lines.push('For a multiple-choice question, say why the right option is right and, in a few words, why the tempting wrong one is wrong. Refer to options by number.');
     lines.push('Do not just restate the answer, and do not address the student as "you should".');
     return lines;
@@ -729,6 +734,23 @@ export function buildFieldPrompt(ctx, repr, info = {}) {
     lines.push('OPTIONS: ' + JSON.stringify((b.mcq.options || []).map((t, i) => `(${i + 1}) ${clean(t)}`)));
     if (b.mcq.correct >= 0) lines.push(`The bank question ticks Option ${b.mcq.correct + 1}.`);
   }
+  // 💡 What an explanation is FOR (v1.485.0): the part's own correct answer,
+  // named apart from the other boxes so it is justified, never skipped as
+  // "already written". An annotation answer is its marked-up picture.
+  const answerFor = (Array.isArray(info.answerFor) ? info.answerFor : []).filter(o => o && (clean(o.text) || o.picture));
+  if (target.kind === 'explanation' && (mode === 'answer' || mode === 'complete')) {
+    lines.push('THE CORRECT ANSWER THIS EXPLANATION IS FOR (the teacher\'s answer key; authoritative):');
+    if (answerFor.length) {
+      answerFor.slice(0, 8).forEach(o => lines.push(`- ${clean(o.label) || 'Answer'}: ${[o.picture ? '[' + clean(o.picture) + ']' : '', clean(o.text).slice(0, 700)].filter(Boolean).join(' ')}`));
+    } else {
+      lines.push('- (no answer is written for this part yet: work the correct answer out yourself first, from the question, the pictures and the official key)');
+    }
+  }
+  const partText = clean(info.partText);
+  if (partText && target.part && (mode === 'answer' || mode === 'complete')) {
+    lines.push(`THE WORDING OF PART (${clean(target.part).replace(/[()]/g, '')}) WITH THE QUESTION'S SHARED OPENING:`);
+    lines.push(partText.slice(0, 2500));
+  }
   const others = (Array.isArray(info.others) ? info.others : []).filter(o => o && clean(o.text));
   if (others.length) {
     lines.push('ALREADY WRITTEN IN THE OTHER BOXES (do not repeat them here, and do not contradict them):');
@@ -738,6 +760,11 @@ export function buildFieldPrompt(ctx, repr, info = {}) {
   lines.push('THE QUESTION AS STUDENTS SEE IT:');
   lines.push(String(repr || clean(p.title) || '(no question text on file)').slice(0, 9000));
   if (info.picturesSent != null && b && b.pictures) lines.push(`${info.picturesSent} of ${b.pictures} picture(s) are attached to this message, in the order they appear.`);
+  const pictureList = (Array.isArray(info.pictureList) ? info.pictureList : []).map(clean).filter(Boolean);
+  if (pictureList.length) {
+    lines.push('THE ATTACHED PICTURES, in order:');
+    pictureList.slice(0, 16).forEach((l, i) => lines.push(`  Picture ${i + 1}: ${l}`));
+  }
   if (mode !== 'answer' || current) {
     lines.push('');
     lines.push('CURRENT TEXT:');

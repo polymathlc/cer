@@ -137,7 +137,8 @@ function qMarksBracket(n) { return '[' + n + ']'; }
 function cpbQuestionMarks(q) { return (q.blocks || []).reduce((s, b) => s + qMarksOf(b), 0); }
 function questionHasMarkableAnswer(q) { return (q.blocks || []).some(b => ['mcq', 'plainanswer', 'answer'].includes(b.type)); }
 function _cqOptText(o) { return stripHtml((o && o.text) || ''); }
-function _cqImageTargets(q) { return (q.blocks || []).filter(b => b.type === 'image' && b.url).map(b => ({ id: b.id, value: b.url, label: 'Picture', kind: 'image' })); }
+// Like question-repair-core's catalog: block:<id>:url, then block:<id>:answerImg (v1.485.0)
+function _cqImageTargets(q) { const out = []; (q.blocks || []).forEach(b => { const p = 'block:' + encodeURIComponent(b.id) + ':'; if (b.type === 'image' && b.url) out.push({ id: p + 'url', value: b.url, label: 'Diagram', kind: 'image' }); if ((b.type === 'image' || b.type === 'workingSpace') && b.answerImg) out.push({ id: p + 'answerImg', value: b.answerImg, label: 'Annotated answer diagram', kind: 'image' }); }); return out; }
 function _cqRepr(q) { return (q.blocks || []).map(b => stripHtml(b.content || '') || (b.options || []).map(o => o.text).join(' / ')).join('\n'); }
 function mcqLabelStyle() { return 'numbers'; }
 function mcqLabelOf(i) { return String(i + 1); }
@@ -943,10 +944,44 @@ function buildWorksheetHtml(sel, title, o) {
     ok(await page.locator('#pkcPrev .pkc-annot .pkc-annot-img').getAttribute('src') === 'https://img.test/seeds-key.png', 'annotation: the answer screenshot is shown as the key');
     ok(await page.evaluate(() => { const pad = document.querySelector('#pkcPrev .dgn-pad'), key = document.querySelector('#pkcPrev .pkc-annot'); return !!pad && !!key && !!(pad.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'annotation: the key sits under its diagram');
     ok(await page.locator('#pkcPrev .dgn-pad').isVisible(), 'annotation: the diagram stays in view in the key view');
-    ok(await page.locator('#pkcPrev .pkc-addex-btn').count() === 0, 'annotation: no ➕ Add explanation for an annotation answer');
+    // 💡 v1.485.0: an annotation answer may take an explanation (optional, never nagged)
+    ok(await page.locator('#pkcPrev .pkc-annot ~ .pkc-addex .pkc-addex-btn, #pkcPrev .pkc-annot + .pkc-addex .pkc-addex-btn').count() === 1, 'annotation: ➕ Add explanation sits under the annotation card');
+    ok(/explanation is optional/i.test(await page.locator('#pkcPrev .pkc-annot-ok').innerText()), 'annotation: the card says an explanation is optional');
     { const side = await page.locator('#pkcSide').innerText(); ok(!/No explanation|model answer.*blank|no answer screenshot/i.test(side), 'annotation: no missing-key or explanation finding: ' + side.slice(0, 300)); }
     // the words are optional and plain text on the block
     await page.locator('#pkcAnnotWords_b32_i').fill('A tick under the pea pod');
+    // ➕ then 🤖 Answer on the new explanation: the AI is handed the answer screenshot, named, and the words
+    await page.locator('#pkcPrev .pkc-addex-btn').first().click();
+    await page.waitForSelector('#pkcPrev .pkc-ex-new textarea');
+    ok(await page.evaluate(() => api.state.drafts.s_2023_32.bank.blocks.map(b => b.type).join(',')) === 'text,image,explanation', 'annotation: the explanation goes right after the diagram');
+    ok(await page.locator('#pkcPrev .pkc-addex-btn').count() === 0, 'annotation: and its ➕ goes');
+    await page.evaluate(() => { S.aiReply = 'The pea pod splits open when it dries, flinging its seeds away.'; });
+    await page.locator('#pkcPrev .pkc-ex-new .pkc-ai-answer').click();
+    await page.waitForFunction(() => /pea pod splits/.test((document.querySelector('#pkcPrev .pkc-ex-new textarea') || {}).value || ''));
+    { const pr = await page.evaluate(() => S.lastPrompt), n = await page.evaluate(() => S.lastMedia);
+      ok(/THE CORRECT ANSWER THIS EXPLANATION IS FOR/.test(pr) && /In words: A tick under the pea pod/.test(pr), 'annotation explanation: the prompt carries the annotation\'s answer and its words');
+      ok(/Picture 2: ANSWER KEY: the teacher's marked-up diagram/.test(pr) && /Picture 1: The question's diagram, as students see it/.test(pr), 'annotation explanation: every picture is named, the answer screenshot as the ANSWER KEY');
+      ok(n === 2, 'annotation explanation: the diagram AND its answer screenshot are sent: ' + n);
+      ok(/answered by drawing, ticking, labelling or filling in ON the diagram/.test(pr), 'annotation explanation: told the part is answered on the diagram');
+      ok(/Tick the box under the fruit dispersed by splitting/.test(pr), 'annotation explanation: the question wording is in it'); }
+    await page.screenshot({ path: out + 'desktop-annotation-explanation.png' });
+    // and a written answer's explanation is handed its model answer and its part's wording (b34 (b))
+    await page.locator('#pkcRi_s_2023_34').click();
+    await page.waitForSelector('#pkcPrev .pkc-annot');
+    ok(await page.locator('#pkcPrev .pkc-addex-btn').count() === 2, 'annotation + written: (a) on the diagram and (b) in words each offer ➕');
+    await page.locator('#pkcPrev .pkc-addex-btn').nth(1).click();
+    await page.waitForSelector('#pkcPrev .pkc-ex-new textarea');
+    await page.evaluate(() => { S.aiReply = 'Z spread out the most, so more of its particles escaped.'; });
+    await page.locator('#pkcPrev .pkc-ex-new .pkc-ai-answer').click();
+    await page.waitForFunction(() => /spread out the most/.test((document.querySelector('#pkcPrev .pkc-ex-new textarea') || {}).value || ''));
+    { const pr = await page.evaluate(() => S.lastPrompt);
+      ok(/- \(b\) Model answer: Z had the largest exposed surface area\./.test(pr), 'written explanation: its model answer is named as what it justifies');
+      ok(/THE WORDING OF PART \(b\)[^\n]*\n[^\n]*Explain why Z evaporated fastest/.test(pr), 'written explanation: its part\'s wording is in it');
+      ok(!/ON the diagram/.test(pr), 'written explanation: not told it is an annotation answer'); }
+    await page.locator('#pkcPrev .pkc-ex-rm').click();
+    await page.waitForFunction(() => !document.querySelector('#pkcPrev .pkc-ex-new'));
+    await page.locator('#pkcRi_s_2023_32').click();
+    await page.waitForSelector('#pkcPrev .pkc-annot');
     ok(await page.evaluate(() => api.state.drafts.s_2023_32.bank.blocks[1].answerKey) === 'A tick under the pea pod', 'annotation: the words go on the draft as typed');
     // a pad with no screenshot and no words is still missing its key
     await page.locator('#pkcRi_s_2023_33').click();
