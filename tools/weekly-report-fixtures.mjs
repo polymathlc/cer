@@ -32,8 +32,10 @@ export const families = [
 // The P5 Science Saturday class: worksheet 3 was current before 21 Nov; the
 // lesson on Sat 21 Nov (9am, released 11am) moved it to 4.
 export const courses = [
-  { id: 'c1', level: 'P5', subject: 'science', day: 'Saturday', slot: 0, worksheetIds: ['w1', 'w2', 'w3', 'w4', 'w5'], currentIndex: 2, clockAt: sg(2026, 11, 14, 11, 0) },
-  { id: 'c2', level: 'P5', subject: 'math', day: 'Wednesday', slot: 1, worksheetIds: ['m1', 'm2', 'm3'], currentIndex: 0, clockAt: sg(2026, 11, 17, 12, 0) },
+  { id: 'c1', level: 'P5', subject: 'science', day: 'Saturday', slot: 0, worksheetIds: ['w1', 'w2', 'w3', 'w4', 'w5'], currentIndex: 2, clockAt: sg(2026, 11, 14, 11, 0),
+    // portal v1.24.0: only a finished worksheet moves on by itself.
+    doneDocs: { w1: true, w2: true, w3: true, w4: true, w5: true } },
+  { id: 'c2', level: 'P5', subject: 'math', day: 'Wednesday', slot: 1, worksheetIds: ['m1', 'm2', 'm3'], currentIndex: 0, clockAt: sg(2026, 11, 17, 12, 0), doneDocs: { m1: true, m2: true, m3: true } },
   { id: 'c3', level: 'P3', subject: 'science', day: 'Tuesday', slot: 2, worksheetIds: ['s1'], currentIndex: -1, clockAt: 0 },
   { id: 'c4', level: 'P5', subject: 'science', day: 'Saturday', slot: 0, worksheetIds: ['x1'], currentIndex: 0, archived: true }
 ];

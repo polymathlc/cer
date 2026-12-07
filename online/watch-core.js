@@ -107,8 +107,37 @@
     if (typeof json !== 'string' || !json) return [];
     try { var list = JSON.parse(json); return Array.isArray(list) ? list : []; } catch (e) { return []; }
   }
+  /* 🎥 A live class's video (Ans Key's live class, `liveClassVideo` =
+     'lc:<job id>', portal v1.24.0): the whole class as one video — the
+     worksheet, the writing and the teacher's camera are in the picture, so it
+     plays like a window recording. Its length is `durationMs`. */
+  var LIVE_MARK_RE = /^lc:[A-Za-z0-9_-]{1,80}$/;
+  function isLiveClassVideo(a) {
+    return !!(a && a.type === 'video' && typeof a.liveClassVideo === 'string' && LIVE_MARK_RE.test(a.liveClassVideo));
+  }
+  function liveLessonFrom(a) {
+    var id = str(a.id);
+    if (!REC_RE.test(id) || !storageUrlOk(a.url)) return null;
+    return {
+      id: id,
+      title: 'Live class',
+      at: Math.max(0, num(a.ts, 0)),
+      durationMs: Math.max(0, Math.min(MS_MAX, num(a.durationMs, 0))),
+      url: str(a.url),
+      manifestUrl: '',
+      captionsUrl: '',
+      video: true,
+      screen: true,
+      portrait: false,
+      live: true,
+      page: Math.max(1, Math.floor(num(a.page, 1))),
+      kind: 'screen'
+    };
+  }
+
   // One recorded lesson, from its video annotation — or null.
   function lessonFrom(a) {
+    if (isLiveClassVideo(a) && !a.lessonRecording) return liveLessonFrom(a);
     if (!a || a.type !== 'video' || !a.lessonRecording || typeof a.lessonRecording !== 'object') return null;
     var rec = a.lessonRecording;
     var id = str(a.id);
@@ -568,7 +597,7 @@
   var api = {
     VERSION: VERSION, SPEEDS: SPEEDS, PAGE_DWELL_MS: PAGE_DWELL_MS,
     formatTime: formatTime, formatDay: formatDay, formatClock: formatClock, dayKey: dayKey,
-    storageUrlOk: storageUrlOk, parseAnnotations: parseAnnotations, lessonFrom: lessonFrom, lessonsOf: lessonsOf,
+    storageUrlOk: storageUrlOk, parseAnnotations: parseAnnotations, lessonFrom: lessonFrom, isLiveClassVideo: isLiveClassVideo, lessonsOf: lessonsOf,
     lessonName: lessonName, totalSeconds: totalSeconds, startIndex: startIndex, nextIndex: nextIndex, prevIndex: prevIndex,
     questionNumber: questionNumber, questionMarks: questionMarks, pageMarks: pageMarks, marksOf: marksOf, emptyMarks: emptyMarks,
     pageAt: pageAt, questionAt: questionAt, chapterAt: chapterAt, nowText: nowText, percentAt: percentAt, labelled: labelled,

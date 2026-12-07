@@ -694,6 +694,26 @@ test('watch: only our own bucket\'s pdf-annotator files are ever played or read'
   assert.equal(l.captionsUrl, MEDIA('lesson-z-captions.json'));
 });
 
+test('🎥 a live class\'s video (Ans Key liveClassVideo) is listed and played as one recording (v1.24.0)', () => {
+  // Zhi Kai, 7 Dec 2026: "why the answer key and video not uploaded yet the lesson is over".
+  const mon7 = Date.UTC(2026, 11, 7, 11, 2);
+  const live = { id: 'L1', type: 'video', page: 1, url: MEDIA('lesson-liveclass-job1.webm'), ts: mon7, liveClassVideo: 'lc:job1', durationMs: 6300000, label: '🎥 Live class · Mon 7 Dec 7:02 pm' };
+  assert.equal(W.isLiveClassVideo(live), true);
+  assert.equal(W.isLiveClassVideo({ ...live, liveClassVideo: 'lc:../x' }), false);
+  const list = W.lessonsOf(JSON.stringify([live, lessonAnn('a1', mon7 - 7 * 864e5), { ...live, id: 'evil', url: 'https://evil.example/x.webm' }]));
+  assert.deepEqual(list.map((l) => l.id), ['a1', 'L1'], 'beside the lesson recordings, in the order taught; foreign media left out');
+  const l = list[1];
+  assert.equal(l.kind, 'screen', 'the whole class is in the picture');
+  assert.equal(l.manifestUrl, '', 'no writing to replay');
+  assert.equal(l.durationMs, 6300000);
+  assert.equal(l.title, 'Live class');
+  const recs = plainList(Core.lessonRecordings(JSON.stringify([live, { id: 'yt', type: 'video', url: 'https://youtu.be/x' }])));
+  assert.deepEqual(recs.map((r) => [r.id, r.title, r.duration, r.video]), [['L1', 'Live class', 6300, true]]);
+  assert.equal(Core.isRecordedLesson(live), true);
+  assert.equal(JSON.parse(Core.stripLessonRecordings(JSON.stringify([live, { id: 'p', type: 'pen' }])).json).length, 1, 'a copy leaves the class video behind');
+  assert.equal(Core.libraryInfo({ annotations: JSON.stringify([live, { id: 'p', type: 'pen' }]) }).videos, 1);
+});
+
 test('watch: question marks come from the lesson steps, one per change of question', () => {
   const steps = [
     { t: 0, label: 'Start', page: 1 },
@@ -964,6 +984,9 @@ test('archive: the page wires Archive and Restore, and the class card key skips 
    and the class's Current and Next worksheets move on by themselves. */
 const Clock = require('../online/lesson-clock.js');
 const sg = (s) => Date.parse(s + '+08:00');
+// Since v1.24.0 only a FINISHED worksheet moves on by itself: these marks say
+// every worksheet of a list was finished (Ans Key writes them as it happens).
+const allDone = (ids) => Object.fromEntries(ids.map((id) => [id, true]));
 
 test('clock: a lesson is over at the next lesson time, in Singapore time', () => {
   const mon = Clock.lessonOn('Monday', 0, '2026-11-16');
@@ -981,7 +1004,7 @@ test('clock: a lesson is over at the next lesson time, in Singapore time', () =>
 
 test('clock: the class moves one worksheet on for each lesson that is over', () => {
   const sat = { id: 's', day: 'Saturday', slot: 0, worksheetIds: ['a', 'b', 'c', 'd', 'e', 'f'], currentIndex: 1, releasedThrough: 4,
-    progressAt: sg('2026-11-07T09:20:00') };
+    progressAt: sg('2026-11-07T09:20:00'), doneDocs: allDone(['a', 'b', 'c', 'd', 'e', 'f']) };
   // The screenshot's case: last moved during the 7 Nov lesson, nobody pressed Finished since.
   const now = Clock.courseNow(sat, sg('2026-11-16T21:27:00'));
   assert.equal(now.currentIndex, 3, 'over on 7 Nov and on 14 Nov: two worksheets on');
@@ -1001,7 +1024,7 @@ test('clock: the class moves one worksheet on for each lesson that is over', () 
 });
 
 test('clock: Finished during a lesson is that lesson\'s move; manual Next goes first; the end of the list stays', () => {
-  const base = { day: 'Monday', slot: 1, worksheetIds: ['a', 'b', 'c', 'd'], currentIndex: 2 };
+  const base = { day: 'Monday', slot: 1, worksheetIds: ['a', 'b', 'c', 'd'], currentIndex: 2, doneDocs: allDone(['a', 'b', 'c', 'd']) };
   const fin = { ...base, progressAt: sg('2026-11-16T18:30:00'), finishedAt: sg('2026-11-16T18:30:00') };
   assert.equal(Clock.courseNow(fin, sg('2026-11-16T19:30:00')), fin, 'Finished at 6:30 in the 5pm lesson: no second move at 7pm');
   assert.equal(Clock.courseNow(fin, sg('2026-11-23T19:00:00')).currentIndex, 3, 'the next week moves it again');
@@ -1017,7 +1040,7 @@ test('clock: Finished during a lesson is that lesson\'s move; manual Next goes f
 
 test('clock: classes that do not move by themselves', () => {
   const at = sg('2026-11-16T21:00:00');
-  const c = { day: 'Saturday', slot: 0, worksheetIds: ['a', 'b', 'c'], currentIndex: 0, progressAt: sg('2026-11-01T12:00:00') };
+  const c = { day: 'Saturday', slot: 0, worksheetIds: ['a', 'b', 'c'], currentIndex: 0, progressAt: sg('2026-11-01T12:00:00'), doneDocs: allDone(['a', 'b', 'c']) };
   assert.equal(Clock.courseNow({ ...c, currentIndex: -1 }, at).currentIndex, -1, 'not started: waits for the teacher');
   assert.equal(Clock.courseNow({ ...c, archived: true }, at).currentIndex, 0);
   assert.equal(Clock.courseNow({ ...c, day: '' }, at).currentIndex, 0, 'no lesson day');
@@ -1025,6 +1048,41 @@ test('clock: classes that do not move by themselves', () => {
   assert.equal(Clock.courseNow({ ...c, progressAt: null }, at).currentIndex, 0, 'never placed: no time to count from');
   // Firestore Timestamps are read too.
   assert.equal(Clock.courseNow({ ...c, progressAt: { toMillis: () => sg('2026-11-01T12:00:00') } }, at).currentIndex, 2);
+});
+
+test('clock: only a finished worksheet moves on (Zhi Kai, 7 Dec 2026)', () => {
+  // "do not move on to the next worksheet until all questions in the previous
+  // worksheet has been completed or when i manually indicated so"
+  const base = { day: 'Monday', slot: 2, worksheetIds: ['a', 'b', 'c', 'd'], currentIndex: 0, clockAt: sg('2026-11-30T12:00:00') };
+  const late = sg('2026-12-14T22:00:00');
+  assert.equal(Clock.courseNow(base, late), base, 'not finished: it stays, lesson after lesson');
+  assert.equal(Clock.isDone(base, 'a'), false);
+  // Finished during the 7pm lesson on 7 Dec: it moves when that lesson is over.
+  const inLesson = { ...base, doneDocs: { a: sg('2026-12-07T20:10:00') } };
+  assert.equal(Clock.doneFrom(inLesson, 'a'), sg('2026-12-07T21:00:00'), 'counts from the end of the lesson');
+  assert.equal(Clock.courseNow(inLesson, sg('2026-12-07T20:30:00')), inLesson, 'not in the middle of the lesson');
+  const moved = Clock.courseNow(inLesson, sg('2026-12-07T21:00:00'));
+  assert.equal(moved.currentIndex, 1, 'over at 9pm: on to worksheet 2');
+  assert.equal(moved.clockAt, sg('2026-12-07T21:00:00'));
+  assert.equal(Clock.courseNow(moved, sg('2026-12-07T21:00:00')), moved, 'counted once');
+  assert.equal(Clock.courseNow(inLesson, late).currentIndex, 1, 'worksheet 2 is not finished: it stays there the week after');
+  // Finished at home the day after the lesson: the lesson is already over, so at once.
+  const atHome = { ...base, doneDocs: { a: { toMillis: () => sg('2026-12-08T10:00:00') } } };
+  assert.equal(Clock.courseNow(atHome, sg('2026-12-08T09:59:00')), atHome);
+  const now = Clock.courseNow(atHome, sg('2026-12-08T10:00:00'));
+  assert.equal(now.currentIndex, 1);
+  assert.equal(now.clockAt, sg('2026-12-08T10:00:00'), 'stamped when it was finished');
+  // Two lessons on one worksheet, then finished: ONE move, never two.
+  const twoWeeks = { ...base, doneDocs: { a: sg('2026-12-14T20:00:00') } };
+  assert.equal(Clock.courseNow(twoWeeks, late).currentIndex, 1, 'the waiting lessons are used up by the one move');
+  // Finished before the class came to it: its first lesson moves it.
+  const ahead = { ...base, currentIndex: 1, doneDocs: { b: sg('2026-11-29T12:00:00') } };
+  assert.equal(Clock.courseNow(ahead, sg('2026-11-30T20:59:00')), ahead);
+  assert.equal(Clock.courseNow(ahead, sg('2026-11-30T21:00:00')).currentIndex, 2);
+  // A manual Next is where the first move goes, still only once it is finished.
+  const manual = { ...base, nextIndex: 3 };
+  assert.equal(Clock.courseNow(manual, late), manual);
+  assert.equal(Clock.courseNow({ ...manual, doneDocs: { a: true } }, late).currentIndex, 3);
 });
 
 test('clock: a class day\'s answer key and videos reach students at the end of the lesson', () => {
@@ -1040,7 +1098,7 @@ test('clock: a class day\'s answer key and videos reach students at the end of t
 
 test('clock: Polymath Online uses it for the timeline, and the trial service has the same file', () => {
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
-  const k = course({ day: 'Monday', slot: 0, worksheetIds: ids, currentIndex: 1, progressAt: sg('2026-11-09T15:30:00') });
+  const k = course({ day: 'Monday', slot: 0, worksheetIds: ids, currentIndex: 1, progressAt: sg('2026-11-09T15:30:00'), doneDocs: allDone(ids) });
   const now = Core.courseNow(k, sg('2026-11-16T17:00:00'));
   assert.equal(Core.currentIndex(now), 3, 'over on 9 Nov and 16 Nov');
   assert.equal(Core.releasedThrough(now), 5, 'released 3 ahead of where it is now');

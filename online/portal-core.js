@@ -1158,11 +1158,19 @@
     try { var list = JSON.parse(json); return Array.isArray(list) ? list : []; } catch (e) { return []; }
   }
   // The recorded lessons on a worksheet, newest first.
+  // 🎥 portal v1.24.0: a live class's video (Ans Key `liveClassVideo`
+  // 'lc:<job>') is a recorded lesson too — the whole class in one video.
+  function isLiveClassVideo(a) {
+    return !!(a && a.type === 'video' && a.url && typeof a.liveClassVideo === 'string' && /^lc:[A-Za-z0-9_-]{1,80}$/.test(a.liveClassVideo));
+  }
+  // A recorded lesson of either kind (an in-app recording or a live class).
+  function isRecordedLesson(a) { return !!(a && (a.lessonRecording || isLiveClassVideo(a))); }
   function lessonRecordings(annotations) {
     return parseAnnotations(annotations).filter(function (a) {
-      return a && a.type === 'video' && a.url && a.lessonRecording;
+      return a && a.type === 'video' && a.url && (a.lessonRecording || isLiveClassVideo(a));
     }).map(function (a) {
-      var rec = a.lessonRecording || {};
+      var live = !a.lessonRecording;
+      var rec = live ? { title: 'Live class', video: true, duration: Number(a.durationMs) || 0 } : (a.lessonRecording || {});
       var duration = Number(rec.duration) || 0;
       return {
         id: String(a.id || ''),
@@ -1603,7 +1611,7 @@
     var list;
     try { list = JSON.parse(json || '[]'); } catch (e) { return { json: '[]', removed: 0, kept: 0 }; }
     if (!Array.isArray(list)) return { json: '[]', removed: 0, kept: 0 };
-    var kept = list.filter(function (a) { return !(a && a.lessonRecording); });
+    var kept = list.filter(function (a) { return !isRecordedLesson(a); });
     return { json: JSON.stringify(kept), removed: list.length - kept.length, kept: kept.length };
   }
   // The fields of a copied worksheet, apart from its PDF, annotations and
@@ -1657,7 +1665,7 @@
     } else {
       parseAnnotations(d.annotations).forEach(function (a) {
         if (!a) return;
-        if (a.lessonRecording) { if (a.type === 'video' && a.url) videos++; }
+        if (isRecordedLesson(a)) { if (a.type === 'video' && a.url) videos++; }
         else answers++;
       });
     }
@@ -1760,7 +1768,7 @@
   function mergeAnnotations(targetJson, sourceJson, bring) {
     var b = bring || {};
     var target = parseAnnotations(targetJson), source = parseAnnotations(sourceJson);
-    var isRec = function (a) { return !!(a && a.lessonRecording); };
+    var isRec = isRecordedLesson;
     var keepAnswers = target.filter(function (a) { return a && !isRec(a); });
     var keepVideos = target.filter(isRec);
     var srcAnswers = source.filter(function (a) { return a && !isRec(a); });
@@ -1925,7 +1933,7 @@
     archivedDaysOf: archivedDaysOf, isDayArchived: isDayArchived, archivedCount: archivedCount, archiveUpdate: archiveUpdate,
     visibleRecordings: visibleRecordings, visibleAnswerKeys: visibleAnswerKeys, archivedItems: archivedItems,
     STUDENT_TABS: STUDENT_TABS, studentTab: studentTab, worksheetRows: worksheetRows, answerKeyRows: answerKeyRows, videoRows: videoRows,
-    lessonRecordings: lessonRecordings, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
+    lessonRecordings: lessonRecordings, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
     SENDER_EMAIL: SENDER_EMAIL, SENDER_NAME: SENDER_NAME, portalMail: portalMail,
     inviteLink: inviteLink, inviteEmail: inviteEmail, mailtoLink: mailtoLink, inviteStatusLabel: inviteStatusLabel,
     timeAgo: timeAgo, chunk: chunk, safeFileName: safeFileName,
