@@ -217,7 +217,7 @@ const END = APP.indexOf('// End PSLE answer key checker');
 const BLOCK = APP.slice(START, END);
 
 test('app.js imports the core and ships the block', () => {
-  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=8';"), 'the core changed in v1.483.0 (annotation answers), so its ?v= moved with it');
+  assert.ok(APP.includes("import * as PKC from './psle-key-check-core.mjs?v=9';"), 'the core changed in v1.485.0 (explanations read the answer), so its ?v= moved with it');
   assert.ok(START > 0 && END > START, 'block present');
 });
 
@@ -633,7 +633,7 @@ test('typed concepts: the screen shows the note under the box and Undo still put
   assert.match(fn, /live\.aiUndo\[key\] = now/, 'Undo keeps what was typed');
   assert.match(fn, /aiNote\[key\] = res\.flag/, 'the note is kept for the box');
   assert.match(BLOCK, /pkc-ai-note/, 'and drawn under it');
-  assert.match(APP, /psle-key-check-core\.mjs\?v=8/, 'the core import was bumped');
+  assert.match(APP, /psle-key-check-core\.mjs\?v=9/, 'the core import was bumped');
 });
 
 // ── ✨ Polish: grammar and sentence structure only (v1.478.0) ──────────────
@@ -806,12 +806,12 @@ test('v1.483.0: an annotation answer screenshot IS the answer key, and needs no 
   // the AI second marker is told the picture is the key
   const prompt = PKC.buildPrompt(annotOnly(), 'Q', {});
   assert.match(prompt, /byAnnotation/);
-  assert.match(prompt, /NO explanation/);
+  assert.match(prompt, /NO written model answer, and an explanation is optional/);
   // a new screenshot makes an old AI verdict stale
   assert.notEqual(PKC.contextSig(annotOnly(), 'Q'), PKC.contextSig(annotOnly({ img: 'https://x/other.png' }), 'Q'));
 });
 
-test('v1.485.0: a question with no (a)/(b) always gets its marks box, and a typed [2] counts', () => {
+test('v1.486.0: a question with no (a)/(b) always gets its marks box, and a typed [2] counts', () => {
   const slots = APP.slice(APP.indexOf('function _pmrSlots(bq) {'), APP.indexOf('\nfunction pmrOpen('));
   // QPART_NONE only counts on a question with parts
   assert.match(slots, /const hasParts = bl\.some\(b => !!b && !!qPartOf\(map, b\)\);/);
@@ -835,7 +835,7 @@ test('v1.484.0: an annotation part gets the same 📏 marks box as a written par
   assert.match(info, /shows = qIsAnnotPad\(blk, b\)/);
   // and the card's heading carries the box
   const panel = BLOCK.slice(BLOCK.indexOf('function _pkcAnnotKeyHtml('), BLOCK.indexOf('function pkcSetAnnotWords('));
-  assert.match(panel, /function _pkcAnnotKeyHtml\(id, bank, blk, pl, pm\)/);
+  assert.match(panel, /function _pkcAnnotKeyHtml\(id, bank, blk, pl, pm, addEx\)/);
   assert.match(panel, /\$\{escapeHtml\(lab\)\}\$\{pm \|\| ''\}<\/div>/);
 });
 
@@ -848,14 +848,61 @@ test('v1.483.0: the app reads annotation pads as answers everywhere a key or exp
   assert.match(APP, /const ex = pfPartsWithoutExplanation\(bs, q\);/);
   // the checker summary hands the core an 'annot' answer with the screenshot
   assert.match(BLOCK, /kind: 'annot', img: String\(b\.answerImg \|\| ''\)\.trim\(\)/);
-  // the panel shows the screenshot under the diagram, never a ➕ Add explanation
+  // the panel shows the screenshot under the diagram, with an OPTIONAL ➕ Add explanation (v1.485.0)
   const panel = BLOCK.slice(BLOCK.indexOf('function _pkcAnnotKeyHtml('), BLOCK.indexOf('function pkcSetAnnotWords('));
   assert.match(panel, /pkc-annot-img/);
-  assert.doesNotMatch(panel, /_pkcAddExHtml|pkcAddExplanation/);
-  assert.match(BLOCK, /if \(qIsAnnotPad\(blk, b\)\) \{\s*put\(blk, _pkcAnnotKeyHtml\(id, b, blk, pl, pmHtml\(blk\)\)\);/);
+  assert.doesNotMatch(panel, /No explanation is needed/);
+  assert.match(panel, /An explanation is optional/);
+  assert.match(panel, /\+ \(addEx \|\| ''\)/);
+  assert.match(BLOCK, /if \(qIsAnnotPad\(blk, b\)\) \{\s*put\(blk, _pkcAnnotKeyHtml\(id, b, blk, pl, pmHtml\(blk\), addExHtml\(blk\)\)\);/);
   // the diagram itself stays in view in the key view, and an annotated image is anchored
   assert.match(BLOCK, /input\[type=radio\], table, \.dgn-pad'\)\) wrap\.classList\.add\('keep'\)/);
   assert.match(APP, /block\.type === 'image' && isAnnot && block\.annotate !== false\)\);/);
   assert.match(APP, /window\.pkcSetAnnotWords = pkcSetAnnotWords;/);
   assert.match(INDEX, /\.pkc-annot \.pkc-annot-img/);
+});
+
+
+test('v1.485.0: an annotation part can take an explanation, and the explanation AI reads the question and its answer', () => {
+  // the pad is an answer for the ➕ slots, in the render and in the add handler
+  assert.match(BLOCK, /function _pkcIsAnswerBlock\(blk, q\) \{[\s\S]*?qIsAnnotPad\(blk, q\)/);
+  assert.match(BLOCK, /exSlots = _pkcExplainSlots\(bl, b\)/);
+  assert.match(BLOCK, /slots = _pkcExplainSlots\(bl, d\.bank\)/);
+  // the field AI gets the part's own answer, its wording and the pictures named
+  assert.match(BLOCK, /const ex = _pkcExplainContext\(d, target\);/);
+  assert.match(BLOCK, /_pkcMediaFor\(ctx\.bq, \{ priority: ex\.priority \}\)/);
+  assert.match(BLOCK, /answerFor: ex\.answerFor,\s*partText: ex\.partText,\s*pictureList: pics\.labels,/);
+  assert.match(BLOCK, /byAnnotation: !!ex\.byAnnotation/);
+  assert.match(BLOCK, /ANSWER KEY\$\{forPart\}: the teacher's marked-up diagram/);
+  // the block editor's 🤖 AI explanation reads the annotated answer too
+  const ed = APP.slice(APP.indexOf('async function aiGenerateBlockExplanation('), APP.indexOf("aiGenerateBlockExplanation(btn.getAttribute('data-aiexplain'), btn);"));
+  assert.match(ed, /CORRECT ANSWER for this/);
+  assert.match(ed, /\[CORRECT ANSWER in words\]/);
+  assert.match(ed, /b\.type === 'answerLine'/);
+  assert.match(ed, /annotAnswer\s*\?/);
+});
+
+test('v1.485.0: buildFieldPrompt names the answer an explanation justifies', () => {
+  const ctx = { paper: { year: '2023', n: 34, bk: 'B', marks: 3, topic: 'Water' }, official: {}, bank: { answers: [{ kind: 'annot', part: 'a', img: 'x' }], explanations: [], pictures: 2 } };
+  const p = PKC.buildFieldPrompt(ctx, 'Q text', {
+    mode: 'answer', target: { kind: 'explanation', part: 'a', byAnnotation: true },
+    answerFor: [{ label: '(a) Answer key: the annotated diagram', picture: 'the marked-up diagram is attached', text: 'In words: Y, X, Z' }],
+    partText: 'Some liquids. (a) Complete the table.',
+    pictureList: ['The question\'s diagram in part (a)', 'ANSWER KEY for part (a): marked-up'],
+    picturesSent: 2,
+  });
+  assert.match(p, /THE CORRECT ANSWER THIS EXPLANATION IS FOR/);
+  assert.match(p, /In words: Y, X, Z/);
+  assert.match(p, /answered by drawing, ticking, labelling or filling in ON the diagram/);
+  assert.match(p, /Picture 2: ANSWER KEY for part \(a\)/);
+  assert.match(p, /THE WORDING OF PART \(a\) WITH THE QUESTION'S SHARED OPENING:\nSome liquids\. \(a\) Complete the table\./);
+  // a written answer's explanation names its answer too, and polish is left alone
+  const p2 = PKC.buildFieldPrompt(ctx, 'Q', { mode: 'answer', target: { kind: 'explanation', part: 'b' }, answerFor: [{ label: '(b) Model answer', text: 'Z had the largest exposed surface area.' }] });
+  assert.match(p2, /- \(b\) Model answer: Z had the largest exposed surface area\./);
+  assert.doesNotMatch(p2, /ON the diagram/);
+  const p3 = PKC.buildFieldPrompt(ctx, 'Q', { mode: 'polish', current: 'abc', target: { kind: 'explanation', part: 'b' }, answerFor: [{ label: 'x', text: 'y' }] });
+  assert.doesNotMatch(p3, /THE CORRECT ANSWER THIS EXPLANATION IS FOR/);
+  // with no answer yet it is told to work one out
+  const p4 = PKC.buildFieldPrompt(ctx, 'Q', { mode: 'answer', target: { kind: 'explanation', part: 'b' } });
+  assert.match(p4, /no answer is written for this part yet/);
 });

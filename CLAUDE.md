@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## 📏 Questions with no (a)/(b) always get a marks box; a typed "[2]" counts (v1.485.0)
+## 📏 Questions with no (a)/(b) always get a marks box; a typed "[2]" counts (v1.486.0)
 
 Owner follow-up (2026-12-07, "same", on a flat Q38: stem, two pictures, "Explain why … [2]", one answer box). `_pmrSlots`
 (shared by the 🔍 checker and 📏 Read marks): QPART_NONE ("not part of any part") is ignored on a question with NO parts,
@@ -11,6 +11,24 @@ same way. `marksOf` also reads a "[n]" typed at the end of a text block's wordin
 arrive like that), so the box shows it; `pkcSetPartMarks` strips that typed marker from the part's wording once the box
 is used, so the field is the one number that prints. The checker harness's fake `qPartMap` now files a `'-'` block
 under '' like the app's, and its kit cuts `QMARKS_TAIL_RE` and `qStripTailMarks`.
+## 💡 Annotation parts take an optional explanation; the explanation AI reads the answer and the part (v1.485.0)
+
+Owner report (2026-12-07): "why can't i add explanation for the annotation, the explanation ai generator must read the
+context of the question and answer". v1.483.0 said "No explanation is needed" for an annotation part and offered no ➕.
+- **➕ Add explanation under the annotation card**: `_pkcIsAnswerBlock(blk, q)` counts `qIsAnnotPad`, so
+  `_pkcExplainSlots(blocks, q)` gives an annotation part a slot; `_pkcAnnotKeyHtml(id, bank, blk, pl, pm, addEx)` appends
+  it. The card says the explanation is optional. It is still never REQUIRED (`qPartsWithoutExplanation`, checker rule 5).
+- **Checker AI on an explanation box** (`pkcAiField`): `_pkcExplainContext(d, target)` → `answerFor` (MCQ correct option,
+  the annotated screenshot + "Answer key in words", written model answers through `_pkcBoxText`), `partText` (shared stem
+  + the part's wording + its parent letter's), `byAnnotation`, `priority` (the part's answer screenshots).
+  `_pkcMediaFor(bq, {priority})` keeps those within `PKC_MAX_IMAGES` and labels every picture (`_pkcPictureLabel`); the
+  core prints "THE CORRECT ANSWER THIS EXPLANATION IS FOR", the part wording and "THE ATTACHED PICTURES, in order".
+  Core import `?v=9`.
+- **Block editor 🤖 AI explanation** (`aiGenerateBlockExplanation`, `EXPL_PICS_MAX` 4): reserves up to 2 answer
+  screenshots of the target part, numbers every picture it sends, includes workingSpace pads and answerLine answers, and
+  adds an annotation rule. The answer-book `voiceQ` from v1.469.0 is unchanged.
+- Tests: `tools/psle-key-checker-tests.mjs` and the browser harness (➕ under the annotation card, the prompt's answer,
+  picture list and part wording, a text part's (b) answer).
 
 ## 📏 Annotation parts carry marks like any other part (v1.484.0)
 
