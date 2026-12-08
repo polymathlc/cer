@@ -1,10 +1,10 @@
 name: Question apps and worksheet QR codes
 on:
   pull_request:
-    paths: ['app.js', 'index.html', 'question-app*', 'vendor/qrcode-generator*', 'tools/widget-*.mjs', 'tools/question-apps*.mjs', 'tools/question-numbers-tests.mjs', 'tools/past-paper-source-tests.mjs', '.github/workflows/question-apps.yml']
+    paths: ['app.js', 'index.html', 'question-app*', 'apps/**', 'vendor/qrcode-generator*', 'tools/widget-*.mjs', 'tools/question-apps*.mjs', 'tools/question-numbers-tests.mjs', 'tools/past-paper-source-tests.mjs', '.github/workflows/question-apps.yml']
   push:
     branches: [main]
-    paths: ['app.js', 'index.html', 'question-app*', 'vendor/qrcode-generator*', 'tools/widget-*.mjs', 'tools/question-apps*.mjs', 'tools/question-numbers-tests.mjs', 'tools/past-paper-source-tests.mjs', '.github/workflows/question-apps.yml']
+    paths: ['app.js', 'index.html', 'question-app*', 'apps/**', 'vendor/qrcode-generator*', 'tools/widget-*.mjs', 'tools/question-apps*.mjs', 'tools/question-numbers-tests.mjs', 'tools/past-paper-source-tests.mjs', '.github/workflows/question-apps.yml']
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,7 @@ jobs:
         run: |
           node --check app.js
           node tools/question-apps-tests.mjs
+          node --test tools/question-apps-pack-tests.mjs
           node tools/question-apps-preview-tests.mjs
           node tools/widget-generation-tests.mjs
           node tools/widget-editor-tests.mjs
@@ -35,5 +36,6 @@ jobs:
           JSQR_SCRIPT: node_modules/jsqr/dist/jsQR.js
         run: |
           node tools/question-apps-browser-tests.mjs
+          node tools/question-apps-pack-browser.mjs
           node tools/question-apps-preview-browser-tests.mjs
           node tools/widget-editor-browser-tests.mjs

@@ -1,9 +1,9 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.486.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.486.0';
+import { createGameInsightsController } from './game-insights.js?v=1.487.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.487.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
-import './question-apps.js?v=1';
+import './question-apps.js?v=2';
 import { installSummarySheets } from './summary-sheets.js?v=1.428.1';
 import { installWhiteboards } from './whiteboards.js?v=1.430.0';
 import { normalizeWhiteboard, whiteboardQuestionSnapshot, normalizeWhiteboardApp } from './whiteboard-core.mjs?v=1.430.0';
@@ -4783,7 +4783,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.486.0';
+const APP_VERSION = 'v1.487.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7501,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.486.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.487.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.486.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.487.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.486.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.487.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.486.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.487.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.486.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.487.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -28077,6 +28077,8 @@ function doPrintWorksheetOpen(whyNotes) {
         <span>Name: ___________________________</span>
         <span>Date: _______________</span>
       </div>`;
+      // 🧩 One short link to every app on this sheet (see _qaPackStrip).
+      if (typeof _qaPackStrip === 'function') qHtml += _qaPackStrip(selected, 'CER Worksheet');
     }
 
     qHtml += `<div class="print-q-header">
@@ -42977,6 +42979,79 @@ function _tqrKeyParts(selected, answerKeyData, title, tq) {
   return { id, paper, paperRow, rowQr };
 }
 
+// =====================================================================
+// 🧩 ALL APPS ON ONE PAGE — a short link on every worksheet with apps (v1.487.0)
+// ---------------------------------------------------------------------
+// Owner asked (2026-12-08): whenever a worksheet is exported and any of its
+// questions has an interactive app, the sheet must carry a polymathlc.com.sg
+// short link that opens the apps of ALL its questions on one page.
+// • `_qaPackStrip` prints ONE strip (QR + "polymathlc.com.sg/apps#<code>")
+//   under page 1's header, in BOTH print builders (`buildWorksheetHtml`,
+//   `doPrintWorksheetOpen`), so every export path that prints apps prints it.
+//   It is called through `typeof`, so print harnesses that cut a builder out
+//   of this file without it are unchanged.
+// • Only PUBLISHED apps go in (`QuestionApps.appRef`): every print path runs
+//   `_widgetEnsurePublished` first, so a real export lists every app. A sheet
+//   whose apps are all unpublished (a student's preview) prints no strip.
+// • The code is a hash of the question labels + app ids + tokens
+//   (`QuestionApps.packCode`), so the same apps always print the same link
+//   and the title is NOT part of it (typing a title never files new packs).
+//   Filed as ONE `questionAppPacks/{code}` document, read signed out by
+//   apps/index.html. Written once per code per session; an existing document
+//   is kept unless its list no longer hashes to its code (then it is fixed).
+//   Preview builds publish too: the link in the preview is already live, and
+//   the doc is tiny and content-addressed.
+// =====================================================================
+const _qaPackPublished = new Map();
+function _qaPackItems(selected, numbers) {
+  const QA = window.QuestionApps;
+  const items = [];
+  (selected || []).forEach((q, i) => {
+    const label = numbers && numbers[q && q.id] ? String(numbers[q.id]) : String(i + 1);
+    ((q && q.blocks) || []).forEach(b => {
+      if (!b || b.type !== 'widget' || !String(b.html || '').trim()) return;
+      const ref = QA.appRef(b);
+      if (ref) items.push({ n: label, id: ref.id, token: ref.token, title: b.title || 'Explore this question', height: b.height });
+    });
+  });
+  return QA.packItems(items);
+}
+function _qaPackPublish(code, title, items) {
+  if (_qaPackPublished.has(code)) return _qaPackPublished.get(code);
+  const QA = window.QuestionApps;
+  const job = (async () => {
+    if (typeof db === 'undefined' || !db || !currentUser) return 'signed-out';
+    const ref = doc(db, QA.PACK_COLLECTION, code);
+    try {
+      const snap = await getDoc(ref);
+      if (snap.exists() && QA.verifiedPack(code, snap.data())) return 'kept';
+    } catch (e) { /* offline or refused read: try the write */ }
+    await setDoc(ref, { v: 1, code, title: String(title || '').slice(0, 160), items, app: 'cer', appVersion: APP_VERSION, by: currentUser.uid, createdAt: serverTimestamp() });
+    return 'new';
+  })();
+  _qaPackPublished.set(code, job);
+  job.then(
+    how => { if (how === 'signed-out') _qaPackPublished.delete(code); },
+    e => { console.warn('Worksheet apps link', e); showToast('The worksheet\'s apps link could not be saved: ' + ((e && e.message) || e) + '. Export again to retry.', 'error'); }
+  );
+  return job;
+}
+function _qaPackStrip(selected, title, opts) {
+  try {
+    const QA = window.QuestionApps;
+    if (!QA || typeof QA.packCode !== 'function') return '';
+    const items = _qaPackItems(selected, opts && opts.numbers);
+    if (!items.length) return '';
+    const code = QA.packCode(items);
+    if (!code) return '';
+    if (!(opts && opts.publish === false)) _qaPackPublish(code, title, items);
+    return QA.packPrintBlock({ code, items });
+  } catch (e) {
+    console.warn('Worksheet apps link', e);
+    return '';
+  }
+}
+
 // Build the worksheet print HTML (question chunks + answer key). Shared by the
 // printer and the live preview so the two render identically. Each chunk carries
 // data-qid so the packer can honour manual page breaks keyed by question.
@@ -43044,6 +43119,7 @@ function buildWorksheetHtml(selected, worksheetTitle, opts) {
   const hasCover = frontHtml.indexOf('print-cover-page') >= 0;
   let allHtml = frontHtml;
   const answerKeyData = [];
+  const appsLinkHtml = typeof _qaPackStrip === 'function' ? _qaPackStrip(selected, worksheetTitle, { numbers: paperNums }) : '';
 
   selected.forEach((q, qIndex) => {
     // A whole SHEET that belongs immediately before this question — the cover
@@ -43072,6 +43148,8 @@ function buildWorksheetHtml(selected, worksheetTitle, opts) {
     if (qIndex === 0 && !secHtml) {
       qHtml += _wsHeaderHtml(worksheetTitle, hasCover, noFields, questFrame);
     }
+    // 🧩 One short link to every app on this sheet, under page 1's header.
+    if (qIndex === 0) qHtml += appsLinkHtml;
 
     if (opts && Array.isArray(opts.artwork) && opts.artwork.length) {
       if (qIndex === 0) qHtml += window.WorksheetArtEditor.render(opts.artwork, '');
@@ -49211,9 +49289,8 @@ function showExplanation(containerSel, q, aiText, scoreElId, modelAnswer) {
     cards +=
       `<div class="post-explanation" style="margin-top:14px;padding:12px 14px;border:1px solid var(--accent-orange,#c77b28);background:var(--accent-orange-light,#f8efe2);border-radius:10px;">
         <div style="font-weight:700;color:var(--accent-orange,#c77b28);margin-bottom:8px;">🧩 Explore it — interactive</div>
-        <div style="border-radius:8px;overflow:hidden;border:1px solid var(--border);">
-          ${window.QuestionApps.frame(b)}
-        </div></div>`;
+        ${typeof window.QuestionApps.resizableFrame === 'function' ? window.QuestionApps.resizableFrame(b) : window.QuestionApps.frame(b)}
+        </div>`;
   });
   if (!cards) return;
   // Place the cards as a full-width stack below the action bar. Inserting them
@@ -65453,7 +65530,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.486.0';
+      f.src = 'science-legends.html?v=1.487.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66810,7 +66887,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.486.0';
+  window.location.href = 'fps.html?v=1.487.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
