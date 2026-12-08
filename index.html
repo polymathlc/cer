@@ -299,9 +299,9 @@
 <!-- Start fetching the app module immediately. Without this the browser only
      discovers app.js once it has parsed its way down to the <script> tag near
      the end of the document, so the download would start hundreds of ms late. -->
-  <link rel="modulepreload" href="app.js?v=1.487.0">
+  <link rel="modulepreload" href="app.js?v=1.488.0">
 <!-- 🙋 Consults (v1.446.0): the archive window shared with Study Buddy, Ans Key and the Maths portal. -->
-<link rel="stylesheet" href="consult-answer.css?v=1.487.0">
+<link rel="stylesheet" href="consult-answer.css?v=1.488.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- The "Your next lightbulb moment" card (practice-preview.js) asks the sample service for its
@@ -324,7 +324,7 @@
      preview copy these links with media="all"). quest-frames.css is loaded the
      same non-blocking way. -->
 <link rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Pixelify+Sans:wght@400..700&display=swap">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="quest-frames.css?v=1.487.0">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="quest-frames.css?v=1.488.0">
 
 <!-- Tailwind, prebuilt. This used to be <script src="cdn.tailwindcss.com">:
      the Play CDN, which ships a full CSS compiler to the browser, scans the
@@ -11503,6 +11503,11 @@ html { scroll-behavior:smooth; }
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
             Photo Editor
           </div>
+          <!-- 🔗 Worksheet links (v1.488.0): add videos, apps and links to a printed worksheet's polymathlc.com.sg/apps page. -->
+          <div class="nav-item admin-only" onclick="wlOpen()" title="Worksheet links — every worksheet exported with apps prints a short link. Add videos (upload, record or paste), more apps and links to its page after it is printed; students see them on the same link.">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            Worksheet links
+          </div>
           <!-- 🧩 Sidebar Layout (v1.451.0): hide, rename, add tabs and links, and put the menu in order — for the students and for the admin. One save reaches every student. -->
           <div class="nav-item admin-only" data-page="navlayout" onclick="navigateTo('navlayout')" title="Sidebar Layout — choose what the left-hand menu holds, for the students and for you: hide any tab or function, rename it, add tabs and links, file functions under tabs. One save updates every student straight away.">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1.5"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 14h7"/><path d="M14 19h4"/></svg>
@@ -13782,7 +13787,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Tower Defense MCQ — answer 3 science questions before each round. Every question also pays 🪙 points into your wallet for booster packs.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-defenders.html?v=1.487.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-defenders.html?v=1.488.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="defendersFrame" class="embed-frame" title="Science Defenders — Tower Defense MCQ"></iframe>
     </div>
@@ -13796,7 +13801,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Roguelite top-down shooter — clear rooms, answer science questions to pick power-ups. Every question also pays 🪙 points into your wallet for booster packs.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-raiders.html?v=1.487.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-raiders.html?v=1.488.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="raidersFrame" class="embed-frame" title="Science Raiders — Roguelite Shooter MCQ"></iframe>
     </div>
@@ -13812,7 +13817,7 @@ html { scroll-behavior:smooth; }
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><button class="btn btn-primary" id="spireBookBtn" type="button" style="font-size:0.82rem;">🃏 Spellbook &amp; Packs</button>
-          <a class="btn btn-outline" href="science-spire.html?v=1.487.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a>
+          <a class="btn btn-outline" href="science-spire.html?v=1.488.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a>
         </div>
       </div>
       <iframe id="spireFrame" class="embed-frame" title="Science Spire — Deck-building MCQ Roguelike"></iframe>
@@ -13827,7 +13832,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Top-down action RPG — pick a class, grow a Diablo-style skill tree, and answer a science question every 20 seconds. Beta: no game leaderboard yet, but questions still count.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-legends.html?v=1.487.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-legends.html?v=1.488.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="legendsFrame" class="embed-frame" title="Science Legends — Top-Down Action RPG MCQ (BETA)"></iframe>
     </div>
@@ -13841,7 +13846,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Dungeon crawler — procedural floors, idle monster packs, boss loot, and questions powered by action points: answer wrong and you fight the next turn on ⅓ actions.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-slayers.html?v=1.487.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-slayers.html?v=1.488.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="slayersFrame" class="embed-frame" title="Science Slayers — Dungeon Crawler MCQ (BETA)"></iframe>
     </div>
@@ -17409,20 +17414,20 @@ body.lore-reading { overflow: hidden; }
      before the page can paint, and the browser fetches and compiles it in
      parallel with the markup instead of afterwards. -->
 <script defer src="landing-motion.js"></script>
-<link rel="stylesheet" href="game-insights.css?v=1.487.0">
+<link rel="stylesheet" href="game-insights.css?v=1.488.0">
 <script defer src="rpg-svg-art.js"></script>
 <script defer src="rpg-hero-svg.js"></script>
 <script defer src="spire-svg-art.js"></script>
 <script defer src="shape-snap.js"></script>
-<script defer src="pwa-install.js?v=1.487.0"></script>
-  <script src="worksheet-cover.js?v=1.487.0"></script>
-  <script src="quest-frames.js?v=1.487.0"></script>
-  <script defer src="consult-answer.js?v=1.487.0"></script>
-  <script defer src="consult-bridge.js?v=1.487.0"></script>
-  <script src="game-question-pressure.js?v=1.487.0"></script>
-  <script src="game-question-flag.js?v=1.487.0"></script>
-  <script src="teacher-voice.js?v=1.487.0"></script>
-  <script type="module" src="app.js?v=1.487.0"></script>
+<script defer src="pwa-install.js?v=1.488.0"></script>
+  <script src="worksheet-cover.js?v=1.488.0"></script>
+  <script src="quest-frames.js?v=1.488.0"></script>
+  <script defer src="consult-answer.js?v=1.488.0"></script>
+  <script defer src="consult-bridge.js?v=1.488.0"></script>
+  <script src="game-question-pressure.js?v=1.488.0"></script>
+  <script src="game-question-flag.js?v=1.488.0"></script>
+  <script src="teacher-voice.js?v=1.488.0"></script>
+  <script type="module" src="app.js?v=1.488.0"></script>
 <!-- 🔐 Polymath student access (v1.0.0): the enrolment pop-up every Polymath app shares. A signed-in student is
      blocked here until an admin approves them at polymathlc.com.sg/student/#admin. Source: polymathlc/cer student/access-gate.js -->
 <script defer src="student/access-gate.js?v=1.2.0" data-app="science" data-subject="science"></script>
