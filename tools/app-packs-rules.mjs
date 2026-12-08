@@ -148,11 +148,14 @@ export function appPackRuleTests() {
     for (const method of ['update', 'delete']) cases.push(appPackCase(path, method, 'DENY', uid, { data: withExtras }));
     cases.push(appPackCase(APP_PACK_ROOT, 'list', 'DENY', uid));
   }
-  // Admins do everything on real codes.
+  // Admins do everything on real codes. Their LIST is not pinned here: the
+  // Rules API matches a bare collection path against nothing under
+  // /questionAppPacks/{code} and answers DENY even for an admin (as Shop Guard
+  // found for its top-level collection), while a real query is matched with the
+  // {code} wildcard and is allowed by `allow list: if isAppPackAdmin()`.
   for (const uid of ADMIN_UIDS) {
     for (const method of ['create', 'update']) cases.push(appPackCase(path, method, 'ALLOW', uid, { data: withExtras }));
     cases.push(appPackCase(path, 'delete', 'ALLOW', uid, { data: withExtras }));
-    cases.push(appPackCase(APP_PACK_ROOT, 'list', 'ALLOW', uid));
     cases.push(appPackCase(APP_PACK_ROOT + '/' + LOCK_PROBE_ID, 'create', 'DENY', uid, { data: plain }));
   }
   return cases;

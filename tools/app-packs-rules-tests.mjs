@@ -92,7 +92,8 @@ test('permission cases cover every reader and writer', () => {
   assert.ok(find(pack, 'update', null, 'DENY'));
   assert.ok(find(pack, 'update', 'ap-test-unverified', 'DENY'), 'an unverified admin email is a stranger');
   for (const uid of ADMIN_UIDS) assert.ok(find(pack, 'update', uid, 'ALLOW'), uid);
-  assert.ok(find('questionAppPacks', 'list', 'ap-test-admin', 'ALLOW'));
+  assert.ok(!find('questionAppPacks', 'list', 'ap-test-admin', 'ALLOW'), 'the Rules API cannot pass a bare collection list');
+  assert.match(APP_PACK_RULE, /allow list: if isAppPackAdmin\(\);/);
   assert.ok(find('questionAppPacks', 'list', 'ap-test-stranger', 'DENY'));
   assert.ok(cases.filter(c => c.request.method === 'create' && c.request.resource?.data?.extras && !ADMIN_UIDS.includes(c.request.auth?.uid)).every(c => c.expectation === 'DENY'));
   for (const c of cases) if (c.request.method === 'create') assert.equal(c.resource, undefined);
