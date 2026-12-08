@@ -2,6 +2,33 @@
 
 Guidance for Claude when working in this repo.
 
+## 📚 Every app, every topic: polymathlc.com.sg/apps is one permanent page (v1.489.0)
+
+Owner asked (2026-12-09): an overall page where all apps can be found for all topics, on a permanent link they can
+update with apps and videos any time. `polymathlc.com.sg/apps` with NOTHING after it (or `#all`) now shows ONE doc,
+`questionAppPacks/all-apps` (`QuestionApps.LIBRARY_ID`, never a pack code, so no export can file it):
+`{v, kind:'library', title, intro, topics[{key, name, level, order, items[{key, kind: app|video|link, title, note,
+hidden, src: bank|added, qid, block, q, id/token/height | url}]}], updatedAt, updatedBy}`.
+- **Pure rules** (question-apps.js, `?v=4`): `cleanLibrary` (caps `LIBRARY_TOPICS_MAX` 200, 400 per topic, 3000 in
+  all; the same topic twice is joined), `mergeBankIntoLibrary(lib, rows)` (bank apps join at the end of their topic,
+  ones no longer on a question leave, kept ones keep the admin's title / note / hidden and take the newest id/token;
+  additions untouched; topics in syllabus order by `level` then `order`, `More to explore` last), `libraryView(lib,
+  search)` (hidden and empty out; search over topic, title, note, question).
+- **Who may write: admins only** — rules tool v2 (`polymath-app-packs-v2`, `isAppLibraryId`), upgraded in place from
+  v1 (`APP_PACK_RULE_V1` kept byte for byte). The page shows the library only when the `_lock_probe` answers 403.
+- **Page** (apps/index.html `startLibrary`): topic chips, search, every app opens only when tapped (`loadApp` byte
+  check, `resizableFrame`), videos/links inline, the worksheet-code box below. Footer link → `/cer/#apps-library`.
+- **Editor** (app.js `// ── 📚 EVERY APP, EVERY TOPIC: the permanent page's editor`, `wlLib*` / `_wlLib*`): the 📚
+  card at the top of 🔗 Worksheet links, or `#apps-library`. Opening merges the bank in (`_wlBankRows`: every widget
+  block; one never published is published from a COPY, 3 at a time). In this view `_wlQuestionPicker` is a topic
+  picker and `_wlPush` / `wlSave` route to `_wlLibPush` / `wlLibrarySave` (ONE `setDoc`). Bank items can be renamed,
+  noted, moved ▲▼ and 🙈 hidden (not deleted); additions can also change topic or be removed.
+- **Stays in step by itself**: `saveQuestion` calls `wlLibraryQuestionSaved(q)`; 8 s later `_wlLibraryAutoSync`
+  merges and writes only if the page exists, something changed and the editor is not open on it.
+- Tests: `tools/question-apps-pack-tests.mjs`, `tools/app-packs-rules-tests.mjs` (v1→v2), browser
+  `tools/question-apps-pack-browser.mjs` (library hidden at 404, order, open on tap, search, code box) and
+  `tools/worksheet-links-editor-browser.mjs` (bank in by topic, hide, add to a topic, one setDoc, auto-sync).
+
 ## ✨ Worksheet links keep growing after printing: videos, apps, links (v1.488.0)
 
 Owner asked (2026-12-09): the short link pages must take more (video recordings, apps) so worksheets already printed

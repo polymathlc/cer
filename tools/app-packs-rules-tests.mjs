@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  addAppPackRules, APP_PACK_RULE, APP_PACK_ADMINS, PREDICATE, appPackRuleTests, appPackPreservedTests,
+  addAppPackRules, APP_PACK_RULE, APP_PACK_RULE_V1, APP_LIBRARY_ID, APP_PACK_ADMINS, PREDICATE, appPackRuleTests, appPackPreservedTests,
   publishAppPackRules, ADMIN_UIDS, LOCK_PROBE_ID, CODE
 } from './app-packs-rules.mjs';
 import { addOfficeRules } from './office-rules.mjs';
@@ -41,7 +41,8 @@ test('one block and one predicate, on every shape of the catch-all', () => {
     const updated = addAppPackRules(source);
     assert.notEqual(updated, source);
     assert.equal(updated.replace(APP_PACK_RULE, '').replace(PREDICATE + ';', ';'), source);
-    assert.equal((updated.match(/BEGIN polymath-app-packs-v1/g) || []).length, 1);
+    assert.equal((updated.match(/BEGIN polymath-app-packs-v\d/g) || []).length, 1);
+    assert.ok(updated.includes('BEGIN polymath-app-packs-v2'));
     assert.match(updated, /&& !isAppPackPath\(\);\n    \}/);
     assert.ok(updated.includes(APP_PACK_RULE + '    match /{document=**} {'), 'right above the catch-all');
     assert.equal(addAppPackRules(updated), updated, 'installing twice changes nothing');
@@ -50,6 +51,36 @@ test('one block and one predicate, on every shape of the catch-all', () => {
   const shopAfter = addShopGuardRules(addAppPackRules(liveWithOffice));
   assert.equal(addShopGuardRules(shopAfter), shopAfter);
   assert.equal(addAppPackRules(shopAfter), shopAfter);
+});
+
+test('v1 (live since 2026-12-08) upgrades to v2 in place, nothing else changes', () => {
+  for (const source of [original, live, liveWithOffice, liveWithShopGuard]) {
+    const withV1 = addAppPackRules(source).replace(APP_PACK_RULE, () => APP_PACK_RULE_V1);
+    assert.ok(withV1.includes('BEGIN polymath-app-packs-v1'));
+    const upgraded = addAppPackRules(withV1);
+    assert.equal(upgraded, addAppPackRules(source), 'same as a fresh v2 install');
+    assert.equal(upgraded.replace(APP_PACK_RULE, () => APP_PACK_RULE_V1), withV1);
+    assert.equal(addAppPackRules(upgraded), upgraded);
+    assert.ok(!upgraded.includes('polymath-app-packs-v1'));
+  }
+  const withV1 = addAppPackRules(original).replace(APP_PACK_RULE, () => APP_PACK_RULE_V1);
+  assert.throws(() => addAppPackRules(withV1.replace(APP_PACK_RULE_V1, () => APP_PACK_RULE_V1 + APP_PACK_RULE_V1)));
+  assert.throws(() => addAppPackRules(withV1.replace("allow delete: if isAppPackAdmin();", 'allow delete: if true;')));
+});
+
+test('the every-app page document: public read, admin-only writes, never a pack code', () => {
+  assert.equal(APP_LIBRARY_ID, 'all-apps');
+  assert.ok(!/^[0-9a-z]{10}$/.test(APP_LIBRARY_ID), 'no export can ever file it as a pack');
+  assert.match(APP_PACK_RULE, /allow get: if isAppPackCode\(appPackCode\) \|\| isAppLibraryId\(appPackCode\);/);
+  assert.match(APP_PACK_RULE, /\|\| isAppLibraryId\(appPackCode\) && isAppPackAdmin\(\);/);
+  assert.match(APP_PACK_RULE, /allow update: if \(isAppPackCode\(appPackCode\) \|\| isAppLibraryId\(appPackCode\)\) && isAppPackAdmin\(\);/);
+  const qa = read('question-apps.js');
+  assert.match(qa, /const LIBRARY_ID = 'all-apps';/);
+  const cases = appPackRuleTests();
+  const lib = c => c.request.path.endsWith('/questionAppPacks/all-apps');
+  assert.ok(cases.some(c => lib(c) && c.request.method === 'get' && !c.request.auth && c.expectation === 'ALLOW'));
+  assert.ok(cases.filter(c => lib(c) && c.request.method !== 'get' && !ADMIN_UIDS.includes(c.request.auth?.uid)).every(c => c.expectation === 'DENY'));
+  assert.ok(cases.filter(c => lib(c) && ['create', 'update'].includes(c.request.method) && ADMIN_UIDS.includes(c.request.auth?.uid)).length === 6);
 });
 
 test('unrecognised, partial and duplicate rules fail closed', () => {
@@ -72,7 +103,7 @@ test('the block: public reads of real codes only, additions for verified admins 
   assert.ok(APP_PACK_RULE.includes("code.matches('^[0-9a-z]{10}$')"));
   assert.ok(APP_PACK_RULE.includes("!request.resource.data.keys().hasAny(['extras', 'extrasBy', 'extrasUpdatedAt'])"));
   assert.ok(!/if true/.test(APP_PACK_RULE));
-  assert.match(APP_PACK_RULE, /allow update: if isAppPackCode\(appPackCode\) && isAppPackAdmin\(\);/);
+  assert.match(APP_PACK_RULE_V1, /allow update: if isAppPackCode\(appPackCode\) && isAppPackAdmin\(\);/);
   const n = s => (APP_PACK_RULE.match(new RegExp('\\' + s, 'g')) || []).length;
   assert.equal(n('{'), n('}'));
   assert.equal(n('('), n(')'));

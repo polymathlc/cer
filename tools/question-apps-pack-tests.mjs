@@ -117,7 +117,7 @@ test('both print builders print the strip once, under page 1\'s header', () => {
   assert.match(glue, /doc\(db, QA\.PACK_COLLECTION, code\)/);
   assert.match(glue, /QA\.verifiedPack\(code, snap\.data\(\)\)/, 'a sound existing pack is kept, a broken one rewritten');
   assert.doesNotMatch(glue, /title.*packCode|packCode\(.*title/, 'the title never changes the code');
-  assert.match(app, /import '\.\/question-apps\.js\?v=3';/);
+  assert.match(app, /import '\.\/question-apps\.js\?v=4';/);
 });
 
 test('students see the app with the size controls in practice', () => {
@@ -129,7 +129,7 @@ test('students see the app with the size controls in practice', () => {
 
 test('apps/index.html reads one document signed out and never loads Firebase', () => {
   const page = read('apps/index.html');
-  assert.match(page, /<script src="\.\.\/question-apps\.js\?v=3" defer><\/script>/);
+  assert.match(page, /<script src="\.\.\/question-apps\.js\?v=4" defer><\/script>/);
   assert.match(page, /<script src="\.\.\/vendor\/qrcode-generator\.js" defer><\/script>/);
   assert.match(page, /apps\.packFirestoreUrl\(code\)/);
   assert.match(page, /apps\.verifiedPack\(code, apps\.packFromFirestore\(got\.json\)\)/);
@@ -137,7 +137,9 @@ test('apps/index.html reads one document signed out and never loads Firebase', (
   assert.match(page, /apps\.resizableFrame\(/);
   assert.doesNotMatch(page, /firebase-app|gstatic\.com\/firebasejs|getFirestore/);
   // The only markup written is the shared renderer's (it escapes the title).
-  assert.deepEqual(page.match(/innerHTML\s*=\s*[^;]+/g), ['innerHTML = window.QuestionApps.videoEmbed(item)', 'innerHTML = apps.resizableFrame({ title: payload.title || item.title, html: payload.html, height: payload.height || item.height })']);
+  // (and the page's own intro, put back as it was loaded).
+  assert.deepEqual([...new Set(page.match(/innerHTML\s*=\s*[^;]+/g))].sort(), ['innerHTML = apps.resizableFrame({ title: payload.title || item.title, html: payload.html, height: payload.height || item.height })', 'innerHTML = packIntroHtml', 'innerHTML = window.QuestionApps.videoEmbed(item)']);
+  assert.match(page, /var packIntroHtml = introEl\.innerHTML;/);
   // Additions are shown only when the protection answers.
   assert.match(page, /response\.status === 403/);
   assert.match(page, /apps\.packEntries\(pack, got\.live \? pack\.extras : \[\]\)/);
@@ -261,16 +263,116 @@ test('additions never change the printed code, and sit beside their question', (
 
 test('the editor in app.js: admins only, one save, the same folder the page plays from', () => {
   const cut = (from, to) => { const a = app.indexOf(from); const b = app.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, from); return app.slice(a, b); };
-  const wl = cut('const APP_PACK_ADMINS = ', '// Build the worksheet print HTML');
+  const wl = cut('const APP_PACK_ADMINS = ', '// ── 📚 EVERY APP, EVERY TOPIC: the permanent page');
   assert.match(wl, /user\.emailVerified && APP_PACK_ADMINS\.indexOf\(email\) >= 0/);
   assert.match(wl, /updateDoc\(doc\(db, QA\.PACK_COLLECTION, _wl\.code\), \{\n\s+extras, title:/);
   assert.equal((wl.match(/updateDoc\(|setDoc\(|addDoc\(|deleteDoc\(/g) || []).length, 1, 'the editor writes in ONE place');
   assert.match(wl, /window\.QuestionApps\.PACK_VIDEO_FOLDER \+ code \+ '\/'/);
   assert.match(wl, /await _widgetPublishBlock\(block\)/, 'apps are published like a question\'s app');
   assert.match(wl, /orderBy\('createdAt', 'desc'\), limit\(WL_LIST_LIMIT\)/);
-  assert.match(app, /const appsEdit = \/\^apps-edit=\(\[0-9a-z\]\{10\}\)\$\/\.exec\(hash\);/);
-  assert.match(app, /if \(!selected && \/\^#apps-edit=\/\.test\(window\.location\.hash\)\) return 'loginPage';/);
+  assert.match(app, /const appsEdit = \/\^apps-edit=\(\[0-9a-z\]\{10\}\)\$\/\.exec\(hash\)/);
+  assert.match(app, /if \(!selected && \/\^#apps-\(edit=\|library\$\)\/\.test\(window\.location\.hash\)\) return 'loginPage';/);
   assert.match(app, /uploadBytesResumable, getDownloadURL/);
   assert.match(read('index.html'), /<div class="nav-item admin-only" onclick="wlOpen\(\)"/);
   assert.match(read('apps/index.html'), /'https:\/\/polymathlc\.github\.io\/cer\/#apps-edit=' \+ code/);
+});
+
+// ── 📚 v1.489.0: every app, every topic, on one permanent page ──
+const bankRow = (n, topic, extra = {}) => ({ topic, level: extra.level || 'P5', order: extra.order ?? 3, qid: 'q' + n, block: 'w' + n,
+  title: 'App ' + n, q: 'Question ' + n, id: ID(n), token: TOKEN, height: 520, ...extra });
+
+test('the every-app page: one fixed document that can never be a worksheet code', () => {
+  assert.equal(apps.LIBRARY_ID, 'all-apps');
+  assert.equal(apps.validPackCode(apps.LIBRARY_ID), false);
+  assert.equal(apps.parsePackHash('#' + apps.LIBRARY_ID), '');
+  assert.equal(apps.LIBRARY_URL, 'https://polymathlc.com.sg/apps');
+  assert.equal(apps.libraryFirestoreUrl(), 'https://firestore.googleapis.com/v1/projects/mathgen--app/databases/(default)/documents/questionAppPacks/all-apps');
+  assert.ok(Object.isFrozen(apps));
+});
+
+test('the bank comes in grouped by topic, in syllabus order, and stays in step', () => {
+  const first = apps.mergeBankIntoLibrary(null, [bankRow(1, 'Heat'), bankRow(2, 'Water', { level: 'P4', order: 1 }), bankRow(3, 'Heat'), bankRow(4, '')]);
+  assert.deepEqual(first.report, { added: 4, removed: 0, updated: 0 });
+  assert.deepEqual(first.library.topics.map(t => t.name), ['Water', 'Heat', apps.LIBRARY_OTHER_TOPIC]);
+  assert.deepEqual(first.library.topics[1].items.map(i => i.qid), ['q1', 'q3']);
+  assert.ok(first.library.topics[1].items.every(i => i.src === 'bank' && i.kind === 'app'));
+  // The admin renames, hides and adds; the bank changes; their edits stay.
+  const lib = first.library;
+  lib.topics[1].items[0].title = 'Hot and cold cups';
+  lib.topics[1].items[0].note = 'Try the metal cup first';
+  lib.topics[1].items[1].hidden = true;
+  lib.topics[1].items.push({ kind: 'video', key: 'evideo0001', src: 'added', title: 'Heat lesson', url: 'https://youtu.be/dQw4w9WgXcQ' });
+  const second = apps.mergeBankIntoLibrary(lib, [bankRow(1, 'Heat', { id: ID(7) }), bankRow(3, 'Heat'), bankRow(5, 'Water', { level: 'P4', order: 1 })]);
+  assert.deepEqual(second.report, { added: 1, removed: 2, updated: 1 });
+  const heat = second.library.topics.find(t => t.name === 'Heat');
+  assert.deepEqual(heat.items.map(i => [i.title, i.hidden, i.src]), [['Hot and cold cups', false, 'bank'], ['App 3', true, 'bank'], ['Heat lesson', false, 'added']]);
+  assert.equal(heat.items[0].id, ID(7), 'a changed app takes its new id');
+  assert.equal(heat.items[0].note, 'Try the metal cup first');
+  assert.ok(!second.library.topics.some(t => t.name === apps.LIBRARY_OTHER_TOPIC), 'an emptied topic goes');
+  // Running it again changes nothing.
+  assert.deepEqual(apps.mergeBankIntoLibrary(second.library, [bankRow(1, 'Heat', { id: ID(7) }), bankRow(3, 'Heat'), bankRow(5, 'Water', { level: 'P4', order: 1 })]).report, { added: 0, removed: 0, updated: 0 });
+});
+
+test('what students see: hidden items and empty topics out, search across titles, notes and topics', () => {
+  const { library } = apps.mergeBankIntoLibrary(null, [bankRow(1, 'Heat'), bankRow(2, 'Water', { level: 'P4', order: 1 })]);
+  library.topics[0].items[0].hidden = true;   // Water's only app
+  library.topics[1].items.push({ kind: 'link', key: 'elink00001', src: 'added', title: 'Heat notes', note: 'conductors', url: 'https://example.com/notes' });
+  const view = apps.libraryView(library);
+  assert.deepEqual(view.topics.map(t => t.name), ['Heat']);
+  assert.deepEqual(view.counts, { apps: 1, videos: 0, links: 1, topics: 1 });
+  assert.equal(apps.libraryView(library, 'conductors').counts.links, 1);
+  assert.equal(apps.libraryView(library, 'conductors').counts.apps, 0);
+  assert.equal(apps.libraryView(library, 'heat').counts.apps, 1, 'the topic name matches');
+  assert.equal(apps.libraryView(library, 'nothing here').topics.length, 0);
+});
+
+test('a stored library is cleaned: bad items out, unsafe links out, keys unique, caps held', () => {
+  const lib = apps.cleanLibrary({ title: '  Every   app ', topics: [
+    { name: 'Heat', level: 'p5', items: [
+      { kind: 'app', id: ID(1), token: TOKEN, title: 'ok', src: 'bank', qid: 'q1', block: 'w1' },
+      { kind: 'app', id: 'not-an-id', token: TOKEN },
+      { kind: 'link', url: 'javascript:alert(1)' },
+      { kind: 'video', url: 'http://youtu.be/dQw4w9WgXcQ' },
+      { kind: 'link', url: 'https://example.com', key: 'same000001' },
+      { kind: 'link', url: 'https://example.org', key: 'same000001' },
+      { kind: 'app', id: ID(2), token: TOKEN, src: 'bank' }] },
+    { name: '' }, null, { name: 'Heat', items: [{ kind: 'link', url: 'https://example.net' }] }] });
+  assert.equal(lib.title, 'Every app');
+  assert.equal(lib.topics.length, 1, 'the same topic twice is joined; nameless topics go');
+  assert.equal(lib.topics[0].level, 'P5');
+  const items = lib.topics[0].items;
+  assert.deepEqual(items.map(i => i.url || i.id.slice(0, 1)), ['1', 'https://example.com/', 'https://example.org/', '2', 'https://example.net/']);
+  assert.equal(new Set(items.map(i => i.key)).size, items.length);
+  assert.equal(items[3].src, 'added', 'a bank item without its question is an addition');
+  const many = apps.cleanLibrary({ topics: [{ name: 'Big', items: Array.from({ length: 500 }, (_, i) => ({ kind: 'link', url: 'https://example.com/' + i })) }] });
+  assert.equal(many.topics[0].items.length, apps.LIBRARY_TOPIC_ITEMS_MAX);
+});
+
+test('apps/index.html: no code opens the every-app page, only while the protection is live', () => {
+  const page = read('apps/index.html');
+  assert.match(page, /startLibrary\(run\)/);
+  assert.match(page, /location\.hash === '#all'/);
+  assert.match(page, /apps\.libraryFirestoreUrl\(\)/);
+  assert.match(page, /if \(!got\.live\) throw new Error\('missing'\);/);
+  assert.match(page, /apps\.cleanLibrary\(apps\.packFromFirestore\(got\.json\)\)/);
+  assert.match(page, /apps\.loadApp\(item/);
+  assert.match(page, /#apps-library/);
+  assert.ok(!/firebase-app|firebasejs/.test(page));
+});
+
+test('the editor: the bank comes in, the same add tabs, one setDoc, and saves keep it in step', () => {
+  const block = app.slice(app.indexOf('// ── 📚 EVERY APP, EVERY TOPIC: the permanent page'), app.indexOf('// Build the worksheet print HTML'));
+  assert.ok(block.length > 2000);
+  assert.match(block, /mergeBankIntoLibrary\(/);
+  assert.match(block, /await setDoc\(_wlLibRef\(\)/);
+  assert.equal((block.match(/setDoc\(/g) || []).length, 2, 'the editor save and the after-save sync');
+  assert.ok(!/updateDoc\(|deleteDoc\(|addDoc\(/.test(block));
+  assert.match(block, /if \(_wl\.open && _wl\.view === 'library'\) return;/);
+  assert.match(block, /if \(!snap\.exists\(\)\) return;/);
+  assert.match(app, /if \(_wl\.view === 'library'\) return _wlTopicPicker/);
+  assert.match(app, /if \(_wl\.view === 'library'\) \{ const ok = _wlLibPush\(extra\)/);
+  assert.match(app, /if \(_wl\.view === 'library'\) return wlLibrarySave\(\);/);
+  assert.match(app, /wlLibraryQuestionSaved\(q\)/);
+  assert.match(app, /hash === 'apps-library' \? \[hash, 'library'\]/);
+  assert.match(app, /if \(code === 'library'\) await wlLibraryOpen\(\);/);
 });
