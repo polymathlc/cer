@@ -109,7 +109,7 @@ test('the block applies only to requests with no sign-in at all, and names exact
     assert.ok(SIGNED_OUT_CREATE_ONLY_COLLECTIONS.includes(name), name);
   // Public pages that read signed out must never be swept up.
   for (const name of ['schedule_config', 'officeLinks', 'shop_products', 'shop_settings', 'liveClassRooms', 'shopguard',
-    'polymathTutorPapers', 'mail', 'pdfAnnotator', 'mindmaps', 'config'])
+    'polymathTutorPapers', 'questionAppPacks', 'mail', 'pdfAnnotator', 'mindmaps', 'config'])
     assert.ok(!all.includes(name), name);
   for (const block of [LOCK_RULE, LOCK_RULE_V1]) {
     const n = s => (block.match(new RegExp('\\' + s, 'g')) || []).length;

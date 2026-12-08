@@ -2,6 +2,35 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧩 Every app of a worksheet on one page, and apps students can make bigger (v1.487.0)
+
+Owner asked (2026-12-08): whenever a worksheet is exported and any question has an app, print a polymathlc.com.sg short
+link that opens the apps of ALL its questions on one page; and let students resize apps, which look small on some phones
+and tablets.
+- **The strip**: `_qaPackStrip(selected, title, {numbers})` (app.js, section `🧩 ALL APPS ON ONE PAGE`, just above
+  `buildWorksheetHtml`) prints ONE `.print-apps-link` box (QR + `polymathlc.com.sg/apps#<code>` + the question numbers)
+  under page 1's header in BOTH builders (`buildWorksheetHtml`, `doPrintWorksheetOpen`), called through `typeof` so the
+  print harnesses that cut a builder are unchanged. Only PUBLISHED apps go in (`QuestionApps.appRef`); every print path
+  runs `_widgetEnsurePublished` first. No published app → no strip. On a paper the labels are the printed numbers.
+- **The code** (`QuestionApps.packCode`, question-apps.js) is 10 base-36 chars hashed from [label, app id, token] per
+  app: same apps → same link; the title is NOT in it. ONE doc `questionAppPacks/{code}` `{v, code, title, items[{n,id,
+  token,title,height}], app, appVersion, by, createdAt}`, written by `_qaPackPublish` once per code per session (signed
+  in only; an existing doc is kept if `verifiedPack` accepts it, else rewritten). Preview builds publish too (tiny,
+  content-addressed). It is a PUBLIC-page collection: never add it to the signed-out lock (a test holds that).
+- **The page** `apps/index.html` (polymathlc.com.sg/apps via the website sync; also /cer/apps/ on github.io) reads the doc
+  over Firestore REST signed out (no SDK), refuses a list that does not hash back to the code (`verifiedPack`), loads
+  each app with `QuestionApps.loadApp` (bytes must SHA-256 to the id, as in the single viewer), 3 at a time, in the
+  same sandbox. Q chips jump to a card; "All apps" A−/A+ sets every app. No code / bad code → a box to type it.
+- **Resizable windows** (`QuestionApps.resizableFrame`, wired once per document by question-apps.js itself): A−/A+
+  zoom steps `ZOOM_STEPS` 60–250% (the iframe is CSS-scaled, so the app relays out bigger and keeps its state; the
+  window grows with it), drag the bar under it or ↑/↓ for height (200–2400px), ⛶ Full screen (a fixed overlay, plus
+  the browser's full screen where it exists; Esc closes). The zoom is remembered per device
+  (`polymath-question-app-zoom`). Used by apps/, the single viewer `question-app.html` and the in-app "🧩 Explore it"
+  card after marking. Teacher previews (editor, checker) keep the plain `frame`.
+- `question-apps.js` is imported `?v=2`. Tests: `node --test tools/question-apps-pack-tests.mjs` and
+  `PLAYWRIGHT_MODULE=… node tools/question-apps-pack-browser.mjs` (fake Firestore + Storage; phone, tablet, tamper,
+  typed code, viewer). CI: `.github/workflows/question-apps.yml`.
+
 ## 🎥 /online: live class videos, and a class waits until its worksheet is done (online v1.24.0, watch v1.4.0)
 
 Owner asked (2026-12-07): a live lesson's video should land on its class's slot on /online, and a class must not move

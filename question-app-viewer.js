@@ -45,7 +45,7 @@
       const title = typeof payload.title === 'string' ? payload.title.slice(0, 160) : 'Explore this question';
       document.getElementById('app-title').textContent = title || 'Explore this question';
       document.title = (title || 'Explore this question') + ' · Polymath';
-      content.innerHTML = apps.frame({title, html:payload.html, height:payload.height});
+      content.innerHTML = apps.resizableFrame({title, html:payload.html, height:payload.height});
       status.hidden = true;
     } catch (error) {
       status.classList.add('error');

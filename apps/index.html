@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Worksheet apps · Polymath</title>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://firebasestorage.googleapis.com" crossorigin>
+  <!--
+    🧩 ALL APPS OF A WORKSHEET ON ONE PAGE (cer v1.487.0)
+    polymathlc.com.sg/apps#<code> — the short link a worksheet prints when any of
+    its questions has an interactive app. <code> names ONE Firestore document,
+    questionAppPacks/<code>, read signed out over REST (no Firebase SDK). Its list
+    of apps must hash back to <code> (QuestionApps.verifiedPack) and each app's
+    bytes must hash to its own id (QuestionApps.loadApp), so neither a changed
+    document nor a changed file can put something else on this page. Apps run in
+    the same sandbox as everywhere else: scripts only, no network, opaque origin.
+    Every app gets the size controls (A− / A+, drag to resize, full screen).
+  -->
+  <style>
+    :root {
+      --font: 'Century Gothic', CenturyGothic, AppleGothic, system-ui, sans-serif;
+      --ink: #1d2b3a;
+      --muted: #5c7087;
+      --line: #e2e8f0;
+      --paper: #fafafa;
+      --card: #ffffff;
+      --accent: #bbdefb;
+      --accent-strong: #90caf9;
+      --accent-ink: #124d96;
+      --error: #8c2537;
+      --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+      --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+      --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+      --space-s: 8px;
+      --space-m: 16px;
+      --space-l: 24px;
+      --space-xl: 36px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--font); }
+    .polymath-header { display: flex; align-items: center; gap: 12px; max-width: 980px; margin: 0 auto; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+    .polymath-logo { height: 56px; width: auto; }
+    .polymath-header .brand { font-size: 12px; letter-spacing: .13em; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    main { max-width: 980px; margin: 0 auto; padding: var(--space-l) 18px 60px; }
+    h1 { font-size: clamp(1.6rem, 4.5vw, 2.2rem); line-height: 1.2; letter-spacing: .01em; margin: 0 0 6px; }
+    .intro { color: var(--muted); margin: 0 0 var(--space-l); max-width: 64ch; }
+    .message { padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow-card); }
+    .message.error { border-color: #dfbcc1; color: var(--error); }
+    .toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; margin-bottom: var(--space-m); background: linear-gradient(var(--paper) 80%, rgba(250,250,250,0)); }
+    .toolbar .label { font-size: 13px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-right: auto; }
+    .chip, .btn { font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; min-height: 38px; cursor: pointer; text-decoration: none; box-shadow: var(--shadow-button); transition: box-shadow .25s ease, transform .25s ease, background .2s ease; touch-action: manipulation; }
+    .btn { border-radius: 10px; }
+    .chip:hover, .btn:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+    .chip:active, .btn:active { transform: translateY(.5px); }
+    .btn.primary { background: var(--accent); border-color: var(--accent-strong); }
+    .size-value { min-width: 48px; text-align: center; font-size: 14px; font-weight: 700; }
+    .app-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-card); padding: var(--space-m); margin: 0 0 var(--space-xl); scroll-margin-top: 70px; animation: rise .45s ease backwards; }
+    .app-card h2 { font-size: 1.15rem; margin: 0 0 4px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .app-card .qno { display: inline-block; font-size: 13px; font-weight: 700; color: var(--accent-ink); background: #eef6fe; border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; }
+    .app-card .status { color: var(--muted); font-size: 14px; padding: 18px 4px; }
+    .app-card .status.error { color: var(--error); }
+    .code-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .code-form input { font: inherit; font-size: 18px; letter-spacing: .08em; padding: 8px 12px; border: 1px solid #c9d6e6; border-radius: 10px; min-width: 0; flex: 1 1 200px; max-width: 280px; }
+    footer { margin-top: var(--space-l); font-size: 12px; color: #6c7b8d; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .app-card { animation: none; } .chip, .btn { transition: none; } }
+    @media (max-width: 600px) {
+      .polymath-header { padding: 10px 12px; }
+      .polymath-logo { height: 44px; }
+      main { padding: 16px 10px 40px; }
+      .app-card { padding: 12px 10px; border-radius: 12px; }
+    }
+  </style>
+  <script src="../vendor/qrcode-generator.js" defer></script>
+  <script src="../question-apps.js?v=2" defer></script>
+</head>
+<body>
+  <header class="polymath-header">
+    <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre">
+    <span class="brand">Worksheet apps</span>
+  </header>
+  <main>
+    <h1 id="pack-title">Every app on your worksheet</h1>
+    <p class="intro" id="pack-intro">Finished the worksheet? Each question's app is below. Change the controls, make a prediction, and see what happens. Too small? Press <strong>A+</strong>, drag the bar under an app, or open it <strong>⛶ Full screen</strong>.</p>
+    <div id="pack-status" class="message" role="status">Loading the apps…</div>
+    <form id="code-form" class="message" hidden>
+      <div><strong>Type the code from your worksheet</strong></div>
+      <div style="font-size:14px;color:var(--muted)">It is the part after <strong>polymathlc.com.sg/apps#</strong> on the sheet.</div>
+      <div class="code-form">
+        <input id="code-input" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="80" aria-label="Code from the worksheet" placeholder="e.g. 1n6044k0d9">
+        <button class="btn primary" type="submit">Open the apps</button>
+      </div>
+    </form>
+    <div id="pack-toolbar" class="toolbar" hidden>
+      <div class="chips" id="pack-chips" aria-label="Jump to a question"></div>
+      <span class="label">All apps</span>
+      <button class="btn" type="button" id="all-smaller" aria-label="Make every app smaller">A−</button>
+      <span class="size-value" id="all-size" aria-live="polite">100%</span>
+      <button class="btn" type="button" id="all-bigger" aria-label="Make every app bigger">A+</button>
+    </div>
+    <div id="pack-apps"></div>
+    <footer>Your answers are not recorded here. You can restart and explore as often as you like.</footer>
+  </main>
+  <script>
+  (function () {
+    'use strict';
+    var LOAD_AT_ONCE = 3;
+    var statusBox = document.getElementById('pack-status');
+    var codeForm = document.getElementById('code-form');
+    var codeInput = document.getElementById('code-input');
+    var toolbar = document.getElementById('pack-toolbar');
+    var chipsBox = document.getElementById('pack-chips');
+    var appsBox = document.getElementById('pack-apps');
+    var titleEl = document.getElementById('pack-title');
+    var allSize = document.getElementById('all-size');
+    var currentRun = 0;
+
+    function showStatus(text, isError) {
+      statusBox.hidden = !text;
+      statusBox.textContent = text || '';
+      statusBox.classList.toggle('error', !!isError);
+    }
+    function questionLabel(item) {
+      return item.n ? 'Question ' + item.n : '';
+    }
+    function cardId(index) { return 'app-' + (index + 1); }
+
+    function askForCode(message) {
+      showStatus(message || '', !!message);
+      codeForm.hidden = false;
+      toolbar.hidden = true;
+      appsBox.textContent = '';
+      titleEl.textContent = 'Every app on your worksheet';
+      try { codeInput.focus(); } catch (e) { /* no focus on some phones */ }
+    }
+
+    codeForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var raw = String(codeInput.value || '').trim().replace(/^.*#/, '').toLowerCase();
+      var code = window.QuestionApps.parsePackHash(raw);
+      if (!code) { askForCode('That code is not quite right. It has 10 letters and numbers, like 1n6044k0d9.'); return; }
+      if (location.hash === '#' + code) start(); else location.hash = code;
+    });
+
+    function allZoom() {
+      var first = appsBox.querySelector('[data-qa-shell]');
+      return first ? window.QuestionApps.clampZoom(first.getAttribute('data-qa-zoom')) : 1;
+    }
+    function setAllZoom(direction) {
+      var apps = window.QuestionApps;
+      var next = apps.nextZoom(allZoom(), direction);
+      appsBox.querySelectorAll('[data-qa-shell]').forEach(function (shell) { apps.setZoom(shell, next); });
+      allSize.textContent = Math.round(next * 100) + '%';
+    }
+    document.getElementById('all-smaller').addEventListener('click', function () { setAllZoom(-1); });
+    document.getElementById('all-bigger').addEventListener('click', function () { setAllZoom(1); });
+    // One app's own A− / A+ moves the "All apps" number too, so it never lies.
+    appsBox.addEventListener('click', function () {
+      setTimeout(function () { allSize.textContent = Math.round(allZoom() * 100) + '%'; }, 0);
+    });
+
+    function renderCards(pack) {
+      appsBox.textContent = '';
+      chipsBox.textContent = '';
+      pack.items.forEach(function (item, index) {
+        var card = document.createElement('section');
+        card.className = 'app-card';
+        card.id = cardId(index);
+        card.style.animationDelay = Math.min(index, 8) * 70 + 'ms';
+        var heading = document.createElement('h2');
+        var label = questionLabel(item);
+        if (label) {
+          var badge = document.createElement('span');
+          badge.className = 'qno';
+          badge.textContent = label;
+          heading.appendChild(badge);
+        }
+        var name = document.createElement('span');
+        name.className = 'app-name';
+        name.textContent = item.title || 'Explore this question';
+        heading.appendChild(name);
+        card.appendChild(heading);
+        var holder = document.createElement('div');
+        holder.className = 'status';
+        holder.setAttribute('data-app-holder', '');
+        holder.textContent = 'Loading this app…';
+        card.appendChild(holder);
+        appsBox.appendChild(card);
+
+        var chip = document.createElement('a');
+        chip.className = 'chip';
+        chip.href = '#' + pack.code;
+        chip.textContent = label ? 'Q' + item.n : 'App ' + (index + 1);
+        chip.setAttribute('aria-label', 'Jump to ' + (label || 'app ' + (index + 1)));
+        chip.addEventListener('click', function (event) {
+          event.preventDefault();
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        chipsBox.appendChild(chip);
+      });
+      toolbar.hidden = pack.items.length < 1;
+      allSize.textContent = Math.round(window.QuestionApps.clampZoom((function () { try { return localStorage.getItem('polymath-question-app-zoom') || 1; } catch (e) { return 1; } })()) * 100) + '%';
+    }
+
+    function loadOne(pack, index, run) {
+      var apps = window.QuestionApps;
+      var item = pack.items[index];
+      var card = document.getElementById(cardId(index));
+      var holder = card && card.querySelector('[data-app-holder]');
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = setTimeout(function () { if (controller) controller.abort(); }, 20000);
+      return apps.loadApp(item, { signal: controller ? controller.signal : undefined }).then(function (payload) {
+        if (run !== currentRun || !holder) return;
+        var wrap = document.createElement('div');
+        wrap.innerHTML = apps.resizableFrame({ title: payload.title || item.title, html: payload.html, height: payload.height || item.height });
+        holder.replaceWith(wrap.firstChild);
+      }).catch(function (error) {
+        if (run !== currentRun || !holder) return;
+        holder.classList.add('error');
+        holder.textContent = error && error.name === 'AbortError' ? 'This app took too long to load. Refresh to try again.' : (error && error.message) || 'This app could not load. Check your connection and refresh.';
+      }).then(function () { clearTimeout(timer); });
+    }
+    function loadAll(pack, run) {
+      var next = 0;
+      function worker() {
+        if (run !== currentRun || next >= pack.items.length) return Promise.resolve();
+        var index = next++;
+        return loadOne(pack, index, run).then(worker);
+      }
+      var workers = [];
+      for (var i = 0; i < Math.min(LOAD_AT_ONCE, pack.items.length); i++) workers.push(worker());
+      return Promise.all(workers);
+    }
+
+    function start() {
+      var apps = window.QuestionApps;
+      var run = ++currentRun;
+      codeForm.hidden = true;
+      toolbar.hidden = true;
+      appsBox.textContent = '';
+      var code = apps.parsePackHash(location.hash);
+      if (!code) {
+        askForCode(location.hash && location.hash.length > 1 ? 'That link is not complete. Type the code from your worksheet.' : '');
+        return;
+      }
+      showStatus('Loading the apps…', false);
+      fetch(apps.packFirestoreUrl(code), { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (response) {
+        if (response.status === 404) throw new Error('missing');
+        if (!response.ok) throw new Error('unavailable');
+        return response.json();
+      }).then(function (json) {
+        if (run !== currentRun) return;
+        var pack = apps.verifiedPack(code, apps.packFromFirestore(json));
+        if (!pack) throw new Error('mismatch');
+        var count = pack.items.length;
+        titleEl.textContent = pack.title ? pack.title : 'Every app on your worksheet';
+        document.title = (pack.title ? pack.title + ' · ' : '') + 'Worksheet apps · Polymath';
+        showStatus(count + ' interactive app' + (count === 1 ? '' : 's') + ' from this worksheet.', false);
+        renderCards(pack);
+        return loadAll(pack, run);
+      }).catch(function (error) {
+        if (run !== currentRun) return;
+        var why = error && error.message;
+        if (why === 'missing') askForCode('We could not find apps for that code. Check it against your worksheet.');
+        else if (why === 'mismatch') askForCode('This link does not match its apps. Ask your teacher for a new worksheet link.');
+        else showStatus('The apps could not load. Check your connection and refresh to try again.', true);
+      });
+    }
+
+    function boot() {
+      if (!window.QuestionApps || typeof window.QuestionApps.verifiedPack !== 'function') {
+        showStatus('This page could not start. Refresh to try again.', true);
+        return;
+      }
+      window.addEventListener('hashchange', start);
+      start();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    window.WorksheetAppsPage = { start: start };
+  })();
+  </script>
+</body>
+</html>
