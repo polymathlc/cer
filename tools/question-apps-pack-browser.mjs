@@ -219,6 +219,67 @@ try {
   docs = { [code]: restDoc(items) };
   lockStatus = 404;
 
+  // ── 📚 polymathlc.com.sg/apps with no code: every app, every topic ──
+  {
+    const fsValue = v => Array.isArray(v) ? { arrayValue: { values: v.map(fsValue) } }
+      : v && typeof v === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fsValue(x)])) } }
+      : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) };
+    const merged = apps.mergeBankIntoLibrary({ title: 'Every <app>' }, [
+      { topic: 'Heat', level: 'P5', order: 4, qid: 'q1', block: 'w1', title: 'Grasshopper <lab>', q: 'Heat cups', id: idA, token: TOKEN, height: 400 },
+      { topic: 'Light', level: 'P4', order: 2, qid: 'q2', block: 'w2', title: 'Shadows', q: 'Shadow length', id: idB, token: TOKEN, height: 500 },
+      { topic: 'Light', level: 'P4', order: 2, qid: 'q3', block: 'w3', title: 'Hidden one', q: 'x', id: idB, token: TOKEN, height: 500 },
+    ]).library;
+    merged.topics[0].items[1].hidden = true;
+    merged.topics[1].items.push({ kind: 'video', key: 'evideo0001', src: 'added', title: 'Heat lesson', note: 'Watch first', url: 'https://youtu.be/dQw4w9WgXcQ' });
+    merged.topics[1].items.push({ kind: 'link', key: 'elink00001', src: 'added', title: 'Heat notes', url: 'https://polymathlc.com.sg/notes' });
+    docs = { [apps.LIBRARY_ID]: JSON.stringify({ name: 'x', fields: fsValue(merged).mapValue.fields }) };
+    lockStatus = 404;
+    const page = await newPage({ width: 390, height: 844 });
+    await page.goto(origin + '/apps/');
+    await page.locator('#code-form:not([hidden])').waitFor();
+    assert.equal(await page.locator('.topic').count(), 0, 'not protected: the library is left out, the code box shows');
+    lockStatus = 403;
+    await page.reload();
+    await page.locator('.topic').first().waitFor();
+    assert.equal(await page.locator('#pack-title').textContent(), 'Every <app>');
+    const topics = await page.locator('.topic').evaluateAll(list => list.map(t => t.querySelector('h2').textContent));
+    assert.deepEqual(topics, ['P4Light1 item', 'P5Heat3 items'], 'syllabus order; the hidden app is left out');
+    assert.match(await page.locator('#pack-status').textContent(), /2 interactive apps, 1 video, 1 link across 2 topics/);
+    assert.equal(await page.locator('.lib-card[data-kind="app"] iframe').count(), 0, 'apps wait to be opened');
+    assert.equal(await page.locator('#code-form:not([hidden])').count(), 1, 'a worksheet code can still be typed');
+    assert.equal(await page.locator('#teacher-edit-link').getAttribute('href'), 'https://polymathlc.github.io/cer/#apps-library');
+    const light = page.locator('.lib-card[data-kind="app"]').first();
+    assert.match(await light.locator('.q').textContent(), /Shadow length/);
+    await light.locator('.open-app').click();
+    await light.locator('[data-qa-shell] iframe').waitFor();
+    assert.equal(await page.frameLocator('.lib-card[data-kind="app"] iframe').first().locator('#w').textContent(), 'App B');
+    assert.match(await page.locator('.lib-card[data-kind="video"] iframe').getAttribute('src'), /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+    await page.fill('#lib-search', 'notes');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await page.locator('.lib-card:not([hidden])').evaluateAll(l => l.map(c => c.getAttribute('data-kind'))), ['link']);
+    assert.equal(await page.locator('.topic:not([hidden])').count(), 1);
+    await page.fill('#lib-search', 'zzzz');
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#lib-empty:not([hidden])').count(), 1);
+    await page.fill('#lib-search', '');
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('.lib-card:not([hidden])').count(), 4);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll on a phone');
+    await page.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'apps-library-phone.png'), fullPage: true });
+    // A typed worksheet code still opens that worksheet, and #all comes back.
+    docs[code] = restDoc(items);
+    await page.fill('#code-input', code);
+    await page.click('#code-form button');
+    await page.locator('#app-2 iframe').waitFor();
+    assert.equal(await page.locator('#lib-search').isHidden(), true);
+    await page.evaluate(() => { location.hash = 'all'; });
+    await page.locator('.topic').first().waitFor();
+    assert.ok(firestoreReads.some(u => u.endsWith('/questionAppPacks/all-apps')));
+    await page.close();
+    docs = { [code]: restDoc(items) };
+    lockStatus = 404;
+  }
+
   // ── a tablet ──
   const tablet = await newPage({ width: 820, height: 1180 });
   await tablet.goto(origin + '/apps/#' + code);

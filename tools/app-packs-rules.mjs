@@ -38,9 +38,12 @@ export const APP_PACK_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.s
 export const APP_PACK_ROOT = 'questionAppPacks';
 export const APP_PACK_EXTRA_FIELDS = ['extras', 'extrasBy', 'extrasUpdatedAt'];
 export const LOCK_PROBE_ID = '_lock_probe';
+// The every-app page's one document (QuestionApps.LIBRARY_ID; a test holds it).
+export const APP_LIBRARY_ID = 'all-apps';
 const list = a => JSON.stringify(a).replace(/"/g, "'").replace(/,/g, ', ');
 
-export const APP_PACK_RULE = `    // BEGIN polymath-app-packs-v1
+// v1 (published 2026-12-08), kept byte for byte so it can be upgraded in place.
+export const APP_PACK_RULE_V1 = `    // BEGIN polymath-app-packs-v1
     // Worksheet apps links (polymathlc.com.sg/apps#<code>): anyone reads a
     // pack, any signed-in export files a new one, and only the centre's admins
     // add videos / apps / links to it or change it later. The catch-all below
@@ -68,6 +71,40 @@ export const APP_PACK_RULE = `    // BEGIN polymath-app-packs-v1
 
 `;
 
+export const APP_PACK_RULE = `    // BEGIN polymath-app-packs-v2
+    // Worksheet apps links (polymathlc.com.sg/apps#<code>): anyone reads a
+    // pack, any signed-in export files a new one, and only the centre's admins
+    // add videos / apps / links to it or change it later. The catch-all below
+    // skips this path. A non-code id (the page's _lock_probe) is refused.
+    // v2: one more document, ${APP_LIBRARY_ID}, the "every app, every topic"
+    // page (polymathlc.com.sg/apps): anyone reads it, admins alone write it.
+    function isAppPackPath() {
+      return request.path[3] == '${APP_PACK_ROOT}';
+    }
+    function isAppPackAdmin() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '').lower() in ${list(APP_PACK_ADMINS)};
+    }
+    function isAppPackCode(code) {
+      return code.matches('^[0-9a-z]{10}$');
+    }
+    function isAppLibraryId(code) {
+      return code == '${APP_LIBRARY_ID}';
+    }
+    match /${APP_PACK_ROOT}/{appPackCode} {
+      allow get: if isAppPackCode(appPackCode) || isAppLibraryId(appPackCode);
+      allow list: if isAppPackAdmin();
+      allow create: if isAppPackCode(appPackCode) && request.auth != null
+        && (isAppPackAdmin() || !request.resource.data.keys().hasAny(${list(APP_PACK_EXTRA_FIELDS)}))
+        || isAppLibraryId(appPackCode) && isAppPackAdmin();
+      allow update: if (isAppPackCode(appPackCode) || isAppLibraryId(appPackCode)) && isAppPackAdmin();
+      allow delete: if isAppPackAdmin();
+    }
+    // END polymath-app-packs-v2
+
+`;
+
 const CATCH_ALL = /allow read, write: if !isPermanentStudentHistoryPath\(\) && !isLiveServerPath\(\)((?: && !\w+\(\))*);/g;
 const CATCH_ALL_MATCH = /^([ \t]*)match\s+\/\{\w+=\*\*\}\s*\{/m;
 export const PREDICATE = ' && !isAppPackPath()';
@@ -85,13 +122,19 @@ export function addAppPackRules(source) {
     throw new Error('Expected one shared catch-all line; review changed rules first.');
   const installed = lines[0].includes(PREDICATE + ';') || lines[0].includes(PREDICATE + ' &&');
   if (installed) {
-    if (!source.includes(APP_PACK_RULE) || count(source, /BEGIN polymath-app-packs-v1/g) !== 1
+    // v1 → v2 in place: the same predicate, the block swapped byte for byte.
+    const v1 = source.includes(APP_PACK_RULE_V1) && !source.includes(APP_PACK_RULE);
+    const block = v1 ? APP_PACK_RULE_V1 : APP_PACK_RULE;
+    if (!source.includes(block) || count(source, /BEGIN polymath-app-packs-v\d/g) !== 1
         || count(source, /function isAppPackPath/g) !== 1 || count(source, /isAppPackPath\(\)/g) !== 2)
       throw new Error('Ambiguous existing worksheet-link protection.');
-    return source;
+    if (!v1) return source;
+    const upgraded = source.replace(APP_PACK_RULE_V1, () => APP_PACK_RULE);
+    if (upgraded.replace(APP_PACK_RULE, () => APP_PACK_RULE_V1) !== source) throw new Error('Unrelated rules would change.');
+    return upgraded;
   }
-  if (source.includes('polymath-app-packs-v1') || source.includes('isAppPackPath')
-      || /function\s+isAppPackAdmin\b/.test(source) || new RegExp(`match\\s+/${APP_PACK_ROOT}/`).test(source))
+  if (source.includes('polymath-app-packs-v') || source.includes('isAppPackPath')
+      || /function\s+isAppPackAdmin\b/.test(source) || /function\s+isAppLibraryId\b/.test(source) || new RegExp(`match\\s+/${APP_PACK_ROOT}/`).test(source))
     throw new Error('A partial worksheet-link protection is already there; review changed rules first.');
   const updated = source.replace(CATCH_ALL_MATCH, whole => APP_PACK_RULE + whole)
     .replace(CATCH_ALL, line => line.slice(0, -1) + PREDICATE + ';');
@@ -158,6 +201,18 @@ export function appPackRuleTests() {
     cases.push(appPackCase(path, 'delete', 'ALLOW', uid, { data: withExtras }));
     cases.push(appPackCase(APP_PACK_ROOT + '/' + LOCK_PROBE_ID, 'create', 'DENY', uid, { data: plain }));
   }
+  // v2: the every-app page. Anyone reads it; only admins write it, even signed in.
+  const lib = APP_PACK_ROOT + '/' + APP_LIBRARY_ID;
+  const library = { v: 1, kind: 'library', title: 'Every app', topics: [] };
+  for (const uid of [null, ...SIGNED_IN_UIDS, ...ADMIN_UIDS]) {
+    cases.push(appPackCase(lib, 'get', 'ALLOW', uid, { data: library }));
+    for (const id of [APP_LIBRARY_ID + 'x', 'All-apps', 'all_apps'])
+      cases.push(appPackCase(APP_PACK_ROOT + '/' + id, 'get', 'DENY', uid));
+  }
+  for (const uid of [null, ...SIGNED_IN_UIDS])
+    for (const method of ['create', 'update', 'delete']) cases.push(appPackCase(lib, method, 'DENY', uid, { data: library }));
+  for (const uid of ADMIN_UIDS)
+    for (const method of ['create', 'update', 'delete']) cases.push(appPackCase(lib, method, 'ALLOW', uid, { data: library }));
   return cases;
 }
 

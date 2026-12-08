@@ -29,7 +29,7 @@ const items = [{ n: '3', id: ID('a'), token: TOKEN, title: 'Grasshopper lab', he
 const code = apps.packCode(items);
 
 const fakes = `
-  window.__log = { toasts: [], updates: [], uploads: [], published: [] };
+  window.__log = { toasts: [], updates: [], uploads: [], published: [], sets: [] };
   const escapeHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const showToast = (m, k) => window.__log.toasts.push([k, m]);
   const auth = { currentUser: window.__user };
@@ -40,7 +40,12 @@ const fakes = `
   const doc = (d, c, id) => ({ c, id });
   const collection = (d, c) => ({ c });
   const orderBy = (f, d) => ({ f, d }), limit = n => ({ n }), query = (...a) => ({ a });
-  const getDoc = async ref => ({ exists: () => ref.id === PACK.code, data: () => JSON.parse(JSON.stringify(PACK)) });
+  const getDoc = async ref => ref.id === 'all-apps'
+    ? ({ exists: () => !!window.__lib, data: () => JSON.parse(JSON.stringify(window.__lib)) })
+    : ({ exists: () => ref.id === PACK.code, data: () => JSON.parse(JSON.stringify(PACK)) });
+  const setDoc = async (ref, data) => { window.__log.sets.push({ ref, data: JSON.parse(JSON.stringify(data)) }); window.__lib = JSON.parse(JSON.stringify(data)); };
+  const currentTopics = () => ['Heat', 'Energy'];
+  const getTopicLevel = t => ({ Heat: 'P4', Energy: 'P5' })[t] || 'P6';
   const getDocs = async () => ({ docs: [{ id: PACK.code, data: () => JSON.parse(JSON.stringify(PACK)) }, { id: 'zzzzzzzzzz', data: () => ({ title: 'Broken', items: [] }) }] });
   const serverTimestamp = () => 'TS';
   const updateDoc = async (ref, data) => { window.__log.updates.push({ ref, data: JSON.parse(JSON.stringify(data)) }); };
@@ -55,7 +60,8 @@ const fakes = `
   };
   const getDownloadURL = async ref => 'https://firebasestorage.googleapis.com/v0/b/mathgen--app.firebasestorage.app/o/' + encodeURIComponent(ref.path) + '?alt=media&token=t';
   const questionBank = [{ id: 'q9', qno: 412, title: 'Pendulum', topic: 'Energy', blocks: [{ id: 'w1', type: 'widget', title: 'Pendulum lab', html: '<p>swing</p>', height: 520 }] },
-                        { id: 'q10', title: 'No app', topic: 'Heat', blocks: [{ id: 't', type: 'text', content: 'x' }] }];
+                        { id: 'q10', title: 'No app', topic: 'Heat', blocks: [{ id: 't', type: 'text', content: 'x' }] },
+                        { id: 'q11', title: 'Hot cups', topic: 'Heat', blocks: [{ id: 'w2', type: 'widget', title: 'Cup lab', html: '<p>cups</p>', height: 480 }] }];
   async function _widgetPublishBlock(b) {
     window.__log.published.push(b.title);
     b.appUrl = window.QuestionApps.viewerUrl('${ID('c')}', '${TOKEN}');
@@ -135,7 +141,7 @@ try {
 
   // 🧩 an app from the bank (only questions with apps are listed)
   await page.click('.wl-tabs button:has-text("App")');
-  assert.equal(await page.locator('#wlBankList .wl-row').count(), 1);
+  assert.equal(await page.locator('#wlBankList .wl-row').count(), 2);
   await page.fill('#wlOverlay input[aria-label="Search questions with apps"]', '#412');
   assert.equal(await page.locator('#wlBankList .wl-row').count(), 1);
   await page.click('#wlBankList button:has-text("Add")');
@@ -190,6 +196,53 @@ try {
   assert.equal(await page.evaluate(() => _wl.dirty), false);
   await page.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'worksheet-links-editor.png'), fullPage: false });
   await page.close();
+
+  // ── 📚 the every-app page: the bank comes in by topic, additions per topic, one setDoc ──
+  {
+    const lp = await open();
+    await lp.evaluate(() => wlOpen());
+    await lp.locator('.wl-library-card').waitFor();
+    await lp.click('.wl-library-card button:has-text("Edit it")');
+    await lp.locator('.wl-topic').first().waitFor();
+    assert.match(await lp.locator('.wl-band.ok').first().textContent(), /This page is new: every app in the bank \(2\)/);
+    assert.deepEqual(await lp.locator('.wl-topic summary b').allTextContents(), ['Heat', 'Energy'], 'syllabus order: P4 then P5');
+    assert.equal(await lp.evaluate(() => _wl.dirty), true, 'a new page needs a save');
+    // Rename the Heat app, hide the Energy one, add a YouTube video to Energy.
+    await lp.click('.wl-topic:has-text("Heat") summary');
+    await lp.fill('.wl-topic:has-text("Heat") .wl-row input >> nth=0', 'Hot and cold cups');
+    await lp.click('.wl-topic:has-text("Energy") summary');
+    await lp.click('.wl-topic:has-text("Energy") button:has-text("Hide")');
+    await lp.selectOption('.wl-add select', { label: 'P5 · Energy' });
+    await lp.fill('#wlAddTitle', 'Energy lesson');
+    await lp.fill('#wlVideoUrl', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await lp.click('button:has-text("Add video")');
+    await lp.locator('.wl-topic:has-text("Energy") .wl-row:has-text("Added")').waitFor();
+    await lp.click('.wl-foot button:has-text("Save")');
+    await lp.waitForFunction(() => window.__log.sets.length === 1);
+    const set = (await lp.evaluate(() => window.__log.sets))[0];
+    assert.equal(set.ref.c, 'questionAppPacks');
+    assert.equal(set.ref.id, 'all-apps');
+    assert.equal(set.data.updatedBy, 'admin-uid');
+    assert.deepEqual(set.data.topics.map(t => [t.name, t.level, t.items.map(i => i.title + (i.hidden ? ' (hidden)' : '') + ' ' + i.src)]),
+      [['Heat', 'P4', ['Hot and cold cups bank']], ['Energy', 'P5', ['Pendulum lab (hidden) bank', 'Energy lesson added']]]);
+    assert.equal(apps.libraryView(set.data).counts.apps, 1);
+    assert.equal(await lp.evaluate(() => window.__log.updates.length), 0, 'no worksheet link was touched');
+    await lp.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'every-app-editor.png'), fullPage: false });
+    // Opening again: nothing new, edits kept, nothing to save.
+    await lp.click('button:has-text("All links")');
+    await lp.click('.wl-library-card button:has-text("Edit it")');
+    await lp.locator('.wl-topic').first().waitFor();
+    assert.equal(await lp.evaluate(() => _wl.dirty), false);
+    assert.equal(await lp.evaluate(() => _wl.lib.topics[0].items[0].title), 'Hot and cold cups');
+    await lp.click('button:has-text("All links")');
+    // An admin saves a question with a new app: the page follows on its own.
+    await lp.evaluate(() => { questionBank.push({ id: 'q12', title: 'Magnets', topic: 'Energy', blocks: [{ id: 'w3', type: 'widget', title: 'Magnet lab', html: '<p>m</p>' }] }); wlLibraryQuestionSaved(questionBank[questionBank.length - 1]); });
+    await lp.waitForFunction(() => window.__log.sets.length === 2, null, { timeout: 15000 });
+    const auto = (await lp.evaluate(() => window.__log.sets))[1].data;
+    assert.deepEqual(auto.topics[1].items.map(i => i.title), ['Pendulum lab', 'Energy lesson', 'Magnet lab']);
+    assert.equal(auto.topics[1].items[0].hidden, true, 'the admin\'s hide survives');
+    await lp.close();
+  }
 
   // ── the protection is off: a yellow band says students will not see additions ──
   const off = await open({ lock: 404, width: 390, height: 844 });

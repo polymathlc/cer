@@ -23,6 +23,11 @@
     when the worksheet-links rules are live: a signed-out read of
     questionAppPacks/_lock_probe answers 403 (tools/app-packs-rules.mjs).
     Without that anyone could have written them, so they are left out.
+    📚 v1.489.0: polymathlc.com.sg/apps with NOTHING after it (or #all) is the
+    centre's permanent page of every app, every topic: questionAppPacks/all-apps
+    (QuestionApps.LIBRARY_ID), written only by the admins from CER's 🔗 Worksheet
+    links → 📚 Every app page. Shown only while the same protection is live;
+    apps open one at a time when tapped and are byte-checked like every other.
   -->
   <style>
     :root {
@@ -76,6 +81,16 @@
     .app-card .note { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
     .pack-link { display: inline-block; font-weight: 700; color: var(--accent-ink); background: #eef6fe; border: 1px solid var(--accent); border-radius: 10px; padding: 10px 16px; text-decoration: none; }
     .added-head { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+    .lib-search { font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid #c9d6e6; border-radius: 10px; flex: 1 1 220px; min-width: 0; max-width: 360px; }
+    .topic { margin: 0 0 var(--space-xl); scroll-margin-top: 70px; }
+    .topic > h2 { font-size: 1.3rem; margin: 0 0 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .topic .level { font-size: 12px; font-weight: 700; color: var(--accent-ink); background: #eef6fe; border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; }
+    .topic .count { font-size: 13px; color: var(--muted); font-weight: 400; }
+    .lib-card { margin-bottom: var(--space-m); }
+    .lib-card .q { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+    .lib-card .open-app { margin-top: 4px; }
+    .lib-empty { color: var(--muted); }
+    #lib-code { margin-top: var(--space-xl); }
     footer { margin-top: var(--space-l); font-size: 12px; color: #6c7b8d; }
     footer a { color: #6c7b8d; }
     @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -88,7 +103,7 @@
     }
   </style>
   <script src="../vendor/qrcode-generator.js" defer></script>
-  <script src="../question-apps.js?v=3" defer></script>
+  <script src="../question-apps.js?v=4" defer></script>
 </head>
 <body>
   <header class="polymath-header">
@@ -108,6 +123,7 @@
       </div>
     </form>
     <div id="pack-toolbar" class="toolbar" hidden>
+      <input id="lib-search" class="lib-search" type="search" placeholder="Search apps and videos" aria-label="Search every app and video" hidden>
       <div class="chips" id="pack-chips" aria-label="Jump to a question"></div>
       <span class="label">All apps</span>
       <button class="btn" type="button" id="all-smaller" aria-label="Make every app smaller">A−</button>
@@ -115,6 +131,7 @@
       <button class="btn" type="button" id="all-bigger" aria-label="Make every app bigger">A+</button>
     </div>
     <div id="pack-apps"></div>
+    <p id="lib-empty" class="lib-empty" hidden>Nothing matches that search.</p>
     <footer>Your answers are not recorded here. You can restart and explore as often as you like.<span id="teacher-edit" hidden> · <a id="teacher-edit-link" href="https://polymathlc.github.io/cer/" target="_blank" rel="noopener">Teacher: add videos, apps or links to this page</a></span></footer>
   </main>
   <script>
@@ -129,7 +146,13 @@
     var appsBox = document.getElementById('pack-apps');
     var titleEl = document.getElementById('pack-title');
     var allSize = document.getElementById('all-size');
+    var searchBox = document.getElementById('lib-search');
+    var libEmpty = document.getElementById('lib-empty');
+    var introEl = document.getElementById('pack-intro');
+    var packIntroHtml = introEl.innerHTML;
+    var LIBRARY_INTRO = 'Every interactive app from our science questions, topic by topic, with videos and links from your teachers. Tap an app to open it, change the controls and see what happens. Too small? Press A+, drag the bar under an app, or open it full screen.';
     var currentRun = 0;
+    var libraryState = null;
 
     function showStatus(text, isError) {
       statusBox.hidden = !text;
@@ -143,6 +166,10 @@
 
     function askForCode(message) {
       showStatus(message || '', !!message);
+      statusBox.after(codeForm);
+      searchBox.hidden = true;
+      libEmpty.hidden = true;
+      introEl.innerHTML = packIntroHtml;
       codeForm.hidden = false;
       toolbar.hidden = true;
       appsBox.textContent = '';
@@ -295,13 +322,208 @@
         .catch(function () { return false; });
     }
 
+    // ── 📚 every app, every topic (polymathlc.com.sg/apps with no code) ──
+    function storedZoomText() {
+      var zoom = 1;
+      try { zoom = localStorage.getItem('polymath-question-app-zoom') || 1; } catch (e) { /* private mode */ }
+      return Math.round(window.QuestionApps.clampZoom(zoom) * 100) + '%';
+    }
+    function openLibraryApp(item, button) {
+      var apps = window.QuestionApps;
+      var run = currentRun;
+      button.disabled = true;
+      button.textContent = 'Loading the app…';
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = setTimeout(function () { if (controller) controller.abort(); }, 20000);
+      apps.loadApp(item, { signal: controller ? controller.signal : undefined }).then(function (payload) {
+        if (run !== currentRun) return;
+        var wrap = document.createElement('div');
+        wrap.innerHTML = apps.resizableFrame({ title: payload.title || item.title, html: payload.html, height: payload.height || item.height });
+        button.replaceWith(wrap.firstChild);
+      }).catch(function (error) {
+        if (run !== currentRun) return;
+        var box = document.createElement('div');
+        box.className = 'status error';
+        box.textContent = error && error.name === 'AbortError' ? 'This app took too long to load. Try again.' : (error && error.message) || 'This app could not load. Check your connection and try again.';
+        button.disabled = false;
+        button.textContent = '▶ Try again';
+        button.before(box);
+        setTimeout(function () { box.remove(); }, 8000);
+      }).then(function () { clearTimeout(timer); });
+    }
+    function libraryCard(item) {
+      var card = document.createElement('article');
+      card.className = 'app-card lib-card';
+      card.setAttribute('data-key', item.key);
+      card.setAttribute('data-kind', item.kind);
+      card.setAttribute('data-source', item.src);
+      var heading = document.createElement('h2');
+      var name = document.createElement('span');
+      name.className = 'app-name';
+      name.textContent = item.title;
+      heading.appendChild(name);
+      if (item.kind !== 'app' || item.src === 'added') {
+        var tag = document.createElement('span');
+        tag.className = 'new-tag';
+        tag.textContent = item.kind === 'video' ? '🎬 Video' : item.kind === 'link' ? '🔗 Link' : '✨ App';
+        heading.appendChild(tag);
+      }
+      card.appendChild(heading);
+      if (item.q) {
+        var from = document.createElement('p');
+        from.className = 'q';
+        from.textContent = 'From the question: ' + item.q;
+        card.appendChild(from);
+      }
+      if (item.note) {
+        var note = document.createElement('p');
+        note.className = 'note';
+        note.textContent = item.note;
+        card.appendChild(note);
+      }
+      if (item.kind === 'app') {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn primary open-app';
+        button.textContent = '▶ Open the app';
+        button.addEventListener('click', function () { openLibraryApp(item, button); });
+        card.appendChild(button);
+      } else if (item.kind === 'video') {
+        var player = document.createElement('div');
+        // The shared renderer escapes every value it writes.
+        player.innerHTML = window.QuestionApps.videoEmbed(item);
+        if (player.firstChild) card.appendChild(player.firstChild);
+      } else {
+        var link = document.createElement('a');
+        link.className = 'pack-link';
+        link.href = item.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = '🔗 ' + (item.title || 'Open the link');
+        card.appendChild(link);
+      }
+      return card;
+    }
+    function renderLibrary(view) {
+      appsBox.textContent = '';
+      chipsBox.textContent = '';
+      view.topics.forEach(function (topic, index) {
+        var section = document.createElement('section');
+        section.className = 'topic';
+        section.id = 'topic-' + topic.key;
+        section.setAttribute('data-topic', topic.key);
+        var heading = document.createElement('h2');
+        if (topic.level) {
+          var level = document.createElement('span');
+          level.className = 'level';
+          level.textContent = topic.level;
+          heading.appendChild(level);
+        }
+        var name = document.createElement('span');
+        name.textContent = topic.name;
+        heading.appendChild(name);
+        var count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = topic.items.length + ' item' + (topic.items.length === 1 ? '' : 's');
+        heading.appendChild(count);
+        section.appendChild(heading);
+        topic.items.forEach(function (item) { section.appendChild(libraryCard(item)); });
+        appsBox.appendChild(section);
+
+        var chip = document.createElement('a');
+        chip.className = 'chip';
+        chip.href = '#all';
+        chip.setAttribute('data-topic', topic.key);
+        chip.textContent = topic.name;
+        chip.setAttribute('aria-label', 'Jump to ' + topic.name);
+        chip.addEventListener('click', function (event) {
+          event.preventDefault();
+          section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        chipsBox.appendChild(chip);
+        section.style.animationDelay = Math.min(index, 6) * 60 + 'ms';
+      });
+    }
+    function applySearch() {
+      if (!libraryState) return;
+      var view = window.QuestionApps.libraryView(libraryState.library, searchBox.value);
+      var keep = {};
+      view.topics.forEach(function (topic) {
+        keep['topic:' + topic.key] = true;
+        topic.items.forEach(function (item) { keep[item.key] = true; });
+      });
+      appsBox.querySelectorAll('[data-topic]').forEach(function (section) { section.hidden = !keep['topic:' + section.getAttribute('data-topic')]; });
+      appsBox.querySelectorAll('.lib-card').forEach(function (card) { card.hidden = !keep[card.getAttribute('data-key')]; });
+      chipsBox.querySelectorAll('[data-topic]').forEach(function (chip) { chip.hidden = !keep['topic:' + chip.getAttribute('data-topic')]; });
+      libEmpty.hidden = view.topics.length > 0;
+      libraryState.shown = view.counts;
+    }
+    var searchTimer = 0;
+    searchBox.addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(applySearch, 150);
+    });
+
+    function startLibrary(run) {
+      var apps = window.QuestionApps;
+      showStatus('Loading every app…', false);
+      var locked = lockIsLive();
+      fetch(apps.libraryFirestoreUrl(), { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (response) {
+        if (response.status === 404 || response.status === 403) throw new Error('missing');
+        if (!response.ok) throw new Error('unavailable');
+        return response.json();
+      }).then(function (json) {
+        return locked.then(function (live) { return { json: json, live: live }; });
+      }).then(function (got) {
+        if (run !== currentRun) return;
+        // Without the protection anyone could have written this document.
+        if (!got.live) throw new Error('missing');
+        var library = apps.cleanLibrary(apps.packFromFirestore(got.json));
+        var view = apps.libraryView(library);
+        if (!view.topics.length) throw new Error('missing');
+        libraryState = { library: library, shown: view.counts };
+        titleEl.textContent = library.title;
+        document.title = library.title + ' · Polymath';
+        introEl.textContent = library.intro || LIBRARY_INTRO;
+        var c = view.counts, parts = [];
+        if (c.apps) parts.push(c.apps + ' interactive app' + (c.apps === 1 ? '' : 's'));
+        if (c.videos) parts.push(c.videos + ' video' + (c.videos === 1 ? '' : 's'));
+        if (c.links) parts.push(c.links + ' link' + (c.links === 1 ? '' : 's'));
+        showStatus(parts.join(', ') + ' across ' + c.topics + ' topic' + (c.topics === 1 ? '' : 's') + '.', false);
+        renderLibrary(view);
+        searchBox.hidden = false;
+        searchBox.value = '';
+        libEmpty.hidden = true;
+        toolbar.hidden = false;
+        allSize.textContent = storedZoomText();
+        libEmpty.after(codeForm);
+        codeForm.hidden = false;
+        document.getElementById('teacher-edit-link').href = 'https://polymathlc.github.io/cer/#apps-library';
+        document.getElementById('teacher-edit').hidden = false;
+        window.WorksheetAppsPage.state = { library: true, live: true, topics: c.topics, apps: c.apps, videos: c.videos, links: c.links };
+      }).catch(function (error) {
+        if (run !== currentRun) return;
+        if (error && error.message === 'unavailable') { showStatus('The apps could not load. Check your connection and refresh to try again.', true); statusBox.after(codeForm); codeForm.hidden = false; return; }
+        askForCode('');
+      });
+    }
+
     function start() {
       var apps = window.QuestionApps;
       var run = ++currentRun;
       codeForm.hidden = true;
       toolbar.hidden = true;
       appsBox.textContent = '';
+      libraryState = null;
+      searchBox.hidden = true;
+      libEmpty.hidden = true;
+      introEl.innerHTML = packIntroHtml;
+      document.getElementById('teacher-edit').hidden = true;
       var code = apps.parsePackHash(location.hash);
+      if (!code && (!location.hash || location.hash === '#' || location.hash === '#all')) {
+        startLibrary(run);
+        return;
+      }
       if (!code) {
         askForCode(location.hash && location.hash.length > 1 ? 'That link is not complete. Type the code from your worksheet.' : '');
         return;

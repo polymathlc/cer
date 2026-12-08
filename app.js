@@ -1,9 +1,9 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.488.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.488.0';
+import { createGameInsightsController } from './game-insights.js?v=1.489.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.489.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
-import './question-apps.js?v=3';
+import './question-apps.js?v=4';
 import { installSummarySheets } from './summary-sheets.js?v=1.428.1';
 import { installWhiteboards } from './whiteboards.js?v=1.430.0';
 import { normalizeWhiteboard, whiteboardQuestionSnapshot, normalizeWhiteboardApp } from './whiteboard-core.mjs?v=1.430.0';
@@ -3868,7 +3868,7 @@ function signedOutEntryPage() {
     document.getElementById(id)?.style.display !== 'none');
   // #psle (the student dashboard's Science PSLE tile) is a student on their way
   // in, so it opens the sign-in form; the hash survives it and opens the page.
-  if (!selected && /^#apps-edit=/.test(window.location.hash)) return 'loginPage';
+  if (!selected && /^#apps-(edit=|library$)/.test(window.location.hash)) return 'loginPage';
   return selected || ({ '#login': 'loginPage', '#register': 'registerPage', '#psle': 'loginPage' }[window.location.hash]) || 'landingPage';
 }
 
@@ -4765,7 +4765,8 @@ async function enterApp(user) {
   }
   // ✨ "Teacher: add videos…" on a worksheet's apps page links to
   // /cer/#apps-edit=<code>: open that link's editor (admins only).
-  const appsEdit = /^apps-edit=([0-9a-z]{10})$/.exec(hash);
+  // /cer/#apps-library: the 📚 every-app page's editor (v1.489.0).
+  const appsEdit = /^apps-edit=([0-9a-z]{10})$/.exec(hash) || (hash === 'apps-library' ? [hash, 'library'] : null);
   if (appsEdit) setTimeout(() => { try { wlOpen(appsEdit[1]); } catch (e) { console.warn('worksheet links', e); } }, 600);
 
   // Ai-nstein rides along on every page from here on.
@@ -4788,7 +4789,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.488.0';
+const APP_VERSION = 'v1.489.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7506,26 +7507,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.488.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.489.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.488.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.489.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.488.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.489.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.488.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.489.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.488.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.489.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -35044,6 +35045,8 @@ async function saveQuestion(q, opts) {
       // bookkeeping (the usage backfill, auto-tagging, the part converter) —
       // machine housekeeping is not work the author did.
       if (wkLog) _wkLogQuestion(q, 'bank');
+      // 📚 the every-app page follows the bank's apps (admins only, debounced).
+      try { if (typeof wlLibraryQuestionSaved === 'function') wlLibraryQuestionSaved(q); } catch (_) {}
       // What the teacher changed about an answer this app wrote. Fire and
       // forget: a lesson is worth having and worth nothing beside the question.
       try { styleHarvestQuestion(q, { quiet: quiet || _wkSuppress > 0 }); } catch (e) { console.warn('answer style harvest', e); }
@@ -43139,6 +43142,11 @@ function _wlStyles() {
 #wlOverlay .wl-bank .wl-row{border:0;border-bottom:1px solid var(--border,#e2e8f0);border-radius:0;margin:0}
 #wlOverlay .wl-foot{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--border,#e2e8f0);flex-wrap:wrap}
 #wlOverlay .wl-foot .wl-dirty{margin-right:auto;font-size:.85rem;color:#a15c00}
+#wlOverlay .wl-topic{border:1px solid var(--border,#e2e8f0);border-radius:12px;margin:0 0 8px;padding:0 12px;background:var(--bg-card,#fff)}
+#wlOverlay .wl-topic>summary{cursor:pointer;padding:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;list-style-position:inside}
+#wlOverlay .wl-topic[open]>summary{border-bottom:1px solid var(--border,#e2e8f0);margin-bottom:8px}
+#wlOverlay .wl-row.wl-hidden{opacity:.55}
+#wlOverlay .wl-library-card{border-color:#90caf9;background:#f4f9ff}
 @media (max-width:640px){#wlOverlay{padding:0}#wlOverlay .wl-panel{border-radius:0}}
 `;
   document.head.appendChild(style);
@@ -43168,7 +43176,8 @@ async function wlOpen(code) {
   }
   _wl.open = true;
   _wlCheckLock().then(() => _wlRender());
-  if (code && window.QuestionApps.validPackCode(code)) await wlEdit(code);
+  if (code === 'library') await wlLibraryOpen();
+  else if (code && window.QuestionApps.validPackCode(code)) await wlEdit(code);
   else await wlList();
 }
 function wlClose(force) {
@@ -43177,13 +43186,13 @@ function wlClose(force) {
   _wl.open = false; _wl.dirty = false;
   const overlay = document.getElementById('wlOverlay');
   if (overlay) overlay.remove();
-  try { if (/^#apps-edit=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  try { if (/^#apps-(edit=|library$)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
 }
 
 // ── every pack ──
 async function wlList() {
   if (_wl.dirty && !confirm('Leave without saving the changes to this worksheet link?')) return;
-  _wl.view = 'list'; _wl.dirty = false; _wl.code = ''; _wl.pack = null;
+  _wl.view = 'list'; _wl.dirty = false; _wl.code = ''; _wl.pack = null; _wl.lib = null;
   _wl.busy = 'Loading the worksheet links…';
   _wlRender();
   try {
@@ -43200,6 +43209,17 @@ async function wlList() {
     showToast('The worksheet links could not be listed: ' + ((e && e.message) || e), 'error');
   }
   _wlRender();
+}
+function _wlLibraryCardHtml() {
+  const QA = window.QuestionApps;
+  return `<div class="wl-row wl-library-card">
+      <div style="font-size:1.6rem;">📚</div>
+      <div class="wl-main"><div class="wl-title">Every app, every topic</div>
+        <div class="wl-meta"><span class="wl-chip">${escapeHtml(QA.LIBRARY_SHORT)}</span> One permanent page with every app in the bank by topic, plus the videos, apps and links you add. The link never changes.</div></div>
+      <a class="btn btn-outline" href="${escapeHtml(QA.LIBRARY_URL)}" target="_blank" rel="noopener">Open ↗</a>
+      <button class="btn btn-primary" onclick="wlLibraryOpen()">✏️ Edit it</button>
+    </div>
+    <div class="wl-sec">Worksheet links</div>`;
 }
 function _wlListHtml() {
   const QA = window.QuestionApps;
@@ -43258,6 +43278,7 @@ function _wlLabels() {
   return out;
 }
 function _wlQuestionPicker(value, onchange, label) {
+  if (_wl.view === 'library') return _wlTopicPicker(value, onchange, 'Put it in');
   const labels = _wlLabels();
   const known = !value || labels.indexOf(value) >= 0;
   return `<label>${escapeHtml(label || 'Show it with')}<select class="form-input" onchange="${onchange}">
@@ -43369,15 +43390,16 @@ function _wlRender() {
   if (!_wl.open) return;
   const overlay = document.getElementById('wlOverlay');
   if (!overlay) return;
-  const editing = _wl.view === 'edit' && _wl.pack;
+  const library = _wl.view === 'library' && _wl.lib;
+  const editing = (_wl.view === 'edit' && _wl.pack) || library;
   const scroll = overlay.querySelector('.wl-body') ? overlay.querySelector('.wl-body').scrollTop : 0;
   overlay.innerHTML = `<div class="wl-panel">
       <div class="wl-head">
-        <h2>🔗 ${editing ? escapeHtml(_wl.title || 'Worksheet link') : 'Worksheet links'}</h2>
-        ${editing ? '<button class="btn btn-outline" onclick="wlList()">← All links</button>' : ''}
+        <h2>${library ? '📚 ' + escapeHtml(_wl.lib.title || 'Every app page') : '🔗 ' + (editing ? escapeHtml(_wl.title || 'Worksheet link') : 'Worksheet links')}</h2>
+        ${editing || _wl.view === 'library' ? '<button class="btn btn-outline" onclick="wlList()">← All links</button>' : ''}
         <button class="btn btn-outline" onclick="wlClose()" aria-label="Close">✕</button>
       </div>
-      <div class="wl-body">${_wl.busy ? `<div class="wl-band ok">⏳ ${escapeHtml(_wl.busy)}</div>` : ''}${editing ? _wlEditHtml() : `<div id="wlListBody">${_wlListHtml()}</div>`}</div>
+      <div class="wl-body">${_wl.busy ? `<div class="wl-band ok">⏳ ${escapeHtml(_wl.busy)}</div>` : ''}${library ? _wlLibraryHtml() : editing ? _wlEditHtml() : _wl.view === 'library' ? '' : `${_wlLibraryCardHtml()}<div id="wlListBody">${_wlListHtml()}</div>`}</div>
       ${editing ? `<div class="wl-foot"><span class="wl-dirty" id="wlDirty">${_wl.dirty ? '● Unsaved changes' : (_wl.updatedAt ? 'Last saved ' + escapeHtml(_wlDateText(_wl.updatedAt)) : '')}</span>
         <button class="btn btn-outline" onclick="wlClose()">Close</button>
         <button class="btn btn-primary" onclick="wlSave()" ${_wl.busy ? 'disabled' : ''}>💾 Save</button></div>` : ''}
@@ -43421,6 +43443,7 @@ function wlBankFilter(v) {
   if (box) { box.focus(); try { box.setSelectionRange(box.value.length, box.value.length); } catch (_) {} }
 }
 function _wlPush(extra) {
+  if (_wl.view === 'library') { const ok = _wlLibPush(extra); if (ok) _wl.addN = ''; return ok; }
   const QA = window.QuestionApps;
   const clean = QA.cleanExtra(Object.assign({ key: QA.newExtraKey(), n: _wl.addN || '' }, extra));
   if (!clean) { showToast('That could not be added. Check the link or file.', 'error'); return false; }
@@ -43593,6 +43616,7 @@ async function wlAddPastedApp() {
 
 // ── saving ──
 async function wlSave() {
+  if (_wl.view === 'library') return wlLibrarySave();
   const QA = window.QuestionApps;
   if (!_wlIsAdmin() || !_wl.pack || _wl.busy) return;
   if (_wl.uploads.video || _wl.recorder) { showToast('Wait for the video to finish first.', 'error'); return; }
@@ -43613,10 +43637,306 @@ async function wlSave() {
   }
 }
 function wlCopyLink() {
-  const url = window.QuestionApps.packUrl(_wl.code);
+  const url = _wl.view === 'library' ? window.QuestionApps.LIBRARY_URL : window.QuestionApps.packUrl(_wl.code);
   try { navigator.clipboard.writeText(url).then(() => showToast('Link copied', 'success'), () => showToast(url, 'info')); } catch (_) { showToast(url, 'info'); }
 }
 Object.assign(window, { wlOpen, wlClose, wlList, wlEdit, wlSetFilter, wlSetTitle, wlSetExtra, wlMoveExtra, wlRemoveExtra, wlAddTab, wlSetAddN, wlBankFilter, wlAddVideoUrl, wlAddLink, wlUploadVideo, wlRecord, wlStopRecording, _wlStopRecording, wlAddBankApp, wlImportAppFile, wlAddPastedApp, wlSave, wlCopyLink });
+
+// ── 📚 EVERY APP, EVERY TOPIC: the permanent page's editor (v1.489.0) ──
+// Owner asked (2026-12-09): one overall page where all apps can be found for
+// all topics, on a permanent link, that they can update with apps and videos
+// any time. polymathlc.com.sg/apps (nothing after it) shows
+// questionAppPacks/all-apps (QuestionApps.LIBRARY_ID). This editor:
+// • brings every app in the question bank in, grouped by its topic in
+//   syllabus order (`_wlBankRows` → QuestionApps.mergeBankIntoLibrary): new
+//   apps join, apps taken off a question leave, renamed / hidden ones keep the
+//   admin's title, note and 👁 switch. It runs each time the editor opens, and
+//   by itself a few seconds after an admin saves a question
+//   (`wlLibraryQuestionSaved` from saveQuestion → `_wlLibraryAutoSync`, only
+//   once the page exists and only when something changed);
+// • adds 🎬 videos / 🧩 apps / 🔗 links to any topic with the SAME tabs as a
+//   worksheet link (`_wlAddHtml`; in this view the picker is a topic);
+// • 💾 Save is ONE setDoc of the whole page. Admins only, on the server too
+//   (tools/app-packs-rules.mjs v2).
+const WL_LIBRARY_SYNC_MS = 8000;
+function _wlLibRef() { return doc(db, window.QuestionApps.PACK_COLLECTION, window.QuestionApps.LIBRARY_ID); }
+function _wlTopicOrder() {
+  const order = {};
+  try { (typeof currentTopics === 'function' ? currentTopics() : []).forEach((t, i) => { order[t] = i; }); } catch (_) {}
+  return order;
+}
+function _wlQuestionLabel(q) {
+  const title = String((q && q.title) || '').replace(/\s+/g, ' ').trim();
+  return title || (q && q.qno ? '#' + q.qno : '');
+}
+// The bank's apps right now, one row per published app. An app never
+// published (an old question) is published from a COPY of its block, so the
+// bank question itself is not changed here; publishing is content-addressed,
+// so doing it again gives the same id and token.
+async function _wlBankRows(opts) {
+  const QA = window.QuestionApps;
+  const overrides = (opts && opts.overrides) || {};
+  const bank = (typeof questionBank !== 'undefined' ? questionBank : []).map(q => overrides[q.id] || q);
+  Object.keys(overrides).forEach(id => { if (!bank.some(q => q.id === id)) bank.push(overrides[id]); });
+  const order = _wlTopicOrder();
+  const jobs = [];
+  bank.forEach(q => (q && Array.isArray(q.blocks) ? q.blocks : []).forEach(b => {
+    if (!b || b.type !== 'widget' || !String(b.html || '').trim() || !b.id) return;
+    const topic = String(q.topic || '').trim();
+    jobs.push({ q, b, row: { topic, level: topic && typeof getTopicLevel === 'function' ? getTopicLevel(topic) : '', order: topic in order ? order[topic] : 99999,
+      qid: String(q.id), block: String(b.id), title: String(b.title || 'Explore this question'), q: _wlQuestionLabel(q) } });
+  }));
+  const rows = [];
+  let next = 0, published = 0, failed = 0;
+  const work = async () => {
+    while (next < jobs.length) {
+      const job = jobs[next++];
+      let ref = QA.appRef(job.b);
+      if (!ref && !(opts && opts.publish === false)) {
+        try {
+          const copy = { id: job.b.id, type: 'widget', html: String(job.b.html), title: String(job.b.title || 'Explore this question').slice(0, 120), height: QA.normalizeHeight(job.b.height) };
+          await _widgetPublishBlock(copy);
+          ref = QA.appRef(copy);
+          if (ref) published++;
+        } catch (e) { failed++; }
+        if (opts && typeof opts.progress === 'function') opts.progress(next, jobs.length);
+      }
+      if (ref) rows.push(Object.assign(job.row, { id: ref.id, token: ref.token, height: QA.normalizeHeight(job.b.height) }));
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+  // Promise.all finishes out of order; keep the bank's order.
+  const pos = {};
+  jobs.forEach((j, i) => { pos[j.row.qid + '|' + j.row.block] = i; });
+  rows.sort((a, b) => pos[a.qid + '|' + a.block] - pos[b.qid + '|' + b.block]);
+  return { rows, published, failed, total: jobs.length };
+}
+function _wlLibReportText(report, bank) {
+  const parts = [];
+  if (report.added) parts.push(report.added + ' new app' + (report.added === 1 ? '' : 's') + ' came in from the bank');
+  if (report.updated) parts.push(report.updated + ' updated');
+  if (report.removed) parts.push(report.removed + ' taken off (no longer on their question)');
+  if (bank && bank.failed) parts.push(bank.failed + ' could not be published and were left out');
+  return parts.join(', ');
+}
+async function wlLibraryOpen() {
+  const QA = window.QuestionApps;
+  if (_wl.dirty && !confirm('Leave without saving the changes to this worksheet link?')) return;
+  _wl.view = 'library'; _wl.code = QA.LIBRARY_ID; _wl.pack = null; _wl.extras = []; _wl.dirty = false; _wl.addN = '';
+  _wl.lib = null; _wl.libNote = ''; _wl.libOpen = _wl.libOpen || {};
+  _wl.busy = 'Opening the every-app page…';
+  _wlRender();
+  try {
+    const snap = await getDoc(_wlLibRef());
+    const stored = snap.exists() ? (snap.data() || {}) : null;
+    _wl.libExists = !!stored;
+    _wl.updatedAt = stored ? stored.updatedAt || null : null;
+    _wl.busy = 'Gathering every app in the question bank…';
+    _wlRender();
+    const bank = await _wlBankRows({ progress: (i, n) => { const band = document.querySelector('#wlOverlay .wl-band.ok'); if (band) band.textContent = '⏳ Publishing apps that were never published: ' + i + ' of ' + n + '…'; } });
+    const merged = QA.mergeBankIntoLibrary(stored || { title: 'Every app, every topic' }, bank.rows);
+    _wl.lib = merged.library;
+    _wl.title = merged.library.title;
+    const changed = merged.report.added || merged.report.removed || merged.report.updated || !stored;
+    _wl.libNote = !stored ? 'This page is new: every app in the bank (' + bank.rows.length + ') is in it, grouped by topic. Check it, then press 💾 Save to put it online.'
+      : _wlLibReportText(merged.report, bank);
+    _wl.busy = '';
+    if (changed) _wlMarkDirty();
+  } catch (e) {
+    _wl.busy = ''; _wl.view = 'list'; _wl.code = '';
+    showToast('The every-app page could not open: ' + ((e && e.message) || e), 'error');
+    if (!_wl.list) return wlList();
+  }
+  _wlRender();
+}
+async function wlLibraryRefresh() {
+  if (!_wl.lib || _wl.busy) return;
+  _wl.busy = 'Gathering every app in the question bank…'; _wlRender();
+  try {
+    const bank = await _wlBankRows();
+    const merged = window.QuestionApps.mergeBankIntoLibrary(_wl.lib, bank.rows);
+    _wl.lib = merged.library;
+    _wl.libNote = _wlLibReportText(merged.report, bank) || 'Nothing new: every app in the bank is already on the page.';
+    if (merged.report.added || merged.report.removed || merged.report.updated) _wlMarkDirty();
+  } catch (e) { showToast('The bank could not be read: ' + ((e && e.message) || e), 'error'); }
+  _wl.busy = ''; _wlRender();
+}
+function _wlLibTopics() {
+  const QA = window.QuestionApps;
+  const topics = (_wl.lib && _wl.lib.topics) || [];
+  const list = topics.map(t => ({ key: t.key, name: t.name, level: t.level }));
+  const other = QA.libraryTopicKey(QA.LIBRARY_OTHER_TOPIC);
+  if (!list.some(t => t.key === other)) list.push({ key: other, name: QA.LIBRARY_OTHER_TOPIC, level: '' });
+  return list;
+}
+function _wlTopicPicker(value, onchange, label) {
+  const topics = _wlLibTopics();
+  const chosen = topics.some(t => t.key === value) ? value : topics[topics.length - 1].key;
+  return `<label>${escapeHtml(label || 'Put it in')}<select class="form-input" onchange="${onchange}">
+      ${topics.map(t => `<option value="${escapeHtml(t.key)}"${t.key === chosen ? ' selected' : ''}>${t.level ? escapeHtml(t.level) + ' · ' : ''}${escapeHtml(t.name)}</option>`).join('')}
+    </select></label>`;
+}
+function _wlLibPush(extra) {
+  const QA = window.QuestionApps;
+  const topics = _wlLibTopics();
+  const key = topics.some(t => t.key === _wl.addN) ? _wl.addN : topics[topics.length - 1].key;
+  let topic = _wl.lib.topics.find(t => t.key === key);
+  if (!topic) {
+    topic = { key, name: QA.LIBRARY_OTHER_TOPIC, level: '', order: 99999, items: [] };
+    _wl.lib.topics.push(topic);
+  }
+  const item = QA.cleanLibraryItem(Object.assign({ key: QA.newExtraKey(), src: 'added' }, extra));
+  if (!item) { showToast('That could not be added. Check the link or file.', 'error'); return false; }
+  if (topic.items.length >= QA.LIBRARY_TOPIC_ITEMS_MAX) { showToast('A topic holds up to ' + QA.LIBRARY_TOPIC_ITEMS_MAX + ' items.', 'error'); return false; }
+  topic.items.push(item);
+  _wl.libOpen[topic.key] = true;
+  _wl.lib = QA.cleanLibrary(_wl.lib);
+  _wlMarkDirty(); _wlRender();
+  showToast('Added to ' + topic.name + '. Press 💾 Save to put it on the page.', 'success');
+  return true;
+}
+function _wlLibItem(ti, ii) { const t = _wl.lib && _wl.lib.topics[ti]; return t ? { topic: t, item: t.items[ii] } : {}; }
+function wlLibSet(ti, ii, field, v) {
+  const { item } = _wlLibItem(ti, ii);
+  if (!item || ['title', 'note'].indexOf(field) < 0) return;
+  item[field] = String(v || '').slice(0, field === 'title' ? 160 : 400);
+  _wlMarkDirty();
+}
+function wlLibSetPage(field, v) {
+  if (!_wl.lib || ['title', 'intro'].indexOf(field) < 0) return;
+  _wl.lib[field] = String(v || '').slice(0, field === 'title' ? 160 : 600);
+  if (field === 'title') _wl.title = _wl.lib.title;
+  _wlMarkDirty();
+}
+function wlLibToggleHidden(ti, ii) {
+  const { item } = _wlLibItem(ti, ii);
+  if (!item) return;
+  item.hidden = !item.hidden;
+  _wlMarkDirty(); _wlRender();
+}
+function wlLibMove(ti, ii, d) {
+  const { topic } = _wlLibItem(ti, ii);
+  if (!topic) return;
+  const j = ii + d;
+  if (j < 0 || j >= topic.items.length) return;
+  const [x] = topic.items.splice(ii, 1);
+  topic.items.splice(j, 0, x);
+  _wlMarkDirty(); _wlRender();
+}
+function wlLibRemove(ti, ii) {
+  const { topic, item } = _wlLibItem(ti, ii);
+  if (!item) return;
+  if (item.src === 'bank') { wlLibToggleHidden(ti, ii); return; }
+  if (!confirm('Remove "' + (item.title || 'this item') + '" from the page? (It goes when you save.)')) return;
+  topic.items.splice(ii, 1);
+  _wlMarkDirty(); _wlRender();
+}
+function wlLibMoveTo(ti, ii, key) {
+  const QA = window.QuestionApps;
+  const { topic, item } = _wlLibItem(ti, ii);
+  if (!item || item.src === 'bank' || !key || key === topic.key) return;
+  let into = _wl.lib.topics.find(t => t.key === key);
+  if (!into) { into = { key, name: QA.LIBRARY_OTHER_TOPIC, level: '', order: 99999, items: [] }; _wl.lib.topics.push(into); }
+  topic.items.splice(ii, 1);
+  into.items.push(item);
+  _wl.libOpen[into.key] = true;
+  _wl.lib = QA.cleanLibrary(Object.assign({}, _wl.lib, { topics: _wl.lib.topics.filter(t => t.items.length) }));
+  _wlMarkDirty(); _wlRender();
+}
+function wlLibToggleTopic(key, open) { _wl.libOpen[key] = !!open; }
+function _wlLibraryHtml() {
+  const QA = window.QuestionApps, lib = _wl.lib;
+  if (!lib) return '';
+  const icon = k => k === 'video' ? '🎬' : k === 'link' ? '🔗' : '🧩';
+  const lockBand = _wl.lockLive === false
+    ? `<div class="wl-band warn">⚠ <b>Students will not see this page yet.</b> The protection for this page is not switched on, so polymathlc.com.sg/apps leaves it out for now.</div>`
+    : '';
+  const view = QA.libraryView(lib);
+  const counts = view.counts;
+  const topics = lib.topics.map((t, ti) => {
+    const shown = t.items.filter(i => !i.hidden).length;
+    return `<details class="wl-topic" ${_wl.libOpen[t.key] ? 'open' : ''} ontoggle="wlLibToggleTopic('${t.key}', this.open)">
+      <summary>${t.level ? `<span class="wl-chip">${escapeHtml(t.level)}</span>` : ''}<b>${escapeHtml(t.name)}</b> <span class="wl-meta">${shown} shown${t.items.length > shown ? ' · ' + (t.items.length - shown) + ' hidden' : ''}</span></summary>
+      ${t.items.map((x, ii) => `<div class="wl-row${x.hidden ? ' wl-hidden' : ''}" data-wl-lib="${escapeHtml(x.key)}">
+        <div style="font-size:1.3rem;">${icon(x.kind)}</div>
+        <div class="wl-main">
+          <div class="wl-grid">
+            <label>Title<input class="form-input" value="${escapeHtml(x.title)}" maxlength="160" oninput="wlLibSet(${ti}, ${ii}, 'title', this.value)"></label>
+            <label>Note for students (optional)<input class="form-input" value="${escapeHtml(x.note || '')}" maxlength="400" oninput="wlLibSet(${ti}, ${ii}, 'note', this.value)"></label>
+            ${x.src === 'added' ? _wlTopicPicker(t.key, `wlLibMoveTo(${ti}, ${ii}, this.value)`, 'Topic') : ''}
+          </div>
+          <div class="wl-meta" style="margin-top:6px;">${x.src === 'bank' ? 'From the bank' + (x.q ? ': ' + escapeHtml(x.q) : '') + ' · ' : '<span class="wl-chip new">Added</span> '}${x.hidden ? '<b>Hidden from students</b> · ' : ''}${x.kind === 'app' ? `<a href="${escapeHtml(QA.viewerUrl(x.id, x.token))}" target="_blank" rel="noopener">Try it ↗</a>` : ''}</div>
+          ${x.kind !== 'app' ? `<div style="margin-top:8px;">${_wlExtraPreview(x)}</div>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <button class="btn btn-outline" title="Move up" aria-label="Move up" onclick="wlLibMove(${ti}, ${ii}, -1)" ${ii === 0 ? 'disabled' : ''}>▲</button>
+          <button class="btn btn-outline" title="Move down" aria-label="Move down" onclick="wlLibMove(${ti}, ${ii}, 1)" ${ii === t.items.length - 1 ? 'disabled' : ''}>▼</button>
+          <button class="btn btn-outline" title="${x.hidden ? 'Show it to students' : 'Hide it from students'}" aria-label="${x.hidden ? 'Show' : 'Hide'}" onclick="wlLibToggleHidden(${ti}, ${ii})">${x.hidden ? '👁 Show' : '🙈 Hide'}</button>
+          ${x.src === 'added' ? `<button class="btn btn-outline" title="Remove" aria-label="Remove" onclick="wlLibRemove(${ti}, ${ii})">🗑</button>` : ''}
+        </div>
+      </div>`).join('')}
+    </details>`;
+  }).join('');
+  return `${lockBand}
+    ${_wl.libNote ? `<div class="wl-band ok">✨ ${escapeHtml(_wl.libNote)}</div>` : ''}
+    <div class="wl-grid" style="grid-template-columns:minmax(220px,2fr) minmax(200px,1fr);align-items:end;">
+      <label>Page title<input class="form-input" value="${escapeHtml(lib.title)}" maxlength="160" oninput="wlLibSetPage('title', this.value)"></label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span class="wl-chip" style="font-size:.85rem;">${escapeHtml(QA.LIBRARY_SHORT)}</span>
+        <button class="btn btn-outline" onclick="wlCopyLink()">📋 Copy</button>
+        <a class="btn btn-outline" href="${escapeHtml(QA.LIBRARY_URL)}" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:var(--text-secondary);margin-top:8px;">Words at the top (optional)<input class="form-input" value="${escapeHtml(lib.intro || '')}" maxlength="600" placeholder="Every interactive app from our science questions, topic by topic…" oninput="wlLibSetPage('intro', this.value)"></label>
+    <div class="wl-line" style="margin-top:10px;">
+      <span class="wl-meta">Students see ${counts.apps} app${counts.apps === 1 ? '' : 's'}, ${counts.videos} video${counts.videos === 1 ? '' : 's'} and ${counts.links} link${counts.links === 1 ? '' : 's'} in ${counts.topics} topic${counts.topics === 1 ? '' : 's'}. This link never changes.</span>
+      <button class="btn btn-outline" onclick="wlLibraryRefresh()" ${_wl.busy ? 'disabled' : ''}>↻ Bring in the bank's apps again</button>
+    </div>
+    <div class="wl-sec">Topics (${lib.topics.length})</div>
+    ${topics || '<p style="color:var(--text-secondary);font-size:.9rem;">No question in the bank has an app yet. Add videos, apps or links below.</p>'}
+    <div class="wl-sec">Add something</div>
+    ${_wlAddHtml()}`;
+}
+async function wlLibrarySave() {
+  const QA = window.QuestionApps;
+  if (!_wlIsAdmin() || !_wl.lib || _wl.busy) return;
+  if (_wl.uploads.video || _wl.recorder) { showToast('Wait for the video to finish first.', 'error'); return; }
+  const lib = QA.cleanLibrary(_wl.lib);
+  _wl.busy = 'Saving…'; _wlRender();
+  try {
+    await setDoc(_wlLibRef(), Object.assign({}, lib, { updatedAt: serverTimestamp(), updatedBy: currentUser ? currentUser.uid : null }));
+    _wl.lib = lib; _wl.dirty = false; _wl.updatedAt = new Date(); _wl.busy = ''; _wl.libExists = true; _wl.libNote = '';
+    _wlRender();
+    showToast(_wl.lockLive === false ? 'Saved. Students will see it once the protection is switched on.' : 'Saved. polymathlc.com.sg/apps shows it now.', 'success');
+  } catch (e) {
+    _wl.busy = ''; _wlRender();
+    showToast('Could not save: ' + ((e && e.message) || e), 'error');
+  }
+}
+// After an admin saves a question, keep the page in step without opening the
+// editor: only once the page exists, only when the bank's apps changed it,
+// never while the editor itself has the page open.
+let _wlAutoTimer = 0, _wlAutoQs = {};
+function wlLibraryQuestionSaved(q) {
+  if (!q || !q.id || !_wlIsAdmin()) return;
+  _wlAutoQs[q.id] = q;
+  clearTimeout(_wlAutoTimer);
+  _wlAutoTimer = setTimeout(() => { _wlLibraryAutoSync().catch(e => console.warn('every-app page', e)); }, WL_LIBRARY_SYNC_MS);
+}
+async function _wlLibraryAutoSync() {
+  const overrides = _wlAutoQs; _wlAutoQs = {};
+  if (_wl.open && _wl.view === 'library') return;
+  if (!_wlIsAdmin()) return;
+  const snap = await getDoc(_wlLibRef());
+  if (!snap.exists()) return;
+  const bank = await _wlBankRows({ overrides });
+  const merged = window.QuestionApps.mergeBankIntoLibrary(snap.data() || {}, bank.rows);
+  const r = merged.report;
+  if (!r.added && !r.removed && !r.updated) return;
+  await setDoc(_wlLibRef(), Object.assign({}, merged.library, { updatedAt: serverTimestamp(), updatedBy: currentUser ? currentUser.uid : null }));
+  if (r.added) showToast('📚 ' + r.added + ' new app' + (r.added === 1 ? '' : 's') + ' added to polymathlc.com.sg/apps.', 'success');
+}
+Object.assign(window, { wlLibraryOpen, wlLibraryRefresh, wlLibSet, wlLibSetPage, wlLibToggleHidden, wlLibMove, wlLibRemove, wlLibMoveTo, wlLibToggleTopic, wlLibrarySave, wlLibraryQuestionSaved });
 
 // Build the worksheet print HTML (question chunks + answer key). Shared by the
 // printer and the live preview so the two render identically. Each chunk carries
@@ -66096,7 +66416,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.488.0';
+      f.src = 'science-legends.html?v=1.489.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -67453,7 +67773,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.488.0';
+  window.location.href = 'fps.html?v=1.489.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';

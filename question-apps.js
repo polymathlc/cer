@@ -336,6 +336,186 @@
     more.forEach((extra, k) => { if (!used[k]) entries.push({source: 'added', kind: extra.kind, item: extra, index: k}); });
     return entries;
   }
+  // ── 📚 EVERY APP, EVERY TOPIC: one permanent page (v1.489.0) ────────────────
+  // polymathlc.com.sg/apps with nothing after it opens the centre's whole
+  // library: every question app in the bank, grouped by topic, plus any videos,
+  // apps and links the admins add to a topic. It is ONE document,
+  // questionAppPacks/all-apps (LIBRARY_ID, never a pack code, so no export can
+  // file it), written only by the centre's admins (tools/app-packs-rules.mjs v2)
+  // and read signed out like a pack. There is no hash to check it against, so
+  // the page shows it only while the protection is live (the same 403 probe).
+  // Every app in it still loads through loadApp, which checks its bytes.
+  //   {v:1, kind:'library', title, intro, topics:[{key, name, level, order,
+  //     items:[{key, kind, title, note, hidden, src:'bank'|'added',
+  //             qid, block, q (bank only), id/token/height | url}]}],
+  //    updatedAt, updatedBy}
+  const LIBRARY_ID = 'all-apps';
+  const LIBRARY_URL = PACK_URL;
+  const LIBRARY_SHORT = PACK_SHORT;
+  const LIBRARY_TOPICS_MAX = 200;
+  const LIBRARY_TOPIC_ITEMS_MAX = 400;
+  const LIBRARY_ITEMS_MAX = 3000;
+  const LIBRARY_OTHER_TOPIC = 'More to explore';
+  function libraryFirestoreUrl() {
+    return 'https://firestore.googleapis.com/v1/projects/mathgen--app/databases/(default)/documents/' + PACK_COLLECTION + '/' + LIBRARY_ID;
+  }
+  function libraryTopicKey(name) {
+    return 't' + packHash('topic:' + cleanText(name, 120).toLowerCase()).slice(0, 11);
+  }
+  function libraryBankKey(qid, block) {
+    return 'b' + packHash('bank:' + String(qid) + '|' + String(block)).slice(0, 13);
+  }
+  function cleanLibraryItem(item) {
+    if (!item || typeof item !== 'object') return null;
+    const base = cleanExtra(Object.assign({}, item, {n: ''}));
+    if (!base) return null;
+    delete base.n;
+    base.hidden = item.hidden === true;
+    const qid = cleanText(item.qid, 80), block = cleanText(item.block, 80);
+    if (item.src === 'bank' && base.kind === 'app' && qid && block) {
+      Object.assign(base, {src: 'bank', qid, block, q: cleanText(item.q, 160)});
+      if (!base.key) base.key = libraryBankKey(qid, block);
+    } else {
+      base.src = 'added';
+    }
+    return base;
+  }
+  function cleanLibraryTopic(topic) {
+    if (!topic || typeof topic !== 'object') return null;
+    const name = cleanText(topic.name, 120);
+    if (!name) return null;
+    const level = /^[PS][1-6]$/.test(String(topic.level || '').toUpperCase()) ? String(topic.level).toUpperCase() : '';
+    const order = Number.isFinite(Number(topic.order)) ? Math.max(0, Math.min(99999, Math.round(Number(topic.order)))) : 99999;
+    return {key: /^t[a-z0-9]{6,20}$/.test(String(topic.key || '')) ? String(topic.key) : libraryTopicKey(name), name, level, order, items: Array.isArray(topic.items) ? topic.items : []};
+  }
+  // The library as stored and as shown: bad entries dropped, keys made unique,
+  // caps applied. Topics with nothing in them are kept (an admin may be filling one).
+  function cleanLibrary(raw) {
+    const source = raw && typeof raw === 'object' ? raw : {};
+    const topics = [], topicSeen = {}, itemSeen = {};
+    let total = 0;
+    (Array.isArray(source.topics) ? source.topics : []).forEach(t => {
+      const topic = cleanLibraryTopic(t);
+      if (!topic || topics.length >= LIBRARY_TOPICS_MAX) return;
+      if (topicSeen[topic.key]) {   // the same topic twice: join them
+        const into = topics.find(x => x.key === topic.key);
+        topic.items.forEach(i => into.items.push(i));
+        return;
+      }
+      topicSeen[topic.key] = true;
+      topics.push(topic);
+    });
+    topics.forEach(topic => {
+      const items = [];
+      topic.items.forEach((item, index) => {
+        const clean = cleanLibraryItem(item);
+        if (!clean || items.length >= LIBRARY_TOPIC_ITEMS_MAX || total >= LIBRARY_ITEMS_MAX) return;
+        if (!clean.key || itemSeen[clean.key]) clean.key = 'x' + packHash(JSON.stringify([topic.key, index, clean])).slice(0, 12);
+        if (itemSeen[clean.key]) return;
+        itemSeen[clean.key] = true;
+        items.push(clean);
+        total++;
+      });
+      topic.items = items;
+    });
+    return {
+      v: 1, kind: 'library',
+      title: cleanText(source.title, 160) || 'Every app, every topic',
+      intro: cleanText(source.intro, 600),
+      topics,
+    };
+  }
+  function libraryLevelRank(level) {
+    const m = /^([PS])([1-6])$/.exec(String(level || ''));
+    if (!m) return 99;
+    return (m[1] === 'S' ? 6 : 0) + Number(m[2]);
+  }
+  function sortLibraryTopics(topics) {
+    return topics.slice().sort((a, b) => {
+      const other = (a.name === LIBRARY_OTHER_TOPIC) - (b.name === LIBRARY_OTHER_TOPIC);
+      if (other) return other;
+      return libraryLevelRank(a.level) - libraryLevelRank(b.level) || a.order - b.order || a.name.localeCompare(b.name);
+    });
+  }
+  // Bring the question bank in. `rows` are the bank's apps right now:
+  // [{topic, level, order, qid, block, title, q, id, token, height}]. An app
+  // already listed keeps its place, its title, note and hidden switch (the
+  // admin may have changed them) and takes the newest id/token; a new one goes
+  // to the end of its topic; one whose question no longer has that app leaves.
+  // Additions (src 'added') are never touched.
+  function mergeBankIntoLibrary(library, rows) {
+    const lib = cleanLibrary(library);
+    const fresh = {};
+    const list = [];
+    (Array.isArray(rows) ? rows : []).forEach(row => {
+      if (!row || !ID_RE.test(String(row.id || '')) || !TOKEN_RE.test(String(row.token || '').toLowerCase())) return;
+      const key = libraryBankKey(row.qid, row.block);
+      if (fresh[key]) return;
+      fresh[key] = row;
+      list.push(key);
+    });
+    const report = {added: 0, removed: 0, updated: 0};
+    const placed = {};
+    lib.topics.forEach(topic => {
+      topic.items = topic.items.filter(item => {
+        if (item.src !== 'bank') return true;
+        const row = fresh[item.key];
+        if (!row) { report.removed++; return false; }
+        placed[item.key] = true;
+        const token = String(row.token).toLowerCase(), height = normalizeHeight(row.height), q = cleanText(row.q, 160);
+        if (item.id !== row.id || item.token !== token || item.height !== height || item.q !== q) {
+          report.updated++;
+          Object.assign(item, {id: row.id, token, height, q});
+        }
+        return true;
+      });
+    });
+    list.forEach(key => {
+      if (placed[key]) return;
+      const row = fresh[key];
+      const name = cleanText(row.topic, 120) || LIBRARY_OTHER_TOPIC;
+      const tkey = libraryTopicKey(name);
+      let topic = lib.topics.find(t => t.key === tkey);
+      if (!topic) {
+        topic = cleanLibraryTopic({key: tkey, name, level: row.level, order: row.order});
+        lib.topics.push(topic);
+      }
+      const item = cleanLibraryItem({src: 'bank', kind: 'app', key, qid: row.qid, block: row.block, q: row.q,
+        id: row.id, token: row.token, height: row.height, title: row.title || 'Explore this question'});
+      if (item) { topic.items.push(item); report.added++; }
+    });
+    // Syllabus order for every topic the bank knows about; level/order follow the bank.
+    lib.topics.forEach(topic => {
+      const row = list.map(k => fresh[k]).find(r => libraryTopicKey(cleanText(r.topic, 120) || LIBRARY_OTHER_TOPIC) === topic.key);
+      if (row) {
+        const t = cleanLibraryTopic({name: topic.name, level: row.level, order: row.order});
+        topic.level = t.level; topic.order = t.order;
+      }
+    });
+    lib.topics = sortLibraryTopics(lib.topics.filter(t => t.items.length));
+    return {library: cleanLibrary(lib), report};
+  }
+  // What a student sees: hidden items out, empty topics out, optional search.
+  function libraryView(library, search) {
+    const lib = cleanLibrary(library);
+    const words = cleanText(search, 80).toLowerCase().split(' ').filter(Boolean);
+    const topics = [];
+    let apps = 0, videos = 0, links = 0;
+    sortLibraryTopics(lib.topics).forEach(topic => {
+      const topicText = (topic.name + ' ' + topic.level).toLowerCase();
+      const items = topic.items.filter(item => {
+        if (item.hidden) return false;
+        if (!words.length) return true;
+        const text = (topicText + ' ' + item.title + ' ' + (item.note || '') + ' ' + (item.q || '')).toLowerCase();
+        return words.every(w => text.includes(w));
+      });
+      if (!items.length) return;
+      items.forEach(item => { if (item.kind === 'app') apps++; else if (item.kind === 'video') videos++; else links++; });
+      topics.push({key: topic.key, name: topic.name, level: topic.level, items});
+    });
+    return {title: lib.title, intro: lib.intro, topics, counts: {apps, videos, links, topics: topics.length}};
+  }
+
   // A video's player, as markup. YouTube needs the page's origin as referrer
   // (it refuses to play with none), so the frame sets its own policy.
   function videoEmbed(extra) {
@@ -519,6 +699,7 @@
 
   const api = {VIEWER_URL, STORAGE_BUCKET, MAX_PAYLOAD_BYTES, escapeHtml, normalizeTokenLimit, normalizeHeight, sandboxDocument, frame, contentHash, sourceHash, viewerUrl, validViewerUrl, parseShareHash, storageUrlFromHash, publishedUrl, printBlock,
     PACK_URL, PACK_SHORT, PACK_COLLECTION, PACK_MAX_ITEMS, PACK_LOCK_PROBE_URL, PACK_EXTRAS_MAX, PACK_VIDEO_FOLDER, videoSource, cleanExtra, packExtras, newExtraKey, packEntries, videoEmbed, packHash, packItems, packCode, validPackCode, packUrl, packShortText, parsePackHash, appRef, packFromFirestore, verifiedPack, packFirestoreUrl, packPrintBlock, loadApp,
+    LIBRARY_ID, LIBRARY_URL, LIBRARY_SHORT, LIBRARY_TOPICS_MAX, LIBRARY_TOPIC_ITEMS_MAX, LIBRARY_ITEMS_MAX, LIBRARY_OTHER_TOPIC, libraryFirestoreUrl, libraryTopicKey, libraryBankKey, cleanLibraryItem, cleanLibrary, sortLibraryTopics, mergeBankIntoLibrary, libraryView,
     ZOOM_STEPS, clampZoom, nextZoom, clampStageHeight, frameGeometry, resizableFrame, layoutShell, setZoom, setFull, wireResizable};
   root.QuestionApps = Object.freeze(api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
