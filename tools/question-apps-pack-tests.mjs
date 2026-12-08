@@ -117,7 +117,7 @@ test('both print builders print the strip once, under page 1\'s header', () => {
   assert.match(glue, /doc\(db, QA\.PACK_COLLECTION, code\)/);
   assert.match(glue, /QA\.verifiedPack\(code, snap\.data\(\)\)/, 'a sound existing pack is kept, a broken one rewritten');
   assert.doesNotMatch(glue, /title.*packCode|packCode\(.*title/, 'the title never changes the code');
-  assert.match(app, /import '\.\/question-apps\.js\?v=2';/);
+  assert.match(app, /import '\.\/question-apps\.js\?v=3';/);
 });
 
 test('students see the app with the size controls in practice', () => {
@@ -129,15 +129,18 @@ test('students see the app with the size controls in practice', () => {
 
 test('apps/index.html reads one document signed out and never loads Firebase', () => {
   const page = read('apps/index.html');
-  assert.match(page, /<script src="\.\.\/question-apps\.js\?v=2" defer><\/script>/);
+  assert.match(page, /<script src="\.\.\/question-apps\.js\?v=3" defer><\/script>/);
   assert.match(page, /<script src="\.\.\/vendor\/qrcode-generator\.js" defer><\/script>/);
   assert.match(page, /apps\.packFirestoreUrl\(code\)/);
-  assert.match(page, /apps\.verifiedPack\(code, apps\.packFromFirestore\(json\)\)/);
+  assert.match(page, /apps\.verifiedPack\(code, apps\.packFromFirestore\(got\.json\)\)/);
   assert.match(page, /apps\.loadApp\(item/);
   assert.match(page, /apps\.resizableFrame\(/);
   assert.doesNotMatch(page, /firebase-app|gstatic\.com\/firebasejs|getFirestore/);
   // The only markup written is the shared renderer's (it escapes the title).
-  assert.deepEqual(page.match(/innerHTML\s*=\s*[^;]+/g), ['innerHTML = apps.resizableFrame({ title: payload.title || item.title, html: payload.html, height: payload.height || item.height })']);
+  assert.deepEqual(page.match(/innerHTML\s*=\s*[^;]+/g), ['innerHTML = window.QuestionApps.videoEmbed(item)', 'innerHTML = apps.resizableFrame({ title: payload.title || item.title, html: payload.html, height: payload.height || item.height })']);
+  // Additions are shown only when the protection answers.
+  assert.match(page, /response\.status === 403/);
+  assert.match(page, /apps\.packEntries\(pack, got\.live \? pack\.extras : \[\]\)/);
   assert.match(page, /textContent = item\.title/, 'titles from the document go in as text');
 });
 
@@ -195,4 +198,79 @@ test('a real build: one strip under the header with the sheet\'s own numbers, no
   assert.match(paper, /questions 29, 30/);
   const none = h.api.buildWorksheetHtml([qs[0]], 'Heat', {});
   assert.doesNotMatch(none, /print-apps-link/);
+});
+
+
+// ── ✨ v1.488.0: the page keeps growing after printing ──
+test('video links: YouTube, Vimeo and our own uploads play in the page; anything else is a link; nothing unsafe', () => {
+  assert.equal(apps.videoSource('https://youtu.be/dQw4w9WgXcQ?t=42').src, 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&playsinline=1&start=42');
+  assert.equal(apps.videoSource('https://www.youtube.com/watch?v=dQw4w9WgXcQ').type, 'youtube');
+  assert.equal(apps.videoSource('https://m.youtube.com/shorts/dQw4w9WgXcQ').type, 'youtube');
+  assert.equal(apps.videoSource('https://vimeo.com/123456789').src, 'https://player.vimeo.com/video/123456789');
+  const own = 'https://firebasestorage.googleapis.com/v0/b/mathgen--app.firebasestorage.app/o/question-app-packs%2F1n6044k0d9%2Fv.mp4?alt=media&token=x';
+  assert.equal(apps.videoSource(own).type, 'file');
+  const other = 'https://firebasestorage.googleapis.com/v0/b/mathgen--app.firebasestorage.app/o/cer-images%2Fx.mp4?alt=media&token=x';
+  assert.equal(apps.videoSource(other).type, 'link', 'only our pack folder plays inside the page');
+  assert.equal(apps.videoSource('https://example.com/v.mp4').type, 'link');
+  for (const bad of ['http://youtu.be/dQw4w9WgXcQ', 'javascript:alert(1)', 'data:text/html,x', 'https://user:pw@x.com/', '', null]) assert.equal(apps.videoSource(bad), null, String(bad));
+  const yt = apps.videoEmbed({ url: 'https://youtu.be/dQw4w9WgXcQ', title: 'Q3 <solution>' });
+  assert.match(yt, /referrerpolicy="strict-origin-when-cross-origin"/, 'YouTube refuses to play with no referrer');
+  assert.match(yt, /title="Q3 &lt;solution&gt;"/);
+  assert.match(apps.videoEmbed({ url: own }), /<video src="[^"]+" controls playsinline/);
+  assert.match(apps.videoEmbed({ url: 'https://example.com/v.mp4', title: 'X' }), /^<a class="pack-link" href="https:\/\/example.com\/v.mp4"/);
+});
+
+test('additions are cleaned: three kinds, safe links, published app ids, keys kept unique', () => {
+  const list = apps.packExtras([
+    { kind: 'video', url: 'https://youtu.be/dQw4w9WgXcQ', n: '3', title: '  Worked   solution ', key: 'eabc123' },
+    { kind: 'app', id: ID('c'), token: TOKEN.toUpperCase(), title: '', height: 9999, key: 'eabc123' },
+    { kind: 'link', url: 'https://polymathlc.com.sg/notes', note: 'Read before the test' },
+    { kind: 'link', url: 'javascript:alert(1)' },
+    { kind: 'app', id: 'nope', token: TOKEN },
+    { kind: 'script', url: 'https://x.com' },
+    null,
+  ]);
+  assert.equal(list.length, 3);
+  assert.equal(list[0].title, 'Worked solution');
+  assert.equal(list[0].n, '3');
+  assert.equal(list[1].token, TOKEN);
+  assert.equal(list[1].height, 900);
+  assert.equal(list[1].title, 'Explore this question');
+  assert.notEqual(list[1].key, list[0].key, 'a repeated key is replaced');
+  assert.equal(list[2].note, 'Read before the test');
+  assert.equal(apps.packExtras(Array.from({ length: 99 }, () => ({ kind: 'link', url: 'https://x.com' }))).length, apps.PACK_EXTRAS_MAX);
+  assert.match(apps.newExtraKey(), /^[a-z0-9]{6,20}$/);
+});
+
+test('additions never change the printed code, and sit beside their question', () => {
+  const code = apps.packCode(items);
+  const extras = [
+    { kind: 'video', url: 'https://youtu.be/dQw4w9WgXcQ', n: '3', title: 'Q3 video' },
+    { kind: 'link', url: 'https://x.com/a', title: 'At the end' },
+    { kind: 'video', url: 'https://youtu.be/dQw4w9WgXcQ', n: '99', title: 'Unknown question goes last' },
+    { kind: 'app', id: ID('c'), token: TOKEN, n: '7', title: 'More for Q7' },
+  ];
+  const pack = apps.verifiedPack(code, { title: 'Heat', items, extras });
+  assert.ok(pack, 'extras do not break the hash');
+  assert.equal(pack.extras.length, 4);
+  const order = apps.packEntries(pack, pack.extras).map(e => e.source + ':' + (e.item.title));
+  assert.deepEqual(order, ['printed:Grasshopper lab', 'added:Q3 video', 'printed:Shadows', 'added:More for Q7', 'added:At the end', 'added:Unknown question goes last']);
+  assert.deepEqual(apps.packEntries(pack, []).map(e => e.source), ['printed', 'printed']);
+  assert.match(apps.PACK_LOCK_PROBE_URL, /\/questionAppPacks\/_lock_probe$/);
+});
+
+test('the editor in app.js: admins only, one save, the same folder the page plays from', () => {
+  const cut = (from, to) => { const a = app.indexOf(from); const b = app.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, from); return app.slice(a, b); };
+  const wl = cut('const APP_PACK_ADMINS = ', '// Build the worksheet print HTML');
+  assert.match(wl, /user\.emailVerified && APP_PACK_ADMINS\.indexOf\(email\) >= 0/);
+  assert.match(wl, /updateDoc\(doc\(db, QA\.PACK_COLLECTION, _wl\.code\), \{\n\s+extras, title:/);
+  assert.equal((wl.match(/updateDoc\(|setDoc\(|addDoc\(|deleteDoc\(/g) || []).length, 1, 'the editor writes in ONE place');
+  assert.match(wl, /window\.QuestionApps\.PACK_VIDEO_FOLDER \+ code \+ '\/'/);
+  assert.match(wl, /await _widgetPublishBlock\(block\)/, 'apps are published like a question\'s app');
+  assert.match(wl, /orderBy\('createdAt', 'desc'\), limit\(WL_LIST_LIMIT\)/);
+  assert.match(app, /const appsEdit = \/\^apps-edit=\(\[0-9a-z\]\{10\}\)\$\/\.exec\(hash\);/);
+  assert.match(app, /if \(!selected && \/\^#apps-edit=\/\.test\(window\.location\.hash\)\) return 'loginPage';/);
+  assert.match(app, /uploadBytesResumable, getDownloadURL/);
+  assert.match(read('index.html'), /<div class="nav-item admin-only" onclick="wlOpen\(\)"/);
+  assert.match(read('apps/index.html'), /'https:\/\/polymathlc\.github\.io\/cer\/#apps-edit=' \+ code/);
 });

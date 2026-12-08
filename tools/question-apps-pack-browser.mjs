@@ -48,6 +48,7 @@ const restDoc = list => JSON.stringify({ name: 'x', fields: {
   items: { arrayValue: { values: list.map(i => ({ mapValue: { fields: { n: s(i.n), id: s(i.id), token: s(i.token), title: s(i.title), height: { integerValue: String(i.height) } } } })) } },
 } });
 let docs = { [code]: restDoc(items) };
+let lockStatus = 404;   // the open catch-all; 403 once tools/app-packs-rules.mjs is live
 let firestoreReads = [];
 
 const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}) });
@@ -62,6 +63,7 @@ async function newPage(viewport) {
     const url = route.request().url();
     firestoreReads.push(url);
     const id = url.split('/').pop();
+    if (id === '_lock_probe') { await route.fulfill({ status: lockStatus, contentType: 'application/json', body: '{"error":{}}' }); return; }
     if (docs[id]) await route.fulfill({ status: 200, contentType: 'application/json', body: docs[id] });
     else await route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"code":404}}' });
   });
@@ -87,7 +89,7 @@ try {
   assert.equal(await page.locator('#pack-chips .chip').count(), 2);
   assert.match(await page.locator('#pack-status').textContent(), /2 interactive apps/);
   assert.equal(await page.locator('iframe').first().getAttribute('sandbox'), 'allow-scripts');
-  assert.ok(firestoreReads.every(u => u.endsWith('/questionAppPacks/' + code)));
+  assert.ok(firestoreReads.every(u => u.endsWith('/questionAppPacks/' + code) || u.endsWith('/questionAppPacks/_lock_probe')));
   const frameA = page.frameLocator('#app-1 iframe');
   await frameA.locator('#b').click();
   assert.equal(await frameA.locator('#b').textContent(), 'Clicked');
@@ -179,6 +181,43 @@ try {
   await page.locator('#code-form:not([hidden])').waitFor();
   assert.match(await page.locator('#pack-status').textContent(), /could not find/);
   await page.close();
+
+  // ── ✨ additions since printing: only once the protection answers ──
+  const ownVideo = 'https://firebasestorage.googleapis.com/v0/b/mathgen--app.firebasestorage.app/o/question-app-packs%2F' + code + '%2Frec.mp4?alt=media&token=t';
+  const extrasDoc = JSON.stringify({ name: 'x', fields: { ...JSON.parse(restDoc(items)).fields,
+    extras: { arrayValue: { values: [
+      { mapValue: { fields: { kind: s('video'), url: s('https://youtu.be/dQw4w9WgXcQ'), n: s('3'), title: s('Q3 worked <solution>'), note: s('Watch after trying it') } } },
+      { mapValue: { fields: { kind: s('link'), url: s('https://polymathlc.com.sg/notes'), title: s('Revision notes') } } },
+      { mapValue: { fields: { kind: s('video'), url: s(ownVideo), n: s('7'), title: s('Recorded lesson') } } },
+      { mapValue: { fields: { kind: s('link'), url: s('javascript:alert(1)'), title: s('Bad') } } },
+    ] } } } });
+  docs = { [code]: extrasDoc };
+  lockStatus = 404;
+  { const page = await newPage({ width: 390, height: 844 });
+  await page.goto(origin + '/apps/#' + code);
+  await page.reload();
+  await page.locator('#app-2 iframe').waitFor();
+  assert.equal(await page.locator('.app-card').count(), 2, 'not protected yet: additions are left out');
+  assert.equal(await page.locator('[data-source="added"]').count(), 0);
+  lockStatus = 403;
+  await page.reload();
+  await page.locator('.app-card[data-source="added"]').first().waitFor();
+  const cards = await page.locator('.app-card').evaluateAll(list => list.map(c => c.getAttribute('data-source') + ':' + c.getAttribute('data-kind') + ':' + c.querySelector('.app-name').textContent));
+  assert.deepEqual(cards, ['printed:app:Grasshopper <lab>', 'added:video:Q3 worked <solution>', 'printed:app:Shadows', 'added:video:Recorded lesson', 'added:link:Revision notes']);
+  assert.match(await page.locator('#pack-status').textContent(), /2 interactive apps from this worksheet, and 3 more added since it was printed/);
+  assert.equal(await page.locator('#app-2 .note').textContent(), 'Watch after trying it');
+  const yt = page.locator('#app-2 iframe');
+  assert.match(await yt.getAttribute('src'), /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  assert.equal(await yt.getAttribute('referrerpolicy'), 'strict-origin-when-cross-origin');
+  assert.equal(await page.locator('#app-4 video').getAttribute('src'), ownVideo);
+  assert.equal(await page.locator('#app-5 a.pack-link').getAttribute('href'), 'https://polymathlc.com.sg/notes');
+  assert.equal(await page.locator('#pack-chips .chip').count(), 5);
+  assert.equal(await page.locator('#teacher-edit-link').getAttribute('href'), 'https://polymathlc.github.io/cer/#apps-edit=' + code);
+  assert.equal(await page.locator('#app-1 [data-qa-shell] iframe').count(), 1, 'printed apps still load');
+  await page.screenshot({ path: path.join(process.env.SHOTS || '/tmp', 'apps-page-extras.png'), fullPage: true });
+  await page.close(); }
+  docs = { [code]: restDoc(items) };
+  lockStatus = 404;
 
   // ── a tablet ──
   const tablet = await newPage({ width: 820, height: 1180 });

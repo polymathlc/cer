@@ -171,7 +171,7 @@
     const items = packItems(raw.items);
     if (!items.length || packCode(items) !== code) return null;
     const title = String(raw.title || '').replace(/\s+/g, ' ').trim().slice(0, 160);
-    return {code, title, items};
+    return {code, title, items, extras: packExtras(raw.extras)};
   }
   function packFirestoreUrl(code) {
     return validPackCode(code) ? 'https://firestore.googleapis.com/v1/projects/mathgen--app/databases/(default)/documents/' + PACK_COLLECTION + '/' + code : '';
@@ -220,6 +220,134 @@
     const payload = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer)));
     if (!payload || typeof payload !== 'object' || typeof payload.html !== 'string' || !payload.html.trim()) throw new Error('This app has no activity yet.');
     return {title: typeof payload.title === 'string' ? payload.title.slice(0, 160) : '', html: payload.html, height: payload.height};
+  }
+
+  // ── ✨ ADDED SINCE PRINTING: a pack's page keeps growing (v1.488.0) ────────
+  // The short link printed on a sheet never changes, so the page behind it
+  // must be able to take MORE: videos (an uploaded recording, YouTube, Vimeo),
+  // more apps and links, added by the centre's admins after the sheet is out.
+  // They live in the pack's `extras` list. Unlike the printed apps they are not
+  // covered by the code's hash, so the page only shows them once the
+  // worksheet-links rules are live (`tools/app-packs-rules.mjs`): a signed-out
+  // read of `questionAppPacks/_lock_probe` must answer 403 (PACK_LOCK_PROBE_URL).
+  const PACK_LOCK_PROBE_URL = 'https://firestore.googleapis.com/v1/projects/mathgen--app/databases/(default)/documents/' + PACK_COLLECTION + '/_lock_probe';
+  const PACK_EXTRAS_MAX = 60;
+  const PACK_VIDEO_FOLDER = 'question-app-packs/';
+  const EXTRA_KINDS = ['video', 'app', 'link'];
+  const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+  function httpsUrl(value) {
+    try {
+      const url = new URL(String(value || '').trim());
+      if (url.protocol !== 'https:' || url.username || url.password || !url.hostname) return null;
+      return url;
+    } catch (_) { return null; }
+  }
+  function youtubeId(url) {
+    const host = url.hostname.replace(/^(www|m|music)\./, '');
+    let id = '';
+    if (host === 'youtu.be') id = url.pathname.slice(1).split('/')[0];
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      if (url.pathname === '/watch') id = url.searchParams.get('v') || '';
+      else {
+        const m = /^\/(?:embed|shorts|live|v)\/([^/?#]+)/.exec(url.pathname);
+        id = m ? m[1] : '';
+      }
+    }
+    return YOUTUBE_ID_RE.test(id) ? id : '';
+  }
+  function storageVideoPath(url) {
+    if (url.hostname !== 'firebasestorage.googleapis.com') return '';
+    const prefix = '/v0/b/' + STORAGE_BUCKET + '/o/';
+    if (url.pathname.indexOf(prefix) !== 0) return '';
+    let name = '';
+    try { name = decodeURIComponent(url.pathname.slice(prefix.length)); } catch (_) { return ''; }
+    return name.indexOf(PACK_VIDEO_FOLDER) === 0 && name.indexOf('..') < 0 && url.searchParams.get('alt') === 'media' ? name : '';
+  }
+  // What a video URL becomes on the page. Only these shapes are played inside
+  // the page; any other https address is offered as a plain link.
+  function videoSource(value) {
+    const url = httpsUrl(value);
+    if (!url) return null;
+    const yt = youtubeId(url);
+    if (yt) {
+      const start = Number(String(url.searchParams.get('t') || url.searchParams.get('start') || '').replace(/s$/, ''));
+      return {type: 'youtube', id: yt, src: 'https://www.youtube-nocookie.com/embed/' + yt + '?rel=0&playsinline=1' + (Number.isInteger(start) && start > 0 ? '&start=' + start : ''), href: 'https://www.youtube.com/watch?v=' + yt};
+    }
+    const host = url.hostname.replace(/^www\./, '');
+    if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+      const m = /^\/(?:video\/)?(\d{5,12})(?:\/([0-9a-f]{6,20}))?/.exec(url.pathname);
+      if (m) return {type: 'vimeo', id: m[1], src: 'https://player.vimeo.com/video/' + m[1] + (m[2] ? '?h=' + m[2] : ''), href: 'https://vimeo.com/' + m[1]};
+    }
+    if (storageVideoPath(url)) return {type: 'file', src: url.href, href: url.href};
+    return {type: 'link', href: url.href};
+  }
+  function cleanText(value, max) { return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max); }
+  function cleanExtra(extra) {
+    if (!extra || typeof extra !== 'object' || EXTRA_KINDS.indexOf(extra.kind) < 0) return null;
+    const base = {
+      key: /^[a-z0-9]{6,24}$/.test(String(extra.key || '')) ? String(extra.key) : '',
+      kind: extra.kind,
+      n: cleanText(extra.n, PACK_LABEL_MAX),
+      title: cleanText(extra.title, 160),
+      note: cleanText(extra.note, 400),
+    };
+    if (extra.kind === 'app') {
+      const id = String(extra.id || ''), token = String(extra.token || '').toLowerCase();
+      if (!ID_RE.test(id) || !TOKEN_RE.test(token)) return null;
+      return Object.assign(base, {id, token, height: normalizeHeight(extra.height), title: base.title || 'Explore this question'});
+    }
+    const url = httpsUrl(extra.url);
+    if (!url) return null;
+    if (extra.kind === 'video' && !videoSource(url.href)) return null;
+    return Object.assign(base, {url: url.href, title: base.title || (extra.kind === 'video' ? 'Watch the video' : 'Open the link')});
+  }
+  function packExtras(list) {
+    const out = [], seen = {};
+    (Array.isArray(list) ? list : []).forEach((extra, index) => {
+      const clean = cleanExtra(extra);
+      if (!clean || out.length >= PACK_EXTRAS_MAX) return;
+      if (!clean.key || seen[clean.key]) clean.key = 'x' + packHash(JSON.stringify([index, clean])).slice(0, 9);
+      seen[clean.key] = true;
+      out.push(clean);
+    });
+    return out;
+  }
+  function newExtraKey() {
+    let random = '';
+    try {
+      const bytes = new Uint8Array(6);
+      root.crypto.getRandomValues(bytes);
+      random = Array.from(bytes, b => b.toString(36).padStart(2, '0')).join('');
+    } catch (_) { random = Math.random().toString(36).slice(2, 12); }
+    return ('e' + Date.now().toString(36) + random).slice(0, 20);
+  }
+  // The page's order: printed apps first, in the sheet's order, each followed
+  // by the additions filed under the same question; additions for no question
+  // (or a number the sheet does not have) come last, in the order kept.
+  function packEntries(pack, extras) {
+    const items = packItems(pack && pack.items), more = packExtras(extras);
+    const entries = [], used = {};
+    const labels = items.map(item => item.n);
+    items.forEach((item, index) => {
+      entries.push({source: 'printed', kind: 'app', item, index});
+      const last = labels.lastIndexOf(item.n) === index;
+      if (last && item.n) more.forEach((extra, k) => { if (!used[k] && extra.n === item.n) { used[k] = true; entries.push({source: 'added', kind: extra.kind, item: extra, index: k}); } });
+    });
+    more.forEach((extra, k) => { if (!used[k]) entries.push({source: 'added', kind: extra.kind, item: extra, index: k}); });
+    return entries;
+  }
+  // A video's player, as markup. YouTube needs the page's origin as referrer
+  // (it refuses to play with none), so the frame sets its own policy.
+  function videoEmbed(extra) {
+    const source = videoSource(extra && extra.url);
+    if (!source) return '';
+    const title = escapeHtml((extra && extra.title) || 'Video');
+    const box = 'position:relative;width:100%;aspect-ratio:16/9;background:#0b1622;border-radius:12px;overflow:hidden';
+    if (source.type === 'youtube' || source.type === 'vimeo')
+      return '<div class="pack-video" style="' + box + '"><iframe src="' + escapeHtml(source.src) + '" title="' + title + '" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>';
+    if (source.type === 'file')
+      return '<div class="pack-video"><video src="' + escapeHtml(source.src) + '" controls playsinline preload="metadata" style="display:block;width:100%;max-height:80vh;background:#0b1622;border-radius:12px"></video></div>';
+    return '<a class="pack-link" href="' + escapeHtml(source.href) + '" target="_blank" rel="noopener noreferrer">▶ ' + title + '</a>';
   }
 
   // ── ↔ RESIZABLE APP WINDOWS (v1.487.0) ─────────────────────────────────────
@@ -390,7 +518,7 @@
   if (typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') wireResizable(document);
 
   const api = {VIEWER_URL, STORAGE_BUCKET, MAX_PAYLOAD_BYTES, escapeHtml, normalizeTokenLimit, normalizeHeight, sandboxDocument, frame, contentHash, sourceHash, viewerUrl, validViewerUrl, parseShareHash, storageUrlFromHash, publishedUrl, printBlock,
-    PACK_URL, PACK_SHORT, PACK_COLLECTION, PACK_MAX_ITEMS, packHash, packItems, packCode, validPackCode, packUrl, packShortText, parsePackHash, appRef, packFromFirestore, verifiedPack, packFirestoreUrl, packPrintBlock, loadApp,
+    PACK_URL, PACK_SHORT, PACK_COLLECTION, PACK_MAX_ITEMS, PACK_LOCK_PROBE_URL, PACK_EXTRAS_MAX, PACK_VIDEO_FOLDER, videoSource, cleanExtra, packExtras, newExtraKey, packEntries, videoEmbed, packHash, packItems, packCode, validPackCode, packUrl, packShortText, parsePackHash, appRef, packFromFirestore, verifiedPack, packFirestoreUrl, packPrintBlock, loadApp,
     ZOOM_STEPS, clampZoom, nextZoom, clampStageHeight, frameGeometry, resizableFrame, layoutShell, setZoom, setFull, wireResizable};
   root.QuestionApps = Object.freeze(api);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -2,6 +2,34 @@
 
 Guidance for Claude when working in this repo.
 
+## ✨ Worksheet links keep growing after printing: videos, apps, links (v1.488.0)
+
+Owner asked (2026-12-09): the short link pages must take more (video recordings, apps) so worksheets already printed
+keep getting updates and their links never go obsolete. The printed code never changes; the pack doc grows an
+`extras` list (NOT in the hash): `{key, kind: video|app|link, n (question label or ''), title, note, url | id+token+height}`,
+cleaned by `QuestionApps.packExtras` / `cleanExtra` (question-apps.js `?v=3`).
+- **Who may add: the centre's admins only.** `tools/app-packs-rules.mjs` (+ `.github/workflows/app-packs-rules.yml`,
+  manual run with **apply**) adds block `polymath-app-packs-v1` + `!isAppPackPath()` on the catch-all: get for any real
+  code (`^[0-9a-z]{10}$`), create for any signed-in account WITHOUT `extras`/`extrasBy`/`extrasUpdatedAt`, update /
+  delete / list for `APP_PACK_ADMINS` (verified email; same list in app.js, a test holds it). **Until it is published
+  the public page ignores every addition**: apps/index.html shows extras only if a signed-out GET of
+  `questionAppPacks/_lock_probe` answers 403 (`PACK_LOCK_PROBE_URL`; 404 = open catch-all). The editor shows a yellow
+  band then. A non-admin can no longer repair a pack whose list stopped hashing (admin only).
+- **Editor** (app.js section `✨ WORKSHEET LINKS`, `wl*` / `_wl*`, styles injected by `_wlStyles`): ⚙️ Tools & Settings
+  → 🔗 Worksheet links (`wlOpen()`, every pack newest first, search, open a code) or `/cer/#apps-edit=<code>` (the
+  "Teacher: add videos…" link at the foot of each apps page; signed out it opens the sign-in form first). Add 🎬 video
+  (upload → Storage `question-app-packs/<code>/…` via `uploadBytesResumable`, 1 GB cap; ⏺ record camera or screen
+  with MediaRecorder, stops after an hour; or paste YouTube / Vimeo / https link), 🧩 app (any bank question's app, or
+  pasted / imported HTML, published through `_widgetPublishBlock` on a throwaway block), 🔗 link. Each: title, "Show it
+  with" question, note, ▲▼, 🗑. 💾 Save is ONE `updateDoc` of `extras`, `title`, `extrasUpdatedAt`, `extrasBy`.
+- **Page order** (`QuestionApps.packEntries`): printed apps in sheet order, each followed by additions filed under its
+  question; the rest at the end. Videos: YouTube (nocookie embed, `referrerpolicy=strict-origin-when-cross-origin`
+  because YouTube refuses no-referrer), Vimeo, or a file ONLY from our bucket's `question-app-packs/` folder
+  (`videoSource`); any other https address is a link button. Added apps load and verify like printed ones.
+- Tests: `node --test tools/question-apps-pack-tests.mjs tools/app-packs-rules-tests.mjs`, browser
+  `tools/question-apps-pack-browser.mjs` (additions hidden at 404, shown in order at 403) and
+  `tools/worksheet-links-editor-browser.mjs` (the shipped block on fakes; Chromium's fake camera records).
+
 ## 🧩 Every app of a worksheet on one page, and apps students can make bigger (v1.487.0)
 
 Owner asked (2026-12-08): whenever a worksheet is exported and any question has an app, print a polymathlc.com.sg short

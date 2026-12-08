@@ -1,9 +1,9 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.487.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.487.0';
+import { createGameInsightsController } from './game-insights.js?v=1.488.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.488.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
-import './question-apps.js?v=2';
+import './question-apps.js?v=3';
 import { installSummarySheets } from './summary-sheets.js?v=1.428.1';
 import { installWhiteboards } from './whiteboards.js?v=1.430.0';
 import { normalizeWhiteboard, whiteboardQuestionSnapshot, normalizeWhiteboardApp } from './whiteboard-core.mjs?v=1.430.0';
@@ -131,7 +131,7 @@ import { initializeAppCheck, ReCaptchaV3Provider, getToken as getAppCheckToken }
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 import { getAI, getGenerativeModel, GoogleAIBackend, ResponseModality } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js";
 // Cloud Storage — paste/drop images upload here instead of needing a Dropbox link
-import { getStorage, ref as storageRef, uploadString, uploadBytes, getDownloadURL, listAll, getMetadata } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
+import { getStorage, ref as storageRef, uploadString, uploadBytes, uploadBytesResumable, getDownloadURL, listAll, getMetadata } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 
 // Firebase configuration
 const firebaseConfig = {
@@ -3868,6 +3868,7 @@ function signedOutEntryPage() {
     document.getElementById(id)?.style.display !== 'none');
   // #psle (the student dashboard's Science PSLE tile) is a student on their way
   // in, so it opens the sign-in form; the hash survives it and opens the page.
+  if (!selected && /^#apps-edit=/.test(window.location.hash)) return 'loginPage';
   return selected || ({ '#login': 'loginPage', '#register': 'registerPage', '#psle': 'loginPage' }[window.location.hash]) || 'landingPage';
 }
 
@@ -4762,6 +4763,10 @@ async function enterApp(user) {
     // 🎓 The student dashboard's "Science PSLE" tile links to /cer/#psle.
     setTimeout(() => { try { navigateTo('psle'); } catch (e) {} }, 300);
   }
+  // ✨ "Teacher: add videos…" on a worksheet's apps page links to
+  // /cer/#apps-edit=<code>: open that link's editor (admins only).
+  const appsEdit = /^apps-edit=([0-9a-z]{10})$/.exec(hash);
+  if (appsEdit) setTimeout(() => { try { wlOpen(appsEdit[1]); } catch (e) { console.warn('worksheet links', e); } }, 600);
 
   // Ai-nstein rides along on every page from here on.
   try { ainsteinOnSignIn(); } catch (e) { console.warn('ainstein init', e); }
@@ -4783,7 +4788,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.487.0';
+const APP_VERSION = 'v1.488.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7501,26 +7506,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.487.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.488.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.487.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.488.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.487.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.488.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.487.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.488.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.487.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.488.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -43052,6 +43057,567 @@ function _qaPackStrip(selected, title, opts) {
   }
 }
 
+// =====================================================================
+// ✨ WORKSHEET LINKS — keep adding to a printed link's page (v1.488.0)
+// ---------------------------------------------------------------------
+// Owner asked (2026-12-09): the short link pages must be able to take MORE
+// after the sheet is printed — video recordings, more apps, links — so a
+// worksheet already in students' hands keeps getting updates and its link is
+// never obsolete. The printed code never changes; what grows is the pack's
+// `extras` list (QuestionApps.packExtras), which apps/index.html shows after
+// the printed apps, each beside its question.
+// • WHO: the centre's admins only (APP_PACK_ADMINS, verified Google/e-mail
+//   account; the SAME list as tools/app-packs-rules.mjs, a test holds it).
+//   The rules tool makes that true on the server. Until it is published the
+//   public page ignores every addition (`lockIsLive` there, `_wlLockLive`
+//   here), and this editor says so in a yellow band.
+// • DOORS: ⚙️ Tools & Settings → 🔗 Worksheet links (every pack, newest first,
+//   searchable) and the "Teacher: add videos…" link at the foot of each
+//   apps page, which opens /cer/#apps-edit=<code> straight on that pack.
+// • WHAT: 🎬 a video (upload a recording, record one here with the camera or
+//   the screen, or paste YouTube / Vimeo / a link); 🧩 an app (any app from
+//   the question bank, or pasted / imported HTML), published exactly like a
+//   question's app (`_widgetPublishBlock`, content-addressed, verified by the
+//   page); 🔗 a link. Each can be filed under a question number, renamed,
+//   given a short note, moved ▲▼ or removed. Nothing is stored until 💾 Save
+//   (one updateDoc of `extras`, `title`, `extrasUpdatedAt`, `extrasBy`).
+// • Uploaded videos go to Storage `question-app-packs/<code>/…` — the only
+//   Storage folder the page will play a file from (QuestionApps.videoSource).
+// =====================================================================
+const APP_PACK_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg'];
+const WL_VIDEO_MAX_BYTES = 1024 * 1024 * 1024;   // 1 GB: a long lesson recorded on a phone
+const WL_LIST_LIMIT = 300;
+const WL_RECORD_MAX_MS = 60 * 60 * 1000;          // a recording stops itself after an hour
+const _wl = { open: false, view: 'list', code: '', pack: null, extras: [], title: '', dirty: false, busy: '', lockLive: null, list: null, filter: '', addTab: 'video', bankFilter: '', recorder: null, uploads: {} };
+
+function _wlIsAdmin() {
+  try {
+    const user = auth.currentUser;
+    const email = String((user && user.email) || '').toLowerCase();
+    return !!(user && user.emailVerified && APP_PACK_ADMINS.indexOf(email) >= 0 && typeof _isAdmin === 'function' && _isAdmin());
+  } catch (_) { return false; }
+}
+async function _wlCheckLock() {
+  try {
+    const response = await fetch(window.QuestionApps.PACK_LOCK_PROBE_URL, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    _wl.lockLive = response.status === 403;
+  } catch (_) { _wl.lockLive = false; }
+  return _wl.lockLive;
+}
+function _wlStyles() {
+  if (document.getElementById('wlStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'wlStyles';
+  style.textContent = `
+#wlOverlay{position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.45);display:flex;align-items:stretch;justify-content:center;padding:18px}
+#wlOverlay .wl-panel{background:var(--bg-card,#fff);color:var(--text-primary,#1d2b3a);width:min(1080px,100%);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
+#wlOverlay .wl-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border,#e2e8f0);flex-wrap:wrap}
+#wlOverlay .wl-head h2{font-size:1.15rem;margin:0;margin-right:auto}
+#wlOverlay .wl-body{overflow:auto;padding:16px 18px 24px;flex:1}
+#wlOverlay .wl-band{padding:10px 14px;border-radius:10px;margin:0 0 14px;font-size:.88rem;line-height:1.45}
+#wlOverlay .wl-band.warn{background:#fff7e0;border:1px solid #f3d27a;color:#6b4a00}
+#wlOverlay .wl-band.ok{background:#eaf7ee;border:1px solid #b7e0c3;color:#1f5a33}
+#wlOverlay .wl-row{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;margin-bottom:8px;background:var(--bg-card,#fff);flex-wrap:wrap}
+#wlOverlay .wl-row .wl-main{flex:1 1 260px;min-width:0}
+#wlOverlay .wl-row .wl-title{font-weight:700;overflow-wrap:anywhere}
+#wlOverlay .wl-row .wl-meta{font-size:.8rem;color:var(--text-secondary,#5c7087)}
+#wlOverlay .wl-chip{display:inline-block;font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 9px;background:#eef6fe;color:#124d96;border:1px solid #bbdefb;margin-right:4px}
+#wlOverlay .wl-chip.new{background:#fff3dc;color:#7a4b00;border-color:#ffe0b2}
+#wlOverlay .wl-sec{margin:18px 0 8px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-secondary,#5c7087);font-weight:700}
+#wlOverlay .wl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;width:100%}
+#wlOverlay .wl-grid label{font-size:.78rem;color:var(--text-secondary,#5c7087);display:flex;flex-direction:column;gap:3px}
+#wlOverlay .wl-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#wlOverlay .wl-tabs button.on{background:var(--primary,#0b6b4f);color:#fff;border-color:var(--primary,#0b6b4f)}
+#wlOverlay .wl-add{border:1px dashed var(--border,#cbd5e1);border-radius:12px;padding:14px;background:var(--bg-secondary,#f8fafc)}
+#wlOverlay .wl-add .wl-line{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#wlOverlay .wl-add .wl-line .form-input{flex:1 1 220px}
+#wlOverlay .wl-preview{width:100%;max-width:420px}
+#wlOverlay .wl-rec video{width:100%;max-width:480px;border-radius:10px;background:#0b1622}
+#wlOverlay .wl-progress{height:8px;border-radius:5px;background:#e2e8f0;overflow:hidden;width:100%;max-width:420px}
+#wlOverlay .wl-progress span{display:block;height:100%;background:var(--primary,#0b6b4f);transition:width .2s}
+#wlOverlay .wl-bank{max-height:260px;overflow:auto;border:1px solid var(--border,#e2e8f0);border-radius:10px;margin-top:8px}
+#wlOverlay .wl-bank .wl-row{border:0;border-bottom:1px solid var(--border,#e2e8f0);border-radius:0;margin:0}
+#wlOverlay .wl-foot{display:flex;gap:10px;align-items:center;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--border,#e2e8f0);flex-wrap:wrap}
+#wlOverlay .wl-foot .wl-dirty{margin-right:auto;font-size:.85rem;color:#a15c00}
+@media (max-width:640px){#wlOverlay{padding:0}#wlOverlay .wl-panel{border-radius:0}}
+`;
+  document.head.appendChild(style);
+}
+function _wlShortText(code) { return window.QuestionApps.packShortText(code); }
+function _wlMarkDirty() { _wl.dirty = true; const d = document.getElementById('wlDirty'); if (d) d.textContent = '● Unsaved changes'; }
+function _wlDateText(v) {
+  try {
+    const d = v && typeof v.toDate === 'function' ? v.toDate() : (v ? new Date(v) : null);
+    return d && !isNaN(d) ? d.toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  } catch (_) { return ''; }
+}
+
+// ── the door ──
+async function wlOpen(code) {
+  if (!_wlIsAdmin()) { showToast('Only the centre\'s admin accounts can add to worksheet links.', 'error'); return; }
+  _wlStyles();
+  let overlay = document.getElementById('wlOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'wlOverlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Worksheet links');
+    overlay.addEventListener('click', e => { if (e.target === overlay) wlClose(); });
+    document.body.appendChild(overlay);
+  }
+  _wl.open = true;
+  _wlCheckLock().then(() => _wlRender());
+  if (code && window.QuestionApps.validPackCode(code)) await wlEdit(code);
+  else await wlList();
+}
+function wlClose(force) {
+  if (!force && _wl.dirty && !confirm('Leave without saving the changes to this worksheet link?')) return;
+  _wlStopRecording(true);
+  _wl.open = false; _wl.dirty = false;
+  const overlay = document.getElementById('wlOverlay');
+  if (overlay) overlay.remove();
+  try { if (/^#apps-edit=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+}
+
+// ── every pack ──
+async function wlList() {
+  if (_wl.dirty && !confirm('Leave without saving the changes to this worksheet link?')) return;
+  _wl.view = 'list'; _wl.dirty = false; _wl.code = ''; _wl.pack = null;
+  _wl.busy = 'Loading the worksheet links…';
+  _wlRender();
+  try {
+    const snap = await getDocs(query(collection(db, window.QuestionApps.PACK_COLLECTION), orderBy('createdAt', 'desc'), limit(WL_LIST_LIMIT)));
+    _wl.list = snap.docs.map(d => {
+      const data = d.data() || {};
+      const pack = window.QuestionApps.verifiedPack(d.id, data);
+      return { code: d.id, title: String(data.title || ''), apps: pack ? pack.items.length : 0, added: pack ? pack.extras.length : 0, ok: !!pack, createdAt: data.createdAt, updatedAt: data.extrasUpdatedAt, labels: pack ? pack.items.map(i => i.n) : [] };
+    });
+    _wl.busy = '';
+  } catch (e) {
+    _wl.busy = '';
+    _wl.list = [];
+    showToast('The worksheet links could not be listed: ' + ((e && e.message) || e), 'error');
+  }
+  _wlRender();
+}
+function _wlListHtml() {
+  const QA = window.QuestionApps;
+  const f = _wl.filter.trim().toLowerCase();
+  const rows = (_wl.list || []).filter(r => !f || r.title.toLowerCase().includes(f) || r.code.includes(f));
+  return `<div class="wl-line" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+      <input class="form-input" style="flex:1 1 260px;" placeholder="Search by worksheet title or code" value="${escapeHtml(_wl.filter)}" oninput="wlSetFilter(this.value)" aria-label="Search worksheet links">
+      <input class="form-input" style="flex:0 1 200px;" placeholder="Open a code, e.g. 1n6044k0d9" aria-label="Open a code" onkeydown="if(event.key==='Enter'){wlEdit(this.value.trim().replace(/^.*#/, '').toLowerCase())}">
+    </div>
+    <p style="font-size:.85rem;color:var(--text-secondary);margin:0 0 12px;">Every worksheet exported with apps prints one of these links. Open one to add videos, more apps or links; students see them on the same printed link.</p>
+    ${rows.length ? rows.map(r => `<div class="wl-row">
+        <div class="wl-main"><div class="wl-title">${escapeHtml(r.title || 'Untitled worksheet')}</div>
+        <div class="wl-meta"><span class="wl-chip">${escapeHtml(QA.packShortText(r.code))}</span>${r.apps} printed app${r.apps === 1 ? '' : 's'}${r.labels.length ? ' (Q' + escapeHtml(r.labels.slice(0, 8).join(', Q')) + (r.labels.length > 8 ? '…' : '') + ')' : ''}${r.added ? ` · <span class="wl-chip new">${r.added} added</span>` : ''}${r.ok ? '' : ' · ⚠ does not match its code'} · ${escapeHtml(_wlDateText(r.createdAt))}</div></div>
+        <a class="btn btn-outline" href="${escapeHtml(QA.packUrl(r.code))}" target="_blank" rel="noopener">Open ↗</a>
+        <button class="btn btn-primary" onclick="wlEdit('${r.code}')">✏️ Add to it</button>
+      </div>`).join('') : `<div class="wl-band warn">${_wl.list ? 'No worksheet links match.' : 'Loading…'}</div>`}`;
+}
+function wlSetFilter(v) {
+  _wl.filter = String(v || '');
+  const body = document.getElementById('wlListBody');
+  if (body) body.innerHTML = _wlListHtml();
+  const box = document.querySelector('#wlOverlay input[aria-label="Search worksheet links"]');
+  if (box) { box.focus(); try { box.setSelectionRange(box.value.length, box.value.length); } catch (_) {} }
+}
+
+// ── one pack ──
+async function wlEdit(code) {
+  const QA = window.QuestionApps;
+  if (!QA.validPackCode(code)) { showToast('That is not a worksheet link code (10 letters and numbers).', 'error'); return; }
+  if (_wl.dirty && _wl.code !== code && !confirm('Leave without saving the changes to this worksheet link?')) return;
+  _wl.view = 'edit'; _wl.code = code; _wl.pack = null; _wl.extras = []; _wl.dirty = false;
+  _wl.busy = 'Opening ' + QA.packShortText(code) + '…';
+  _wlRender();
+  try {
+    const snap = await getDoc(doc(db, QA.PACK_COLLECTION, code));
+    if (!snap.exists()) throw new Error('No worksheet link has this code.');
+    const raw = snap.data() || {};
+    const pack = QA.verifiedPack(code, raw);
+    if (!pack) throw new Error('This link\'s apps no longer match its code. Export the worksheet again to repair it.');
+    _wl.pack = pack;
+    _wl.title = pack.title || '';
+    _wl.extras = QA.packExtras(raw.extras);
+    _wl.updatedAt = raw.extrasUpdatedAt || null;
+    _wl.busy = '';
+  } catch (e) {
+    _wl.busy = '';
+    _wl.view = 'list';
+    showToast((e && e.message) || String(e), 'error');
+    if (!_wl.list) return wlList();
+  }
+  _wlRender();
+}
+function _wlLabels() {
+  const out = [];
+  ((_wl.pack && _wl.pack.items) || []).forEach(i => { if (i.n && out.indexOf(i.n) < 0) out.push(i.n); });
+  return out;
+}
+function _wlQuestionPicker(value, onchange, label) {
+  const labels = _wlLabels();
+  const known = !value || labels.indexOf(value) >= 0;
+  return `<label>${escapeHtml(label || 'Show it with')}<select class="form-input" onchange="${onchange}">
+      <option value=""${value ? '' : ' selected'}>The end of the page</option>
+      ${labels.map(n => `<option value="${escapeHtml(n)}"${n === value ? ' selected' : ''}>Question ${escapeHtml(n)}</option>`).join('')}
+      ${known ? '' : `<option value="${escapeHtml(value)}" selected>Question ${escapeHtml(value)}</option>`}
+    </select></label>`;
+}
+function _wlExtraPreview(x) {
+  const QA = window.QuestionApps;
+  if (x.kind === 'video') {
+    const src = QA.videoSource(x.url);
+    if (src && (src.type === 'youtube' || src.type === 'vimeo' || src.type === 'file')) return `<div class="wl-preview">${QA.videoEmbed(x)}</div>`;
+    return `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">▶ ${escapeHtml(x.url)}</a>`;
+  }
+  if (x.kind === 'link') return `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener">${escapeHtml(x.url)}</a>`;
+  return `<span class="wl-meta">App ${escapeHtml(x.id.slice(0, 10))}… · <a href="${escapeHtml(QA.viewerUrl(x.id, x.token))}" target="_blank" rel="noopener">Try it ↗</a></span>`;
+}
+function _wlEditHtml() {
+  const QA = window.QuestionApps, pack = _wl.pack;
+  if (!pack) return '';
+  const url = QA.packUrl(_wl.code);
+  const icon = k => k === 'video' ? '🎬' : k === 'link' ? '🔗' : '🧩';
+  const lockBand = _wl.lockLive === false
+    ? `<div class="wl-band warn">⚠ <b>Students will not see additions yet.</b> The protection that lets only the centre's admins add to these pages is not switched on, so the page leaves every addition out for now. Once it is on, everything saved here appears on the link at once.</div>`
+    : _wl.lockLive === true ? `<div class="wl-band ok">✓ Protected: only the centre's admins can add to this page. Saved additions appear on the printed link at once.</div>` : '';
+  const printed = pack.items.map(i => `<div class="wl-row"><span class="wl-chip">Q${escapeHtml(i.n || '?')}</span><div class="wl-main"><div class="wl-title">🧩 ${escapeHtml(i.title)}</div><div class="wl-meta">Printed on the worksheet · always shown</div></div><a class="btn btn-outline" href="${escapeHtml(QA.viewerUrl(i.id, i.token))}" target="_blank" rel="noopener">Try it ↗</a></div>`).join('');
+  const extras = _wl.extras.map((x, k) => `<div class="wl-row" data-wl-extra="${escapeHtml(x.key)}">
+      <div style="font-size:1.4rem;">${icon(x.kind)}</div>
+      <div class="wl-main">
+        <div class="wl-grid">
+          <label>Title<input class="form-input" value="${escapeHtml(x.title)}" maxlength="160" oninput="wlSetExtra(${k}, 'title', this.value)"></label>
+          ${_wlQuestionPicker(x.n, `wlSetExtra(${k}, 'n', this.value)`)}
+          <label>Note for students (optional)<input class="form-input" value="${escapeHtml(x.note || '')}" maxlength="400" oninput="wlSetExtra(${k}, 'note', this.value)"></label>
+        </div>
+        <div style="margin-top:8px;">${_wlExtraPreview(x)}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <button class="btn btn-outline" title="Move up" aria-label="Move up" onclick="wlMoveExtra(${k}, -1)" ${k === 0 ? 'disabled' : ''}>▲</button>
+        <button class="btn btn-outline" title="Move down" aria-label="Move down" onclick="wlMoveExtra(${k}, 1)" ${k === _wl.extras.length - 1 ? 'disabled' : ''}>▼</button>
+        <button class="btn btn-outline" title="Remove" aria-label="Remove" onclick="wlRemoveExtra(${k})">🗑</button>
+      </div>
+    </div>`).join('');
+  return `${lockBand}
+    <div class="wl-grid" style="grid-template-columns:minmax(220px,2fr) minmax(200px,1fr);align-items:end;">
+      <label>Worksheet title shown on the page<input class="form-input" value="${escapeHtml(_wl.title)}" maxlength="160" oninput="wlSetTitle(this.value)"></label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <span class="wl-chip" style="font-size:.85rem;">${escapeHtml(QA.packShortText(_wl.code))}</span>
+        <button class="btn btn-outline" onclick="wlCopyLink()">📋 Copy</button>
+        <a class="btn btn-outline" href="${escapeHtml(url)}" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+    </div>
+    <div class="wl-sec">Printed on the worksheet (${pack.items.length})</div>
+    ${printed}
+    <div class="wl-sec">Added since printing (${_wl.extras.length})</div>
+    ${extras || '<p style="color:var(--text-secondary);font-size:.9rem;margin:0 0 8px;">Nothing added yet. Add a video, another app or a link below.</p>'}
+    <div class="wl-sec">Add something</div>
+    ${_wlAddHtml()}`;
+}
+function _wlAddHtml() {
+  const tab = _wl.addTab;
+  const tabs = [['video', '🎬 Video'], ['app', '🧩 App'], ['link', '🔗 Link']].map(([k, label]) => `<button class="btn btn-outline${tab === k ? ' on' : ''}" onclick="wlAddTab('${k}')">${label}</button>`).join('');
+  let inner = '';
+  if (tab === 'video') {
+    const up = _wl.uploads.video;
+    const rec = _wl.recorder;
+    inner = `
+      <div class="wl-line">${_wlQuestionPicker(_wl.addN || '', "wlSetAddN(this.value)", 'Show it with')}
+        <label style="flex:1 1 220px;font-size:.78rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:3px;">Title<input class="form-input" id="wlAddTitle" placeholder="e.g. Worked solution for Q3" maxlength="160"></label></div>
+      <div class="wl-line"><b style="min-width:120px;">Upload a recording</b>
+        <input type="file" id="wlVideoFile" accept="video/*" onchange="wlUploadVideo(this.files && this.files[0])" ${up ? 'disabled' : ''}>
+        ${up ? `<div style="width:100%;"><div class="wl-progress"><span style="width:${Math.round(up.pct)}%"></span></div><div class="wl-meta" style="font-size:.8rem;">Uploading ${escapeHtml(up.name)} · ${Math.round(up.pct)}%</div></div>` : ''}
+      </div>
+      <div class="wl-line"><b style="min-width:120px;">Record one now</b>
+        ${rec ? `<span class="wl-chip new">⏺ Recording ${escapeHtml(rec.kind === 'screen' ? 'the screen' : 'the camera')}…</span><button class="btn btn-primary" onclick="wlStopRecording()">⏹ Stop and add</button><button class="btn btn-outline" onclick="_wlStopRecording(true)">Cancel</button>`
+          : `<button class="btn btn-outline" onclick="wlRecord('camera')">🎥 Camera</button><button class="btn btn-outline" onclick="wlRecord('screen')">🖥 Screen</button>`}
+      </div>
+      ${rec ? `<div class="wl-rec"><video id="wlRecPreview" muted playsinline autoplay></video></div>` : ''}
+      <div class="wl-line"><b style="min-width:120px;">Or paste a link</b>
+        <input class="form-input" id="wlVideoUrl" placeholder="YouTube, Vimeo or any https video link" onkeydown="if(event.key==='Enter')wlAddVideoUrl()">
+        <button class="btn btn-primary" onclick="wlAddVideoUrl()">➕ Add video</button></div>`;
+  } else if (tab === 'app') {
+    const f = (_wl.bankFilter || '').trim().toLowerCase();
+    const bank = (typeof questionBank !== 'undefined' ? questionBank : []).filter(q => (q.blocks || []).some(b => b && b.type === 'widget' && String(b.html || '').trim()))
+      .filter(q => !f || [q.title, q.topic, q.category, q.qno ? '#' + q.qno : ''].join(' ').toLowerCase().includes(f)).slice(0, 60);
+    inner = `
+      <div class="wl-line">${_wlQuestionPicker(_wl.addN || '', "wlSetAddN(this.value)", 'Show it with')}</div>
+      <div class="wl-line"><b style="min-width:120px;">From the question bank</b>
+        <input class="form-input" placeholder="Search questions that have an app" value="${escapeHtml(_wl.bankFilter || '')}" oninput="wlBankFilter(this.value)" aria-label="Search questions with apps"></div>
+      <div class="wl-bank" id="wlBankList">${bank.length ? bank.map(q => (q.blocks || []).filter(b => b && b.type === 'widget' && String(b.html || '').trim()).map(b => `<div class="wl-row">
+          <div class="wl-main"><div class="wl-title">🧩 ${escapeHtml(b.title || 'Explore this question')}</div><div class="wl-meta">${q.qno ? '#' + escapeHtml(String(q.qno)) + ' · ' : ''}${escapeHtml(q.title || '')} · ${escapeHtml(q.topic || '')}</div></div>
+          <button class="btn btn-primary" onclick="wlAddBankApp('${escapeHtml(String(q.id))}', '${escapeHtml(String(b.id))}')" ${_wl.busy ? 'disabled' : ''}>➕ Add</button></div>`).join('')).join('') : '<div class="wl-row"><div class="wl-meta">No question with an app matches.</div></div>'}</div>
+      <div class="wl-line" style="margin-top:14px;"><b style="min-width:120px;">Or paste an app</b>
+        <input class="form-input" id="wlAppTitle" placeholder="App title" maxlength="120">
+        <input class="form-input" id="wlAppHeight" type="number" min="240" max="900" value="560" style="flex:0 0 110px;" aria-label="Window height">
+        <input type="file" accept=".html,.htm,text/html" onchange="wlImportAppFile(this.files && this.files[0])"></div>
+      <textarea class="form-input" id="wlAppHtml" rows="6" placeholder="Paste the app's complete HTML here" style="width:100%;font-family:monospace;font-size:.8rem;"></textarea>
+      <div class="wl-line"><button class="btn btn-primary" onclick="wlAddPastedApp()" ${_wl.busy ? 'disabled' : ''}>➕ Publish and add the app</button></div>`;
+  } else {
+    inner = `
+      <div class="wl-line">${_wlQuestionPicker(_wl.addN || '', "wlSetAddN(this.value)", 'Show it with')}</div>
+      <div class="wl-line"><input class="form-input" id="wlLinkTitle" placeholder="What it is, e.g. Revision notes" maxlength="160">
+        <input class="form-input" id="wlLinkUrl" placeholder="https://…" onkeydown="if(event.key==='Enter')wlAddLink()">
+        <button class="btn btn-primary" onclick="wlAddLink()">➕ Add link</button></div>`;
+  }
+  return `<div class="wl-add"><div class="wl-tabs">${tabs}</div>${inner}</div>`;
+}
+function _wlRender() {
+  if (!_wl.open) return;
+  const overlay = document.getElementById('wlOverlay');
+  if (!overlay) return;
+  const editing = _wl.view === 'edit' && _wl.pack;
+  const scroll = overlay.querySelector('.wl-body') ? overlay.querySelector('.wl-body').scrollTop : 0;
+  overlay.innerHTML = `<div class="wl-panel">
+      <div class="wl-head">
+        <h2>🔗 ${editing ? escapeHtml(_wl.title || 'Worksheet link') : 'Worksheet links'}</h2>
+        ${editing ? '<button class="btn btn-outline" onclick="wlList()">← All links</button>' : ''}
+        <button class="btn btn-outline" onclick="wlClose()" aria-label="Close">✕</button>
+      </div>
+      <div class="wl-body">${_wl.busy ? `<div class="wl-band ok">⏳ ${escapeHtml(_wl.busy)}</div>` : ''}${editing ? _wlEditHtml() : `<div id="wlListBody">${_wlListHtml()}</div>`}</div>
+      ${editing ? `<div class="wl-foot"><span class="wl-dirty" id="wlDirty">${_wl.dirty ? '● Unsaved changes' : (_wl.updatedAt ? 'Last saved ' + escapeHtml(_wlDateText(_wl.updatedAt)) : '')}</span>
+        <button class="btn btn-outline" onclick="wlClose()">Close</button>
+        <button class="btn btn-primary" onclick="wlSave()" ${_wl.busy ? 'disabled' : ''}>💾 Save</button></div>` : ''}
+    </div>`;
+  const body = overlay.querySelector('.wl-body');
+  if (body) body.scrollTop = scroll;
+  if (_wl.recorder && _wl.recorder.stream) {
+    const v = document.getElementById('wlRecPreview');
+    if (v) { try { v.srcObject = _wl.recorder.stream; } catch (_) {} }
+  }
+}
+
+// ── editing the list ──
+function wlSetTitle(v) { _wl.title = String(v || '').slice(0, 160); _wlMarkDirty(); }
+function wlSetExtra(k, field, v) {
+  const x = _wl.extras[k];
+  if (!x || ['title', 'n', 'note'].indexOf(field) < 0) return;
+  x[field] = String(v || '');
+  _wlMarkDirty();
+  if (field === 'n') _wlRender();
+}
+function wlMoveExtra(k, d) {
+  const j = k + d;
+  if (j < 0 || j >= _wl.extras.length) return;
+  const [x] = _wl.extras.splice(k, 1);
+  _wl.extras.splice(j, 0, x);
+  _wlMarkDirty(); _wlRender();
+}
+function wlRemoveExtra(k) {
+  const x = _wl.extras[k];
+  if (!x || !confirm('Remove "' + (x.title || 'this item') + '" from the page? (It goes when you save.)')) return;
+  _wl.extras.splice(k, 1);
+  _wlMarkDirty(); _wlRender();
+}
+function wlAddTab(k) { _wl.addTab = k; _wlRender(); }
+function wlSetAddN(v) { _wl.addN = String(v || ''); }
+function wlBankFilter(v) {
+  _wl.bankFilter = String(v || '');
+  _wlRender();
+  const box = document.querySelector('#wlOverlay input[aria-label="Search questions with apps"]');
+  if (box) { box.focus(); try { box.setSelectionRange(box.value.length, box.value.length); } catch (_) {} }
+}
+function _wlPush(extra) {
+  const QA = window.QuestionApps;
+  const clean = QA.cleanExtra(Object.assign({ key: QA.newExtraKey(), n: _wl.addN || '' }, extra));
+  if (!clean) { showToast('That could not be added. Check the link or file.', 'error'); return false; }
+  if (_wl.extras.length >= QA.PACK_EXTRAS_MAX) { showToast('A worksheet link holds up to ' + QA.PACK_EXTRAS_MAX + ' additions.', 'error'); return false; }
+  _wl.extras.push(clean);
+  _wl.addN = '';   // the next addition starts at "the end of the page" again
+  _wlMarkDirty(); _wlRender();
+  showToast('Added. Press 💾 Save to put it on the page.', 'success');
+  return true;
+}
+function _wlAddTitle(fallback) {
+  const el = document.getElementById('wlAddTitle');
+  return (el && el.value.trim()) || fallback;
+}
+function wlAddVideoUrl() {
+  const el = document.getElementById('wlVideoUrl');
+  const url = el ? el.value.trim() : '';
+  const src = window.QuestionApps.videoSource(url);
+  if (!src) { showToast('Paste a full https link to the video (YouTube, Vimeo or a video file).', 'error'); return; }
+  _wlPush({ kind: 'video', url, title: _wlAddTitle(src.type === 'youtube' ? 'YouTube video' : src.type === 'vimeo' ? 'Vimeo video' : 'Watch the video') });
+}
+function wlAddLink() {
+  const url = (document.getElementById('wlLinkUrl') || {}).value || '';
+  const title = (document.getElementById('wlLinkTitle') || {}).value || '';
+  if (!window.QuestionApps.cleanExtra({ kind: 'link', url })) { showToast('Paste a full https:// link.', 'error'); return; }
+  _wlPush({ kind: 'link', url: url.trim(), title: title.trim() || 'Open the link' });
+}
+
+// ── videos: upload a file, or record one here ──
+function _wlSafeName(name) { return String(name || 'video').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(-60) || 'video'; }
+async function wlUploadVideo(file, titleHint) {
+  if (!file) return;
+  if (!_wlIsAdmin() || !_wl.code) return;
+  if (!/^video\//.test(file.type || '') && !/\.(mp4|mov|m4v|webm|ogv)$/i.test(file.name || '')) { showToast('Choose a video file.', 'error'); return; }
+  if (file.size > WL_VIDEO_MAX_BYTES) { showToast('That video is over 1 GB. Trim it, or upload it to YouTube and paste the link.', 'error'); return; }
+  const title = titleHint || _wlAddTitle(String(file.name || 'Video').replace(/\.[^.]+$/, '') || 'Watch the video');
+  const n = _wl.addN || '';
+  const code = _wl.code;
+  const path = window.QuestionApps.PACK_VIDEO_FOLDER + code + '/' + Date.now().toString(36) + '-' + _wlSafeName(file.name || 'recording.webm');
+  _wl.uploads.video = { name: file.name || 'recording', pct: 0 };
+  _wlRender();
+  try {
+    const task = uploadBytesResumable(storageRef(storage, path), file, { contentType: file.type || 'video/mp4', cacheControl: 'public,max-age=31536000' });
+    await new Promise((resolve, reject) => task.on('state_changed', s => {
+      if (_wl.uploads.video) { _wl.uploads.video.pct = s.totalBytes ? (100 * s.bytesTransferred / s.totalBytes) : 0; }
+      const bar = document.querySelector('#wlOverlay .wl-progress span');
+      if (bar) bar.style.width = Math.round(_wl.uploads.video ? _wl.uploads.video.pct : 0) + '%';
+    }, reject, resolve));
+    const url = await getDownloadURL(storageRef(storage, path));
+    delete _wl.uploads.video;
+    if (_wl.code !== code) { showToast('The video finished uploading after you left that link; it was not added.', 'error'); _wlRender(); return; }
+    _wl.addN = n;
+    _wlPush({ kind: 'video', url, title });
+  } catch (e) {
+    delete _wl.uploads.video;
+    _wlRender();
+    showToast('The video could not be uploaded: ' + ((e && e.message) || e), 'error');
+  }
+}
+function _wlRecorderType() {
+  const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  try { for (const t of types) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) return t; } catch (_) {}
+  return '';
+}
+async function wlRecord(kind) {
+  if (_wl.recorder) return;
+  if (!window.MediaRecorder || !navigator.mediaDevices) { showToast('This browser cannot record here. Record on the phone and upload the file instead.', 'error'); return; }
+  let stream;
+  try {
+    if (kind === 'screen') {
+      if (!navigator.mediaDevices.getDisplayMedia) throw new Error('Screen recording is not available on this device');
+      const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
+      let mic = null;
+      try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) { /* screen without a voice */ }
+      stream = new MediaStream([...screen.getVideoTracks(), ...(mic ? mic.getAudioTracks() : screen.getAudioTracks())]);
+      stream._parts = [screen, mic].filter(Boolean);
+    } else {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
+    }
+  } catch (e) {
+    showToast('Recording could not start: ' + ((e && e.message) || e), 'error');
+    return;
+  }
+  const type = _wlRecorderType();
+  const recorder = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 2500000 } : undefined);
+  const chunks = [];
+  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  _wl.recorder = { kind, stream, recorder, chunks, type: recorder.mimeType || type || 'video/webm', started: Date.now(), cancelled: false };
+  _wl.recorder.timer = setTimeout(() => wlStopRecording(), WL_RECORD_MAX_MS);
+  // Stopping the share from the browser's own bar ends the recording too.
+  stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => { if (_wl.recorder && _wl.recorder.stream === stream) wlStopRecording(); }));
+  recorder.start(1000);
+  _wlRender();
+}
+function _wlStopRecording(cancel) {
+  const r = _wl.recorder;
+  if (!r) return null;
+  _wl.recorder = null;
+  clearTimeout(r.timer);
+  r.cancelled = !!cancel;
+  let finish;
+  const done = new Promise(resolve => { finish = resolve; });
+  r.recorder.onstop = () => finish(r);
+  try { if (r.recorder.state !== 'inactive') r.recorder.stop(); else finish(r); } catch (_) { finish(r); }
+  const stopAll = s => { try { s.getTracks().forEach(t => t.stop()); } catch (_) {} };
+  stopAll(r.stream); (r.stream._parts || []).forEach(stopAll);
+  if (cancel) _wlRender();
+  return done;
+}
+async function wlStopRecording() {
+  const pending = _wlStopRecording(false);
+  if (!pending) return;
+  const r = await pending;
+  if (r.cancelled) return;
+  const ext = /mp4/.test(r.type) ? 'mp4' : 'webm';
+  const blob = new Blob(r.chunks, { type: r.type.split(';')[0] });
+  if (!blob.size) { showToast('Nothing was recorded.', 'error'); _wlRender(); return; }
+  const stamp = new Date().toLocaleString('en-SG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const file = new File([blob], 'recording-' + Date.now() + '.' + ext, { type: blob.type });
+  await wlUploadVideo(file, _wlAddTitle((r.kind === 'screen' ? 'Screen recording' : 'Video') + ' · ' + stamp));
+}
+
+// ── apps: from the bank, or pasted ──
+async function _wlPublishApp(html, title, height) {
+  const block = { id: 'wl-' + Date.now(), type: 'widget', html: String(html || ''), title: String(title || 'Explore this question').slice(0, 120), height: window.QuestionApps.normalizeHeight(height) };
+  await _widgetPublishBlock(block);
+  const ref = window.QuestionApps.appRef(block);
+  if (!ref) throw new Error('The app could not be published');
+  return { id: ref.id, token: ref.token, title: block.title, height: block.height };
+}
+async function wlAddBankApp(qid, blockId) {
+  const q = (typeof questionBank !== 'undefined' ? questionBank : []).find(x => String(x.id) === String(qid));
+  const b = q && (q.blocks || []).find(x => x && String(x.id) === String(blockId) && x.type === 'widget');
+  if (!b) { showToast('That app is no longer in the bank.', 'error'); return; }
+  _wl.busy = 'Publishing "' + (b.title || 'the app') + '"…'; _wlRender();
+  try {
+    const app = await _wlPublishApp(b.html, b.title, b.height);
+    _wl.busy = '';
+    _wlPush(Object.assign({ kind: 'app' }, app));
+  } catch (e) {
+    _wl.busy = ''; _wlRender();
+    showToast('The app could not be published: ' + ((e && e.message) || e), 'error');
+  }
+}
+async function wlImportAppFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const box = document.getElementById('wlAppHtml');
+    if (box) box.value = text;
+    const t = document.getElementById('wlAppTitle');
+    if (t && !t.value) t.value = String(file.name || '').replace(/\.html?$/i, '');
+  } catch (e) { showToast('That file could not be read.', 'error'); }
+}
+async function wlAddPastedApp() {
+  const html = ((document.getElementById('wlAppHtml') || {}).value || '').trim();
+  const title = ((document.getElementById('wlAppTitle') || {}).value || '').trim() || 'Explore this question';
+  const height = (document.getElementById('wlAppHeight') || {}).value || 560;
+  if (!html) { showToast('Paste the app\'s HTML first.', 'error'); return; }
+  _wl.busy = 'Publishing "' + title + '"…'; _wlRender();
+  try {
+    const app = await _wlPublishApp(html, title, height);
+    _wl.busy = '';
+    _wlPush(Object.assign({ kind: 'app' }, app));
+  } catch (e) {
+    _wl.busy = ''; _wlRender();
+    showToast('The app could not be published: ' + ((e && e.message) || e), 'error');
+  }
+}
+
+// ── saving ──
+async function wlSave() {
+  const QA = window.QuestionApps;
+  if (!_wlIsAdmin() || !_wl.pack || _wl.busy) return;
+  if (_wl.uploads.video || _wl.recorder) { showToast('Wait for the video to finish first.', 'error'); return; }
+  const extras = QA.packExtras(_wl.extras);
+  _wl.busy = 'Saving…'; _wlRender();
+  try {
+    await updateDoc(doc(db, QA.PACK_COLLECTION, _wl.code), {
+      extras, title: String(_wl.title || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+      extrasUpdatedAt: serverTimestamp(), extrasBy: currentUser ? currentUser.uid : null,
+    });
+    _wl.extras = extras; _wl.dirty = false; _wl.updatedAt = new Date(); _wl.busy = '';
+    if (_wl.list) { const row = _wl.list.find(r => r.code === _wl.code); if (row) { row.added = extras.length; row.title = _wl.title; } }
+    _wlRender();
+    showToast(_wl.lockLive === false ? 'Saved. Students will see the additions once the protection is switched on.' : 'Saved. The printed link shows it now.', 'success');
+  } catch (e) {
+    _wl.busy = ''; _wlRender();
+    showToast('Could not save: ' + ((e && e.message) || e), 'error');
+  }
+}
+function wlCopyLink() {
+  const url = window.QuestionApps.packUrl(_wl.code);
+  try { navigator.clipboard.writeText(url).then(() => showToast('Link copied', 'success'), () => showToast(url, 'info')); } catch (_) { showToast(url, 'info'); }
+}
+Object.assign(window, { wlOpen, wlClose, wlList, wlEdit, wlSetFilter, wlSetTitle, wlSetExtra, wlMoveExtra, wlRemoveExtra, wlAddTab, wlSetAddN, wlBankFilter, wlAddVideoUrl, wlAddLink, wlUploadVideo, wlRecord, wlStopRecording, _wlStopRecording, wlAddBankApp, wlImportAppFile, wlAddPastedApp, wlSave, wlCopyLink });
+
 // Build the worksheet print HTML (question chunks + answer key). Shared by the
 // printer and the live preview so the two render identically. Each chunk carries
 // data-qid so the packer can honour manual page breaks keyed by question.
@@ -65530,7 +66096,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.487.0';
+      f.src = 'science-legends.html?v=1.488.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -66887,7 +67453,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.487.0';
+  window.location.href = 'fps.html?v=1.488.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
