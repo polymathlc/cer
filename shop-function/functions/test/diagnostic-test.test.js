@@ -60,10 +60,10 @@ const CER_QUESTIONS = [
 const BOOKINGS = { DG1234: { kind: 'diagnostic', childName: 'Ryan Tan', parentName: 'Mrs Tan', email: 'mum@example.com', subject: 'Math', level: 'Primary 5', diagnosticDate: '2026-12-12', sessionLabel: 'Sat 12 Dec', status: 'confirmed' } };
 
 function fakeStore() {
-  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
+  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), scans = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
   const clone = v => JSON.parse(JSON.stringify(v));
   return {
-    tests, answers, limits, mail, bookings, bankLoads: 0,
+    tests, answers, limits, mail, scans, bookings, bankLoads: 0,
     async loadMathBank() { this.bankLoads++; return { questions: clone(MATH_QUESTIONS), keys: clone(MATH_KEYS) }; },
     async loadCerBank() { this.bankLoads++; return { questions: clone(CER_QUESTIONS), topicLevels: {}, objectives: null }; },
     async getTest(code) { const t = tests.get(code); return t ? clone(t) : null; },
@@ -73,7 +73,7 @@ function fakeStore() {
       for (let i = 0; i < 8; i++) { const code = generate(); if (tests.has(code)) continue; const r = build(code); tests.set(code, clone(r)); return r; }
       throw new ShopError(503, 'code-clash');
     },
-    async deleteTest(code) { tests.delete(code); answers.delete(code); },
+    async deleteTest(code) { tests.delete(code); answers.delete(code); scans.delete(code); },
     async claimMarking(code, at, staleMs) {
       const t = tests.get(code);
       if (!t) return false;
@@ -85,6 +85,10 @@ function fakeStore() {
     async getAnswers(code) { return clone(answers.get(code) || {}); },
     async saveAnswer(code, n, data) { const a = answers.get(code) || {}; a[String(n)] = clone(data); answers.set(code, a); },
     async sendMail(id, message, code, fields) { mail.set(id, message); Object.assign(tests.get(code), fields); },
+    async saveScan(code, page, data) { const m = scans.get(code) || {}; m[String(page)] = { page, image: data.image, at: data.at }; scans.set(code, m); },
+    async getScans(code, only = null) { const m = clone(scans.get(code) || {}); if (!only) return m; const o = {}; for (const p of only) if (m[p]) o[p] = m[p]; return o; },
+    async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
+    async clearScans(code) { scans.delete(code); },
     async listDiagnosticBookings() { return Object.entries(bookings).map(([code, b]) => Object.assign({ code }, b)); },
     async getBooking(code) { return bookings[code] ? clone(bookings[code]) : null; },
     async saveBookingDraft(code, draft, link) { Object.assign(bookings[code], { diagnosticReport: clone(draft), diagnosticTest: link }); },
@@ -110,6 +114,13 @@ function fakeAi({ failOn = null } = {}) {
       const list = prompt.split('SYLLABUS LIST (id — objective):\n')[1] || '';
       const firstId = (list.split('\n')[0] || '').split(' — ')[0];
       const perfect = /perfect/.test(prompt);
+      // A scanned worksheet: the option in the brackets is read off the page.
+      if (options.system === D.SCAN_SYSTEM) {
+        if (/unreadable/.test(prompt)) return { found: false, read: 'page cut off' };
+        const key = /Answer key: option (\d)/.exec(prompt);
+        if (key) return { found: true, choice: /Question 3 /.test(prompt) ? (Number(key[1]) % 4) + 1 : Number(key[1]), lo: firstId };
+        return { found: true, choice: 0, score: marks, outOf: marks, verdict: 'correct', read: 'answer read from the scan', feedback: 'Well done.', mistake: '', lo: firstId };
+      }
       return { score: perfect ? marks : Math.max(0, marks - 1), outOf: marks, verdict: perfect ? 'correct' : 'partial', read: 'the pupil wrote something',
         feedback: 'Good try!', mistake: perfect ? '' : 'Forgot the units', lo: firstId };
     }
@@ -402,4 +413,201 @@ test('the report adds up by topic and objective', () => {
   assert.deepEqual(r.focus, ['Ratio']);
   assert.equal(r.objectives.length, 3);
   assert.match(D.fallbackSummary(t, r), /Ryan scored 4 out of 8/);
+});
+
+test('the teacher browses the bank and chooses, adds, moves and removes questions', async () => {
+  const h = harness();
+  const made = await newTest(h, { count: 6 });
+  const code = made.test.show;
+  const ids = () => h.store.tests.get(D.normalCode(code)).questions.map(q => q.id);
+
+  // Browse: the whole maths bank of servable questions, every level, with the answer.
+  let r = await h.admin({ action: 'browse', code });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(r.body.subject, 'math');
+  assert.equal(r.body.total, 9, 'm1–m9 (m10 held back, m11 bad picture, m12 no key)');
+  assert.deepEqual(r.body.levels, { P5: 8, P6: 1 });
+  assert.ok(r.body.rows.every(row => row.key && row.view), 'the teacher sees the question and its answer');
+  assert.equal(r.body.rows.filter(row => row.inTest).length, 6, 'the questions already in the test are flagged');
+  r = await h.admin({ action: 'browse', code, level: 'P6' });
+  assert.deepEqual(r.body.rows.map(x => x.id), ['m9']);
+  r = await h.admin({ action: 'browse', code, kind: 'mcq', level: 'P5' });
+  assert.ok(r.body.rows.length && r.body.rows.every(x => x.kind === 'mcq'));
+  r = await h.admin({ action: 'browse', code, q: 'P5.DEC' });
+  assert.deepEqual(r.body.rows.map(x => x.id).sort(), ['m3', 'm4'], 'search finds objectives');
+  r = await h.admin({ action: 'browse', code, topic: 'Ratio' });
+  assert.deepEqual(r.body.rows.map(x => x.id).sort(), ['m7', 'm8']);
+  r = await h.admin({ action: 'browse', subject: 'science', level: 'P4' });
+  assert.ok(r.body.rows.every(x => x.src === 'cer'));
+  assert.equal((await h.admin({ action: 'browse', code, kind: 'essay' })).body.error, 'invalid-kind');
+  assert.equal((await h.admin({ action: 'browse', code }, STRANGER_TOKEN)).statusCode, 403);
+
+  // Replace question 2 with one the teacher chose, from another level too.
+  const outside = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'].find(id => !ids().includes(id));
+  r = await h.admin({ action: 'replace', code, n: 2, src: 'math', id: outside });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(ids()[1], outside);
+  assert.equal(r.body.report.questions[1].id, outside);
+  // A question already in the test is refused, with where it is.
+  r = await h.admin({ action: 'replace', code, n: 3, src: 'math', id: ids()[0] });
+  assert.equal(r.statusCode, 409);
+  assert.equal(r.body.error, 'already-in-test');
+  assert.equal((await h.admin({ action: 'replace', code, n: 3, src: 'math', id: 'm10' })).body.error, 'question-not-found', 'held back questions cannot be chosen');
+  assert.equal((await h.admin({ action: 'replace', code, n: 99, src: 'math', id: 'm1' })).body.error, 'invalid-question');
+
+  // Add, move, remove.
+  const spare = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'].find(id => !ids().includes(id));
+  r = await h.admin({ action: 'add', code, src: 'math', id: spare });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(ids().length, 7);
+  assert.equal(ids()[6], spare);
+  r = await h.admin({ action: 'move', code, n: 7, to: 1 });
+  assert.equal(ids()[0], spare);
+  const before = ids();
+  r = await h.admin({ action: 'remove', code, n: 1 });
+  assert.deepEqual(ids(), before.slice(1));
+  assert.equal(r.body.test.count, 6);
+
+  // The student still gets no answers, and once started, nothing changes.
+  await h.call({ action: 'start', code });
+  assert.equal((await h.admin({ action: 'remove', code, n: 1 })).body.error, 'already-started');
+  assert.equal((await h.admin({ action: 'replace', code, n: 1, src: 'math', id: 'm1' })).body.error, 'already-started');
+});
+
+test('the printed worksheet: layout, scan pages, marking from the scan, the report', async () => {
+  const h = harness();
+  const made = await newTest(h, { count: 6 });
+  const code = made.test.show, raw = D.normalCode(code);
+  const n = made.report.questions.length;
+  assert.equal(made.test.paper, null);
+  assert.equal((await h.admin({ action: 'scanPage', code, page: 1, image: 'QUJD' })).body.error, 'not-printed');
+
+  // The page saves where each question was printed: a cover, then two pages.
+  assert.equal((await h.admin({ action: 'paper', code, pages: [[], [1, 2, 3], [4, 5]], cover: true })).body.error, 'invalid-layout', 'every question must be printed');
+  assert.equal((await h.admin({ action: 'paper', code, pages: [[1], [2, 3, 4, 5, 6]], cover: true })).body.error, 'invalid-layout', 'the cover has no questions');
+  assert.equal((await h.admin({ action: 'paper', code, pages: [[], [1, 2, 9]], cover: true })).body.error, 'invalid-layout');
+  let r = await h.admin({ action: 'paper', code, pages: [[], [1, 2, 3], [3, 4, 5, 6]], cover: true });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.paper.pages, [[], [1, 2, 3], [3, 4, 5, 6]]);
+  assert.ok(r.body.paper.upToDate);
+  assert.deepEqual(h.store.tests.get(raw).paper.pages, [{ q: [] }, { q: [1, 2, 3] }, { q: [3, 4, 5, 6] }], 'no arrays inside arrays for Firestore');
+  assert.deepEqual(D.pagesOf(h.store.tests.get(raw).paper, 3), [2, 3]);
+
+  // Pages go up one at a time, JPEG only, within the size limit.
+  assert.equal((await h.admin({ action: 'scanPage', code, page: 4, image: 'QUJD' })).body.error, 'invalid-page');
+  assert.equal((await h.admin({ action: 'scanPage', code, page: 2, image: '<svg>' })).body.error, 'invalid-scan');
+  assert.equal((await h.admin({ action: 'scanPage', code, page: 2, image: 'A'.repeat(D.LIMITS.scanChars + 4) })).body.error, 'invalid-scan');
+  r = await h.admin({ action: 'scanPage', code, page: 2, image: 'data:image/jpeg;base64,UEFHRTI=' });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.scans, [2]);
+  r = await h.admin({ action: 'get', code });
+  assert.deepEqual(r.body.test.paper.scans, [2]);
+  assert.match(r.body.test.scanLink, /\/test\/#scan=/);
+
+  // Marking question by question: page 3 not scanned yet, so 4–6 wait.
+  r = await h.admin({ action: 'scanMark', code, ns: [1, 2, 3, 4, 5, 6, 7] });
+  assert.equal(r.body.error, 'invalid-question', 'at most six at a time');
+  r = await h.admin({ action: 'scanMark', code, ns: [4] });
+  assert.equal(r.body.results[4].verdict, 'unmarked');
+  assert.match(r.body.results[4].mistake, /Page 3 not scanned/);
+  await h.admin({ action: 'scanPage', code, page: 3, image: 'UEFHRTM=' });
+  const before = h.ai.calls.length;
+  for (const ns of [[1, 2, 3, 4, 5, 6]]) {
+    r = await h.admin({ action: 'scanMark', code, ns });
+    assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  }
+  const calls = h.ai.calls.slice(before);
+  assert.equal(calls.length, n, 'one Chung GPT call per question');
+  assert.ok(calls.every(c => c.options.system === D.SCAN_SYSTEM));
+  const q3 = calls.find(c => /Question 3 /.test(c.prompt));
+  assert.equal(q3.options.images.filter(i => i.mimeType === 'image/jpeg').length, 2, 'question 3 sits on two pages: both go to the marker');
+  assert.ok(calls.every(c => c.options.images.every(i => i.data !== 'UEFHRTE=')), 'never the cover');
+
+  // The report, as for a test done on the screen.
+  r = await h.admin({ action: 'scanFinish', code });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(r.body.test.status, 'done');
+  assert.equal(r.body.test.mode, 'paper');
+  assert.equal(r.body.report.mode, 'paper');
+  const t = h.store.tests.get(raw);
+  const items = t.questions;
+  items.forEach((item, i) => {
+    const res = t.results[i + 1];
+    assert.equal(res.by, 'scan');
+    if (item.kind === 'mcq') assert.equal(res.verdict, i + 1 === 3 ? 'wrong' : 'correct', 'the option read off the page is marked against the key');
+    else assert.equal(res.score, item.marks);
+  });
+  assert.ok(t.report.topics.length >= 2);
+  assert.ok(r.body.report.questions.every(q => q.answer.scan && q.answer.pages.length), 'each answer says which page it came from');
+  const img = await h.admin({ action: 'scanImage', code, page: 3 });
+  assert.equal(img.body.image, 'UEFHRTM=');
+  // The parent's link works the same.
+  const parent = await h.call({ action: 'report', code: t.code, key: t.reportKey });
+  assert.equal(parent.statusCode, 200);
+  assert.equal(parent.body.report.mode, 'paper');
+  // A marked worksheet keeps its questions.
+  assert.equal((await h.admin({ action: 'remove', code, n: 1 })).body.error, 'already-started');
+});
+
+test('changing a printed test asks for a new print; an unreadable page is left for the teacher', async () => {
+  const h = harness();
+  const made = await newTest(h, { count: 5 });
+  const code = made.test.show, raw = D.normalCode(code);
+  await h.admin({ action: 'paper', code, pages: [[1, 2, 3, 4, 5]], cover: false });
+  await h.admin({ action: 'scanPage', code, page: 1, image: 'UEFHRTE=' });
+  // Printing the same layout again keeps the scan.
+  let r = await h.admin({ action: 'paper', code, pages: [[1, 2, 3, 4, 5]], cover: false });
+  assert.deepEqual(r.body.paper.scans, [1]);
+  // Swapping a question drops the layout.
+  r = await h.admin({ action: 'swap', code, n: 1 });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(h.store.tests.get(raw).paper, null);
+  assert.equal((await h.admin({ action: 'scanMark', code, ns: [1] })).body.error, 'not-printed');
+  // A new print with a different layout clears the old scans.
+  r = await h.admin({ action: 'paper', code, pages: [[1, 2, 3], [4, 5]], cover: false });
+  assert.deepEqual(r.body.paper.scans, []);
+  await h.admin({ action: 'scanPage', code, page: 1, image: 'UEFHRTE=' });
+  await h.admin({ action: 'scanPage', code, page: 2, image: 'UEFHRTI=' });
+  // Chung GPT cannot read question 2: it stays unmarked for the teacher.
+  const item2 = h.store.tests.get(raw).questions[1];
+  h.store.tests.get(raw).questions[1].view.blocks.push({ t: 'text', text: 'unreadable' });
+  r = await h.admin({ action: 'scanMark', code, ns: [1, 2, 3, 4, 5] });
+  assert.equal(r.body.results[2].verdict, 'unmarked');
+  r = await h.admin({ action: 'scanFinish', code });
+  assert.deepEqual(r.body.report.numbers.pending, [2]);
+  assert.ok(item2);
+  // The teacher marks it by hand, or asks again for that one question.
+  r = await h.admin({ action: 'setMark', code, n: 2, score: 1, feedback: 'Read by the teacher' });
+  assert.deepEqual(r.body.report.numbers.pending, []);
+  r = await h.admin({ action: 'remark', code });
+  assert.equal(r.body.error, 'paper-remark-in-steps');
+  r = await h.admin({ action: 'remark', code, n: 1 });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(r.body.test.status, 'done');
+  // Clearing the scans.
+  r = await h.admin({ action: 'scanClear', code });
+  assert.deepEqual(r.body.test.paper.scans, []);
+  // Deleting the test deletes its scans.
+  await h.admin({ action: 'scanPage', code, page: 1, image: 'UEFHRTE=' });
+  await h.admin({ action: 'delete', code });
+  assert.equal(h.store.scans.has(raw), false);
+});
+
+test('bank browsing helpers: search, filters, paging', () => {
+  const item = (id, level, topic, kind, words) => ({ src: 'math', id, level, topic, topicOrder: 1, kind, marks: 1, los: [{ id: 'P5.FR.1.1', text: 'add fractions' }],
+    view: { title: '', blocks: [{ t: 'text', text: words }], options: kind === 'mcq' ? [{ text: 'one' }, { text: 'two' }] : undefined }, key: { option: kind === 'mcq' ? 1 : null, model: 'x' } });
+  const items = Array.from({ length: 45 }, (_, i) => item('q' + i, i % 2 ? 'P5' : 'P4', i % 3 ? 'Fractions' : 'Decimals', i % 4 ? 'open' : 'mcq', 'Question number ' + i + (i === 7 ? ' about apples' : '')));
+  let b = D.browseBank(items, { limit: 30 });
+  assert.equal(b.total, 45);
+  assert.equal(b.rows.length, 30);
+  assert.equal(D.browseBank(items, { limit: 30, offset: 30 }).rows.length, 15);
+  assert.deepEqual(b.levels, { P4: 23, P5: 22 });
+  b = D.browseBank(items, { q: 'APPLES' });
+  assert.deepEqual(b.rows.map(r => r.id), ['q7']);
+  b = D.browseBank(items, { level: 'P5', topic: 'Decimals', kind: 'open' });
+  assert.ok(b.rows.every(r => r.level === 'P5' && r.topic === 'Decimals' && r.kind === 'open'));
+  b = D.browseBank(items, { used: ['math:q1'], limit: 100 });
+  assert.equal(b.rows.find(r => r.id === 'q1').inTest, 1);
+  assert.throws(() => D.cleanLayout([[1], [1]], 2, 10), /invalid-request|invalid-layout/);
+  assert.deepEqual(D.cleanLayout([[2, 1], [2]], 2, 10), [[2, 1], [2]]);
 });

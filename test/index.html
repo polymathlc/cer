@@ -261,6 +261,32 @@
   .admin-only { display: none; }
   body.is-admin .admin-only { display: block; }
 
+  /* ─── v1.1.0: 📚 choose from the bank, 🖨 worksheet, 📷 scan ─── */
+  .aq-tools { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .aq-tools .btn.small { min-height: 34px; padding: 0 10px; }
+  .admin-q.flash, .card.flash { animation: flashRing 1.6s ease; }
+  @keyframes flashRing { 0% { box-shadow: 0 0 0 0 rgba(5,108,118,.55); } 60% { box-shadow: 0 0 0 8px rgba(5,108,118,0); } 100% { box-shadow: none; } }
+  .modal.picker { max-width: 980px; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+  .pick-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr) minmax(140px, 1.4fr) auto; gap: 8px; align-items: center; }
+  .pick-filters input, .pick-filters select { padding: 10px 12px; }
+  @media (max-width: 760px) { .pick-filters { grid-template-columns: 1fr 1fr; } .pick-filters input { grid-column: 1 / -1; } .pick-filters .seg { grid-column: 1 / -1; } }
+  .pick-list { overflow: auto; flex: 1; min-height: 160px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+  .pick-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: #fff; transition: box-shadow .2s ease, border-color .2s ease; }
+  .pick-row:hover { border-color: var(--subject-hover); box-shadow: var(--shadow-btn); }
+  .pick-row.used { background: var(--bg); }
+  .pick-text { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .pick-thumb { width: 92px; height: 64px; object-fit: contain; border: 1px solid var(--line-soft); border-radius: 8px; background: #fff; }
+  .pick-actions { display: flex; flex-direction: column; gap: 6px; }
+  .pick-full { grid-column: 1 / -1; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .pick-full .key { background: var(--good-bg); border-radius: 10px; padding: 8px 12px; margin-top: 8px; font-size: 14px; white-space: pre-wrap; }
+  .chip.in-test { background: var(--gold); color: var(--gold-ink); }
+  .pick-spin { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--deep); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+  @media (max-width: 600px) { .pick-row { grid-template-columns: minmax(0, 1fr) auto; } .pick-thumb { display: none; } }
+  label.btn { cursor: pointer; }
+  .scan-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .scan-thumbs figure { width: 92px; text-align: center; font-size: 12px; color: var(--muted); }
+  .scan-thumbs img { width: 92px; height: 130px; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; background: #fff; display: block; }
+
   /* ─── Print (A4) ─── */
   @media print {
     @page { size: A4; margin: 14mm 16mm; }
@@ -289,6 +315,7 @@
 </header>
 <main id="app" aria-live="polite"></main>
 <script src="practice-draw.js"></script>
+<script src="../worksheet-cover.js?v=test-1.1.0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
 <script src="test-app.js"></script>

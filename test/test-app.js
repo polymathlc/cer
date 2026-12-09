@@ -7,6 +7,10 @@
  *   /test/?r=CODE.KEY   the parent's copy of the report (the link in the email)
  *   /test/#admin        the teacher: set up a test, watch it, read and adjust the marks, email
  *                       the report, fill the /diagnostic booking's 📝 Results
+ *                       v1.1.0: 📚 choose any question from the bank (replace, add, remove, move),
+ *                       🖨 print the test as an A4 worksheet with the cover, and 📷 mark the printed
+ *                       worksheet from a scan (PDF or photos) into the same report
+ *   /test/#scan=CODE    the QR code on every printed page: the teacher's scan-and-mark panel
  *
  * Everything goes through two functions: diagnosticTest (the student, no account: the test code
  * opens that one test) and diagnosticTestAdmin (Google sign-in; the function decides who is an
@@ -15,7 +19,8 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.0.0';
+  const TEST_PAGE_VERSION = 'v1.1.0';
+  const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
   const ADMIN_ENDPOINT = FUNCTIONS + 'diagnosticTestAdmin';
@@ -35,7 +40,7 @@
     code: '', test: null, questions: [], answers: {}, current: 1,
     dirty: new Set(), saveTimer: null, saving: null, ink: null,
     deadlineAt: 0, clockTimer: null, submitting: false, report: null,
-    admin: null, adminTab: 'new', adminTest: null, poolTimer: null
+    admin: null, adminTab: 'new', adminTest: null, poolTimer: null, scanCode: ''
   };
 
   // ─── Small helpers ───
@@ -90,6 +95,20 @@
     'already-started': 'The student has started, so questions can no longer be swapped.',
     'no-other-question': 'There is no other question on this topic to swap in.',
     'not-marked': 'This test has not been marked yet.',
+    'already-in-test': 'That question is already in this test.',
+    'already-scanned': 'This worksheet has been marked from a scan, so its questions stay as they are.',
+    'question-not-found': 'That question is no longer in the bank.',
+    'too-many-questions': 'A test can have at most 40 questions.',
+    'last-question': 'A test needs at least one question.',
+    'not-printed': 'Print the worksheet first, then scan it.',
+    'paper-out-of-date': 'The questions changed after the worksheet was printed. Print it again, then scan the new pages.',
+    'invalid-layout': 'The worksheet layout did not save. Please try printing again.',
+    'invalid-scan': 'That scanned page is too big or not a picture. Try a smaller photo.',
+    'too-many-scans': 'That is a lot of scans for one test. Clear the scans and try once more.',
+    'scan-not-found': 'That page has not been scanned.',
+    'ai-unavailable': 'The marking AI is not connected right now.',
+    'ai-limit': 'The marking AI has done its most for today. Please try again tomorrow.',
+    'cancelled': 'This test was cancelled.',
     'booking-not-found': 'That /diagnostic booking was not found.',
     'too-many-tests': 'That is the most tests for one day. Please try again tomorrow.',
     'too-large': 'That answer is too big to save. Try rubbing out some of the drawing.',
@@ -583,6 +602,7 @@
   function answerText(q) {
     if (q.kind === 'mcq') return q.answer.choice ? 'Option ' + q.answer.choice + (q.view.options[q.answer.choice - 1] ? ': ' + q.view.options[q.answer.choice - 1].text : '') : '(no answer)';
     const typed = (q.answer.texts || []).map((t, i) => ((q.view.boxes || [])[i] && q.view.boxes[i].part ? q.view.boxes[i].part + ' ' : '') + (t || '')).filter(t => t.trim()).join('\n');
+    if (q.answer.scan) return typed ? 'Read from the worksheet: ' + typed : '(nothing could be read on the worksheet)';
     const read = q.result && q.result.read && q.result.by === 'ai' && (q.answer.inks || []).length ? '\nRead from the working: ' + q.result.read : '';
     return (typed || ((q.answer.inks || []).length ? '(written in the working)' : '(no answer)')) + read;
   }
@@ -617,7 +637,7 @@
       + '<div class="card"><div class="report-head">' + ringHtml(nums.pct, nums.band)
       + '<div class="grow"><div class="small muted">Diagnostic test report</div><h1 style="margin-bottom:4px">' + esc(name) + '</h1>'
       + '<div class="row small"><span class="chip">' + esc(rep.levelName + ' ' + rep.subjectName) + '</span><span class="chip">' + esc(fmtDate(rep.dateMs)) + '</span>'
-      + (rep.minutes ? '<span class="chip">' + rep.minutes + ' min</span>' : '') + '</div>'
+      + (rep.minutes ? '<span class="chip">' + rep.minutes + ' min</span>' : '') + (rep.mode === 'paper' ? '<span class="chip">📝 Done on paper</span>' : '') + '</div>'
       + '<p style="margin-top:10px;font-size:1.25rem"><b>' + fmtMark(nums.got) + ' / ' + fmtMark(nums.total) + ' marks</b> ' + bandChip(nums.band) + '</p>'
       + (nums.pending.length ? '<p class="small" style="color:var(--mid)">' + plural(nums.pending.length, 'question') + ' still to be marked by the teacher.</p>' : '')
       + '</div></div>'
@@ -699,7 +719,7 @@
     setSubject('');
     document.body.classList.add('is-admin');
     if (!firebaseReady()) { setTimeout(enterAdmin, 400); return; }
-    auth.onAuthStateChanged(user => { if (location.hash !== '#admin') return; if (user) adminHome(); else adminSignInCard(); });
+    auth.onAuthStateChanged(user => { if (location.hash !== '#admin' && !/^#scan=/.test(location.hash)) return; if (user) adminHome(); else adminSignInCard(); });
   }
   async function adminHome(tab) {
     if (tab) state.adminTab = tab;
@@ -714,6 +734,18 @@
       return;
     }
     $('header-sub').textContent = 'Teacher · ' + state.admin.admin;
+    if (state.scanCode) {
+      // Opened from the QR code on a printed page: straight to that test's scan panel.
+      const code = state.scanCode;
+      state.scanCode = '';
+      try {
+        openAdminTest(await adminCall('get', { code }));
+        const card = $('scan-card');
+        if (card) { card.scrollIntoView({ block: 'start' }); card.classList.add('flash'); }
+        history.replaceState(null, '', location.pathname + '#admin');
+        return;
+      } catch (error) { toast(errorText(error), true); }
+    }
     drawAdmin();
   }
   function drawAdmin() {
@@ -852,22 +884,46 @@
       + '<div class="row admin-tools" style="margin-top:var(--space-md)">'
       + (t.status === 'ready' || t.status === 'started' ? '<a class="btn primary" href="./?c=' + esc(showCode) + '" target="_blank" rel="noopener">▶ Open the test on this device</a>' : '')
       + '<button class="btn ghost small" id="copy-link">📋 Copy the student link</button>'
+      + (t.status !== 'cancelled' ? '<button class="btn small" id="print-paper">🖨 Print as a worksheet</button>' : '')
       + (t.reportLink && t.status === 'done' ? '<button class="btn ghost small" id="copy-report">📋 Copy the parent\'s report link</button>' : '')
       + '</div>'
-      + (t.status === 'ready' ? '<p class="small muted" style="margin-top:10px">The student goes to <b>polymathlc.com.sg/test</b> and types <b>' + esc(showCode) + '</b>. You can swap any question below until they press Start.</p>' : '')
+      + (t.status === 'ready' ? '<p class="small muted" style="margin-top:10px">The student goes to <b>polymathlc.com.sg/test</b> and types <b>' + esc(showCode) + '</b>, or does it on paper: 🖨 print it as a worksheet, then scan it below to mark it. '
+        + 'You can change the questions below until they press Start: 🔁 swap one at random, 📚 choose from the bank, move or remove.</p>' : '')
       + (t.status === 'started' ? '<p class="small" style="margin-top:10px">⏳ In progress: ' + saved + ' of ' + t.count + ' answered so far. <button class="btn small ghost" id="mark-now">Hand in &amp; mark now</button></p>' : '')
       + '</div>';
+    const totalMarks = rep.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
+    const scanCard = t.status !== 'cancelled' && (t.status !== 'done' || t.mode === 'paper') ? scanCardHtml(t) : '';
     if (t.status === 'done') {
       top += adminReportTools(t);
-      app.innerHTML = top + reportHtml(rep, { admin: true });
+      app.innerHTML = top + scanCard + reportHtml(rep, { admin: true });
       animateReport();
       wireAdminReport(t);
     } else {
-      app.innerHTML = top + '<section class="card"><h2>The questions</h2>' + rep.questions.map(q => adminQuestionPreview(q, t)).join('') + '</section>';
+      const editable = t.status === 'ready';
+      app.innerHTML = top + scanCard + '<section class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">The questions</h2>'
+        + '<span class="small muted">' + plural(rep.questions.length, 'question') + ' · ' + plural(totalMarks, 'mark') + '</span></div>'
+        + rep.questions.map(q => adminQuestionPreview(q, t, rep.questions.length)).join('')
+        + (editable && rep.questions.length < (t.maxQuestions || 40) ? '<div class="center" style="margin-top:10px"><button class="btn ghost" type="button" id="add-q">＋ Add a question from the ' + esc(bankName(t.subject)) + ' bank</button></div>' : '')
+        + '</section>';
       app.querySelectorAll('[data-swap]').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true; b.innerHTML = '<span class="spinner"></span>';
         try { openAdminTest(await adminCall('swap', { code: t.code, n: Number(b.getAttribute('data-swap')) })); toast('Question swapped.'); }
         catch (error) { toast(errorText(error), true); b.disabled = false; b.textContent = '🔁 Swap'; }
+      }));
+      app.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => openPicker(t, 'replace', Number(b.getAttribute('data-pick')))));
+      const add = $('add-q');
+      if (add) add.addEventListener('click', () => openPicker(t, 'add', 0));
+      const edit = async (b, action, body, okText) => {
+        b.disabled = true;
+        try { openAdminTest(await adminCall(action, Object.assign({ code: t.code }, body))); toast(okText); }
+        catch (error) { toast(errorText(error), true); b.disabled = false; }
+      };
+      app.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => { const n = Number(b.getAttribute('data-up')); edit(b, 'move', { n, to: n - 1 }, 'Moved up to Question ' + (n - 1) + '.'); }));
+      app.querySelectorAll('[data-down]').forEach(b => b.addEventListener('click', () => { const n = Number(b.getAttribute('data-down')); edit(b, 'move', { n, to: n + 1 }, 'Moved down to Question ' + (n + 1) + '.'); }));
+      app.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => {
+        const n = Number(b.getAttribute('data-remove'));
+        if (!confirm('Take Question ' + n + ' out of the test?')) return;
+        edit(b, 'remove', { n }, 'Question ' + n + ' removed.');
       }));
       const markNow = $('mark-now');
       if (markNow) markNow.addEventListener('click', async () => {
@@ -879,6 +935,9 @@
     $('back').addEventListener('click', () => adminHome('tests'));
     $('refresh').addEventListener('click', async () => { try { openAdminTest(await adminCall('get', { code: t.code })); toast('Up to date.'); } catch (error) { toast(errorText(error), true); } });
     $('copy-link').addEventListener('click', () => copy(t.link, 'Student link copied.'));
+    const pp = $('print-paper');
+    if (pp) pp.addEventListener('click', () => openPrintDialog(t, rep));
+    if ($('scan-card')) wireScanCard(t);
     const cr = $('copy-report');
     if (cr) cr.addEventListener('click', () => copy(t.reportLink, 'Parent\'s report link copied.'));
     window.scrollTo({ top: 0 });
@@ -897,11 +956,18 @@
     }
     return '<div class="key">' + esc(lines.join('\n')) + (k.image ? '<br><a href="' + esc(k.image) + '" target="_blank" rel="noopener">Answer key picture</a>' : '') + '</div>';
   }
-  function adminQuestionPreview(q, t) {
-    return '<div class="admin-q"><div class="qr-head"><span class="q-num" style="width:34px;height:34px;font-size:15px">' + q.n + '</span><span class="chip">' + esc(q.topic) + '</span>'
+  function adminQuestionPreview(q, t, count) {
+    const editable = t.status === 'ready';
+    const tools = editable ? '<span class="aq-tools"><button class="btn ghost small" data-swap="' + q.n + '" title="Swap for another question on the same topic, at random">🔁 Swap</button>'
+      + '<button class="btn small" data-pick="' + q.n + '" title="Choose the question to put here">📚 Choose from bank</button>'
+      + '<button class="btn ghost small" data-up="' + q.n + '"' + (q.n === 1 ? ' disabled' : '') + ' aria-label="Move up">↑</button>'
+      + '<button class="btn ghost small" data-down="' + q.n + '"' + (q.n === count ? ' disabled' : '') + ' aria-label="Move down">↓</button>'
+      + '<button class="btn danger small" data-remove="' + q.n + '"' + (count <= 1 ? ' disabled' : '') + ' aria-label="Remove">🗑</button></span>' : '';
+    return '<div class="admin-q" id="aq-' + q.n + '"><div class="qr-head"><span class="q-num" style="width:34px;height:34px;font-size:15px">' + q.n + '</span><span class="chip">' + esc(q.topic) + '</span>'
       + '<span class="chip">' + (q.kind === 'mcq' ? 'Options' : 'Written') + ' · ' + plural(q.marks, 'mark') + '</span><span class="small muted">' + esc(q.src === 'math' ? '/math' : '/cer') + ' · ' + esc(q.id) + '</span>'
       + (q.saved ? '<span class="chip" style="background:var(--good-bg);color:var(--good)">answered</span>' : '')
-      + '<span class="grow"></span>' + (t.status === 'ready' ? '<button class="btn ghost small" data-swap="' + q.n + '">🔁 Swap</button>' : '') + '</div>'
+      + (q.level ? '<span class="chip">' + esc(q.level) + '</span>' : '')
+      + '<span class="grow"></span>' + tools + '</div>'
       + (q.los.length ? '<div class="small muted">🎯 ' + q.los.map(o => esc(o.text)).join(' · ') + '</div>' : '')
       + '<div class="q-body" style="font-size:15px;margin-top:8px">' + blocksHtml(q.view) + (q.kind === 'mcq' ? '<ol class="small" style="padding-left:20px">' + q.view.options.map(o => '<li>' + esc(o.text) + '</li>').join('') + '</ol>' : '') + '</div>'
       + keyHtml(q) + '</div>';
@@ -910,11 +976,12 @@
     const r = q.result || {};
     return '<div class="mark-edit admin-tools" data-q="' + q.n + '">'
       + ((q.answer.inks || []).length ? '<button class="btn ghost small" data-ink="' + q.n + '">✏️ See the handwriting</button>' : '')
+      + (q.answer.pages || []).map(p => '<button class="btn ghost small" data-scan-page="' + p + '" data-q="' + q.n + '">📄 See page ' + p + ' of the scan</button>').join('')
       + '<label class="small">Mark <input type="number" min="0" max="' + q.marks + '" step="0.5" value="' + (typeof r.score === 'number' ? r.score : '') + '" data-score="' + q.n + '"> / ' + q.marks + '</label>'
       + '<input type="text" maxlength="300" placeholder="Feedback (optional)" value="' + esc(r.feedback || '') + '" data-feedback="' + q.n + '">'
       + '<button class="btn small" data-set="' + q.n + '">Save mark</button>'
       + '<button class="btn ghost small" data-remark="' + q.n + '" title="Ask the marker again">↻ Re-mark</button>'
-      + (r.by ? '<span class="small muted">' + ({ ai: 'Marked by Chung GPT', key: 'Marked by the answer key', teacher: 'Marked by the teacher', none: 'Not marked' }[r.by] || '') + '</span>' : '')
+      + (r.by ? '<span class="small muted">' + ({ ai: 'Marked by Chung GPT', scan: 'Marked by Chung GPT from the scan', key: 'Marked by the answer key', teacher: 'Marked by the teacher', none: 'Not marked' }[r.by] || '') + '</span>' : '')
       + '</div><div class="ink-shots" id="ink-' + q.n + '"></div>' + keyHtml(q);
   }
   function adminReportTools(t) {
@@ -947,7 +1014,25 @@
       run(e.currentTarget, 'diagnostic', { bookingCode: code }, 'Done. Open 📝 Results on /diagnostic/#admin to finish and send.');
     });
     $('note-go').addEventListener('click', e => run(e.currentTarget, 'note', { note: $('note-in').value, showReport: $('note-show').checked }, 'Note saved.'));
-    $('remark-all').addEventListener('click', e => run(e.currentTarget, 'remark', {}, 'Marked again.', { timeoutMs: 300000 }));
+    $('remark-all').addEventListener('click', e => {
+      if (t.mode === 'paper') {
+        const rep = state.adminTest.report;
+        const pending = rep.numbers.pending.slice();
+        if (!pending.length) { toast('Everything is marked.'); return; }
+        markFromScan(t, { only: pending });
+        return;
+      }
+      run(e.currentTarget, 'remark', {}, 'Marked again.', { timeoutMs: 300000 });
+    });
+    app.querySelectorAll('[data-scan-page]').forEach(b => b.addEventListener('click', async () => {
+      const page = Number(b.getAttribute('data-scan-page')), n = b.getAttribute('data-q');
+      b.disabled = true;
+      try {
+        const data = await adminCall('scanImage', { code: t.code, page });
+        $('ink-' + n).insertAdjacentHTML('beforeend', '<img alt="Scanned page ' + page + '" src="data:image/jpeg;base64,' + data.image + '">');
+        b.textContent = '📄 Page ' + page + ' shown below';
+      } catch (error) { toast(errorText(error), true); b.disabled = false; }
+    }));
     $('reopen').addEventListener('click', e => {
       const extra = prompt('Let ' + t.student.name + ' carry on with the test. How many more minutes? (0 = no time limit)', '10');
       if (extra === null) return;
@@ -976,17 +1061,693 @@
   }
 
   // ═══════════════════════════════════════════════════════════
+  // 📚 Choose a question from the bank (replace one, or add one)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 9 Dec 2026: "allow me to replace question by selecting from /math question
+  // bank". The test's own bank (/math for Maths, /cer for Science), every level, with
+  // search, level, topic and kind filters. Each row shows the question as the student
+  // sees it and, for the teacher, the answer.
+  const picker = { t: null, mode: 'replace', n: 0, level: '', topic: '', kind: '', q: '', offset: 0, rows: [], total: 0, topics: [], levels: {}, seq: 0, timer: null };
+  function bankName(subject) { return subject === 'math' ? '/math' : '/cer'; }
+  function openPicker(t, mode, n) {
+    const rep = state.adminTest && state.adminTest.report;
+    const q = mode === 'replace' && rep ? rep.questions[n - 1] : null;
+    Object.assign(picker, { t, mode, n, level: t.level, topic: q ? q.topic : '', kind: '', q: '', offset: 0, rows: [], total: 0, topics: [], levels: {} });
+    closePicker();
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.id = 'pick-bg';
+    bg.innerHTML = '<div class="modal wide picker" role="dialog" aria-modal="true" aria-labelledby="pick-title">'
+      + '<div class="row" style="margin-bottom:6px"><h2 class="grow" id="pick-title" style="margin:0">📚 Choose from the ' + esc(bankName(t.subject)) + ' question bank</h2>'
+      + '<button class="icon-btn" type="button" id="pick-close" aria-label="Close">✕</button></div>'
+      + '<p class="small muted" id="pick-what">' + (mode === 'replace' && q
+        ? 'Replacing <b>Question ' + n + '</b> (' + esc(q.topic) + ' · ' + (q.kind === 'mcq' ? 'Options' : 'Written') + ' · ' + plural(q.marks, 'mark') + '). Pick any question below to put in its place.'
+        : 'Adding a question to the end of the test. You can move it up afterwards.') + '</p>'
+      + '<div class="pick-filters">'
+      + '<input type="text" id="pick-q" placeholder="Search words, question id or objective…" autocomplete="off" aria-label="Search the bank">'
+      + '<select id="pick-level" aria-label="Level"></select>'
+      + '<select id="pick-topic" aria-label="Topic"></select>'
+      + '<div class="seg" id="pick-kind">' + [['', 'All'], ['mcq', 'Options'], ['open', 'Written']].map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (picker.kind === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'
+      + '</div>'
+      + '<div class="small muted" id="pick-count" style="margin:8px 0" aria-live="polite">Loading the bank…</div>'
+      + '<div id="pick-list" class="pick-list"></div>'
+      + '<div class="center" id="pick-more" style="margin-top:10px"></div>'
+      + '</div>';
+    document.body.appendChild(bg);
+    document.body.style.overflow = 'hidden';
+    bg.addEventListener('click', e => { if (e.target === bg) closePicker(); });
+    $('pick-close').addEventListener('click', closePicker);
+    document.addEventListener('keydown', pickerKeys);
+    $('pick-q').addEventListener('input', () => {
+      clearTimeout(picker.timer);
+      picker.timer = setTimeout(() => { picker.q = $('pick-q').value.trim(); picker.offset = 0; loadPicker(); }, 320);
+    });
+    $('pick-level').addEventListener('change', () => { picker.level = $('pick-level').value; picker.topic = ''; picker.offset = 0; loadPicker(); });
+    $('pick-topic').addEventListener('change', () => { picker.topic = $('pick-topic').value; picker.offset = 0; loadPicker(); });
+    bg.querySelectorAll('#pick-kind [data-v]').forEach(b => b.addEventListener('click', () => {
+      picker.kind = b.getAttribute('data-v'); picker.offset = 0;
+      bg.querySelectorAll('#pick-kind [data-v]').forEach(x => x.classList.toggle('on', x === b));
+      loadPicker();
+    }));
+    loadPicker();
+    setTimeout(() => { const s = $('pick-q'); if (s && window.innerWidth > 700) s.focus(); }, 60);
+  }
+  function pickerKeys(e) { if (e.key === 'Escape') closePicker(); }
+  function closePicker() {
+    const bg = $('pick-bg');
+    if (bg) bg.remove();
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', pickerKeys);
+    clearTimeout(picker.timer);
+  }
+  function drawPickerFilters() {
+    const levelSel = $('pick-level'), topicSel = $('pick-topic');
+    if (!levelSel) return;
+    const levels = (state.admin && state.admin.levels && state.admin.levels[picker.t.subject]) || ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
+    const all = Object.values(picker.levels).reduce((s, n) => s + n, 0);
+    levelSel.innerHTML = '<option value="">All levels' + (all ? ' (' + all + ')' : '') + '</option>'
+      + levels.map(l => '<option value="' + l + '"' + (picker.level === l ? ' selected' : '') + '>' + l + (picker.levels[l] ? ' (' + picker.levels[l] + ')' : ' (0)') + (l === picker.t.level ? ' ★' : '') + '</option>').join('');
+    topicSel.innerHTML = '<option value="">All topics</option>' + picker.topics.map(tp => '<option value="' + esc(tp.topic) + '"' + (picker.topic === tp.topic ? ' selected' : '') + '>' + esc(tp.topic) + ' (' + tp.count + ')</option>').join('')
+      + (picker.topic && !picker.topics.some(tp => tp.topic === picker.topic) ? '<option value="' + esc(picker.topic) + '" selected>' + esc(picker.topic) + ' (0)</option>' : '');
+  }
+  async function loadPicker(more) {
+    const seq = ++picker.seq;
+    const list = $('pick-list');
+    if (!list) return;
+    if (!more) { list.innerHTML = '<div class="center muted small" style="padding:20px"><span class="spinner pick-spin"></span></div>'; $('pick-more').innerHTML = ''; }
+    try {
+      const data = await adminCall('browse', { code: picker.t.code, level: picker.level, topic: picker.topic, kind: picker.kind, q: picker.q, offset: picker.offset });
+      if (seq !== picker.seq || !$('pick-list')) return;
+      picker.total = data.total; picker.topics = data.topics; picker.levels = data.levels || {};
+      picker.rows = more ? picker.rows.concat(data.rows) : data.rows;
+      drawPickerFilters();
+      drawPickerRows();
+    } catch (error) {
+      if (seq !== picker.seq || !$('pick-list')) return;
+      list.innerHTML = '<p class="small" style="color:var(--bad);padding:12px">' + esc(errorText(error)) + '</p>';
+      $('pick-count').textContent = '';
+    }
+  }
+  function questionSnippet(view) {
+    const words = (view.blocks || []).filter(b => b.t === 'text').map(b => (b.part ? b.part + ' ' : '') + b.text).join(' ').replace(/\s+/g, ' ').trim();
+    return words.length > 220 ? words.slice(0, 217) + '…' : words || (view.title || '(a picture question)');
+  }
+  function drawPickerRows() {
+    const list = $('pick-list');
+    $('pick-count').innerHTML = picker.total ? '<b>' + picker.total + '</b> question' + (picker.total === 1 ? '' : 's') + ' match' + (picker.total === 1 ? 'es' : '')
+      + (picker.rows.length < picker.total ? ' · showing ' + picker.rows.length : '') : 'No question matches. Try fewer words, another topic or All levels.';
+    list.innerHTML = picker.rows.map((r, i) => {
+      const firstImage = (r.view.blocks || []).find(b => b.t === 'image');
+      const isCurrent = picker.mode === 'replace' && r.inTest === picker.n;
+      return '<div class="pick-row' + (r.inTest ? ' used' : '') + '" data-i="' + i + '">'
+        + '<div class="pick-main"><div class="qr-head" style="margin-bottom:4px"><span class="chip">' + esc(r.level) + '</span><span class="chip">' + esc(r.topic) + '</span>'
+        + '<span class="chip">' + (r.kind === 'mcq' ? 'Options' : 'Written') + ' · ' + plural(r.marks, 'mark') + '</span>'
+        + '<span class="small muted mono">' + esc(r.id) + '</span>'
+        + (r.inTest ? '<span class="chip in-test">' + (isCurrent ? 'This question' : 'Already Q' + r.inTest) + '</span>' : '') + '</div>'
+        + '<div class="pick-text">' + esc(questionSnippet(r.view)) + '</div>'
+        + (r.los.length ? '<div class="small muted">🎯 ' + r.los.map(o => esc(o.text)).join(' · ') + '</div>' : '') + '</div>'
+        + (firstImage ? '<img class="pick-thumb" src="' + esc(firstImage.url) + '" alt="" loading="lazy">' : '')
+        + '<div class="pick-actions"><button class="btn ghost small" type="button" data-look="' + i + '">👁 Preview</button>'
+        + '<button class="btn primary small" type="button" data-use="' + i + '"' + (r.inTest ? ' disabled' : '') + '>' + (picker.mode === 'replace' ? '⇄ Use this' : '＋ Add') + '</button></div>'
+        + '<div class="pick-full hidden" id="pick-full-' + i + '"></div></div>';
+    }).join('');
+    list.querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => {
+      const i = Number(b.getAttribute('data-look')), r = picker.rows[i], box = $('pick-full-' + i);
+      if (!box.innerHTML) box.innerHTML = '<div class="q-body" style="font-size:15px">' + blocksHtml(r.view)
+        + (r.kind === 'mcq' ? '<ol class="small" style="padding-left:20px">' + r.view.options.map(o => '<li>' + esc(o.text) + '</li>').join('') + '</ol>' : '') + '</div>' + keyHtml(r);
+      box.classList.toggle('hidden');
+      b.textContent = box.classList.contains('hidden') ? '👁 Preview' : '🙈 Hide';
+    }));
+    list.querySelectorAll('[data-use]').forEach(b => b.addEventListener('click', () => usePicked(picker.rows[Number(b.getAttribute('data-use'))], b)));
+    const more = $('pick-more');
+    more.innerHTML = picker.rows.length < picker.total ? '<button class="btn ghost small" type="button" id="pick-more-btn">Show more (' + (picker.total - picker.rows.length) + ' left)</button>' : '';
+    const mb = $('pick-more-btn');
+    if (mb) mb.addEventListener('click', () => { mb.disabled = true; picker.offset = picker.rows.length; loadPicker(true); });
+  }
+  async function usePicked(row, button) {
+    const t = picker.t;
+    button.disabled = true; button.innerHTML = '<span class="spinner"></span>';
+    try {
+      const data = picker.mode === 'replace'
+        ? await adminCall('replace', { code: t.code, n: picker.n, src: row.src, id: row.id })
+        : await adminCall('add', { code: t.code, src: row.src, id: row.id });
+      const n = picker.mode === 'replace' ? picker.n : data.report.questions.length;
+      closePicker();
+      openAdminTest(data);
+      toast(picker.mode === 'replace' ? 'Question ' + n + ' replaced.' : 'Added as Question ' + n + '.');
+      const el = $('aq-' + n);
+      if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); }
+    } catch (error) {
+      toast(error.code === 'already-in-test' ? 'That question is already Question ' + ((error.problems || [])[0] || '?') + ' of this test.' : errorText(error), true);
+      button.disabled = false; button.textContent = picker.mode === 'replace' ? '⇄ Use this' : '＋ Add';
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 🖨 The printed worksheet (with the cover)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 9 Dec 2026: "allow me to export as worksheet with appropriate cover page. So
+  // students can do the worksheet." The worksheet is laid out here, on A4 pages of a fixed
+  // size inside a hidden frame, so this page knows which question is on which page; that
+  // layout goes to the server, and a scan of the pages can then be marked question by
+  // question. The cover is the CER cover (worksheet-cover.js, the Big M design) with the
+  // test code; every page has the code, its page number and a QR code that opens the
+  // scan-and-mark panel for this test on the teacher's phone.
+  const MM = 96 / 25.4;
+  const SHEET = { w: 210, h: 297, side: 13, top: 11, head: 17, foot: 9 };
+  const COVER_KEY = 'polymath-test-cover-v1';
+  const paperOpts = { cover: true, name: true, key: false, qr: true, space: 'normal', coverEdit: null };
+  function savedCoverStyle() {
+    try { return JSON.parse(localStorage.getItem(COVER_KEY) || 'null') || {}; } catch (e) { return {}; }
+  }
+  function coverOptions(t) {
+    const subjectWord = t.subject === 'math' ? 'Mathematics' : 'Science';
+    const base = {
+      subject: t.subject, level: t.level, subheader: 'Diagnostic test', title: (t.level ? t.level.replace(/^P/, 'Primary ') + ' ' : '') + subjectWord,
+      subtitle: (paperOpts.name && t.student && t.student.name ? 'For ' + t.student.name + ' · ' : '') + plural(t.count, 'question') + ' · ' + plural(t.totalMarks || 0, 'mark') + (t.minutes ? ' · ' + t.minutes + ' minutes' : ''),
+      footer: 'Test code ' + t.show, header: 'Polymath Learning Centre', fields: true, score: true, nameLabel: 'Name', dateLabel: 'Date', scoreLabel: 'Score'
+    };
+    const style = savedCoverStyle();
+    ['layout', 'scale', 'opacity', 'textureOpacity', 'facetOpacity', 'coverDesign'].forEach(k => { if (style[k] !== undefined) base[k] = style[k]; });
+    return Object.assign(base, paperOpts.coverEdit && paperOpts.coverEdit.code === t.code ? paperOpts.coverEdit.value : {});
+  }
+  function openPrintDialog(t, rep) {
+    t.totalMarks = rep.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.id = 'print-bg';
+    bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="print-title"><div class="row"><h2 class="grow" id="print-title" style="margin:0">🖨 Print the worksheet</h2>'
+      + '<button class="icon-btn" type="button" id="print-close" aria-label="Close">✕</button></div>'
+      + '<p class="small muted" style="margin:6px 0 14px">' + esc(t.student.name) + ' · ' + esc(t.level + ' ' + (t.subject === 'math' ? 'Maths' : 'Science')) + ' · ' + plural(t.count, 'question') + ' · ' + plural(t.totalMarks, 'mark')
+      + '. A4, ready to photocopy. In the print window you can also choose <b>Save as PDF</b>.</p>'
+      + '<label class="check"><input type="checkbox" id="po-cover"' + (paperOpts.cover ? ' checked' : '') + '><span>Cover page (the Polymath cover, with the test code)</span></label>'
+      + '<div style="margin:-6px 0 12px 30px"><button class="btn ghost small" type="button" id="po-edit-cover">✏️ Edit the cover</button></div>'
+      + '<label class="check"><input type="checkbox" id="po-name"' + (paperOpts.name ? ' checked' : '') + '><span>Print ' + esc(t.student.name.split(' ')[0]) + '\'s name on the cover (untick to photocopy for a class)</span></label>'
+      + '<label class="check"><input type="checkbox" id="po-qr"' + (paperOpts.qr ? ' checked' : '') + '><span>QR code and page number on every page, for marking from a scan</span></label>'
+      + '<div class="field" style="margin-bottom:var(--space-md)"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Space for working</span><div class="seg" id="po-space">'
+      + [['less', 'Less'], ['normal', 'Normal'], ['more', 'More']].map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (paperOpts.space === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>'
+      + '<label class="check"><input type="checkbox" id="po-key"' + (paperOpts.key ? ' checked' : '') + '><span>Add the answer key at the back (teacher\'s copy: take those pages out before handing it over)</span></label>'
+      + '<div class="row" style="margin-top:6px"><button class="btn primary big grow" type="button" id="po-go">🖨 Print / Save as PDF</button></div>'
+      + '<p class="small muted" id="po-status" style="margin-top:10px" aria-live="polite"></p></div>';
+    document.body.appendChild(bg);
+    const close = () => bg.remove();
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    $('print-close').addEventListener('click', close);
+    bg.querySelectorAll('#po-space [data-v]').forEach(b => b.addEventListener('click', () => {
+      paperOpts.space = b.getAttribute('data-v');
+      bg.querySelectorAll('#po-space [data-v]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    const read = () => { paperOpts.cover = $('po-cover').checked; paperOpts.name = $('po-name').checked; paperOpts.qr = $('po-qr').checked; paperOpts.key = $('po-key').checked; };
+    $('po-edit-cover').addEventListener('click', async () => {
+      read();
+      if (!window.WorksheetCover || !window.WorksheetCover.edit) { toast('The cover editor is still loading. Try again in a moment.', true); return; }
+      const value = await window.WorksheetCover.edit(coverOptions(t));
+      if (!value) return;
+      paperOpts.coverEdit = { code: t.code, value };
+      const style = {};
+      ['layout', 'scale', 'opacity', 'textureOpacity', 'facetOpacity', 'coverDesign'].forEach(k => { if (value[k] !== undefined) style[k] = value[k]; });
+      try { localStorage.setItem(COVER_KEY, JSON.stringify(style)); } catch (e) { /* private mode */ }
+      $('po-cover').checked = true;
+      toast('Cover updated.');
+    });
+    $('po-go').addEventListener('click', async () => {
+      read();
+      const go = $('po-go');
+      go.disabled = true; go.innerHTML = '<span class="spinner"></span> Laying out the pages…';
+      try {
+        const result = await printWorksheet(t, rep, status => { const s = $('po-status'); if (s) s.textContent = status; });
+        close();
+        toast('Worksheet ready: ' + plural(result.pages, 'page') + (result.keyPages ? ' + ' + plural(result.keyPages, 'answer key page') : '') + '.');
+        if (state.adminTest && state.adminTest.test.code === t.code) {
+          state.adminTest.test.paper = result.paper;
+          const card = $('scan-card');
+          if (card) { card.outerHTML = scanCardHtml(state.adminTest.test); wireScanCard(state.adminTest.test); }
+        }
+      } catch (error) {
+        toast(error && error.code ? errorText(error) : 'The worksheet could not be laid out (' + (error && error.message || 'error') + ').', true);
+        go.disabled = false; go.textContent = '🖨 Print / Save as PDF';
+      }
+    });
+  }
+  // QR codes (qrcodejs, the library /office and /schedule use), loaded the first time.
+  let qrLib = null;
+  function loadQrLib() {
+    if (window.QRCode) return Promise.resolve(true);
+    if (qrLib) return qrLib;
+    qrLib = new Promise(resolve => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+      s.onload = () => resolve(!!window.QRCode);
+      s.onerror = () => { qrLib = null; resolve(false); };
+      document.head.appendChild(s);
+      setTimeout(() => resolve(!!window.QRCode), 8000);
+    });
+    return qrLib;
+  }
+  function qrDataUrl(textValue) {
+    if (!window.QRCode) return '';
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(holder);
+    try {
+      new window.QRCode(holder, { text: textValue, width: 160, height: 160, colorDark: '#000000', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
+      const canvas = holder.querySelector('canvas');
+      return canvas ? canvas.toDataURL('image/png') : ((holder.querySelector('img') || {}).src || '');
+    } catch (e) { return ''; } finally { holder.remove(); }
+  }
+  // How tall the working space is for a written question, in mm.
+  function workingMm(q) {
+    const per = { less: 9, normal: 13, more: 18 }[paperOpts.space] || 13;
+    const base = { less: 14, normal: 22, more: 30 }[paperOpts.space] || 22;
+    return Math.min(120, base + per * Math.max(1, Number(q.marks) || 1));
+  }
+  // One question as printed: the question, then the answer space a printed paper has.
+  function paperQuestionHtml(q) {
+    let imgIndex = 0;
+    let usedBoxes = 0;
+    const parts = [];
+    const boxes = q.view.boxes || [];
+    for (const b of q.view.blocks || []) {
+      if (b.t === 'text') parts.push('<p class="pq-text">' + (b.part ? '<b class="pq-part">(' + esc(String(b.part).replace(/[()]/g, '')) + ')</b> ' : '') + esc(b.text) + '</p>');
+      else if (b.t === 'image') { imgIndex++; parts.push('<div class="pq-fig"><img src="' + esc(b.url) + '" alt=""></div>'); }
+      else if (b.t === 'table') parts.push('<table class="pq-table">' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>');
+      else if (b.t === 'answer') {
+        const box = boxes[usedBoxes++];
+        if (box) parts.push(linesHtml(box, q));
+      }
+    }
+    if (q.kind === 'mcq') {
+      parts.push('<ol class="pq-options">' + q.view.options.map((o, i) => '<li><span class="pq-opt">(' + (i + 1) + ')</span> ' + esc(o.text)
+        + (o.image ? '<br><img src="' + esc(o.image) + '" alt="">' : '') + '</li>').join('') + '</ol>');
+      parts.push('<div class="pq-bracket">Ans: <span class="pq-br">(</span><span class="pq-blank"></span><span class="pq-br">)</span></div>');
+    } else {
+      // Written questions with no answer block of their own (maths): working, then the answer line.
+      for (; usedBoxes < boxes.length; usedBoxes++) {
+        const box = boxes[usedBoxes];
+        if (q.src === 'math' || !box.part) {
+          parts.push('<div class="pq-working" style="height:' + workingMm(q) + 'mm"><span>Working</span></div>');
+          parts.push('<div class="pq-ans"><span>Ans:</span><span class="pq-ans-line"></span></div>');
+        } else parts.push(linesHtml(box, q));
+      }
+    }
+    return '<div class="pq" data-n="' + q.n + '"><div class="pq-head"><span class="pq-num">Question ' + q.n + '</span><span class="pq-marks">[' + plural(q.marks, 'mark') + ']</span></div>'
+      + '<div class="pq-body">' + parts.join('') + '</div></div>';
+  }
+  function linesHtml(box, q) {
+    const marks = Number(box.marks) || Number(q.marks) || 1;
+    const lines = Math.min(10, Math.max(2, marks * ({ less: 1, normal: 2, more: 3 }[paperOpts.space] || 2)));
+    return '<div class="pq-lines">' + (box.part ? '<span class="pq-lines-label">(' + esc(String(box.part).replace(/[()]/g, '')) + ')' + (box.marks ? ' [' + box.marks + ']' : '') + '</span>' : '')
+      + Array.from({ length: lines }, () => '<div class="pq-line"></div>').join('') + '</div>';
+  }
+  function keyPageItem(q) {
+    const k = q.key || {};
+    const lines = [];
+    if (q.kind === 'mcq') lines.push('Option ' + k.option + (q.view.options[k.option - 1] ? ': ' + q.view.options[k.option - 1].text : ''));
+    else {
+      if (k.model) lines.push(k.model);
+      for (const c of k.cer || []) lines.push((c.part ? '(' + String(c.part).replace(/[()]/g, '') + ') ' : '') + ['claim', 'evidence', 'reasoning'].filter(x => c.cer && c.cer[x]).map(x => c.cer[x]).join(' '));
+      if (k.guide) lines.push('Marking notes: ' + k.guide);
+    }
+    return '<div class="pk"><b>Q' + q.n + '</b> <span class="pk-marks">[' + q.marks + ']</span> <span class="pk-topic">' + esc(q.topic) + '</span><div class="pk-text">' + esc(lines.join('\n')) + '</div>'
+      + (k.image ? '<img src="' + esc(k.image) + '" alt="">' : '') + '</div>';
+  }
+  const PAPER_CSS = `
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#fff}
+body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{position:relative;width:210mm;height:297mm;overflow:hidden;page-break-after:always;break-after:page;background:#fff}
+.sheet:last-child{page-break-after:auto;break-after:auto}
+.sheet.cover .wc-cover{height:297mm;min-height:297mm;width:210mm;break-after:auto;page-break-after:auto}
+.cover-qr{position:absolute;right:11mm;bottom:20mm;width:27mm;text-align:center;font:600 7.5pt/1.25 Arial,sans-serif;color:#456;z-index:5;background:#fff;padding:1.5mm;border-radius:2mm}
+.cover-qr img{width:24mm;height:24mm;display:block;margin:0 auto 1mm}
+.page-head{position:absolute;left:13mm;right:13mm;top:11mm;height:15mm;display:flex;align-items:center;gap:4mm;border-bottom:.35mm solid #222;padding-bottom:2mm}
+.page-head .ph-logo{height:11mm;width:auto}
+.page-head .ph-title{flex:1;min-width:0;font-size:10pt;line-height:1.25}
+.page-head .ph-title b{display:block;font-size:11.5pt}
+.page-head .ph-name{font-size:9.5pt;white-space:nowrap}
+.page-head .ph-name span{display:inline-block;width:42mm;border-bottom:.3mm solid #333;margin-left:1.5mm}
+.page-head .ph-code{display:flex;align-items:center;gap:2mm;font:700 8.5pt/1.2 ui-monospace,Menlo,Consolas,monospace;text-align:right}
+.page-head .ph-code img{width:14mm;height:14mm}
+.page-foot{position:absolute;left:13mm;right:13mm;bottom:7mm;height:6mm;display:flex;justify-content:space-between;align-items:center;font-size:8pt;color:#555;border-top:.2mm solid #bbb;padding-top:1mm}
+.page-body{position:absolute;left:13mm;right:13mm;top:30mm;bottom:15mm;overflow:hidden}
+.marks-corner{position:absolute;width:6mm;height:6mm;border:1.2mm solid #000}
+.mc-tl{left:4mm;top:4mm;border-right:0;border-bottom:0}.mc-tr{right:4mm;top:4mm;border-left:0;border-bottom:0}
+.mc-bl{left:4mm;bottom:4mm;border-right:0;border-top:0}.mc-br{right:4mm;bottom:4mm;border-left:0;border-top:0}
+.intro{border:.3mm solid #333;border-radius:2mm;padding:3mm 4mm;margin-bottom:4mm;font-size:10pt;line-height:1.45}
+.intro b{font-size:11pt}
+.intro ul{margin:1.5mm 0 0 5mm;padding:0}
+.pq{padding:2.5mm 0 3.5mm;border-bottom:.25mm dashed #aaa}
+.pq:last-child{border-bottom:0}
+.pq-head{display:flex;align-items:baseline;gap:3mm;margin-bottom:1.5mm}
+.pq-num{display:inline-block;font-weight:800;font-size:11pt;border:.4mm solid #111;border-radius:1.5mm;padding:.4mm 2.2mm}
+.pq-marks{margin-left:auto;font-size:9.5pt;color:#333}
+.pq-body{font-size:11pt;line-height:1.5}
+.pq-text{margin:0 0 2mm;white-space:pre-wrap}
+.pq-part{font-weight:800}
+.pq-fig{margin:1mm 0 2.5mm}
+.pq-fig img{max-width:100%;max-height:85mm;display:block}
+.pq-table{border-collapse:collapse;margin:1mm 0 3mm;font-size:10pt}
+.pq-table td{border:.25mm solid #555;padding:1mm 2.5mm}
+.pq-options{list-style:none;margin:1mm 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:1.5mm 6mm}
+.pq-options li{break-inside:avoid}
+.pq-options img{max-height:30mm;max-width:100%}
+.pq-opt{font-weight:700;margin-right:1mm}
+.pq-bracket{text-align:right;margin-top:2mm;font-size:11pt;font-weight:700}
+.pq-br{font-size:16pt;font-weight:400}
+.pq-blank{display:inline-block;width:14mm}
+.pq-working{position:relative;border:.25mm solid #999;border-radius:1.5mm;margin:1.5mm 0 2mm;background:repeating-linear-gradient(0deg,transparent 0,transparent 6.8mm,#ececec 6.8mm,#ececec 7mm)}
+.pq-working span{position:absolute;left:2mm;top:1mm;font-size:8pt;color:#777}
+.pq-ans{display:flex;justify-content:flex-end;align-items:flex-end;gap:2mm;font-weight:700;font-size:11pt}
+.pq-ans-line{display:inline-block;width:62mm;border-bottom:.35mm solid #111;height:6mm}
+.pq-lines{margin:1mm 0 2.5mm}
+.pq-lines-label{font-size:9pt;font-weight:700;color:#333}
+.pq-line{height:8mm;border-bottom:.25mm solid #888}
+.key-title{font-size:15pt;font-weight:800;margin:0 0 1mm}
+.key-sub{font-size:9.5pt;color:#555;margin:0 0 4mm}
+.pk{padding:2mm 0;border-bottom:.2mm solid #ddd;font-size:10pt;break-inside:avoid}
+.pk-marks{color:#555}.pk-topic{color:#777;font-size:8.5pt;margin-left:2mm}
+.pk-text{white-space:pre-wrap;margin-top:.8mm}
+.pk img{max-width:100%;max-height:70mm;display:block;margin-top:1mm}
+.measure{position:absolute;left:0;top:0;visibility:hidden}
+`;
+  function paperHeadHtml(t, page, pages, qr) {
+    return '<div class="marks-corner mc-tl"></div><div class="marks-corner mc-tr"></div><div class="marks-corner mc-bl"></div><div class="marks-corner mc-br"></div>'
+      + '<div class="page-head"><img class="ph-logo" src="' + esc(LOGO) + '" alt="">'
+      + '<div class="ph-title"><b>' + esc(t.level + ' ' + (t.subject === 'math' ? 'Mathematics' : 'Science')) + ' · Diagnostic test</b>Polymath Learning Centre</div>'
+      + '<div class="ph-name">Name<span>' + (paperOpts.name ? '&nbsp;' + esc(t.student.name) : '') + '</span></div>'
+      + '<div class="ph-code"><div>' + esc(t.show) + '<br>Page ' + page + ' of ' + pages + '</div>' + (qr ? '<img src="' + qr + '" alt="">' : '') + '</div></div>';
+  }
+  const LOGO = 'https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj';
+  function waitImages(doc, ms) {
+    const imgs = [...doc.images].filter(img => !img.complete);
+    return Promise.race([
+      Promise.all(imgs.map(img => new Promise(r => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); }))),
+      new Promise(r => setTimeout(r, ms))
+    ]);
+  }
+  // Lays the worksheet out in a hidden frame, saves the layout, and prints the frame.
+  async function printWorksheet(t, rep, status) {
+    const questions = rep.questions;
+    status('Getting the pictures ready…');
+    const wantQr = paperOpts.qr && await loadQrLib();
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0';
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    const coverCss = window.WorksheetCover && window.WorksheetCover.printStyles ? window.WorksheetCover.printStyles : '';
+    doc.open();
+    doc.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(t.student.name + ' · ' + t.level + ' ' + (t.subject === 'math' ? 'Maths' : 'Science') + ' diagnostic worksheet · ' + t.show)
+      + '</title><style>' + coverCss + PAPER_CSS + '</style></head><body><div id="out"></div><div class="measure" id="measure"></div></body></html>');
+    doc.close();
+    const measure = doc.getElementById('measure');
+    const bodyW = (SHEET.w - 2 * SHEET.side) * MM;
+    const bodyH = (SHEET.h - 30 - 15) * MM;
+    measure.style.width = bodyW + 'px';
+    // The instructions box goes at the top of the first question page.
+    const intro = '<div class="intro"><b>Instructions</b><ul>'
+      + '<li>Answer all ' + plural(questions.length, 'question') + '. The marks for each question are shown in brackets [ ].</li>'
+      + (questions.some(q => q.kind === 'mcq') ? '<li>For each question with options, write the number of the correct option (1, 2, 3 or 4) in the brackets ( ) provided.</li>' : '')
+      + (questions.some(q => q.kind !== 'mcq') ? '<li>For the other questions, show your working clearly in the space provided and write your answer on the line.</li>' : '')
+      + (t.minutes ? '<li>Time allowed: ' + t.minutes + ' minutes.</li>' : '')
+      + '<li>Write neatly in pen or dark pencil so your work can be scanned.</li></ul>'
+      + '<div style="margin-top:1.5mm">Total: <b>' + plural(t.totalMarks || questions.reduce((s, q) => s + q.marks, 0), 'mark') + '</b></div></div>';
+    measure.innerHTML = intro + questions.map(paperQuestionHtml).join('');
+    status('Loading the question pictures…');
+    await waitImages(doc, 12000);
+    const blocks = [...measure.children];
+    const heights = blocks.map(el => el.getBoundingClientRect().height);
+    // Flow the blocks onto pages; a question never splits. One taller than a page is
+    // shrunk to fit its own page.
+    const pages = [];
+    let cur = { html: [], ns: [], used: 0 };
+    blocks.forEach((el, i) => {
+      const h = heights[i];
+      const n = Number(el.getAttribute('data-n')) || 0;
+      if (cur.used > 0 && cur.used + h > bodyH) { pages.push(cur); cur = { html: [], ns: [], used: 0 }; }
+      let html = el.outerHTML;
+      if (h > bodyH) html = '<div style="zoom:' + (bodyH / h).toFixed(3) + '">' + html + '</div>';
+      cur.html.push(html);
+      if (n) cur.ns.push(n);
+      cur.used += Math.min(h, bodyH);
+    });
+    if (cur.html.length) pages.push(cur);
+    // An instructions page with nothing else on it joins the next page's flow only when
+    // it fits; otherwise it stays (it carries no questions).
+    const cover = !!paperOpts.cover;
+    const total = pages.length + (cover ? 1 : 0);
+    const layout = (cover ? [[]] : []).concat(pages.map(p => p.ns));
+    status('Saving the page layout…');
+    const saved = await adminCall('paper', { code: t.code, pages: layout, cover });
+    const qrFor = page => (wantQr ? qrDataUrl(PAGE_URL + '#scan=' + t.show + '&p=' + page) : '');
+    const sheets = [];
+    if (cover) {
+      const coverHtml = window.WorksheetCover && window.WorksheetCover.render
+        ? window.WorksheetCover.render(coverOptions(t))
+        : '<div style="padding:40mm 20mm;text-align:center"><img src="' + esc(LOGO) + '" style="width:40mm" alt=""><h1>' + esc(t.level + ' ' + (t.subject === 'math' ? 'Mathematics' : 'Science')) + '</h1><p>Diagnostic test · ' + esc(t.show) + '</p></div>';
+      const q1 = qrFor(1);
+      sheets.push('<div class="sheet cover">' + coverHtml + (q1 ? '<div class="cover-qr"><img src="' + q1 + '" alt="">Teacher: scan to mark<br>' + esc(t.show) + '</div>' : '') + '</div>');
+    }
+    pages.forEach((p, i) => {
+      const page = i + 1 + (cover ? 1 : 0);
+      sheets.push('<div class="sheet">' + paperHeadHtml(t, page, total, qrFor(page)) + '<div class="page-body">' + p.html.join('') + '</div>'
+        + '<div class="page-foot"><span>Polymath Learning Centre · polymathlc.com.sg</span><span>' + esc(t.show) + ' · Page ' + page + ' of ' + total + '</span></div></div>');
+    });
+    // The answer key, after the worksheet, never in the layout (it is not scanned).
+    let keyPages = 0;
+    if (paperOpts.key) {
+      measure.innerHTML = '<div><p class="key-title">Answer key · ' + esc(t.show) + '</p><p class="key-sub">Teacher\'s copy: ' + esc(t.student.name) + ' · ' + esc(t.level + ' ' + (t.subject === 'math' ? 'Maths' : 'Science')) + '</p></div>'
+        + questions.map(keyPageItem).join('');
+      await waitImages(doc, 8000);
+      const kb = [...measure.children];
+      const kh = kb.map(el => el.getBoundingClientRect().height);
+      const kp = [];
+      let c = { html: [], used: 0 };
+      kb.forEach((el, i) => {
+        if (c.used > 0 && c.used + kh[i] > bodyH) { kp.push(c); c = { html: [], used: 0 }; }
+        c.html.push(el.outerHTML); c.used += kh[i];
+      });
+      if (c.html.length) kp.push(c);
+      keyPages = kp.length;
+      kp.forEach((p, i) => sheets.push('<div class="sheet"><div class="page-head"><img class="ph-logo" src="' + esc(LOGO) + '" alt=""><div class="ph-title"><b>Answer key · not for the student</b>' + esc(t.show) + '</div></div>'
+        + '<div class="page-body">' + p.html.join('') + '</div><div class="page-foot"><span>Polymath Learning Centre · teacher\'s copy</span><span>Answer key ' + (i + 1) + ' of ' + kp.length + '</span></div></div>'));
+    }
+    measure.remove();
+    doc.getElementById('out').innerHTML = sheets.join('');
+    status('Opening the print window…');
+    await waitImages(doc, 10000);
+    await new Promise(r => setTimeout(r, 250));
+    const win = frame.contentWindow;
+    const cleanup = () => setTimeout(() => frame.remove(), 1500);
+    win.addEventListener('afterprint', cleanup, { once: true });
+    setTimeout(() => { if (document.body.contains(frame)) frame.remove(); }, 10 * 60000);
+    win.focus();
+    if (!window.__polymathNoPrint) win.print(); else window.__polymathLastPaper = { html: doc.documentElement.outerHTML, layout };
+    return { pages: total, keyPages, paper: saved.paper };
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 📷 Mark the worksheet from a scan
+  // ═══════════════════════════════════════════════════════════
+  // Any scan app will do: a PDF of the pages, or photos. Each page goes up as a JPEG
+  // (shrunk to fit), then the questions are marked a few at a time, then the report is
+  // written, exactly as for a test done on the screen.
+  const SCAN_MAX_SIDE = 1700;
+  const SCAN_MAX_CHARS = 740000;
+  const PDFJS_VER = '4.10.38';
+  const PDFJS = [
+    { lib: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_VER + '/build/pdf.min.mjs', worker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_VER + '/build/pdf.worker.min.mjs' },
+    { lib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_VER + '/pdf.min.mjs', worker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_VER + '/pdf.worker.min.mjs' }
+  ];
+  let pdfjs = null;
+  async function loadPdfJs() {
+    if (pdfjs) return pdfjs;
+    for (const src of PDFJS) {
+      try {
+        const mod = await import(src.lib);
+        mod.GlobalWorkerOptions.workerSrc = src.worker;
+        pdfjs = mod;
+        return mod;
+      } catch (e) { /* the next mirror */ }
+    }
+    throw Object.assign(new Error('pdf'), { code: 'pdf-reader' });
+  }
+  function canvasJpeg(canvas) {
+    let q = 0.82, data = canvas.toDataURL('image/jpeg', q);
+    while (data.length > SCAN_MAX_CHARS + 23 && q > 0.35) { q -= 0.1; data = canvas.toDataURL('image/jpeg', q); }
+    if (data.length > SCAN_MAX_CHARS + 23) {
+      const smaller = document.createElement('canvas');
+      smaller.width = Math.round(canvas.width * 0.75); smaller.height = Math.round(canvas.height * 0.75);
+      const ctx = smaller.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, smaller.width, smaller.height);
+      ctx.drawImage(canvas, 0, 0, smaller.width, smaller.height);
+      return canvasJpeg(smaller);
+    }
+    return data;
+  }
+  function fitCanvas(source, w, h) {
+    const scale = Math.min(1, SCAN_MAX_SIDE / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(source, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function imageFileToJpeg(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('image')); i.src = url; });
+      return canvasJpeg(fitCanvas(img, img.naturalWidth, img.naturalHeight));
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function pdfFileToJpegs(file, progress) {
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const out = [];
+    for (let p = 1; p <= pdf.numPages && p <= 60; p++) {
+      progress('Reading page ' + p + ' of ' + pdf.numPages + ' of the PDF…');
+      const page = await pdf.getPage(p);
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: SCAN_MAX_SIDE / Math.max(base.width, base.height) });
+      const c = document.createElement('canvas');
+      c.width = Math.round(viewport.width); c.height = Math.round(viewport.height);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      out.push(canvasJpeg(c));
+    }
+    return out;
+  }
+  function scanCardHtml(t) {
+    const p = t.paper;
+    if (!p) {
+      return '<section class="card no-print" id="scan-card"><h2>📷 Mark a printed worksheet</h2><p class="small muted">Print the worksheet first (🖨 above). Each page then carries a QR code and its page number, '
+        + 'so after the student has done it you can scan the pages here (any scan app, a PDF or photos) and the marks, the topic table and the report are done for you.</p></section>';
+    }
+    const scans = p.scans || [];
+    const pageCount = p.pages.length;
+    const missing = [];
+    for (let i = 1; i <= pageCount; i++) if (!scans.includes(i) && !(p.cover && i === 1)) missing.push(i);
+    const marked = t.status === 'done' && t.mode === 'paper';
+    return '<section class="card no-print" id="scan-card"><h2>📷 Mark the printed worksheet</h2>'
+      + '<p class="small">Printed ' + esc(fmtMoment(p.printedAtMs)) + ': ' + plural(pageCount, 'page') + (p.cover ? ' (cover + ' + (pageCount - 1) + ')' : '') + '. '
+      + (scans.length ? 'Scanned: page' + (scans.length === 1 ? ' ' : 's ') + scans.join(', ') + '.' : 'No pages scanned yet.')
+      + (missing.length && scans.length ? ' <span style="color:var(--mid)">Still to scan: ' + missing.join(', ') + '.</span>' : '') + '</p>'
+      + (!p.upToDate ? '<p class="small" style="color:var(--bad)">The questions changed after this was printed. Print the worksheet again before scanning.</p>' : '')
+      + (marked ? '<p class="small" style="color:var(--good)">✓ Marked from the scan ' + esc(fmtMoment(p.markedAtMs)) + '.</p>' : '')
+      + '<div class="row" style="margin-top:10px">'
+      + '<label class="btn primary small"' + (!p.upToDate ? ' style="pointer-events:none;opacity:.5"' : '') + '>📄 Choose the scan (PDF or photos)<input type="file" id="scan-files" accept="application/pdf,image/*" multiple hidden></label>'
+      + '<label class="btn ghost small"' + (!p.upToDate ? ' style="pointer-events:none;opacity:.5"' : '') + '>📸 Take photos<input type="file" id="scan-camera" accept="image/*" capture="environment" multiple hidden></label>'
+      + (scans.length && p.upToDate ? '<button class="btn small" type="button" id="scan-mark">✨ ' + (marked ? 'Mark again from the scan' : 'Mark from the scan') + '</button>' : '')
+      + (scans.length ? '<button class="btn ghost small" type="button" id="scan-clear">🗑 Clear the scans</button>' : '')
+      + '</div>'
+      + '<label class="check small" style="margin:10px 0 0"><input type="checkbox" id="scan-auto" checked><span>Mark as soon as the pages are up</span></label>'
+      + '<p class="small muted">Scan every page in order, cover included or not. The pages are matched by their order; if you send only some, you will be asked which page the first one is.</p>'
+      + '<div id="scan-thumbs" class="scan-thumbs"></div>'
+      + '<div id="scan-progress" class="hidden"><div class="bar"><i id="scan-bar" style="width:0%"></i></div><p class="small" id="scan-status" aria-live="polite" style="margin-top:6px"></p></div>'
+      + '</section>';
+  }
+  function wireScanCard(t) {
+    const files = $('scan-files'), camera = $('scan-camera');
+    const take = input => input && input.addEventListener('change', () => { const list = [...input.files]; input.value = ''; if (list.length) uploadScan(t, list); });
+    take(files); take(camera);
+    const mark = $('scan-mark');
+    if (mark) mark.addEventListener('click', () => markFromScan(t));
+    const clear = $('scan-clear');
+    if (clear) clear.addEventListener('click', async () => {
+      if (!confirm('Remove the scanned pages of this worksheet? The marks stay until you mark again.')) return;
+      clear.disabled = true;
+      try { openAdminTest(await adminCall('scanClear', { code: t.code })); toast('Scans cleared.'); } catch (error) { toast(errorText(error), true); clear.disabled = false; }
+    });
+  }
+  function scanStatus(text, pct) {
+    const box = $('scan-progress');
+    if (!box) return;
+    box.classList.remove('hidden');
+    $('scan-status').textContent = text;
+    if (typeof pct === 'number') $('scan-bar').style.width = Math.max(2, Math.min(100, pct)) + '%';
+  }
+  async function uploadScan(t, list) {
+    const p = t.paper;
+    const auto = $('scan-auto') ? $('scan-auto').checked : true;
+    const buttons = document.querySelectorAll('#scan-card .btn');
+    buttons.forEach(b => { b.disabled = true; });
+    try {
+      // Every file → JPEG pages, in the order chosen (a PDF gives all its pages).
+      const sorted = list.slice().sort((a, b) => (a.lastModified - b.lastModified) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+      const ordered = list.length > 1 && list.every(f => /^image\//.test(f.type)) ? sorted : list;
+      const images = [];
+      for (const [i, file] of ordered.entries()) {
+        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) images.push(...await pdfFileToJpegs(file, s => scanStatus(s, 5)));
+        else { scanStatus('Preparing photo ' + (i + 1) + ' of ' + ordered.length + '…', 5); images.push(await imageFileToJpeg(file)); }
+      }
+      if (!images.length) throw new Error('no pages');
+      const pageCount = p.pages.length;
+      let first = 1;
+      if (images.length === pageCount) first = 1;
+      else if (p.cover && images.length === pageCount - 1) first = 2;
+      else {
+        const answer = prompt('The worksheet has ' + pageCount + ' pages' + (p.cover ? ' (page 1 is the cover)' : '') + ' and you chose ' + images.length + '. Which page number is the first one you chose?', p.cover ? '2' : '1');
+        if (answer === null) { scanStatus('Nothing was uploaded.', 0); return; }
+        first = Math.max(1, Math.min(pageCount, Math.floor(Number(answer)) || 1));
+      }
+      if (first + images.length - 1 > pageCount) throw Object.assign(new Error('pages'), { code: 'too-many-pages' });
+      const thumbs = $('scan-thumbs');
+      if (thumbs) thumbs.innerHTML = images.map((src, i) => '<figure><img src="' + src + '" alt="Scanned page ' + (first + i) + '"><figcaption>Page ' + (first + i) + '</figcaption></figure>').join('');
+      for (let i = 0; i < images.length; i++) {
+        scanStatus('Uploading page ' + (first + i) + ' (' + (i + 1) + ' of ' + images.length + ')…', 10 + 40 * (i / images.length));
+        const data = await adminCall('scanPage', { code: t.code, page: first + i, image: images[i].replace(/^data:image\/jpeg;base64,/, '') });
+        p.scans = data.scans;
+      }
+      scanStatus('All ' + plural(images.length, 'page') + ' are up.', 50);
+      if (auto) await markFromScan(t, { from: 50 });
+      else { openAdminTest(await adminCall('get', { code: t.code })); toast('Scan uploaded. Press ✨ Mark from the scan when ready.'); }
+    } catch (error) {
+      scanStatus(error.code === 'too-many-pages' ? 'There are more pictures than pages on the worksheet. Check the page number of the first one.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead, or try again.' : errorText(error), 0);
+      toast(error.code ? errorText(error) : 'The scan could not be read.', true);
+      buttons.forEach(b => { b.disabled = false; });
+    }
+  }
+  async function markFromScan(t, { from = 0, only = null } = {}) {
+    const rep = state.adminTest && state.adminTest.report;
+    const count = rep ? rep.questions.length : t.count;
+    const ns = only || Array.from({ length: count }, (_, i) => i + 1);
+    const batch = t.scanBatch || 6;
+    document.querySelectorAll('#scan-card .btn, #remark-all').forEach(b => { b.disabled = true; });
+    try {
+      for (let i = 0; i < ns.length; i += batch) {
+        const chunk = ns.slice(i, i + batch);
+        scanStatus('Chung GPT is marking question' + (chunk.length > 1 ? 's ' + chunk[0] + '–' + chunk[chunk.length - 1] : ' ' + chunk[0]) + ' of ' + count + '…', from + (95 - from) * (i / ns.length));
+        await adminCall('scanMark', { code: t.code, ns: chunk }, { timeoutMs: 240000 });
+      }
+      scanStatus('Writing the report…', 96);
+      const data = await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 });
+      openAdminTest(data);
+      const pending = data.report.numbers.pending.length;
+      toast(pending ? 'Marked. ' + plural(pending, 'question') + ' could not be read: mark ' + (pending === 1 ? 'it' : 'them') + ' by hand below.' : 'Marked from the scan. The report is ready.', !!pending);
+    } catch (error) {
+      scanStatus(errorText(error), 0);
+      toast(errorText(error), true);
+      document.querySelectorAll('#scan-card .btn, #remark-all').forEach(b => { b.disabled = false; });
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
   // Start
   // ═══════════════════════════════════════════════════════════
   function route() {
     const params = new URLSearchParams(location.search);
     if (location.hash === '#admin') return enterAdmin();
+    const scan = /^#scan=([A-Za-z0-9-]{6,8})/.exec(location.hash);
+    if (scan) { state.scanCode = scan[1].replace(/-/g, '').toUpperCase(); return enterAdmin(); }
     document.body.classList.remove('is-admin');
     if (params.get('r')) return parentReport(params.get('r'));
     if (params.get('c')) return openCode(params.get('c'));
     return home();
   }
-  window.addEventListener('hashchange', () => { if (location.hash === '#admin' || state.adminTab) route(); });
+  window.addEventListener('hashchange', () => { if (location.hash === '#admin' || /^#scan=/.test(location.hash) || state.adminTab) route(); });
   window.PolymathTest = { version: TEST_PAGE_VERSION, _state: state, _reportHtml: reportHtml };
   route();
 })();
