@@ -60,10 +60,10 @@ const CER_QUESTIONS = [
 const BOOKINGS = { DG1234: { kind: 'diagnostic', childName: 'Ryan Tan', parentName: 'Mrs Tan', email: 'mum@example.com', subject: 'Math', level: 'Primary 5', diagnosticDate: '2026-12-12', sessionLabel: 'Sat 12 Dec', status: 'confirmed' } };
 
 function fakeStore() {
-  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), scans = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
+  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), scans = new Map(), students = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
   const clone = v => JSON.parse(JSON.stringify(v));
   return {
-    tests, answers, limits, mail, scans, bookings, bankLoads: 0,
+    tests, answers, limits, mail, scans, students, bookings, bankLoads: 0,
     async loadMathBank() { this.bankLoads++; return { questions: clone(MATH_QUESTIONS), keys: clone(MATH_KEYS) }; },
     async loadCerBank() { this.bankLoads++; return { questions: clone(CER_QUESTIONS), topicLevels: {}, objectives: null }; },
     async getTest(code) { const t = tests.get(code); return t ? clone(t) : null; },
@@ -89,6 +89,16 @@ function fakeStore() {
     async getScans(code, only = null) { const m = clone(scans.get(code) || {}); if (!only) return m; const o = {}; for (const p of only) if (m[p]) o[p] = m[p]; return o; },
     async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
     async clearScans(code) { scans.delete(code); },
+    async getStudent(id) { const x = students.get(id); return x ? clone(Object.assign({ id }, x)) : null; },
+    async updateStudent(id, data) {
+      const x = students.get(id);
+      if (!x) throw new Error('missing');
+      for (const [k, v] of Object.entries(clone(data))) { if (k.includes('.')) { const [a, b] = k.split('.'); x[a] = Object.assign({}, x[a], { [b]: v }); } else x[k] = v; }
+    },
+    async listStudents() { return [...students.entries()].map(([id, x]) => clone(Object.assign({ id }, x))); },
+    async deleteStudent(id) { students.delete(id); },
+    async createStudent(generate, build) { for (let i = 0; i < 24; i++) { const id = generate(); if (students.has(id)) continue; const r = build(id); students.set(id, clone(r)); return Object.assign({ id }, r); } throw new ShopError(503, 'code-clash'); },
+    async listTestsByStudent(id) { return [...tests.values()].filter(t => t.studentId === id).map(clone); },
     async listDiagnosticBookings() { return Object.entries(bookings).map(([code, b]) => Object.assign({ code }, b)); },
     async getBooking(code) { return bookings[code] ? clone(bookings[code]) : null; },
     async saveBookingDraft(code, draft, link) { Object.assign(bookings[code], { diagnosticReport: clone(draft), diagnosticTest: link }); },
@@ -743,4 +753,203 @@ test('reading levels and topics', () => {
   const page = D.cleanPage({ kind: 'cover', student: { name: '______' }, questions: 'nope' }, 1);
   assert.equal(page.student.name, '');
   assert.deepEqual(page.questions, []);
+});
+
+// ═══ 👥 Master Class students ═══
+async function sitAndSubmit(h, code, { rightMcq = false } = {}) {
+  const started = await h.call({ action: 'start', code });
+  assert.equal(started.statusCode, 200, JSON.stringify(started.body));
+  const test = h.store.tests.get(D.normalCode(code));
+  for (const q of started.body.questions) {
+    const item = test.questions[q.n - 1];
+    const answer = q.kind === 'mcq' ? { choice: rightMcq ? item.key.option : (item.key.option % (q.options || [1, 2, 3, 4]).length) + 1 } : { texts: ['my answer'] };
+    const r = await h.call({ action: 'save', code, n: q.n, answer });
+    assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  }
+  const done = await h.call({ action: 'submit', code });
+  assert.equal(done.statusCode, 200, JSON.stringify(done.body));
+  return h.store.tests.get(D.normalCode(code));
+}
+const adminMails = h => [...h.store.mail.entries()].filter(([id]) => id.startsWith(D.MAIL_PREFIX + 'admin-'));
+
+test('student IDs, PINs and the mistake states', () => {
+  assert.match(D.newStudentId('Ava Lim', () => 482), /^ava\d{3}$/);
+  assert.match(D.newStudentId('  Zoë-Anne Tan', () => 5), /^zoeanne\d{3}$/);
+  assert.match(D.newStudentId('张伟', () => 7), /^student\d{3}$/);
+  assert.ok(D.STUDENT_ID.test(D.newStudentId('Bartholomew Lee', () => 1)));
+  assert.equal(D.newPin(() => 42), '000042');
+  assert.notEqual(D.pinHash('ava482', '123456'), D.pinHash('ava483', '123456'), 'the hash depends on the ID');
+  const day1 = NOW, later = NOW + 3 * 60000, day2 = NOW + 26 * 3600000;
+  let s = D.nextMistakeState(null, false, day1);
+  assert.deepEqual([s.status, s.tries, s.streak], ['open', 1, 0]);
+  s = D.nextMistakeState(s, true, later);
+  assert.deepEqual([s.status, s.streak], ['fixed', 1]);
+  // Right again the next day: mastered.
+  assert.equal(D.nextMistakeState(s, true, day2).status, 'mastered');
+  // Wrong after fixed: back to open.
+  assert.equal(D.nextMistakeState(s, false, day2).status, 'open');
+  // Right twice in a row in one sitting is also mastered.
+  assert.equal(D.nextMistakeState(s, true, later + 60000).status, 'mastered');
+});
+
+test('👥 a Master Class student: account, sign in, tests, admin@ results, progress, mistake bank, redo', async () => {
+  const h = harness();
+  // Only the teacher makes accounts.
+  assert.equal((await h.admin({ action: 'studentCreate', name: 'Ava Lim', level: 'P5' }, STRANGER_TOKEN)).statusCode, 403);
+  assert.equal((await h.admin({ action: 'studentCreate', name: '', level: 'P5' })).statusCode, 400);
+  assert.equal((await h.admin({ action: 'studentCreate', name: 'Ava', level: 'P9' })).body.error, 'invalid-level');
+  const made = await h.admin({ action: 'studentCreate', name: 'Ava Lim', level: 'P5', subjects: ['math'], parentEmail: 'Mum@Example.com', school: 'Rosyth School' });
+  assert.equal(made.statusCode, 200, JSON.stringify(made.body));
+  const { student, pin, loginUrl } = made.body;
+  assert.match(student.id, /^ava\d{3}$/);
+  assert.match(pin, /^\d{6}$/);
+  assert.equal(loginUrl, D.PAGE_URL + '?s=' + student.id);
+  assert.deepEqual(student.subjects, ['math']);
+  assert.equal(student.group, 'Master Class');
+  const stored = h.store.students.get(student.id);
+  assert.ok(stored.pinHash && !JSON.stringify(stored).includes(pin), 'the PIN is never stored');
+  assert.ok(!JSON.stringify(made.body.student).includes('pinHash'));
+  // The page's load lists the students.
+  assert.equal((await h.admin({ action: 'load' })).body.students[0].id, student.id);
+
+  // Sign in: wrong PIN, wrong ID, then right.
+  const wrongPin = String((Number(pin) + 1) % 1000000).padStart(6, '0');
+  assert.equal((await h.call({ action: 'login', id: student.id, pin: wrongPin })).body.error, 'student-login-failed');
+  assert.equal((await h.call({ action: 'login', id: 'nobody123', pin })).body.error, 'student-login-failed');
+  assert.equal((await h.call({ action: 'login', id: student.id.toUpperCase(), pin: pin.slice(0, 3) + ' ' + pin.slice(3) })).statusCode, 200, 'ID case and PIN spaces do not matter');
+  const login = await h.call({ action: 'login', id: student.id, pin });
+  assert.equal(login.statusCode, 200, JSON.stringify(login.body));
+  const me = { id: student.id, session: login.body.session };
+  assert.match(me.session, /^[A-Za-z0-9_-]{32}$/);
+  assert.equal((await h.call({ action: 'home', id: student.id, session: 'x'.repeat(32) })).body.error, 'signed-out');
+  let home = await h.call(Object.assign({ action: 'home' }, me));
+  assert.equal(home.statusCode, 200, JSON.stringify(home.body));
+  assert.equal(home.body.tests.length, 0);
+  assert.equal(home.body.progress.tests, 0);
+  assert.equal(home.body.counts.total, 0);
+
+  // A test made for her: her name and email, on her record.
+  const t1 = await newTest(h, { studentId: student.id, name: 'Ava Lim', bookingCode: '' });
+  assert.equal(t1.test.studentId, student.id);
+  assert.equal((await h.admin({ action: 'create', name: 'X', subject: 'math', level: 'P5', count: 8, minutes: 0, studentId: 'nobody123' })).body.error, 'student-not-found');
+  home = await h.call(Object.assign({ action: 'home' }, me));
+  assert.equal(home.body.tests.length, 1);
+  assert.equal(home.body.tests[0].canSit, true);
+  assert.equal(home.body.tests[0].reportKey, '', 'no report before marking');
+
+  // She sits it; the marked result goes to admin@ once.
+  await sitAndSubmit(h, t1.test.show);
+  let sent = adminMails(h);
+  assert.equal(sent.length, 1);
+  const [, mail] = sent[0];
+  assert.deepEqual(mail.to, [D.ADMIN_RESULTS_EMAIL]);
+  assert.match(mail.message.subject, /^\[Master Class\] Ava Lim · Primary 5 Maths: [\d.]+\/\d+/);
+  assert.ok(mail.message.html.includes(student.id) && mail.message.html.includes('#scan='));
+  assert.ok(h.store.tests.get(t1.test.code).adminMailedAt);
+  // Marking again does not send it again.
+  const remark = await h.admin({ action: 'remark', code: t1.test.code });
+  assert.ok(remark.statusCode === 200 || remark.statusCode === 400, JSON.stringify(remark.body));
+  assert.equal(adminMails(h).length, 1);
+
+  // Her dashboard: the report, progress by topic and objective, the mistake bank.
+  home = await h.call(Object.assign({ action: 'home' }, me));
+  const line = home.body.tests[0];
+  assert.equal(line.status, 'done');
+  assert.equal(line.canSit, false);
+  assert.ok(line.reportKey, 'a report link to open');
+  assert.equal((await h.call({ action: 'report', code: line.code, key: line.reportKey })).statusCode, 200);
+  const p = home.body.progress;
+  assert.equal(p.tests, 1);
+  assert.equal(p.timeline.length, 1);
+  assert.ok(p.topics.length >= 3 && p.topics.every(t => t.history.length === 1 && t.change === null));
+  assert.ok(p.objectives.length > 0 && p.objectives.every(o => !/^topic:/.test(o.id)));
+  const bank = home.body.mistakes;
+  assert.ok(bank.length > 0, 'wrong answers are in the bank');
+  assert.equal(home.body.counts.open, bank.length);
+  assert.ok(bank.every(m => m.status === 'open' && m.right && m.view && m.first.outOf > m.first.score));
+  const mcq = bank.find(m => m.kind === 'mcq');
+  const open = bank.find(m => m.kind !== 'mcq');
+  assert.ok(mcq && open);
+
+  // Redo an option question: wrong, right (fixed), right again (mastered).
+  const item = h.store.tests.get(mcq.code).questions[mcq.n - 1];
+  const wrong = (item.key.option % mcq.view.options.length) + 1;
+  let r = await h.call(Object.assign({ action: 'redo', key: mcq.key, choice: wrong }, me));
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.right, r.body.status], [false, 'open']);
+  r = await h.call(Object.assign({ action: 'redo', key: mcq.key, choice: item.key.option }, me));
+  assert.deepEqual([r.body.right, r.body.status], [true, 'fixed']);
+  r = await h.call(Object.assign({ action: 'redo', key: mcq.key, choice: item.key.option }, me));
+  assert.deepEqual([r.body.right, r.body.status, r.body.tries], [true, 'mastered', 3]);
+  // A written one goes to Chung GPT ("perfect" earns full marks in the fake).
+  r = await h.call(Object.assign({ action: 'redo', key: open.key, text: 'perfect answer with units' }, me));
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.right, r.body.status], [true, 'fixed']);
+  r = await h.call(Object.assign({ action: 'redo', key: open.key, text: 'not quite' }, me));
+  assert.deepEqual([r.body.right, r.body.status], [false, 'open']);
+  assert.equal((await h.call(Object.assign({ action: 'redo', key: open.key, text: '' }, me))).body.error, 'invalid-answer');
+  assert.equal((await h.call(Object.assign({ action: 'redo', key: 'ABCDEF_1', choice: 1 }, me))).body.error, 'question-not-found');
+  assert.equal((await h.call(Object.assign({ action: 'redo', key: 'nonsense', choice: 1 }, me))).body.error, 'invalid-question');
+  home = await h.call(Object.assign({ action: 'home' }, me));
+  assert.equal(home.body.counts.mastered, 1);
+  assert.equal(home.body.mistakes.find(m => m.key === mcq.key).status, 'mastered');
+
+  // Another student cannot redo her questions.
+  const ben = (await h.admin({ action: 'studentCreate', name: 'Ben Ong', level: 'P5' })).body;
+  const benIn = (await h.call({ action: 'login', id: ben.student.id, pin: ben.pin })).body;
+  assert.equal((await h.call({ action: 'redo', id: ben.student.id, session: benIn.session, key: open.key, text: 'x' })).body.error, 'question-not-found');
+
+  // An earlier test (not hers yet) linked afterwards: on her record, and mailed to admin@ then.
+  const t2 = await newTest(h, { name: 'Ava L', bookingCode: '' });
+  await sitAndSubmit(h, t2.test.show, { rightMcq: true });
+  assert.equal(adminMails(h).length, 1, 'no student, no admin@ mail');
+  const linked = await h.admin({ action: 'studentLink', code: t2.test.code, id: student.id });
+  assert.equal(linked.statusCode, 200, JSON.stringify(linked.body));
+  assert.equal(linked.body.test.studentId, student.id);
+  assert.equal(adminMails(h).length, 2);
+  home = await h.call(Object.assign({ action: 'home' }, me));
+  assert.equal(home.body.progress.tests, 2);
+  assert.ok(home.body.progress.topics.some(t => t.tests === 2 && typeof t.change === 'number'));
+
+  // The teacher's view of her.
+  const detail = await h.admin({ action: 'studentGet', id: student.id });
+  assert.equal(detail.statusCode, 200, JSON.stringify(detail.body));
+  assert.equal(detail.body.tests.length, 2);
+  assert.equal(detail.body.mistakes.mastered, 1);
+  assert.ok(detail.body.mistakeTopics.length > 0);
+  const list = (await h.admin({ action: 'studentList' })).body.students;
+  const row = list.find(x => x.id === student.id);
+  assert.deepEqual([row.tests, row.done, row.mistakesMastered], [2, 2, 1]);
+  assert.equal(typeof row.average, 'number');
+
+  // A new PIN signs her out everywhere; the new PIN works.
+  const reset = await h.admin({ action: 'studentPin', id: student.id });
+  assert.match(reset.body.pin, /^\d{6}$/);
+  assert.equal((await h.call(Object.assign({ action: 'home' }, me))).body.error, 'signed-out');
+  assert.equal((await h.call({ action: 'login', id: student.id, pin: reset.body.pin })).statusCode, 200);
+  // Paused: no sign in.
+  const paused = await h.admin({ action: 'studentUpdate', id: student.id, active: false, level: 'P6' });
+  assert.equal(paused.body.student.active, false);
+  assert.equal(paused.body.student.level, 'P6');
+  assert.equal((await h.call({ action: 'login', id: student.id, pin: reset.body.pin })).body.error, 'student-login-failed');
+  // Sign out drops that session only.
+  const benOut = await h.call({ action: 'logout', id: ben.student.id, session: benIn.session });
+  assert.equal(benOut.statusCode, 200);
+  assert.equal((await h.call({ action: 'home', id: ben.student.id, session: benIn.session })).body.error, 'signed-out');
+  // Deleting the account keeps the tests, unlinked.
+  assert.equal((await h.admin({ action: 'studentDelete', id: student.id })).statusCode, 200);
+  assert.ok(!h.store.students.has(student.id));
+  assert.equal(h.store.tests.get(t1.test.code).studentId, '');
+  assert.equal((await h.admin({ action: 'studentGet', id: student.id })).body.error, 'student-not-found');
+});
+
+test('👥 wrong PINs are limited per student', async () => {
+  const h = harness();
+  const made = (await h.admin({ action: 'studentCreate', name: 'Cara Goh', level: 'P4' })).body;
+  const wrong = String((Number(made.pin) + 1) % 1000000).padStart(6, '0');
+  let last;
+  for (let i = 0; i < D.LIMITS.pinWrongPerHour + 1; i++) last = await h.call({ action: 'login', id: made.student.id, pin: wrong }, { ip: '198.51.100.' + (i + 1) });
+  assert.equal(last.body.error, 'too-many-attempts');
+  h.advance(2 * 3600000);
+  assert.equal((await h.call({ action: 'login', id: made.student.id, pin: made.pin }, { ip: '198.51.100.99' })).statusCode, 200);
 });

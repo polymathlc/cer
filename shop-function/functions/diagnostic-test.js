@@ -103,7 +103,9 @@ const LIMITS = Object.freeze({
   maxPicked: 40, browsePage: 30,
   scanChars: 760000,           // one scanned page, base64 JPEG (under Firestore's 1 MB a document)
   scanPages: 40, scansPerTest: 400, scanBatch: 6, scanPagesPerQuestion: 3,
-  maxScanQuestions: 80
+  maxScanQuestions: 80,
+  // 👥 Master Class student accounts.
+  studentsPerDay: 200, pinWrongPerHour: 12, sessionsPerStudent: 6, redosPerDay: 120
 });
 
 // ─── Small helpers ───
@@ -1036,6 +1038,152 @@ function reportMail(test, to, link) {
 }
 
 // ═══════════════════════════════════════════════════════════
+// 👥 Master Class students: accounts, progress, mistake bank
+// ═══════════════════════════════════════════════════════════
+// Zhi Kai, 9 Dec 2026: "Allow the /test to be a platform that tracks master class
+// students process, mistake bank like the tutor app. I create account for them and
+// their results are sent to admin@polymathlc.com.sg."
+//
+// The teacher makes each student an account on /test/#admin (👥 Students): a login ID
+// made from the name (ava482) and a 6-digit PIN, shown once and printable as a card.
+// No Google or email account is needed (like the /psle portal). Tests made for a
+// student, on the screen, on paper or scanned, are linked to them. The student signs in
+// at /test and sees:
+//   📝 My tests     the tests to do (one tap to start) and every report
+//   📈 Progress     every test's score over time, each topic and learning objective
+//                   across all tests (latest, best, trend)
+//   📕 Mistake bank every question not fully right, with the answer and the feedback;
+//                   try it again: right twice in a row (on different days, or in one
+//                   sitting after reading the solution) and it is mastered. Like the
+//                   tutor app's mistakes: open → fixed (right once) → mastered.
+// Every marked test of a student is emailed to admin@polymathlc.com.sg.
+//
+// WHERE IT IS KEPT: trialSettings/diagnosticTests/students/{id} (the account, the PIN's
+// hash, session hashes, the mistake bank's state) and tests carry studentId.
+const STUDENTS = 'students';
+const ADMIN_RESULTS_EMAIL = 'admin@polymathlc.com.sg';
+const STUDENT_ID = /^[a-z]{1,12}\d{3}$/;
+const SESSION_KEY = /^[A-Za-z0-9_-]{32}$/;
+const MISTAKE_STATUSES = Object.freeze(['open', 'fixed', 'mastered']);
+function newStudentId(name, random = randomInt) {
+  const base = String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z\s]/g, '').trim().split(/\s+/)[0].slice(0, 10) || 'student';
+  return base + String(100 + random(900));
+}
+function newPin(random = randomInt) { return String(random(1000000)).padStart(6, '0'); }
+const pinHash = (id, pin) => sha256('polymath-test-pin:' + id + ':' + pin);
+function cleanSubjects(value) {
+  const list = (Array.isArray(value) ? value : [value]).filter(s => SUBJECTS.includes(s));
+  return list.length ? [...new Set(list)] : ['math', 'science'];
+}
+function studentCard(s) {
+  return { id: s.id, name: s.name, level: s.level || '', subjects: s.subjects || ['math', 'science'], parentEmail: s.parentEmail || '', group: s.group || 'Master Class',
+    school: s.school || '', active: s.active !== false, createdAtMs: toMillis(s.createdAt), lastLoginMs: toMillis(s.lastLoginAt), pinSetAtMs: toMillis(s.pinSetAt) };
+}
+// A marked test as a line of the student's history.
+function testLine(t) {
+  const r = t.report || null;
+  return { code: t.code, show: showCode(t.code), subject: t.subject, level: t.level, status: t.status, mode: t.mode === 'paper' || t.mode === 'scan' ? t.mode : 'screen',
+    count: (t.questions || []).length, minutes: t.minutes || 0, title: (t.student && t.student.title) || '',
+    dateMs: toMillis(t.submittedAt) || toMillis(t.markedAt) || toMillis(t.createdAt), createdAtMs: toMillis(t.createdAt),
+    got: r ? r.got : null, total: r ? r.total : null, pct: r ? r.pct : null, band: r ? r.band : null, headline: (t.analysis && t.analysis.headline) || '' };
+}
+// Progress over every marked test: the score line, and each topic and objective across tests.
+function studentProgress(tests) {
+  const done = tests.filter(t => t.status === 'done' && t.report && t.report.total > 0).sort((a, b) => (toMillis(a.submittedAt) || toMillis(a.markedAt)) - (toMillis(b.submittedAt) || toMillis(b.markedAt)));
+  const timeline = done.map(testLine);
+  const topics = new Map(), objectives = new Map();
+  for (const t of done) {
+    const when = toMillis(t.submittedAt) || toMillis(t.markedAt);
+    for (const row of t.report.topics || []) {
+      const key = t.subject + '|' + row.topic;
+      const e = topics.get(key) || { subject: t.subject, topic: row.topic, tests: 0, got: 0, total: 0, history: [] };
+      e.tests++; e.got += row.got; e.total += row.total; e.history.push({ code: t.code, dateMs: when, pct: row.pct });
+      topics.set(key, e);
+    }
+    for (const row of t.report.objectives || []) {
+      if (/^topic:/.test(row.id)) continue;
+      const key = t.subject + '|' + row.id;
+      const e = objectives.get(key) || { subject: t.subject, id: row.id, text: row.text, topic: row.topic, tests: 0, got: 0, total: 0, history: [] };
+      e.tests++; e.got += row.got; e.total += row.total; e.history.push({ code: t.code, dateMs: when, pct: row.pct });
+      objectives.set(key, e);
+    }
+  }
+  const finish = e => {
+    const latest = e.history[e.history.length - 1], first = e.history[0];
+    const overall = pct(e.got, e.total);
+    return Object.assign(e, { got: round1(e.got), total: round1(e.total), pct: overall, band: bandOf(latest.pct), overallBand: bandOf(overall), latest: latest.pct,
+      best: Math.max(...e.history.map(h => h.pct || 0)), change: e.history.length > 1 && latest.pct !== null && first.pct !== null ? latest.pct - first.pct : null });
+  };
+  const topicRows = [...topics.values()].map(finish).sort((a, b) => a.subject.localeCompare(b.subject) || (a.latest - b.latest));
+  const objectiveRows = [...objectives.values()].map(finish).sort((a, b) => a.subject.localeCompare(b.subject) || (a.latest - b.latest));
+  const got = done.reduce((s, t) => s + t.report.got, 0), total = done.reduce((s, t) => s + t.report.total, 0);
+  return {
+    tests: done.length, average: pct(got, total), latest: timeline.length ? timeline[timeline.length - 1].pct : null,
+    change: timeline.length > 1 ? timeline[timeline.length - 1].pct - timeline[0].pct : null,
+    timeline, topics: topicRows, objectives: objectiveRows,
+    secure: objectiveRows.filter(o => o.band === 'strong').length, weakest: topicRows.filter(t => t.band !== 'strong').slice(0, 5).map(t => t.topic)
+  };
+}
+// The mistake bank: every marked question that was not fully right, with its state.
+function mistakeKey(code, n) { return code + '_' + n; }
+function mistakeBank(tests, state = {}, { withAnswers = true } = {}) {
+  const out = [];
+  for (const t of tests) {
+    if (t.status !== 'done') continue;
+    const when = toMillis(t.submittedAt) || toMillis(t.markedAt);
+    (t.questions || []).forEach((item, i) => {
+      const r = (t.results || {})[i + 1];
+      if (!r || typeof r.score !== 'number' || r.score >= r.outOf) return;
+      const key = mistakeKey(t.code, i + 1);
+      const s = state[key] || {};
+      const status = MISTAKE_STATUSES.includes(s.status) ? s.status : 'open';
+      const row = { key, code: t.code, n: i + 1, subject: t.subject, level: t.level, dateMs: when, topic: item.topic, los: (item.los || []).map(o => ({ id: o.id, text: o.text })),
+        kind: item.kind, marks: item.marks, view: item.view, label: item.label || '',
+        first: { score: r.score, outOf: r.outOf, verdict: r.verdict, read: r.read || '', feedback: r.feedback || '', error: r.error || '' },
+        status, tries: Number(s.tries) || 0, streak: Number(s.streak) || 0, lastAtMs: Number(s.lastAtMs) || 0, lastRight: !!s.lastRight };
+      if (withAnswers) row.right = item.kind === 'mcq' && item.key.option ? { option: item.key.option, text: item.key.model || '' } : { text: item.key.model || item.key.expected || '' };
+      out.push(row);
+    });
+  }
+  return out.sort((a, b) => MISTAKE_STATUSES.indexOf(a.status) - MISTAKE_STATUSES.indexOf(b.status) || b.dateMs - a.dateMs || a.n - b.n);
+}
+function mistakeCounts(list) {
+  const c = { open: 0, fixed: 0, mastered: 0, total: list.length };
+  for (const m of list) c[m.status]++;
+  return c;
+}
+// After a try: right → fixed (first time) → mastered (right again on another day, or
+// right twice in a row); wrong → open again.
+function nextMistakeState(prev, right, at) {
+  const s = Object.assign({ status: 'open', tries: 0, streak: 0, lastAtMs: 0 }, prev || {});
+  const sameDay = s.lastAtMs && sgDayKey(s.lastAtMs) === sgDayKey(at);
+  s.tries++;
+  if (right) {
+    s.streak = (s.lastRight ? s.streak : 0) + 1;
+    if (s.status === 'open') s.status = 'fixed';
+    else if (s.status === 'fixed' && (!sameDay || s.streak >= 2)) s.status = 'mastered';
+  } else { s.streak = 0; s.status = 'open'; }
+  s.lastRight = !!right;
+  s.lastAtMs = at;
+  return s;
+}
+// The results email to admin@: the report, with "Master Class" and the student's ID.
+function adminResultMail(test, student, link, adminLink) {
+  const base = reportMail(test, ADMIN_RESULTS_EMAIL, link);
+  if (!base) return null;
+  const r = test.report;
+  const label = (student && student.group) || 'Master Class';
+  base.message.subject = '[' + label + '] ' + test.student.name + ' · ' + levelName(test.level) + ' ' + subjectName(test.subject) + ': ' + r.got + '/' + r.total + (r.pct === null ? '' : ' (' + r.pct + '%)')
+    + (test.mode === 'scan' ? ' · scanned work' : test.mode === 'paper' ? ' · paper' : '');
+  const banner = '<p style="margin:0 0 12px;font-size:13px;background:#e0f2f1;border-radius:10px;padding:10px 12px;color:#05525a"><b>' + escapeHtml(label) + ' result</b> · '
+    + escapeHtml(test.student.name) + (student ? ' (' + escapeHtml(student.id) + ')' : '') + ' · test ' + escapeHtml(showCode(test.code))
+    + ' · <a href="' + escapeHtml(adminLink) + '" style="color:#056c76">open on /test/#admin</a></p>';
+  base.message.html = base.message.html.replace('<h1 style="font-size:20px;margin:10px 0 12px">', banner + '<h1 style="font-size:20px;margin:10px 0 12px">');
+  base.message.text = label + ' result: ' + test.student.name + (student ? ' (' + student.id + ')' : '') + ', test ' + showCode(test.code) + '\n' + adminLink + '\n\n' + base.message.text;
+  return base;
+}
+
+// ═══════════════════════════════════════════════════════════
 // The service
 // ═══════════════════════════════════════════════════════════
 // store: diagnostic-test-store.js. ai: createChungGpt (daily-question-ai.js), or null.
@@ -1222,7 +1370,10 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
     }
     const fields = Object.assign({ status: 'done', results, report: rep, summary, next: next3, analysis, errors, markedAt: at, markingAt: null }, extra);
     await store.updateTest(test.code, fields);
-    return Object.assign(test, fields);
+    Object.assign(test, fields);
+    // A Master Class student's result goes to admin@ the first time it is marked.
+    if (test.studentId && !test.adminMailedAt && rep.marked) await mailAdmin(test, at);
+    return test;
   }
   function defaultNext(rep) {
     const list = rep.focus.slice(0, 3).map(t => 'Revise ' + t + ' and redo the questions on it from this test.');
@@ -1292,7 +1443,8 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
       const body = req.body;
       const action = body && typeof body === 'object' && !Array.isArray(body) ? body.action : '';
       const handlers = { open: () => open(req, body, at), start: () => start(req, body, at), save: () => save(req, body, at),
-        submit: () => submit(req, body, at), report: () => reportFor(req, body, at) };
+        submit: () => submit(req, body, at), report: () => reportFor(req, body, at),
+        login: () => studentLogin(req, body, at), home: () => studentHome(req, body, at), redo: () => studentRedo(req, body, at), logout: () => studentLogout(req, body, at) };
       if (!Object.prototype.hasOwnProperty.call(handlers, action)) fail('unknown-action');
       return res.status(200).json(await handlers[action]());
     } catch (error) {
@@ -1308,7 +1460,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
       got: t.report ? t.report.got : null, total: t.report ? t.report.total : null, pct: t.report ? t.report.pct : null,
       pending: t.report ? t.report.pending.length : 0, parentEmail: t.parentEmail || '', bookingCode: t.bookingCode || '',
       emailedAtMs: toMillis(t.emailedAt), diagnosticAtMs: toMillis(t.diagnosticAt), mode: t.mode === 'paper' || t.mode === 'scan' ? t.mode : 'screen', printed: !!t.paper,
-      auto: t.auto || null, school: (t.student && t.student.school) || '', className: (t.student && t.student.className) || '', pagesRead: (t.pages || []).length };
+      auto: t.auto || null, studentId: t.studentId || '', adminMailedAtMs: toMillis(t.adminMailedAt), school: (t.student && t.student.school) || '', className: (t.student && t.student.className) || '', pagesRead: (t.pages || []).length };
   }
   async function adminDetail(test, at) {
     const [answers, scanned] = await Promise.all([store.getAnswers(test.code), test.paper ? store.scanPages(test.code) : []]);
@@ -1324,15 +1476,16 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
       paper: paperInfo(test, scanned), maxQuestions: LIMITS.maxPicked, scanBatch: LIMITS.scanBatch }), report: full };
   }
   async function create(body, email, at) {
-    checkKeys(body, ['action', 'name', 'subject', 'level', 'count', 'minutes', 'earlier', 'parentEmail', 'bookingCode', 'showReport', 'school']);
-    const name = text(body.name, LIMITS.nameLength, { min: 1 });
+    checkKeys(body, ['action', 'name', 'subject', 'level', 'count', 'minutes', 'earlier', 'parentEmail', 'bookingCode', 'showReport', 'school', 'studentId']);
+    const owner = body.studentId ? await studentById(body.studentId) : null;
+    const name = owner ? owner.name : text(body.name, LIMITS.nameLength, { min: 1 });
     const subject = SUBJECTS.includes(body.subject) ? body.subject : fail('invalid-subject');
     const level = LEVELS[subject].includes(body.level) ? body.level : fail('invalid-level');
     const count = Math.floor(Number(body.count || LIMITS.defaultQuestions));
     if (!(count >= LIMITS.minQuestions && count <= LIMITS.maxQuestions)) fail('invalid-count');
     const minutes = Math.floor(Number(body.minutes || 0));
     if (!MINUTE_CHOICES.includes(minutes)) fail('invalid-minutes');
-    const parentEmail = String(body.parentEmail || '').trim().toLowerCase();
+    const parentEmail = String(body.parentEmail || (owner && owner.parentEmail) || '').trim().toLowerCase();
     if (parentEmail && !validEmail(parentEmail)) fail('invalid-email');
     const bookingCode = String(body.bookingCode || '').trim();
     if (bookingCode && !/^[A-Za-z0-9_-]{4,40}$/.test(bookingCode)) fail('invalid-booking');
@@ -1343,7 +1496,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
     const picked = pickQuestions(items, { count, random, mcqShare: subject === 'science' ? 0.5 : 0.4 });
     const key = randomKey();
     const record = await store.createTest(() => newTestCode(random), code => ({
-      code, student: { name, school: text(body.school || '', LIMITS.labelLength) }, subject, level, minutes, status: 'ready',
+      code, student: { name, school: text(body.school || (owner && owner.school) || '', LIMITS.labelLength) }, subject, level, minutes, status: 'ready', studentId: owner ? owner.id : '',
       showReport: body.showReport !== false, parentEmail, bookingCode, earlier: body.earlier === true,
       questions: picked, results: {}, report: null, reportKey: key, reportKeyHash: sha256(key),
       createdAt: at, createdBy: email
@@ -1583,18 +1736,19 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
   // ── 📷 Scan any work (no /test worksheet needed) ──
   const ALL_LEVELS = Object.freeze(['P1', 'P2', 'P3', 'P4', 'P5', 'P6']);
   async function scanNew(body, email, at) {
-    checkKeys(body, ['action', 'subject', 'name', 'level', 'parentEmail', 'bookingCode']);
+    checkKeys(body, ['action', 'subject', 'name', 'level', 'parentEmail', 'bookingCode', 'studentId']);
+    const owner = body.studentId ? await studentById(body.studentId) : null;
     const subject = SUBJECTS.includes(body.subject) ? body.subject : (!body.subject || body.subject === 'auto' ? '' : fail('invalid-subject'));
-    const name = text(body.name || '', LIMITS.nameLength);
-    const level = body.level ? (ALL_LEVELS.includes(body.level) ? body.level : fail('invalid-level')) : '';
-    const parentEmail = String(body.parentEmail || '').trim().toLowerCase();
+    const name = owner ? owner.name : text(body.name || '', LIMITS.nameLength);
+    const level = body.level ? (ALL_LEVELS.includes(body.level) ? body.level : fail('invalid-level')) : owner ? owner.level || '' : '';
+    const parentEmail = String(body.parentEmail || (owner && owner.parentEmail) || '').trim().toLowerCase();
     if (parentEmail && !validEmail(parentEmail)) fail('invalid-email');
     const bookingCode = String(body.bookingCode || '').trim();
     if (bookingCode && !/^[A-Za-z0-9_-]{4,40}$/.test(bookingCode)) fail('invalid-booking');
     await store.countAttempts([dayQuota('create', at, LIMITS.testsPerDay)], 'too-many-tests');
     const key = randomKey();
     const record = await store.createTest(() => newTestCode(random), code => ({
-      code, student: { name, school: '', className: '' }, subject: subject || 'math', level, minutes: 0, status: 'scanning', mode: 'scan',
+      code, student: { name, school: (owner && owner.school) || '', className: '' }, subject: subject || 'math', level, minutes: 0, status: 'scanning', mode: 'scan', studentId: owner ? owner.id : '',
       auto: { subject: !subject, level: !level, name: !name }, showReport: true, parentEmail, bookingCode, earlier: false,
       questions: [], pages: [], results: {}, report: null, reportKey: key, reportKeyHash: sha256(key), createdAt: at, createdBy: email
     }));
@@ -1673,6 +1827,205 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
     await store.updateTest(test.code, fields);
     return adminDetail(Object.assign(test, fields), at);
   }
+  // ── 👥 Students (the teacher's side) ──
+  async function studentById(idRaw) {
+    const id = String(idRaw || '').trim().toLowerCase();
+    if (!STUDENT_ID.test(id)) fail('invalid-student');
+    const s = await store.getStudent(id);
+    if (!s) throw new ShopError(404, 'student-not-found');
+    return Object.assign(s, { id });
+  }
+  async function studentCreate(body, email, at) {
+    checkKeys(body, ['action', 'name', 'level', 'subjects', 'parentEmail', 'group', 'school']);
+    const name = text(body.name, LIMITS.nameLength, { min: 1 });
+    const level = ALL_LEVELS.includes(body.level) ? body.level : fail('invalid-level');
+    const parentEmail = String(body.parentEmail || '').trim().toLowerCase();
+    if (parentEmail && !validEmail(parentEmail)) fail('invalid-email');
+    await store.countAttempts([dayQuota('students', at, LIMITS.studentsPerDay)], 'too-many-students');
+    const pin = newPin(random);
+    const record = await store.createStudent(() => newStudentId(name, random), id => ({
+      name, level, subjects: cleanSubjects(body.subjects), parentEmail, group: text(body.group || 'Master Class', 40) || 'Master Class',
+      school: text(body.school || '', LIMITS.labelLength), pinHash: pinHash(id, pin), pinSetAt: at, active: true, sessions: [], mistakes: {},
+      createdAt: at, createdBy: email
+    }));
+    return { ok: true, student: studentCard(record), pin, loginUrl: PAGE_URL + '?s=' + record.id };
+  }
+  async function studentDetail(student, at) {
+    const tests = await store.listTestsByStudent(student.id);
+    const list = mistakeBank(tests, student.mistakes || {});
+    return { ok: true, now: at, student: studentCard(student), loginUrl: PAGE_URL + '?s=' + student.id,
+      tests: tests.map(testLine).sort((a, b) => b.createdAtMs - a.createdAtMs), progress: studentProgress(tests),
+      mistakes: mistakeCounts(list), mistakeTopics: topicCountsOf(list) };
+  }
+  function topicCountsOf(list) {
+    const by = new Map();
+    for (const m of list) {
+      const row = by.get(m.topic) || { topic: m.topic, open: 0, fixed: 0, mastered: 0 };
+      row[m.status]++;
+      by.set(m.topic, row);
+    }
+    return [...by.values()].sort((a, b) => b.open - a.open || a.topic.localeCompare(b.topic));
+  }
+  async function studentAdmin(action, body, email, at) {
+    if (action === 'studentList') {
+      checkKeys(body, ['action']);
+      const [students, tests] = await Promise.all([store.listStudents(), store.listTests()]);
+      const byStudent = new Map();
+      for (const t of tests) if (t.studentId) { if (!byStudent.has(t.studentId)) byStudent.set(t.studentId, []); byStudent.get(t.studentId).push(t); }
+      return { ok: true, students: students.map(s => {
+        const mine = byStudent.get(s.id) || [];
+        const prog = studentProgress(mine);
+        const bank = mistakeCounts(mistakeBank(mine, s.mistakes || {}, { withAnswers: false }));
+        return Object.assign(studentCard(s), { tests: mine.length, done: prog.tests, average: prog.average, latest: prog.latest, change: prog.change, mistakesOpen: bank.open, mistakesMastered: bank.mastered,
+          lastTestMs: Math.max(0, ...mine.map(t => toMillis(t.submittedAt) || toMillis(t.createdAt))) });
+      }).sort((a, b) => a.name.localeCompare(b.name)) };
+    }
+    if (action === 'studentCreate') return studentCreate(body, email, at);
+    if (action === 'studentGet') { checkKeys(body, ['action', 'id']); return studentDetail(await studentById(body.id), at); }
+    if (action === 'studentUpdate') {
+      checkKeys(body, ['action', 'id', 'name', 'level', 'subjects', 'parentEmail', 'group', 'school', 'active']);
+      const s = await studentById(body.id);
+      const fields = {};
+      if (body.name !== undefined) fields.name = text(body.name, LIMITS.nameLength, { min: 1 });
+      if (body.level !== undefined) fields.level = ALL_LEVELS.includes(body.level) ? body.level : fail('invalid-level');
+      if (body.subjects !== undefined) fields.subjects = cleanSubjects(body.subjects);
+      if (body.parentEmail !== undefined) { const e = String(body.parentEmail || '').trim().toLowerCase(); if (e && !validEmail(e)) fail('invalid-email'); fields.parentEmail = e; }
+      if (body.group !== undefined) fields.group = text(body.group || 'Master Class', 40) || 'Master Class';
+      if (body.school !== undefined) fields.school = text(body.school || '', LIMITS.labelLength);
+      if (typeof body.active === 'boolean') { fields.active = body.active; if (!body.active) fields.sessions = []; }
+      await store.updateStudent(s.id, fields);
+      return studentDetail(Object.assign(s, fields), at);
+    }
+    if (action === 'studentPin') {
+      checkKeys(body, ['action', 'id']);
+      const s = await studentById(body.id);
+      const pin = newPin(random);
+      await store.updateStudent(s.id, { pinHash: pinHash(s.id, pin), pinSetAt: at, sessions: [] });
+      return Object.assign(await studentDetail(s, at), { pin });
+    }
+    if (action === 'studentLink') {
+      // Put an existing test (any kind) on a student's record, or take it off ('').
+      checkKeys(body, ['action', 'code', 'id']);
+      const test = await adminTest(body.code);
+      if (!body.id) { await store.updateTest(test.code, { studentId: '' }); return adminDetail(Object.assign(test, { studentId: '' }), at); }
+      const s = await studentById(body.id);
+      const fields = { studentId: s.id };
+      if (!test.student || !test.student.name) fields.student = Object.assign({}, test.student, { name: s.name });
+      await store.updateTest(test.code, fields);
+      Object.assign(test, fields);
+      // Already marked: the result goes to admin@ now.
+      if (test.status === 'done' && !test.adminMailedAt) await mailAdmin(test, at);
+      return adminDetail(test, at);
+    }
+    if (action === 'studentDelete') {
+      checkKeys(body, ['action', 'id']);
+      const s = await studentById(body.id);
+      const tests = await store.listTestsByStudent(s.id);
+      await Promise.all(tests.map(t => store.updateTest(t.code, { studentId: '' })));
+      await store.deleteStudent(s.id);
+      return { ok: true, deleted: s.id };
+    }
+    return null;
+  }
+  // The result to admin@ (once per test; a re-mark does not send it again).
+  async function mailAdmin(test, at) {
+    if (!test.studentId || !test.report) return;
+    try {
+      const student = await store.getStudent(test.studentId);
+      const message = adminResultMail(test, student ? Object.assign(student, { id: test.studentId }) : null,
+        test.reportKey ? reportLink(test.code, test.reportKey) : PAGE_URL, PAGE_URL + '#scan=' + showCode(test.code));
+      if (!message) return;
+      await store.sendMail(MAIL_PREFIX + 'admin-' + test.code + '-' + at, message, test.code, { adminMailedAt: at });
+      test.adminMailedAt = at;
+    } catch (error) { report('dtest-admin-mail-failed'); }
+  }
+
+  // ── 👥 Students (the student's side, at /test) ──
+  async function studentSession(req, body, at) {
+    const id = String(body.id || '').trim().toLowerCase();
+    const key = typeof body.session === 'string' && SESSION_KEY.test(body.session) ? body.session : '';
+    const s = STUDENT_ID.test(id) && key ? await store.getStudent(id) : null;
+    const h = key ? sha256(key) : '';
+    if (!s || s.active === false || !(s.sessions || []).some(x => x && x.h && sameText(x.h, h))) throw new ShopError(401, 'signed-out');
+    return Object.assign(s, { id });
+  }
+  async function studentLogin(req, body, at) {
+    checkKeys(body, ['action', 'id', 'pin']);
+    await store.countAttempts([hourQuota('open', req, at, LIMITS.openPerIpHour)], 'too-many-attempts');
+    const id = String(body.id || '').trim().toLowerCase();
+    const pin = String(body.pin || '').replace(/\s+/g, '');
+    const s = STUDENT_ID.test(id) && /^\d{6}$/.test(pin) ? await store.getStudent(id) : null;
+    if (s) await store.countAttempts([{ id: 'dtest-pin-' + id + '-' + Math.floor(at / HOUR), maximum: LIMITS.pinWrongPerHour, expiresAt: at + 2 * DAY }], 'too-many-attempts');
+    if (!s || s.active === false || !s.pinHash || !sameText(s.pinHash, pinHash(id, pin))) {
+      await store.countAttempts([hourQuota('wrong', req, at, LIMITS.wrongPerIpHour)], 'too-many-attempts');
+      throw new ShopError(404, 'student-login-failed');
+    }
+    const session = randomBytes(24).toString('base64url');
+    const sessions = (s.sessions || []).filter(x => x && x.h).slice(-(LIMITS.sessionsPerStudent - 1)).concat([{ h: sha256(session), at }]);
+    await store.updateStudent(id, { sessions, lastLoginAt: at });
+    return { ok: true, id, session, student: studentCard(Object.assign(s, { id })) };
+  }
+  async function studentHome(req, body, at) {
+    checkKeys(body, ['action', 'id', 'session']);
+    const s = await studentSession(req, body, at);
+    const tests = await store.listTestsByStudent(s.id);
+    const bank = mistakeBank(tests, s.mistakes || {});
+    return { ok: true, now: at, student: studentCard(s),
+      tests: tests.filter(t => t.status !== 'cancelled').map(t => Object.assign(testLine(t), { canSit: (t.status === 'ready' || t.status === 'started') && t.mode !== 'scan' && t.mode !== 'paper',
+        reportKey: t.status === 'done' && t.showReport !== false ? t.reportKey || '' : '' })).sort((a, b) => b.createdAtMs - a.createdAtMs),
+      progress: studentProgress(tests), mistakes: bank, counts: mistakeCounts(bank), topics: topicCountsOf(bank) };
+  }
+  // Try a mistake again: options by the key, exact answers by code, the rest by Chung GPT.
+  async function studentRedo(req, body, at) {
+    checkKeys(body, ['action', 'id', 'session', 'key', 'choice', 'text']);
+    const s = await studentSession(req, body, at);
+    const m = /^([A-Z2-9]{6})_(\d{1,2})$/.exec(String(body.key || ''));
+    if (!m) fail('invalid-question');
+    const test = await store.getTest(m[1]);
+    if (!test || test.studentId !== s.id || test.status !== 'done') throw new ShopError(404, 'question-not-found');
+    const n = Number(m[2]);
+    const item = test.questions[n - 1];
+    const first = (test.results || {})[n];
+    if (!item || !first || typeof first.score !== 'number' || first.score >= first.outOf) throw new ShopError(404, 'question-not-found');
+    await store.countAttempts([{ id: 'dtest-redo-' + s.id + '-' + sgDayKey(at), maximum: LIMITS.redosPerDay, expiresAt: at + 2 * DAY }], 'too-many-tries');
+    let right = false, feedback = '', score = 0;
+    if (item.kind === 'mcq' && item.key.option) {
+      const c = Math.floor(Number(body.choice));
+      if (!(c >= 1 && c <= (item.view.options || []).length)) fail('invalid-answer');
+      right = c === item.key.option;
+      score = right ? item.marks : 0;
+      feedback = right ? 'Correct! Well done.' : 'Not yet. Read the solution, then try again another time.';
+    } else {
+      const typed = text(typeof body.text === 'string' ? body.text.slice(0, LIMITS.answerLength) : '', LIMITS.answerLength, { lines: true });
+      if (!typed && !body.choice) fail('invalid-answer');
+      const answer = { choice: null, texts: item.kind === 'mcq' ? [] : [typed], strokes: {}, inks: {} };
+      if (item.kind === 'mcq') answer.texts = ['Option ' + Math.floor(Number(body.choice))];
+      if (exactMatch(item, answer)) { right = true; score = item.marks; feedback = 'Correct! Well done.'; }
+      else if (!ai) throw new ShopError(503, 'ai-unavailable');
+      else {
+        await store.countAttempts([dayQuota('ai', at, LIMITS.aiPerDayAll)], 'ai-limit');
+        const candidates = item.los && item.los.length ? item.los.map(o => ({ id: o.id, text: o.text })) : [];
+        const probe = Object.assign({}, item, { view: Object.assign({}, item.view, { boxes: item.view.boxes || [{ part: '', marks: item.marks }] }) });
+        const reply = await ai.ask(markPrompt(probe, answer, test.subject, candidates) + (item.key.model ? '' : '\n\nThere is no written answer key: work the question out yourself first.'),
+          { system: MARK_SYSTEM, json: true, effort: 'low', maxTokens: 2000, timeoutMs: LIMITS.markTimeoutMs });
+        const r = cleanMark(reply, item.marks, candidates);
+        score = r.score; right = r.score >= item.marks; feedback = r.feedback || (right ? 'Correct!' : 'Not yet.');
+      }
+    }
+    const key = mistakeKey(test.code, n);
+    const state = nextMistakeState((s.mistakes || {})[key], right, at);
+    await store.updateStudent(s.id, { ['mistakes.' + key]: state });
+    return { ok: true, key, right, score, outOf: item.marks, feedback, status: state.status, tries: state.tries,
+      right_answer: item.kind === 'mcq' && item.key.option ? { option: item.key.option, text: item.key.model || '' } : { text: item.key.model || item.key.expected || '' } };
+  }
+  async function studentLogout(req, body, at) {
+    checkKeys(body, ['action', 'id', 'session']);
+    const s = await studentSession(req, body, at);
+    const h = sha256(body.session);
+    await store.updateStudent(s.id, { sessions: (s.sessions || []).filter(x => x && x.h !== h) });
+    return { ok: true };
+  }
+
   // The teacher corrects what the scan read: the name, the level, the school.
   async function setStudent(body, at) {
     checkKeys(body, ['action', 'code', 'name', 'level', 'school', 'className']);
@@ -1724,7 +2077,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
         checkKeys(body, ['action']);
         const [tests, bookings] = await Promise.all([store.listTests(), store.listDiagnosticBookings().catch(() => [])]);
         out = { ok: true, admin: email, now: at, ai: !!ai, limits: { minQuestions: LIMITS.minQuestions, maxQuestions: LIMITS.maxQuestions, defaultQuestions: LIMITS.defaultQuestions, minutes: MINUTE_CHOICES },
-          levels: LEVELS, tests: tests.map(adminSummary).sort((a, b) => b.createdAtMs - a.createdAtMs).slice(0, 300),
+          levels: LEVELS, students: (await store.listStudents().catch(() => [])).map(studentCard).sort((a, b) => a.name.localeCompare(b.name)), tests: tests.map(adminSummary).sort((a, b) => b.createdAtMs - a.createdAtMs).slice(0, 300),
           bookings: bookings.map(bookingRow).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 150) };
       } else if (action === 'pool') {
         checkKeys(body, ['action', 'subject', 'level', 'earlier']);
@@ -1778,6 +2131,9 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
         await store.clearScans(test.code);
         if (test.paper) await store.updateTest(test.code, { paper: Object.assign({}, test.paper, { scanned: 0 }) });
         out = await adminDetail(await adminTest(body.code), at);
+      } else if (/^student[A-Z]/.test(action)) {
+        out = await studentAdmin(action, body, email, at);
+        if (!out) fail('unknown-action');
       } else if (action === 'scanNew') {
         out = await scanNew(body, email, at);
       } else if (action === 'scanRead') {
@@ -1885,6 +2241,7 @@ module.exports = {
   readNumber, exactMatch, MARK_SYSTEM, markPrompt, cleanMark, mcqResult, candidateObjectives, questionText, keyText,
   buildReport, fallbackSummary, summaryPrompt, reportMail, bandOf,
   searchText, bankRow, browseBank, BROWSE_KINDS, SCAN_SYSTEM, scanPrompt, cleanScan, cleanLayout, pagesOf, testIds,
+  STUDENTS, ADMIN_RESULTS_EMAIL, STUDENT_ID, newStudentId, newPin, pinHash, studentCard, studentProgress, mistakeBank, mistakeCounts, nextMistakeState, adminResultMail, mistakeKey,
   PAGE_SYSTEM, pagePrompt, cleanPage, readLevel, matchTopic, scanItem, SCAN_ANY_SYSTEM, scanAnyPrompt, cleanScanAny, studentFromPages,
   ERROR_TYPES, ERROR_WORDS, errorSummary, ANALYSIS_SYSTEM, analysisPrompt, cleanAnalysis, MATH_TOPICS, SCIENCE_TOPICS,
   createDiagnosticTestService
