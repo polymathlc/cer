@@ -461,6 +461,79 @@
     .pr-keyrow { break-inside: avoid; padding: 4pt 0; border-bottom: 0.5pt solid #ccc; font-size: 10pt; }
     .pr-foot { margin-top: 10pt; font-size: 8.5pt; color: #666; text-align: center; }
   }
+
+  /* ─── v1.4.0: the home page looks exactly like CER's 🎓 Science PSLE (#psle) ───
+     The same blocks, sizes and colours as index.html's .psle-* rules (the simple
+     view), with CER's own palette scoped to them, so polymathlc.com.sg/psle and
+     polymathlc.github.io/cer/#psle are the same page: year buttons, topic buttons
+     grouped by level, and a sheet with ▶ Practice, 📖 Practice in Study Buddy and
+     📄 Export PDF. */
+  .psle-look, .psle-sheet { --primary: #0b6b4f; --primary-dark: #064834; --primary-light: #e4f1ec; --surface: #ffffff; --surface-alt: #fafbfa;
+    --border: #e3e6e4; --text: #14161a; --text-muted: #666c71; --radius-md: 10px; --radius-lg: 14px;
+    --shadow-sm: 0 1px 2px rgba(16,22,26,0.05), 0 2px 8px rgba(16,22,26,0.05); --shadow-md: 0 1px 3px rgba(16,22,26,0.05), 0 4px 14px rgba(16,22,26,0.07); color: var(--text); }
+  .psle-look { max-width: 1040px; }
+  .psle-page-head { margin: 4px 0 22px; }
+  .psle-page-head h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+  .psle-page-head .subtitle { font-size: 0.92rem; color: var(--text-muted); margin-top: 2px; }
+  .psle-empty { padding: 40px 12px; text-align: center; color: var(--text-muted); }
+  .psle-section { margin: 0 0 36px; }
+  .psle-section-head { margin: 0 0 16px; }
+  .psle-section-head h3 { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.01em; }
+  .psle-section-head p { font-size: 0.88rem; color: var(--text-muted); margin-top: 4px; }
+  .psle-grid { display: grid; gap: 12px; }
+  .psle-grid-years { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .psle-grid-topics { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .psle-pick { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
+    min-height: 92px; padding: 16px 18px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm); font: inherit; text-align: left; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    -webkit-tap-highlight-color: transparent; }
+  .psle-pick:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--primary); }
+  .psle-pick:active { transform: translateY(0); box-shadow: var(--shadow-sm); }
+  .psle-pick:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .psle-pick-year { aspect-ratio: 1 / 1; min-height: 0; justify-content: flex-end; background: linear-gradient(160deg, var(--primary-light), var(--surface) 70%); }
+  .psle-pick-eyebrow { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); }
+  .psle-pick-title { font-size: 1.05rem; font-weight: 700; line-height: 1.25; }
+  .psle-pick-year .psle-pick-title { font-size: 1.9rem; letter-spacing: -0.03em; line-height: 1; }
+  .psle-pick-meta { font-size: 0.78rem; color: var(--text-muted); }
+  .psle-pick-topic { padding-left: 22px; }
+  .psle-pick-topic::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--psle-accent, var(--primary)); }
+  .psle-group { margin: 0 0 20px; }
+  .psle-group-head { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 10px; }
+  .psle-group-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .psle-footnote { font-size: 0.82rem; color: var(--text-muted); margin-top: 8px; }
+  .psle-footnote a, .psle-footnote button.linkish { color: var(--primary); font-weight: 600; }
+  button.linkish { background: none; border: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+  .psle-sheet { max-width: 480px; }
+  .psle-sheet h2 { font-size: 1.2rem; margin-bottom: 4px; }
+  .psle-sheet-sub { font-size: 0.86rem; color: var(--text-muted); margin: 0 0 14px; }
+  .psle-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+  .psle-chips[hidden] { display: none; }
+  .psle-chip { font: inherit; font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+  .psle-chip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .psle-actions { display: grid; gap: 10px; }
+  .psle-action { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 4px 14px; width: 100%; padding: 14px 16px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-md); font: inherit; text-align: left; cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
+  .psle-action:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow-md); border-color: var(--primary); background: var(--surface-alt); }
+  .psle-action:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .psle-action:disabled { opacity: 0.5; cursor: default; }
+  .psle-action-icon { grid-row: span 2; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.35rem; background: var(--primary-light); }
+  .psle-action-title { font-weight: 700; font-size: 0.98rem; }
+  .psle-action-blurb { font-size: 0.8rem; color: var(--text-muted); line-height: 1.4; }
+  .psle-action[data-action="tutor"] .psle-action-icon { background: #ede7f6; }
+  .psle-action[data-action="pdf"] .psle-action-icon { background: #fff3e0; }
+  .psle-search { margin: 0 0 22px; }
+  .psle-search input { width: 100%; max-width: 520px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; background: var(--surface); }
+  .psle-back { margin-bottom: 12px; }
+  @media (max-width: 600px) {
+    .psle-grid-years { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .psle-grid-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .psle-pick { padding: 12px 14px; min-height: 84px; }
+    .psle-pick-topic { padding-left: 18px; }
+    .psle-pick-year .psle-pick-title { font-size: 1.5rem; }
+    .psle-pick-title { font-size: 0.95rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .psle-pick, .psle-action { transition: none; } }
 </style>
 </head>
 <body>
@@ -512,7 +585,7 @@
     <div class="welcome">
       <div>
         <h1 id="hello">Welcome</h1>
-        <p>Browse the papers by year, topic or concept. Tap 🎬 or 🧩 to watch a video or open an app. Print any set, and it opens whole in 🤖 Study Buddy.</p>
+        <p>Pick a year or a topic, then practise it here, practise it in 🤖 Study Buddy or export it as a PDF: question booklet, answer booklet or both.</p>
       </div>
       <div class="allowance" id="allowance"></div>
     </div>
@@ -549,11 +622,13 @@
 
 <script src="../vendor/qrcode-generator.js"></script>
 <!-- CER's own cover (the 🎓 PSLE Papers print uses this file): v1.3.0 -->
-<script src="../worksheet-cover.js?v=psle-1.3.0"></script>
+<script src="../worksheet-cover.js?v=psle-1.4.0"></script>
+<!-- 🎓 Booklets / Questions / Order, the same rules as CER (v1.4.0) -->
+<script src="../psle-export.js?v=psle-1.4.0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
 <script>
-const PSLE_PAGE_VERSION = 'v1.3.0';
+const PSLE_PAGE_VERSION = 'v1.4.0';
 const API = 'https://us-central1-mathgen--app.cloudfunctions.net/';
 const PORTAL_URL = API + 'pslePortal';
 const ADMIN_URL = API + 'psleAdmin';
@@ -786,9 +861,11 @@ window.addEventListener('hashchange', e => {
 // needs no account. Nothing here sends a parent to a CER or Study Buddy sign-in.
 // ═══════════════════════════════════════════════════════════
 const APP_VIEWER = 'https://polymathlc.github.io/cer/question-app.html';
-const BROWSE = [['years', '📅 By year'], ['topics', '🧭 By topic'], ['concepts', '🔁 By concept']];
-let browse = local('browse') || 'years';
-if (!BROWSE.some(b => b[0] === browse)) browse = 'years';
+// v1.4.0: the home page is CER's #psle (years and topics); search and concepts are
+// reached from its footnote. 'years' / 'topics' (older saved values) mean home.
+const BROWSE = [['home', '🎓 Years and topics'], ['search', '🔍 Search'], ['concepts', '🔁 By concept']];
+let browse = local('browse') || 'home';
+if (!BROWSE.some(b => b[0] === browse)) browse = 'home';
 const listFilter = { only: '' };   // '' | 'video' | 'app' on a question list
 
 function topics() { return [...new Set(home.questions.map(q => q.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b)); }
@@ -813,39 +890,177 @@ function legend() {
   return '<p class="legend"><span class="mk vid">🎬</span> has a video <span class="mk app">🧩</span> has an app. Tap a mark to open it straight away.</p>';
 }
 
+// ═══════════════════════════════════════════════════════════
+// 🎓 The home page, exactly like CER's 🎓 Science PSLE (#psle) (v1.4.0)
+//
+// Zhi Kai: "the polymathlc.com.sg/psle should look exactly like the
+// https://polymathlc.github.io/cer/#psle but just without the usual register and log in."
+// The same two sets of buttons as CER's simple view (app.js psleRender): 📅 By year
+// (a square button per paper, newest first) and 🧪 By topic (grouped by the level the
+// topic is taught at, P3 → P6, each level in CER's colour, "Other topics" last). A
+// button opens the same sheet CER opens (psleOpen): the year chips for a topic, then
+//   ▶ Practice                 the questions here, one by one (answers, videos, marking)
+//   📖 Practice in Study Buddy the whole set as pages to write on in Study Buddy
+//   📄 Export PDF              Booklets / Questions / Order, the same as CER (psle-export.js)
+// The buyer's own extras stay, out of the way: the Study Buddy sheets strip on top,
+// and search and 🔁 Recurring concepts in the footnote.
+// No CER sign-in and no registration: the buyer's email and access code are the only
+// key (session), as before.
+// ═══════════════════════════════════════════════════════════
+const OTHER_TOPICS = 'Other topics';
+let homeYears = [], homeTopics = [];
+let homeSel = null;   // { kind: 'year' | 'topic', key, year } while the sheet is open
+function topicLevel(t) { const PE = window.PsleExport; return (PE && PE.TOPIC_LEVEL[t]) || ''; }
+function levelRank(l) { const PE = window.PsleExport; const i = PE ? PE.LEVELS.indexOf(l) : -1; return i < 0 ? 99 : i; }
+function levelLabel(l) { const PE = window.PsleExport; return (PE && PE.LEVEL_LABEL[l]) || OTHER_TOPICS; }
+function levelColor(l) { const PE = window.PsleExport; return (PE && PE.LEVEL_COLOR[l]) || '#888'; }
+function homeYearRows() {
+  return home.years.slice().sort((a, b) => Number(b) - Number(a)).map(y => {
+    const qs = home.questions.filter(q => q.year === y);
+    return { year: y, total: qs.length, marks: qs.reduce((s, q) => s + q.marks, 0) };
+  });
+}
+function homeTopicRows() {
+  return topics().map(t => ({ topic: t, level: topicLevel(t) }))
+    .sort((a, b) => levelRank(a.level) - levelRank(b.level) || a.topic.localeCompare(b.topic))
+    .map(r => { const qs = topicQs(r.topic); return Object.assign(r, { total: qs.length, years: [...new Set(qs.map(q => q.year))].sort((a, b) => Number(b) - Number(a)) }); });
+}
+function homeHtml() {
+  homeYears = homeYearRows();
+  homeTopics = homeTopicRows();
+  const countLine = n => n ? n + ' question' + (n === 1 ? '' : 's') : 'Coming soon';
+  const yearButtons = homeYears.map((y, i) => '<button type="button" class="psle-pick psle-pick-year" data-home-year="' + i + '">'
+    + '<span class="psle-pick-eyebrow">PSLE</span><span class="psle-pick-title">' + escapeHtml(y.year) + '</span>'
+    + '<span class="psle-pick-meta">' + escapeHtml(countLine(y.total)) + '</span></button>').join('');
+  const groups = [];
+  homeTopics.forEach((t, i) => {
+    let g = groups.find(x => x.level === t.level);
+    if (!g) { g = { level: t.level, items: [] }; groups.push(g); }
+    g.items.push(Object.assign({ index: i }, t));
+  });
+  const topicGroups = groups.map(g => '<div class="psle-group" data-level="' + escapeHtml(g.level || 'other') + '">'
+    + '<div class="psle-group-head"><span class="psle-group-dot" style="background:' + levelColor(g.level) + '"></span>' + escapeHtml(g.level ? levelLabel(g.level) : OTHER_TOPICS) + '</div>'
+    + '<div class="psle-grid psle-grid-topics">' + g.items.map(t => '<button type="button" class="psle-pick psle-pick-topic" style="--psle-accent:' + levelColor(t.level) + '" data-home-topic="' + t.index + '">'
+      + '<span class="psle-pick-title">' + escapeHtml(t.topic) + '</span><span class="psle-pick-meta">' + escapeHtml(countLine(t.total)) + (t.years.length ? ' · ' + t.years.length + ' year' + (t.years.length === 1 ? '' : 's') : '') + '</span></button>').join('')
+    + '</div></div>').join('');
+  return '<div class="psle-look">'
+    + '<div class="psle-page-head"><h2>🎓 Science PSLE</h2><div class="subtitle">Pick a year or a topic, then practise it here, practise it in Study Buddy or export it as a PDF</div></div>'
+    + '<section class="psle-section"><div class="psle-section-head"><h3>📅 By year</h3><p>A whole PSLE Science paper, exactly as it was set.</p></div>'
+    + '<div class="psle-grid psle-grid-years">' + (yearButtons || '<div class="psle-empty">No papers yet.</div>') + '</div></section>'
+    + '<section class="psle-section"><div class="psle-section-head"><h3>🧪 By topic</h3><p>Every PSLE question on one topic, from all the years — or just one. Topics are grouped by the level they are taught at.</p></div>'
+    + (topicGroups || '<div class="psle-empty">No topics yet.</div>') + '</section>'
+    + '<p class="psle-footnote">Looking for one question, or the ideas PSLE tests again and again? '
+    + '<button type="button" class="linkish" data-browse="search">🔍 Search every paper</button> or see the '
+    + '<button type="button" class="linkish" data-browse="concepts">🔁 Recurring concepts</button>.</p>'
+    + '</div>';
+}
+// The sheet CER opens for a year or a topic (app.js psleOpen / psleSheetRender).
+function homeSet(sel) {
+  if (sel.kind === 'year') {
+    const qs = home.questions.filter(q => q.year === sel.key).sort(byPaperOrder);
+    return { title: 'PSLE Science ' + sel.key, cover: 'PSLE ' + sel.key + ' Science Paper', short: 'PSLE ' + sel.key, qs, year: sel.key };
+  }
+  const qs = topicQs(sel.key, sel.year);
+  return { title: sel.key + (sel.year ? ' · PSLE ' + sel.year : ' · PSLE Science past-paper questions'), cover: sel.key + (sel.year ? ' — PSLE ' + sel.year : ''),
+    short: sel.key + (sel.year ? ' · ' + sel.year : ''), qs, year: sel.year || '' };
+}
+function openHomeSheet(kind, index) {
+  const row = kind === 'year' ? homeYears[index] : homeTopics[index];
+  if (!row) return;
+  if (!row.total) { toast('Questions for this one are still being added. Check back soon.'); return; }
+  homeSel = kind === 'year' ? { kind: 'year', key: row.year, year: '' } : { kind: 'topic', key: row.topic, year: '' };
+  modal('<div class="psle-sheet" id="psle-sheet"></div>');
+  const m = document.querySelector('.modal'); if (m) m.classList.add('psle-sheet-modal');
+  drawHomeSheet();
+  setTimeout(() => { const b = document.querySelector('#psle-sheet .psle-action'); if (b) b.focus(); }, 60);
+}
+function drawHomeSheet() {
+  const box = $('psle-sheet'); if (!box || !homeSel) return;
+  const set = homeSet(homeSel);
+  const marks = set.qs.reduce((s, q) => s + q.marks, 0);
+  const topic = homeSel.kind === 'topic' ? homeTopics.find(t => t.topic === homeSel.key) : null;
+  const years = topic ? topic.years : [];
+  box.innerHTML = '<h2 id="psle-sheet-title">' + escapeHtml(homeSel.kind === 'year' ? 'PSLE ' + homeSel.key : homeSel.key) + '</h2>'
+    + '<p class="psle-sheet-sub">' + set.qs.length + ' question' + (set.qs.length === 1 ? '' : 's') + (marks ? ' · ' + marks + ' marks' : '')
+    + (homeSel.kind === 'topic' ? (homeSel.year ? ' · from PSLE ' + escapeHtml(homeSel.year) : ' · from every year') : '') + '</p>'
+    + (years.length > 1 ? '<div class="psle-chips"><button type="button" class="psle-chip' + (homeSel.year ? '' : ' on') + '" data-sheet-year="">All years</button>'
+      + years.map(y => '<button type="button" class="psle-chip' + (homeSel.year === y ? ' on' : '') + '" data-sheet-year="' + escapeHtml(y) + '">' + escapeHtml(y) + '</button>').join('') + '</div>' : '')
+    + '<div class="psle-actions">'
+    + '<button type="button" class="psle-action" data-action="practice"' + (set.qs.length ? '' : ' disabled') + '><span class="psle-action-icon" aria-hidden="true">▶</span><span class="psle-action-title">Practice</span><span class="psle-action-blurb">Answer here, question by question, with the answer key, the videos and your answers marked</span></button>'
+    + '<button type="button" class="psle-action" data-action="tutor"' + (set.qs.length ? '' : ' disabled') + '><span class="psle-action-icon" aria-hidden="true">📖</span><span class="psle-action-title">Practice in Study Buddy</span><span class="psle-action-blurb">Opens the paper in Study Buddy — write on it and get hints</span></button>'
+    + '<button type="button" class="psle-action" data-action="pdf"' + (set.qs.length ? '' : ' disabled') + '><span class="psle-action-icon" aria-hidden="true">📄</span><span class="psle-action-title">Export PDF</span><span class="psle-action-blurb">Question booklet, answer booklet or both, each with its own cover — MCQ only, open-ended only or all</span></button>'
+    + '</div>';
+  box.onclick = e => {
+    const chip = e.target.closest('[data-sheet-year]');
+    if (chip) { homeSel.year = chip.dataset.sheetYear || ''; drawHomeSheet(); return; }
+    const a = e.target.closest('[data-action]'); if (!a || a.disabled) return;
+    const sel = Object.assign({}, homeSel);
+    const chosen = homeSet(sel);
+    if (a.dataset.action === 'practice') {
+      closeModal();
+      location.hash = sel.kind === 'year' ? '#y=' + sel.key : '#t=' + encodeURIComponent(sel.key);
+      return;
+    }
+    if (a.dataset.action === 'tutor') { sendToStudyBuddy(chosen); return; }
+    if (a.dataset.action === 'pdf') openExport(chosen);
+  };
+}
+
+// 📖 Practice in Study Buddy: the whole set as the pages Print makes (question booklet
+// and its answer key, which Study Buddy keeps hidden), saved once and opened. A set
+// this device already sent opens again, with the child's work on it.
+async function sendToStudyBuddy(set) {
+  const mine = localJson('sheets', []).find(x => x.title === set.title);
+  if (mine) { closeModal(); toast('📖 Opening your copy of “' + set.title + '” in Study Buddy…'); openStudyBuddy(mine.id); return; }
+  if (set.qs.length > 80) { toast('That is ' + set.qs.length + ' questions, too many for one Study Buddy sheet. Pick one year first.', true); return; }
+  modal('<h2>📖 ' + escapeHtml(set.short || set.title) + '</h2><p class="sub">Getting the pages ready for Study Buddy…</p>'
+    + '<div class="progress-wrap" id="export-progress"><div class="progress"><i></i></div><p class="note" id="export-step"></p></div>');
+  const progress = (frac, step) => {
+    const wrap = $('export-progress'); if (!wrap) return;
+    wrap.querySelector('i').style.width = Math.round(frac * 100) + '%';
+    if (step) $('export-step').textContent = step;
+  };
+  const opts = Object.assign({}, exportPrefs(), { question: true, answer: true, kinds: 'all', order: 'kind' });
+  const plan = window.PsleExport ? window.PsleExport.plan(set.qs, opts) : { list: set.qs, groups: [{ year: '', list: set.qs }], order: 'kind' };
+  const r = await makeExport({ title: set.title, coverTitle: set.cover || set.title, year: set.year || '', qs: plan.list, plan, opts, progress: (f, t) => progress(f * 0.4, t) });
+  if (!r.ok) { closeModal(); if (r.message) toast(r.message, true); return; }
+  if (!r.sheetId) { closeModal(); r.stage.remove(); toast(r.sheetError || 'Study Buddy could not take this one. You can still export it as a PDF.', true); return; }
+  const out = await makeStudyBuddyPdf(r, (f, t) => progress(0.4 + f * 0.6, t));
+  if (!out.ok) { closeModal(); toast(out.message, true); return; }
+  closeModal();
+  if (portalTab === 'papers' && !location.hash.startsWith('#q=')) renderSheetsStrip();
+  openStudyBuddy(out.sheet.id);
+}
+
 function renderYears() {
   const body = $('portal-body');
-  const searching = !!paperFilter.text;
-  body.innerHTML = '<div id="sheets-strip"></div>' + browseBar()
-    + '<div class="search-row"><input type="search" id="q-search" placeholder="Search every paper: a topic or a word, e.g. magnets, food web" value="' + escapeHtml(paperFilter.text) + '"></div>'
+  const searching = browse === 'search';
+  const concepts = browse === 'concepts';
+  body.innerHTML = '<div id="sheets-strip"></div>'
+    + (searching || concepts ? '<button class="btn ghost small psle-back" type="button" data-browse="home">‹ Years and topics</button>' : '')
+    + (searching ? '<div class="search-row psle-search"><input type="search" id="q-search" placeholder="Search every paper: a topic or a word, e.g. magnets, food web" value="' + escapeHtml(paperFilter.text) + '"></div>' : '')
     + '<div id="papers-out"></div>';
   renderSheetsStrip();
   const draw = () => {
     const out = $('papers-out');
-    if (paperFilter.text) {
+    if (searching) {
+      if (!paperFilter.text) { out.innerHTML = '<p class="note">Type a topic, a year or a word from a question.</p>'; return; }
       const words = paperFilter.text.toLowerCase().split(/\s+/).filter(Boolean);
       const hits = home.questions.filter(q => words.every(w => (q.title + ' ' + q.topic + ' ' + q.year + ' q' + q.n).toLowerCase().includes(w)));
       out.innerHTML = '<p class="note" style="margin-bottom:8px">' + hits.length + ' question' + (hits.length === 1 ? '' : 's') + ' found</p>' + legend()
         + '<div class="q-list">' + hits.slice(0, 200).map(q => qRow(q, true)).join('') + '</div>';
       return;
     }
-    if (browse === 'topics') { out.innerHTML = topicCards(); return; }
-    if (browse === 'concepts') { out.innerHTML = conceptCards(); return; }
-    out.innerHTML = '<div class="years">' + home.years.map((y, i) => {
-      const qs = home.questions.filter(q => q.year === y);
-      const tried = qs.filter(q => done.has(q.id)).length;
-      const v = qs.filter(hasVideo).length, a = qs.filter(hasApp).length;
-      return '<button class="year-card" type="button" data-year="' + y + '" style="animation-delay:' + Math.min(i * 0.03, 0.4) + 's"><b>' + y + '</b><span>' + qs.length + ' questions · '
-        + qs.reduce((s, q) => s + q.marks, 0) + ' marks</span>'
-        + (v || a ? '<span class="yc-marks">' + (v ? '<span class="mk vid">🎬 ' + v + '</span>' : '') + (a ? '<span class="mk app">🧩 ' + a + '</span>' : '') + '</span>' : '')
-        + '<div class="bar" title="' + tried + ' tried"><i style="width:' + Math.round(100 * tried / Math.max(1, qs.length)) + '%"></i></div></button>';
-    }).join('') + '</div>';
+    if (concepts) { out.innerHTML = conceptCards(); return; }
+    out.innerHTML = homeHtml();
   };
   draw();
-  $('q-search').addEventListener('input', e => { paperFilter.text = e.target.value.trim(); draw(); });
+  if (searching) $('q-search').addEventListener('input', e => { paperFilter.text = e.target.value.trim(); draw(); });
   body.onclick = e => {
     const t = e.target.closest('[data-browse]');
-    if (t) { browse = t.dataset.browse; local('browse', browse); paperFilter.text = ''; renderYears(); return; }
+    if (t) { browse = t.dataset.browse; local('browse', browse === 'search' ? 'home' : browse); if (browse !== 'search') paperFilter.text = ''; renderYears(); return; }
+    const hy = e.target.closest('[data-home-year]'); if (hy) { openHomeSheet('year', Number(hy.dataset.homeYear)); return; }
+    const ht = e.target.closest('[data-home-topic]'); if (ht) { openHomeSheet('topic', Number(ht.dataset.homeTopic)); return; }
     if (onMark(e)) return;
     const y = e.target.closest('[data-year]'); if (y) { location.hash = '#y=' + y.dataset.year; return; }
     const tp = e.target.closest('[data-topic]'); if (tp) { location.hash = '#t=' + encodeURIComponent(tp.dataset.topic); return; }
@@ -1230,8 +1445,9 @@ function renderApp() {
 // (a PDF, so the child can write on it) is made in the background while the parent
 // prints; its button comes alive when it is saved.
 // ═══════════════════════════════════════════════════════════
-const EXPORT_DEFAULTS = { booklets: 'all', key: 'end', qrFront: true, qrApps: true, nameBox: true };
-function exportPrefs() { const p = Object.assign({}, EXPORT_DEFAULTS, localJson('export2', {})); return p; }
+// The QR and cover boxes (v1.4.0: the booklets, questions and order are psle-export.js's).
+const EXPORT_DEFAULTS = { qrFront: true, qrApps: true, nameBox: true };
+function exportPrefs() { const saved = localJson('export2', {}); const p = Object.assign({}, EXPORT_DEFAULTS); Object.keys(EXPORT_DEFAULTS).forEach(k => { if (typeof saved[k] === 'boolean') p[k] = saved[k]; }); return p; }
 const TUTOR_PLAYER = 'https://polymathlc.github.io/tutor/psle.html';
 const BRAND_LOGO_SRC = '../assets/branding/polymath-learning-centre.png';
 const PDF_LIBS = {
@@ -1273,38 +1489,40 @@ function openStudyBuddy(sheetId, page, sameTab) {
 }
 
 // set: { title, short, qs, year? } — a year's paper, a topic or a concept (renderSet).
+// v1.4.0: 📚 Booklets (question / answer, each with its own cover), ❓ Questions (All /
+// MCQ only / Open-ended only) and ↕️ Order (MCQ first, or year by year; shown only when
+// the sheet spans more than one year) are psle-export.js's rows, the same as CER's.
 function openExport(set) {
+  const PE = window.PsleExport;
   const p = exportPrefs();
+  const choice = PE ? PE.get() : { question: true, answer: true, kinds: 'all', order: 'kind' };
   const setYears = [...new Set(set.qs.map(q => q.year))].sort((a, b) => b - a);
-  const hasA = set.qs.some(q => q.bk === 'A'), hasB = set.qs.some(q => q.bk === 'B');
-  const radio = (name, value, label, help) => '<label class="check"><input type="radio" name="' + name + '" value="' + value + '"' + (p[name] === value ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
+  const counts = { mcq: set.qs.filter(q => q.kind === 'mcq').length, oeq: set.qs.filter(q => q.kind !== 'mcq').length };
   const box = (name, label, help) => '<label class="check"><input type="checkbox" name="' + name + '"' + (p[name] ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
-  modal('<h2>🖨️ Print · ' + escapeHtml(set.short || set.title) + '</h2><p class="sub">' + set.qs.length + ' question' + (set.qs.length === 1 ? '' : 's') + ', printed the way Polymath prints its PSLE papers: cover, questions, then the answer key. The same pages open in 🤖 Study Buddy for your child to write on.</p>'
-    + '<div class="opt-group"><h3>Questions</h3>' + radio('booklets', 'all', set.year ? 'The whole paper' : 'All of them')
-    + (hasA ? radio('booklets', 'A', 'Multiple choice only (Booklet A)') : '') + (hasB ? radio('booklets', 'B', 'Open-ended only (Booklet B)') : '')
-    + (setYears.length > 1 ? '<label class="field" style="margin-top:8px">Years <select name="years"><option value="">Every year (' + setYears.length + ')</option>'
-      + setYears.map(y => '<option value="' + y + '">PSLE ' + y + ' only (' + set.qs.filter(q => q.year === y).length + ')</option>').join('') + '</select></label>' : '') + '</div>'
-    + '<div class="opt-group"><h3>🔑 Answer key</h3>' + radio('key', 'end', 'At the end', 'On its own pages, so you can take them out. Study Buddy keeps them hidden.') + radio('key', 'none', 'Leave it out') + '</div>'
+  const rows = PE ? PE.sectionHtml(choice, { multiYear: setYears.length > 1, counts }, { group: 'opt-group', opt: 'check', small: 'small' }) : '';
+  modal('<h2>🖨️ Print · ' + escapeHtml(set.short || set.title) + '</h2><p class="sub">' + set.qs.length + ' question' + (set.qs.length === 1 ? '' : 's') + ', printed the way Polymath prints its PSLE papers. The question booklet also opens in 🤖 Study Buddy for your child to write on.</p>'
+    + rows
+    + (setYears.length > 1 ? '<div class="opt-group"><h3>📅 Years</h3><label class="field" style="margin:0">Print <select name="years"><option value="">Every year (' + setYears.length + ')</option>'
+      + setYears.map(y => '<option value="' + y + '">PSLE ' + y + ' only (' + set.qs.filter(q => q.year === y).length + ')</option>').join('') + '</select></label></div>' : '')
     + '<div class="opt-group"><h3>📱 QR codes</h3>' + box('qrFront', 'Study Buddy code on the first page', 'Scan it to do these pages in Study Buddy.')
     + box('qrApps', 'App codes under questions that have an app', 'Scan to open the question\'s app. No sign-in needed.') + '</div>'
-    + '<div class="opt-group"><h3>Cover</h3>' + box('nameBox', 'Name, date and score on the cover') + '</div>'
+    + '<div class="opt-group"><h3>Cover</h3>' + box('nameBox', 'Name, date and score on the question booklet\'s cover') + '</div>'
     + '<div class="progress-wrap hidden" id="export-progress"><div class="progress"><i></i></div><p class="note" id="export-step"></p></div>'
     + '<div class="modal-foot"><span class="note">Saved on this device</span><button class="btn ghost" type="button" id="export-cancel">Cancel</button><button class="btn deep" type="button" id="export-go">🖨️ Make it</button></div>');
   const m = document.querySelector('.modal');
+  if (PE) PE.wire(m);
   let cancelled = false;
   $('export-cancel').onclick = () => { cancelled = true; closeModal(); };
   $('export-go').onclick = async () => {
-    const next = {
-      booklets: (m.querySelector('[name=booklets]:checked') || {}).value || 'all', key: (m.querySelector('[name=key]:checked') || {}).value || 'end',
-      qrFront: m.querySelector('[name=qrFront]').checked, qrApps: m.querySelector('[name=qrApps]').checked, nameBox: m.querySelector('[name=nameBox]').checked
-    };
+    const pick = PE ? PE.set(PE.read(m)) : choice;
+    const next = { qrFront: m.querySelector('[name=qrFront]').checked, qrApps: m.querySelector('[name=qrApps]').checked, nameBox: m.querySelector('[name=nameBox]').checked };
     local('export2', JSON.stringify(next));
     const pickYear = (m.querySelector('[name=years]') || {}).value || '';
     let qs = set.qs.slice();
-    if (next.booklets !== 'all') qs = qs.filter(q => q.bk === next.booklets);
     if (pickYear) qs = qs.filter(q => q.year === pickYear);
-    if (!qs.length) { toast('No question matches those choices.', true); return; }
-    if (qs.length > 80) { toast('That is ' + qs.length + ' questions. Please print 80 or fewer at a time: choose one year or one booklet.', true); return; }
+    const plan = PE ? PE.plan(qs, pick) : { list: qs, groups: [{ year: '', list: qs }], order: 'kind' };
+    if (!plan.list.length) { toast('No question matches those choices.', true); return; }
+    if (plan.list.length > 80) { toast('That is ' + plan.list.length + ' questions. Please print 80 or fewer at a time: choose one year, or MCQ only or open-ended only.', true); return; }
     busy($('export-go'), true, 'Making…');
     m.querySelectorAll('input, select').forEach(x => { x.disabled = true; });
     const progress = (frac, step) => {
@@ -1312,8 +1530,11 @@ function openExport(set) {
       wrap.classList.remove('hidden'); wrap.querySelector('i').style.width = Math.round(frac * 100) + '%';
       if (step) $('export-step').textContent = step;
     };
-    const title = set.title + (pickYear ? ' · PSLE ' + pickYear : '') + (next.booklets === 'all' ? '' : next.booklets === 'A' ? ' · multiple choice' : ' · open-ended');
-    const r = await makeExport({ title, coverTitle: set.cover || title, year: set.year || pickYear || (setYears.length === 1 ? setYears[0] : ''), qs, opts: next, progress, isCancelled: () => cancelled });
+    const suffix = PE ? PE.titleSuffix(pick) : '';
+    const title = set.title + (pickYear ? ' · PSLE ' + pickYear : '') + suffix;
+    const opts = Object.assign({}, next, pick);
+    const r = await makeExport({ title, coverTitle: (set.cover || set.title) + (pickYear && !set.year ? ' — PSLE ' + pickYear : '') + suffix,
+      year: set.year || pickYear || (setYears.length === 1 ? setYears[0] : ''), qs: plan.list, plan, opts, progress, isCancelled: () => cancelled });
     if (cancelled) return;
     if (!r.ok) { busy($('export-go'), false); m.querySelectorAll('input, select').forEach(x => { x.disabled = false; }); toast(r.message, true); return; }
     showExportReady(r);
@@ -1322,13 +1543,17 @@ function openExport(set) {
 
 // 1. one request for every question and a Study Buddy sheet id, at the same time;
 // 2. CER's pages, laid out once; 3. ready to print. The PDF follows in the background.
-async function makeExport({ title, coverTitle, year, qs, opts, progress, isCancelled = () => false }) {
+async function makeExport({ title, coverTitle, year, qs, plan, opts, progress, isCancelled = () => false }) {
   try {
     progress(0.05, 'Getting the questions…');
     const ids = qs.map(q => q.id);
+    // Study Buddy is for writing on the questions: an answer booklet on its own is
+    // printed only (no Study Buddy copy is made).
+    const wantSheet = opts.question !== false;
     const [set, made] = await Promise.all([
       call({ action: 'printSet', ids }),
-      call({ action: 'sheetNew', title: title.slice(0, 120), year: year || '', ids })
+      wantSheet ? call({ action: 'sheetNew', title: title.slice(0, 120), year: year || '', ids })
+        : Promise.resolve({ ok: false, message: 'Study Buddy is for the question booklet; an answer booklet on its own is printed only.' })
     ]);
     if (!set.ok) return { ok: false, message: say(set.error) };
     if (isCancelled()) return { ok: false };
@@ -1336,11 +1561,11 @@ async function makeExport({ title, coverTitle, year, qs, opts, progress, isCance
     const sheetId = made.ok ? made.sheet.id : '';
     progress(0.3, 'Laying out the pages…');
     const stage = makeStage();
-    const sheets = await layoutCerSheets({ title, coverTitle, items, opts, sheetId, stage, progress });
+    const sheets = await layoutCerSheets({ title, coverTitle, items, plan, opts, sheetId, stage, progress });
     if (isCancelled()) { stage.remove(); return { ok: false }; }
     if (sheets.length > 60) { stage.remove(); return { ok: false, message: 'This would be over 60 pages. Choose one booklet or one year at a time.' }; }
     progress(1, 'Ready');
-    return { ok: true, title, sheets, stage, sheetId, sheetError: made.ok ? '' : say(made.error), items };
+    return { ok: true, title, sheets, stage, sheetId, sheetError: made.ok ? '' : (made.message || say(made.error)), items, opts };
   } catch (e) {
     console.warn('psle export', e);
     document.querySelectorAll('.a4-stage').forEach(x => x.remove());
@@ -1414,10 +1639,17 @@ function cerKeyHtml(it, index) {
   }
   return h + '</div>';
 }
-function coverHtml(coverTitle, opts) {
-  if (!window.WorksheetCover) return '<div class="cer-plain-cover"><img src="' + BRAND_LOGO_SRC + '" alt="Polymath Learning Centre"><h1>' + escapeHtml(coverTitle) + '</h1><p>Primary Science · Past Year Paper</p></div>';
+// line: the words under the title — "Question booklet", "Answer booklet · Parent's copy"
+// or a year's "Question booklet · 28 multiple-choice · 12 open-ended". fields: Name/Date/score.
+function coverHtml(coverTitle, opts, line, fields) {
+  const withFields = fields === undefined ? !!opts.nameBox : !!fields;
+  if (!window.WorksheetCover) return '<div class="cer-plain-cover"><img src="' + BRAND_LOGO_SRC + '" alt="Polymath Learning Centre"><h1>' + escapeHtml(coverTitle) + '</h1><p>Primary Science · Past Year Paper' + (line ? ' · ' + escapeHtml(line) : '') + '</p></div>';
   return window.WorksheetCover.render({ subject: 'science', header: 'Polymath Learning Centre', title: coverTitle, subheader: 'Primary Science', footer: 'Past Year Paper',
-    fields: !!opts.nameBox, nameLabel: 'Name', dateLabel: 'Date', score: !!opts.nameBox, className: 'print-front-page print-cover-page print-cover-bleed' });
+    subtitle: line || '', fields: withFields, nameLabel: 'Name', dateLabel: 'Date', score: withFields, className: 'print-front-page print-cover-page print-cover-bleed' });
+}
+function bookletLine(booklet) {
+  const PE = window.PsleExport;
+  return PE ? PE.coverFoot(booklet, 'parent') : (booklet === 'answer' ? "Answer booklet · Parent's copy" : 'Question booklet');
 }
 function newSheet(stage, kind) {
   const el = document.createElement('div');
@@ -1439,24 +1671,60 @@ function waitImages(root, progress) {
 }
 // CER's packer: questions follow one another on a sheet, divided by a rule, and a
 // question that does not fit starts the next sheet; the key flows row by row.
-async function layoutCerSheets({ title, coverTitle, items, opts, sheetId, stage, progress }) {
+// v1.4.0, the booklets (psle-export.js choices in opts):
+//   • opts.question false → no question pages (and no question cover);
+//   • opts.answer false   → no key (and no answer cover);
+//   • each booklet opens with its own cover; the answer booklet's says
+//     "Answer booklet · Parent's copy", carries no Name/Date and starts the page
+//     numbers again at 1; it is a key sheet, so Study Buddy keeps it hidden;
+//   • plan.order 'year' → a cover before each year's first question.
+async function layoutCerSheets({ title, coverTitle, items, plan, opts, sheetId, stage, progress }) {
+  const wantQ = opts.question !== false;
+  const wantA = opts.answer !== false;
+  // Which year cover goes before which question (year by year only).
+  const yearCoverBefore = new Map();
+  if (wantQ && plan && plan.order === 'year') {
+    (plan.groups || []).forEach(g => {
+      const first = g.list && g.list[0];
+      if (!first) return;
+      const bits = [];
+      if (g.mcq) bits.push(g.mcq + ' multiple-choice');
+      if (g.oeq) bits.push(g.oeq + ' open-ended');
+      yearCoverBefore.set(first.id, { title: 'PSLE ' + g.year, line: 'Question booklet · ' + bits.join(' · ') });
+    });
+  }
   // Every chunk is laid out once in a measuring column (178 mm), so pictures load first.
+  // A { cover } entry is a whole cover sheet of its own, not a chunk.
   const chunks = [];
-  items.forEach((it, i) => chunks.push({ html: cerQuestionHtml(it, i, opts), ids: [it.id], first: i === 0 }));
-  if (opts.key === 'end') {
+  if (wantQ) {
+    chunks.push({ cover: { title: coverTitle, line: bookletLine('question'), fields: !!opts.nameBox } });
+    let firstQ = true;
+    items.forEach((it, i) => {
+      const yc = yearCoverBefore.get(it.id);
+      if (yc) chunks.push({ cover: { title: yc.title, line: yc.line, fields: false } });
+      chunks.push({ html: cerQuestionHtml(it, i, opts), ids: [it.id], first: firstQ });
+      firstQ = false;
+    });
+  }
+  if (wantA) {
+    chunks.push({ cover: { title: coverTitle, line: bookletLine('answer'), fields: false, key: true, restart: true } });
     chunks.push({ html: '<h2 class="cer-ak-title">Answer Key</h2>', key: true, head: true });
     items.forEach((it, i) => chunks.push({ html: cerKeyHtml(it, i), key: true, ids: [] }));
   }
   const pool = document.createElement('div');
   pool.className = 'cer-pool';
-  pool.innerHTML = chunks.map((c, i) => '<div class="' + (c.key ? 'print-ak-question' : 'print-question-chunk') + '" data-i="' + i + '">' + c.html + '</div>').join('');
+  chunks.forEach((c, i) => {
+    if (c.cover) return;
+    const node = document.createElement('div');
+    node.className = c.key ? 'print-ak-question' : 'print-question-chunk';
+    node.dataset.i = String(i);
+    node.innerHTML = c.html;
+    c.node = node;
+    pool.appendChild(node);
+  });
   stage.appendChild(pool);
   await waitImages(pool, progress);
   const sheets = [];
-  // The cover.
-  const cover = newSheet(stage, 'cover');
-  cover.innerHTML = coverHtml(coverTitle, opts);
-  sheets.push({ el: cover, key: false, ids: [], cover: true });
   let sheet = null, content = null;
   // The content box is a flex child of a fixed 258 mm page: it overflows (scrollHeight > clientHeight) when a chunk does not fit.
   const over = () => content.scrollHeight - content.clientHeight;
@@ -1470,13 +1738,19 @@ async function layoutCerSheets({ title, coverTitle, items, opts, sheetId, stage,
   // Page 1's strip: Name / Date (CER's _wsHeaderHtml under a cover) and the Study Buddy code.
   const strip = (opts.nameBox ? '<div class="print-student-info"><span>Name: ___________________________</span><span>Date: _______________</span></div>' : '')
     + (opts.qrFront && sheetId ? '<div class="cer-sb-strip">' + qrSvg(SITE + '#sb=' + sheetId, 'Scan to do these pages in Study Buddy') + '<div><b>🤖 Do these pages in Study Buddy</b><br>Scan with a phone or tablet to write on these pages and get hints, one step at a time.</div></div>' : '');
-  const nodes = [...pool.children];
-  nodes.forEach((node, i) => {
-    const c = chunks[i];
+  chunks.forEach(c => {
+    if (c.cover) {
+      const cv = newSheet(stage, 'cover');
+      cv.innerHTML = coverHtml(c.cover.title, opts, c.cover.line, c.cover.fields);
+      sheets.push({ el: cv, key: !!c.cover.key, ids: [], cover: true, restart: !!c.cover.restart });
+      sheet = null; content = null;
+      return;
+    }
+    const node = c.node;
     const needNew = !sheet || (c.key && !sheets[sheets.length - 1].key);
     if (needNew) fresh(c.key);
     if (c.first && strip) node.insertAdjacentHTML('afterbegin', strip);
-    const sep = content.children.length && !c.head ? (() => { if (c.key) return null; const s = document.createElement('div'); s.className = 'print-question-separator'; return s; })() : null;
+    const sep = content.children.length && !c.head ? (() => { if (c.key) return null; const sp = document.createElement('div'); sp.className = 'print-question-separator'; return sp; })() : null;
     if (sep) content.appendChild(sep);
     content.appendChild(node);
     if (over() > 1 && content.children.length > (sep ? 2 : 1)) {
@@ -1494,16 +1768,22 @@ async function layoutCerSheets({ title, coverTitle, items, opts, sheetId, stage,
     sheets[sheets.length - 1].ids.push(...(c.ids || []));
   });
   pool.remove();
-  // "– 1 –": the cover carries no number; the first page of questions is 1.
+  // "– 1 –": covers carry no number; the first page of questions is 1, and the
+  // answer booklet is numbered from 1 again after its own cover.
   let n = 0;
-  sheets.forEach(s => { const num = s.el.querySelector('.print-page-number'); if (num) num.textContent = '– ' + (++n) + ' –'; });
+  sheets.forEach(sh => {
+    if (sh.restart) n = 0;
+    const num = sh.el.querySelector('.print-page-number');
+    if (num) num.textContent = '– ' + (++n) + ' –';
+  });
   return sheets;
 }
 
 // Ready: Print at once (as CER's print does); Study Buddy and Download when the PDF is saved.
 function showExportReady(r) {
   const state = { pdfUrl: '', sheet: null, failed: '' };
-  modal('<h2>✅ Ready to print</h2><p class="sub">' + escapeHtml(r.title) + ' · ' + r.sheets.length + ' page' + (r.sheets.length === 1 ? '' : 's') + ' with the cover' + (r.sheets.some(s => s.key) ? ', answer key at the end' : '') + '</p>'
+  const what = window.PsleExport && r.opts ? window.PsleExport.describe(r.opts, false) : (r.sheets.some(s => s.key) ? 'with the answer key at the end' : '');
+  modal('<h2>✅ Ready to print</h2><p class="sub">' + escapeHtml(r.title) + ' · ' + r.sheets.length + ' page' + (r.sheets.length === 1 ? '' : 's') + ' with the covers · ' + escapeHtml(what) + '</p>'
     + '<div class="ready-actions"><button class="btn deep" type="button" id="ready-print">🖨️ Print or save as PDF</button>'
     + '<button class="btn ghost" type="button" id="ready-sb" disabled>🤖 Study Buddy: getting it ready…</button>'
     + '<a class="btn ghost hidden" id="ready-dl">⬇️ Download PDF</a></div>'

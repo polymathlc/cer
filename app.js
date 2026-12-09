@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.491.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.491.0';
+import { createGameInsightsController } from './game-insights.js?v=1.492.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.492.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -4789,7 +4789,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.491.0';
+const APP_VERSION = 'v1.492.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7507,26 +7507,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.491.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.492.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.491.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.492.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.491.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.492.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.491.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.492.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.491.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.492.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -29439,8 +29439,10 @@ function doScaleAndPrint(output, opts) {
     // Front matter (cover / cheat sheet) — kept aside and re-inserted FIRST,
     // never packed, zoomed or given the standard footer.
     const fronts = Array.from(output.querySelectorAll('.print-front-page'));
-
-    if (chunks.length === 0) { _printFlowFallback(output); return; }
+    // 🎓 The PSLE answer booklet's cover goes right before the key (v1.492.0).
+    const akFronts = fronts.filter(f => _printFrontAnchor(f) === '__answer_key__');
+    const qFronts = fronts.filter(f => _printFrontAnchor(f) !== '__answer_key__');
+    if (chunks.length === 0 && answerKeys.length === 0) { _printFlowFallback(output); return; }
 
     // Plan and verify every page at true print size, then reproduce that exact
     // layout here. Nothing is re-derived: whatever fitted in the planner is
@@ -29455,7 +29457,7 @@ function doScaleAndPrint(output, opts) {
 
       // Which front sheets lead, and which belong before a page in the middle.
       // Worked out from the plan the packer produced, not from document order.
-      const frontPlace = _printFrontPlacement(fronts, plan.groups, chunks);
+      const frontPlace = _printFrontPlacement(qFronts, plan.groups, chunks);
 
       plan.groups.forEach((group, gi) => {
         (frontPlace.before.get(gi) || []).forEach(f => output.appendChild(f));
@@ -29482,6 +29484,8 @@ function doScaleAndPrint(output, opts) {
         output.appendChild(page);
       });
 
+      if (answerKeys.length) akFronts.forEach(f => output.appendChild(f));
+      else akFronts.forEach(f => frontPlace.leading.push(f));
       answerKeys.forEach((ak, ai) => {
         // One entry per SHEET now — the key is paginated like the questions.
         const sheets = plan.akPlans[ai] || [];
@@ -42724,7 +42728,11 @@ async function _wsPrepareContextCover(ctx) {
   if (ctx.paper) {
     const title = ctx.coverTitle || ctx.title;
     if (!await _wsEditCover(title, { where: 'paper', id: title, sub: 'Primary Science', foot: 'Past Year Paper' })) return false;
-    ctx.frontHtml = _ppCoverHtml(title);
+    // 🎓 A preview shaped by the PSLE export choices keeps its booklet covers.
+    const pe = _wsPreviewPaper && _wsPreviewPaper.pe;
+    ctx.frontHtml = (ctx.psleChoice && pe)
+      ? ppPsleApply(pe.items, pe.title, { coverTitle: title, psleChoice: ctx.psleChoice }).frontHtml
+      : _ppCoverHtml(title);
     return true;
   }
   const where = ctx.saved ? 'saved' : 'builder';
@@ -45590,11 +45598,17 @@ function appEmbedOpenTab(page) {
 
 function _wsPreviewCtx() {
   if (_wsPreviewPaper) {
+    // 🎓 PSLE export choices: the planned title, covers and year covers, and the
+    // booklets to keep (ppPsleTrim in _wsPreviewBuildHtml).
+    const pe = _wsPreviewPaper.pe || null;
+    const peCovers = pe ? ppPsleApply(pe.items, pe.title, { coverTitle: pe.coverTitle, psleChoice: pe.choice }) : null;
     return {
       saved: false, paper: true,
       selected: _wsPreviewPaper.selected || [],
-      title: _wsPreviewPaper.title || 'Past paper',
-      coverTitle: _wsPreviewPaper.coverTitle || _wsPreviewPaper.title || 'Past paper',
+      title: (pe && pe.title) || _wsPreviewPaper.title || 'Past paper',
+      coverTitle: (pe && pe.coverTitle) || _wsPreviewPaper.coverTitle || _wsPreviewPaper.title || 'Past paper',
+      psleChoice: pe ? pe.choice : null,
+      buildOpts: peCovers ? peCovers.buildOpts : null,
       cover: true, noFields: true, where: 'paper',
       // A past paper always prints its explanations — it is a marking scheme,
       // not a worksheet — so there is no checkbox and nothing to read.
@@ -45602,7 +45616,7 @@ function _wsPreviewCtx() {
       // 🎯 A past paper is a reproduction of somebody else's sheet, so it never
       // gets the reflection box — there is no checkbox for `paper` either.
       objBoxAll: false,
-      frontHtml: _ppCoverHtml(_wsPreviewPaper.coverTitle || _wsPreviewPaper.title || 'Past paper')
+      frontHtml: peCovers ? peCovers.frontHtml : _ppCoverHtml(_wsPreviewPaper.coverTitle || _wsPreviewPaper.title || 'Past paper')
     };
   }
   if (_wsPreviewAdhoc) {
@@ -46090,10 +46104,16 @@ function ppPreview(items, missing, title, opts) {
   if (!items.length) { showToast('Nothing to preview — none of these questions have a bank question attached yet', 'error'); return; }
   _wsPreviewSaved = null;
   _wsPreviewAdhoc = null;
+  // 🎓 The PSLE export choices shape the preview exactly as they shape the print
+  // (ppPsleApply). The ORIGINAL list and title are kept for Print and ✏️ Edit:
+  // ppDoPrint plans them again and, the plan being idempotent, gets this sheet.
+  const pe = ppPsleApply(items, title, opts);
+  if (!pe.ok) { showToast(pe.message, 'error'); return; }
   _wsPreviewPaper = {
     items, missing, title,
     coverTitle: (opts && opts.coverTitle) || title,
-    selected: _ppPrintQuestions(items)
+    selected: _ppPrintQuestions(pe.items),
+    pe
   };
   _wsShowPreviewOverlay();
   // News the first time; noise every time the preview is REOPENED after an
@@ -46240,6 +46260,11 @@ function _wsPreviewBuildHtml(ctx, opts) {
   // A past paper brings its own cover; a worksheet's is the checkbox's.
   const frontHtml = ctx.frontHtml != null ? ctx.frontHtml
     : (ctx.cover ? _wsCoverHtml(title, undefined, undefined, ctx.noFields, ctx.coverSettings) : '');
+  // 🎓 A PSLE paper keeps only the booklets its export choices asked for.
+  if (ctx.psleChoice) return ppPsleTrim(_wsPreviewBuildHtmlRaw(ctx, o, selected, title, frontHtml), ctx.psleChoice);
+  return _wsPreviewBuildHtmlRaw(ctx, o, selected, title, frontHtml);
+}
+function _wsPreviewBuildHtmlRaw(ctx, o, selected, title, frontHtml) {
   return buildWorksheetHtml(selected, title, Object.assign({
     frontHtml, plainNumbers: true, noStudentFields: ctx.noFields,
     whyNotes: _wnyCachedNotes(selected, wnyPrintOn(ctx.where)),
@@ -46346,8 +46371,12 @@ function _wsPreviewPack(doc, opts) {
   const chunks = Array.from(measure.querySelectorAll('.print-question-chunk'));
   const answerKeys = Array.from(measure.querySelectorAll('.print-answer-key-page'));
   const fronts = Array.from(measure.querySelectorAll('.print-front-page'));
+  // 🎓 The PSLE answer booklet's cover goes right before the key (v1.492.0),
+  // exactly where doScaleAndPrint puts it.
+  const akFronts = fronts.filter(f => _printFrontAnchor(f) === '__answer_key__');
+  const qFronts = fronts.filter(f => _printFrontAnchor(f) !== '__answer_key__');
   pagesEl.innerHTML = '';
-  if (!chunks.length) { measure.style.display = 'none'; return false; }
+  if (!chunks.length && !answerKeys.length) { measure.style.display = 'none'; return false; }
   // The preview runs the SAME planner the printer runs, on the same assembled
   // pages, so what the teacher sees here is what comes out of the PDF —
   // including the re-flow that moves an over-full page's last question on.
@@ -46402,7 +46431,8 @@ function _wsPreviewPack(doc, opts) {
   };
   // The same placement the printer uses, so the preview shows where the
   // booklet cover really lands rather than a second cover at the front.
-  const pvFront = _printFrontPlacement(fronts, pageGroups, chunks);
+  const pvFront = _printFrontPlacement(qFronts, pageGroups, chunks);
+  if (!answerKeys.length) akFronts.forEach(f => pvFront.leading.push(f));
   const frontSpanOf = f => frontSpans[fronts.indexOf(f)] || 1;
   const bleedOf = f => f.classList.contains('print-cover-bleed');
   pvFront.leading.forEach(f => addSheet(frontSpanOf(f), content => content.appendChild(f), 0, bleedOf(f)));
@@ -46498,6 +46528,7 @@ function _wsPreviewPack(doc, opts) {
   // Built through the SAME _printAkPageEl the printer calls, from the same
   // plan, so the sheets on screen are the sheets that come out of the PDF.
   const akRows = answerKeys.map(ak => Array.from(ak.querySelectorAll('.print-ak-question')));
+  if (answerKeys.length) akFronts.forEach(f => addSheet(frontSpanOf(f), content => content.appendChild(f), 0, bleedOf(f)));
   akSheets.forEach((sh, si) => addSheet(akSpans[si],
     content => content.appendChild(_printAkPageEl(sh.ak, akRows[sh.ai], sh.p.rows, sh.gi, doc)),
     sh.p.zoom));
@@ -66486,7 +66517,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.491.0';
+      f.src = 'science-legends.html?v=1.492.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -67843,7 +67874,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.491.0';
+  window.location.href = 'fps.html?v=1.492.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84006,14 +84037,18 @@ function ppCollectPrintable(hitIds){
     const bq = ppBankQ(id);
     if (!bq) { missing.push(label); return; }
     if (seen.has(bq.id)) seen.get(bq.id).refs.push(label);   // same bank question attached to several papers — print once
-    else seen.set(bq.id, { bq, refs: [label] });
+    else seen.set(bq.id, { bq, refs: [label], year: String(q.year || '') });
   });
   return { items: [...seen.values()], missing };
 }
 // Cover sheet for a past-paper print. `coverTitle` is the paper's own name
 // ("PSLE 2017 Science Paper"); the line under it names the subject.
-function _ppCoverHtml(coverTitle) {
-  return _wsCoverHtml(coverTitle, 'Primary Science', 'Past Year Paper', false, _wsCoverSettingsFor('paper', coverTitle));
+// `extra` (🎓 PSLE export choices, v1.492.0) is laid OVER the saved cover
+// settings: the booklet's own line under the title ("Question booklet",
+// "Answer booklet · Teacher's copy") must survive a cover the teacher edited.
+function _ppCoverHtml(coverTitle, extra) {
+  return _wsCoverHtml(coverTitle, 'Primary Science', 'Past Year Paper', !!(extra && extra.fields === false),
+    Object.assign({}, _wsCoverSettingsFor('paper', coverTitle), extra || {}));
 }
 // The questions a past-paper print is made of, titled by the paper reference
 // they came from. Its own function so the 👁 preview and the 🖨 print are
@@ -84027,9 +84062,201 @@ function _ppPrintQuestions(items){
     _ppPrintSource: it.refs.map(ref => 'PSLE ' + ref).join(' / '),
   }));
 }
+// =====================================================================
+// 🎓 PSLE EXPORT CHOICES — Booklets, Questions, Order (v1.492.0)
+// =====================================================================
+// Zhi Kai (2026-12-09), for the 🎓 PSLE Papers page AND the 🎓 Science PSLE
+// simple view (#psle, the "Science PSLE" tile on polymathlc.com.sg/student):
+//   • Booklets: tick Question booklet, Answer booklet or both, and each prints
+//     with its own cover.
+//   • Questions: All, MCQ only or Open-ended only.
+//   • Order: MCQ first then open-ended, or year by year with MCQs first inside
+//     each year. The year option shows only when the sheet has more than one year.
+//
+// The rules live in psle-export.js (window.PsleExport), shared with the /psle
+// buyers' portal and the 🖨️ Export options pop-up (which shows these three rows
+// when the button pressed is a PSLE export). Here they are applied in ONE place,
+// `ppPsleApply`, called by `ppDoPrint` and `ppPreview` — every PSLE print door
+// (a year, every year, a topic, a concept, the ticked concepts, the simple
+// view's 📄 Export PDF) goes through one of those two, so none can skip it.
+//
+//  • A QUESTION'S HALF IS `ppKindOf` — the attached bank question's own blocks,
+//    the same test ▶ Practise the MCQ uses — never the paper's booklet letter.
+//  • THE PLAN IS IDEMPOTENT. The 👁 preview keeps the ORIGINAL list and hands it
+//    to `ppDoPrint` on Print, which plans it again and gets the same sheet.
+//  • COVERS. The question booklet keeps the paper's cover (the one the cover
+//    editor edits) with "Question booklet" under the title; year by year puts a
+//    small cover before each year's first question; the answer booklet gets its
+//    own cover, "Answer booklet · Teacher's copy", printed right before the key
+//    (`data-front-before="__answer_key__"`, placed by `doScaleAndPrint`) and the
+//    page numbers start again after it.
+//  • WHO MAY PRINT THE ANSWER BOOKLET: whoever could before. Every PSLE export in
+//    CER has always carried its answer key (students included: Study Buddy is
+//    sent the key to mark with), so taking it away from students now would be a
+//    change nobody asked for. `ppPsleAnswerAllowed` is the one place to tighten
+//    it later.
+//  • Study Buddy's copy (📖) is NOT shaped by these choices: it is always the
+//    whole paper with its key, because Study Buddy marks from that key.
+const PP_AK_ANCHOR = '__answer_key__';
+function ppPsleAnswerAllowed() { return true; }
+// psle-export.js, or null where it is not loaded (a test harness, a page
+// without it): then every choice is "both booklets, all, paper order" and the
+// sheet prints exactly as it did before v1.492.0.
+function _ppPE() { return (typeof window !== 'undefined' && window.PsleExport) || null; }
+function ppPsleChoice() {
+  const opts = { answerAllowed: ppPsleAnswerAllowed() };
+  if (_ppPE()) return _ppPE().get(opts);
+  return { question: true, answer: true, kinds: 'all', order: 'kind' };
+}
+/** The paper year an item came from: its own `year`, else its first reference ("2017 Q5"). */
+function ppPsleItemYear(it) {
+  if (it && it.year) return String(it.year);
+  const m = /^(\d{4})\b/.exec(String((it && it.refs && it.refs[0]) || ''));
+  return m ? m[1] : '';
+}
+/** How many distinct years a list of print items spans. */
+function ppPsleYearCount(items) {
+  return new Set((items || []).map(ppPsleItemYear).filter(Boolean)).size;
+}
+/** Filter + order the print items by the choice (PsleExport.plan with CER's own half and year). */
+function ppPslePlan(items, choice) {
+  const list = (items || []).slice();
+  if (!_ppPE()) return { list, groups: [{ year: '', list, mcq: 0, oeq: list.length }], years: [], multiYear: false, order: 'kind', counts: { mcq: 0, oeq: list.length }, choice: choice || ppPsleChoice() };
+  return _ppPE().plan(list, choice, { kindOf: it => ppKindOf(it && it.bq), yearOf: ppPsleItemYear });
+}
+/** Put anchor / restart attributes on a cover's outer element. */
+function _ppPsleFrontAttrs(html, anchor, restart) {
+  const attrs = (anchor ? ' data-front-before="' + escapeHtml(String(anchor)) + '"' : '') + (restart ? ' data-front-restart="1"' : '');
+  if (!attrs) return html;
+  return String(html || '').replace(/^(\s*<div\b)/, '$1' + attrs);
+}
+/** The words under a booklet cover's title. */
+function _ppPsleCoverLine(booklet) {
+  if (_ppPE()) return _ppPE().coverFoot(booklet, 'teacher');
+  return booklet === 'answer' ? "Answer booklet · Teacher's copy" : 'Question booklet';
+}
+/** The cover that opens a year in year-by-year order. */
+function _ppPsleYearCoverHtml(group, anchor) {
+  const bits = [];
+  if (group.mcq) bits.push(group.mcq + ' multiple-choice');
+  if (group.oeq) bits.push(group.oeq + ' open-ended');
+  const html = _wsCoverHtml('PSLE ' + group.year, 'Primary Science', 'Past Year Paper', true,
+    { subtitle: 'Question booklet · ' + (bits.join(' · ') || 'no questions'), fields: false, score: false });
+  return _ppPsleFrontAttrs(html, anchor, false);
+}
+
+/**
+ * THE ONE PLACE a PSLE export choice is applied.
+ * → { ok, items, title, coverTitle, choice, plan, frontHtml, buildOpts, message }
+ * `items` is filtered and ordered; `frontHtml` is every cover that leads or is
+ * anchored; `buildOpts.paper.pageHtmlById` carries the year covers. The caller
+ * builds with `buildWorksheetHtml` and passes the result through `ppPsleTrim`.
+ */
+function ppPsleApply(items, title, opts) {
+  const choice = (opts && opts.psleChoice) || ppPsleChoice();
+  const plan = ppPslePlan(items, choice);
+  const c = plan.choice || choice;
+  const suffix = _ppPE() ? _ppPE().titleSuffix(c) : '';
+  const baseCover = (opts && opts.coverTitle) || title;
+  const addSuffix = t => (suffix && !String(t || '').endsWith(suffix)) ? t + suffix : t;
+  const outTitle = addSuffix(title);
+  const coverTitle = addSuffix(baseCover);
+  if (!plan.list.length) {
+    const what = c.kinds === 'mcq' ? 'multiple-choice' : c.kinds === 'oeq' ? 'open-ended' : '';
+    return { ok: false, items: [], title: outTitle, coverTitle, choice: c, plan,
+      message: 'There are no ' + (what ? what + ' ' : '') + 'questions with a bank question attached on this sheet' + (what ? ' — choose All under ❓ Questions' : '') };
+  }
+  let frontHtml = '';
+  const pageHtmlById = {};
+  if (c.question) {
+    frontHtml += _ppCoverHtml(coverTitle, { subtitle: _ppPsleCoverLine('question') });
+    if (plan.order === 'year') {
+      plan.groups.forEach(g => {
+        const first = g.list[0];
+        if (first && first.bq) pageHtmlById[first.bq.id] = _ppPsleYearCoverHtml(g, first.bq.id);
+      });
+    }
+  }
+  if (c.answer) {
+    const ak = _ppCoverHtml(coverTitle, { subtitle: _ppPsleCoverLine('answer'), fields: false, score: false });
+    // With the questions in front of it, the answer booklet's cover goes right
+    // before the key and the numbering starts again; on its own it leads.
+    frontHtml += c.question ? _ppPsleFrontAttrs(ak, PP_AK_ANCHOR, true) : ak;
+  }
+  const buildOpts = Object.keys(pageHtmlById).length ? { paper: { pageHtmlById } } : {};
+  return { ok: true, items: plan.list, title: outTitle, coverTitle, choice: c, plan, frontHtml, buildOpts, message: '' };
+}
+
+/**
+ * Drop the booklet that was not asked for from built HTML. Parsed in a
+ * <template>, so no picture of a dropped question starts loading.
+ */
+function ppPsleTrim(html, choice) {
+  const c = choice || { question: true, answer: true };
+  if (c.question && c.answer) return html;
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const root = tpl.content;
+  if (!c.answer) root.querySelectorAll('.print-answer-key-page').forEach(n => n.remove());
+  if (!c.question) root.querySelectorAll('.print-question-chunk').forEach(n => n.remove());
+  const box = document.createElement('div');
+  box.appendChild(root);
+  return box.innerHTML;
+}
+/**
+ * What the 🖨️ Export options pop-up needs to know about the PSLE sheet a button
+ * is about to export: whether it spans more than one year (the Order row shows
+ * only then), how many MCQ / open-ended questions it holds, and whether the
+ * button already fixes the half (▶ the MCQ / ✍️ the open-ended buttons). Read
+ * from the button's own onclick with the SAME collectors the print uses.
+ * null = not a PSLE export (the pop-up then shows no PSLE rows).
+ */
+function ppPsleItemsFor(handler) {
+  const h = String(handler || '');
+  let m;
+  try {
+    if (/psleDo\(\s*['"]pdf['"]/.test(h)) return _psleSel ? ppCollectPrintable(psleRowsFor(_psleSel).map(q => q.id)).items : null;
+    if ((m = /ppPrintYear\(\s*['"]([^'"]*)['"]/.exec(h))) return ppCollectPrintable(ppPaperHitIds(m[1])).items;
+    if (/ppTopicPrint\(/.test(h)) return _ppTopicSel ? ppCollectPrintable(ppTopicQs().map(q => q.id)).items : null;
+    if ((m = /ppPrintConcept\(\s*['"]([^'"]*)['"]/.exec(h))) {
+      const c = ppRecurring().find(x => x.id === m[1]);
+      return c ? ppCollectPrintable(c.hits).items : null;
+    }
+    if (/ppPrintSelected\(/.test(h)) {
+      const hits = [];
+      ppRecurring().filter(c => _ppPrintSel.has(c.id)).forEach(c => (c.hits || []).forEach(x => hits.push(x)));
+      return ppCollectPrintable(hits).items;
+    }
+  } catch (e) { console.warn('psle export context', e); }
+  return null;
+}
+function ppPsleExportContext(handler) {
+  // ✏️ Edit all opens the editing mode, not an export: no PSLE rows for it.
+  if (/ppPrintYear\(\s*['"][^'"]*['"]\s*,\s*['"]edit['"]/.test(String(handler || ''))) return null;
+  const items = ppPsleItemsFor(handler);
+  if (!items) return null;
+  const counts = { mcq: 0, oeq: 0 };
+  items.forEach(it => { counts[ppKindOf(it.bq)]++; });
+  // ppPrintYear('2017', 'print', 'mcq'): the button already chose the half.
+  const fixed = /ppPrintYear\(\s*['"][^'"]*['"]\s*,\s*['"][^'"]*['"]\s*,\s*['"](mcq|oeq)['"]/.exec(String(handler || ''));
+  return { multiYear: ppPsleYearCount(items) > 1, counts, answerAllowed: ppPsleAnswerAllowed(), hideKinds: !!fixed };
+}
+if (typeof window !== 'undefined') window.ppPsleExportContext = ppPsleExportContext;
+/** True when trimmed HTML still has something to print (an answer-only sheet with no key has not). */
+function ppPsleHasContent(html, choice) {
+  const c = choice || { question: true, answer: true };
+  if (c.question) return true;
+  return String(html || '').indexOf('print-answer-key-page') >= 0;
+}
+
 async function ppDoPrint(items, missing, title, opts){
   if (!items.length) { showToast('Nothing to print — none of these questions have a bank question attached yet', 'error'); return; }
-  const coverTitle = (opts && opts.coverTitle) || title;
+  // 🎓 Booklets / Questions / Order (v1.492.0): one door, before anything else.
+  const pe = ppPsleApply(items, title, opts);
+  if (!pe.ok) { showToast(pe.message, 'error'); return; }
+  items = pe.items;
+  title = pe.title;
+  const coverTitle = pe.coverTitle;
   // `coverReady` (the 🎓 Science PSLE simple view) prints the standard cover without the editor.
   if (!(opts && opts.coverReady)) {
     if (!await _wsEditCover(coverTitle, { where: 'paper', id: coverTitle, sub: 'Primary Science', foot: 'Past Year Paper' })) return;
@@ -84052,13 +84279,23 @@ async function ppDoPrint(items, missing, title, opts){
         _printProgressUpdate('Working out why each option is wrong…', 0.75 + 0.05 * (done / total), done + '/' + total + ' questions'))
     : null;
   _printProgressUpdate('Laying out pages…', 0.8, 'Measuring each question at print size');
-  output.innerHTML = buildWorksheetHtml(selected, title, {
+  // The cover editor above may have changed the paper's cover, so the covers
+  // are read again here rather than kept from before it opened.
+  const covers = ppPsleApply(items, title, Object.assign({}, opts, { coverTitle, psleChoice: pe.choice }));
+  const built = buildWorksheetHtml(selected, title, Object.assign({
     answerKeyExtras: true,
     plainNumbers: true,
     whyNotes: why,
-    frontHtml: _ppCoverHtml(coverTitle),
+    frontHtml: covers.frontHtml,
     tutorQr: (typeof tqrOpts === 'function' ? tqrOpts('paper', true) : null),
-  });
+  }, covers.buildOpts));
+  const html = ppPsleTrim(built, pe.choice);
+  if (!ppPsleHasContent(html, pe.choice)) {
+    _printProgressHide();
+    showToast('None of these questions has an answer on file yet, so there is no answer booklet to print', 'error');
+    return;
+  }
+  output.innerHTML = html;
   autoscaleAndPrint(output);
   if (missing.length) {
     const list = missing.length > 6 ? missing.slice(0, 6).join(', ') + ' +' + (missing.length - 6) + ' more' : missing.join(', ');
@@ -84100,7 +84337,10 @@ function ppPrintYear(y, go, kind){
   // whichever half was asked for, and dropping it would hide a real gap.
   const base  = y ? 'PSLE Science ' + y : 'PSLE Science — every past paper';
   const cover = y ? 'PSLE ' + y + ' Science Paper' : 'PSLE Science — Every Past Paper';
-  _ppGo(go)(picked, missing, ppKindTitle(base, kind), { coverTitle: ppKindTitle(cover, kind) });
+  // 🎓 A half chosen by the BUTTON wins over the remembered ❓ Questions choice
+  // (v1.492.0): "▶ the MCQ" must never come out as an empty open-ended sheet.
+  const psleChoice = d && typeof ppPsleChoice === 'function' ? Object.assign({}, ppPsleChoice(), { kinds: kind }) : undefined;
+  _ppGo(go)(picked, missing, ppKindTitle(base, kind), { coverTitle: ppKindTitle(cover, kind), psleChoice });
 }
 function ppPrintSelected(go){
   const chosen = ppRecurring().filter(c => _ppPrintSel.has(c.id));
