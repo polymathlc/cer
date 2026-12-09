@@ -559,6 +559,29 @@ test('a worksheet joins as it is only when it is in no class and everything it c
   assert.equal(Core.libraryNeedsCopy({ storagePath: 'a.pdf', annotations: '' }, { answers: false, videos: false }, 'k1'), false, 'a blank one has nothing to lose');
 });
 
+test('a worksheet taught in another lesson time is copied, never shared (v1.25.0)', () => {
+  const both = { answers: true, videos: true };
+  const monday = { storagePath: 'a.pdf', wsDay: 'Monday', wsSlot: 1, annotations: JSON.stringify([pen('p')]) };
+  const wed = { id: 'k1', day: 'Wednesday', slot: 1 };
+  assert.equal(Core.otherLessonTime(monday, wed), true);
+  assert.equal(Core.libraryNeedsCopy(monday, both, 'k1', wed), true, "Monday's writing is Monday's");
+  assert.equal(Core.libraryNeedsCopy(monday, both, 'k1', { id: 'k1', day: 'Monday', slot: 1 }), false, 'the same lesson time joins as it is');
+  assert.equal(Core.libraryNeedsCopy(monday, both, 'k1', { id: 'k1', day: 'Monday', slot: 2 }), true, 'another session of the same day is another class');
+  assert.equal(Core.libraryNeedsCopy(monday, both, 'k1'), false, 'no class given: the old rule');
+  assert.equal(Core.libraryNeedsCopy({ ...monday, annotations: '' }, { answers: false, videos: false }, 'k1', wed), false, 'a blank one has nothing to share');
+  assert.equal(Core.otherLessonTime({ storagePath: 'a.pdf' }, wed), false, 'never taught: free to join');
+  assert.equal(Core.otherLessonTime(monday, { id: 'k2' }), false, 'a class with no time yet cannot clash');
+});
+
+test('Duplicate class starts with clean worksheets unless asked (v1.25.0)', () => {
+  const src = fs.readFileSync(new URL('../online/portal.js', import.meta.url), 'utf8');
+  assert.match(src, /dup && dup\.withAnswers \? Core\.stripLessonRecordings\(await readAnnotationsText\(d\)\) : Core\.pickAnnotations\('\[\]', \{\}\)/);
+  assert.match(src, /withAnswers: false \}/, 'off by default');
+  assert.match(src, /copyWorksheet\(ids\[i\], ref\.id, course, i, null, \{ withAnswers: job\.withAnswers \}\)/);
+  assert.match(src, /Core\.libraryNeedsCopy\(c\.data, bring, course\.id, course\)/);
+  assert.equal(JSON.parse(Core.pickAnnotations('[]', {}).json).length, 0);
+});
+
 test('future worksheets go at the end and the class stays where it is', () => {
   const c = course({ worksheetIds: ['a', 'b', 'c', 'd'], currentIndex: 1, releasedThrough: 3 });
   const plan = Core.placeWorksheets(c, ['x', 'y', 'a'], 'future');
