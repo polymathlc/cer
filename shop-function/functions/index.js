@@ -124,7 +124,8 @@ exports.mapsLibrary = onRequest(web, maps.mapsLibrary);
 exports.mistakeNotebook = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB' }), notebook.mistakeNotebook);
 exports.schoolResults = onRequest(web, schoolResults.schoolResults);
 exports.dailyQuestion = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey] }), dailyQuestions.dailyQuestion);
-exports.pslePortal = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey] }), psle.pslePortal);
+// 120 s: Study Buddy's page help may try Chung GPT twice (psle.js sheetAsk).
+exports.pslePortal = onRequest(Object.assign({}, web, { timeoutSeconds: 120, memory: '512MiB', secrets: [openaiKey] }), psle.pslePortal);
 exports.psleAdmin = onRequest(web, psle.psleAdmin);
 // Marking a whole test reads every answer's handwriting with Chung GPT, a few at a time.
 exports.diagnosticTest = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey] }), diagnosticTests.diagnosticTest);

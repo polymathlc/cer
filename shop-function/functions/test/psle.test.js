@@ -592,3 +592,47 @@ test('the per-question Study Buddy chat is gone from the page; Study Buddy is fo
   assert.ok(page.includes('https://polymathlc.github.io/cer/question-app.html'));
   assert.ok(!/student\/access-gate\.js/.test(page), 'the portal never loads the student access gate');
 });
+
+// ─── v1.3.0: Study Buddy "busy" fix, sheets laid out once ───
+test('sheetAsk sends only the key of the questions on that page, and retries once before "busy"', async () => {
+  const h = harness();
+  const a = await signUp(h);
+  // Asked first, laid out after: pages, key pages and which questions are on which page come with the upload.
+  const made = await h.call({ action: 'sheetNew', code: a.code, key: a.key, title: 'Topic', ids: ['s_2024_1', 's_2024_2', 's_2024_29'] });
+  assert.equal(made.statusCode, 200, JSON.stringify(made.body));
+  const id = made.body.sheet.id;
+  assert.equal((await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id, pdf: PDF })).body.error, 'sheet-too-long', 'the page count must arrive somewhere');
+  assert.equal((await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id, pdf: PDF, pages: 3, keyPages: [3], pageIds: [['s_2024_1'], ['s_9999_1'], []] })).statusCode, 400);
+  const up = await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id, pdf: PDF, pages: 4, keyPages: [4], pageIds: [[], ['s_2024_1', 's_2024_2'], ['s_2024_29'], []] });
+  assert.equal(up.statusCode, 200, JSON.stringify(up.body));
+  assert.equal(up.body.sheet.pages, 4);
+  const ask = page => h.call({ action: 'sheetAsk', code: a.code, key: a.key, sheet: id, page, image: PAGE, message: 'Check my working' });
+  assert.equal((await ask(3)).statusCode, 200);
+  let input = JSON.parse(h.ai.calls[h.ai.calls.length - 1].prompt);
+  assert.deepEqual(input.serverAnswerKey.map(r => r.question), ['PSLE 2024 Booklet B Question 29']);
+  await ask(2);
+  input = JSON.parse(h.ai.calls[h.ai.calls.length - 1].prompt);
+  assert.deepEqual(input.serverAnswerKey.map(r => r.question), ['PSLE 2024 Booklet A Question 1', 'PSLE 2024 Booklet A Question 2']);
+  // The cover page has no question on it: the whole sheet's key, as before.
+  await ask(1);
+  assert.equal(JSON.parse(h.ai.calls[h.ai.calls.length - 1].prompt).serverAnswerKey.length, 3);
+  // A first try that comes back empty is tried again; two failures say why.
+  const calls = [];
+  const flaky = { async ask(prompt, options) { calls.push(options); if (calls.length === 1) { const e = new Error('x'); e.code = 'too-long'; throw e; } return 'Look at Q29 (a).'; } };
+  const h2 = harness({ ai: flaky });
+  const b = await signUp(h2);
+  const id2 = (await h2.call({ action: 'sheetNew', code: b.code, key: b.key, title: 'P', ids: ['s_2024_29'], pages: 2 })).body.sheet.id;
+  await h2.call({ action: 'sheetUpload', code: b.code, key: b.key, sheet: id2, pdf: PDF });
+  const ok = await h2.call({ action: 'sheetAsk', code: b.code, key: b.key, sheet: id2, page: 1, image: PAGE, message: 'hint' });
+  assert.equal(ok.body.text, 'Look at Q29 (a).');
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].maxTokens >= 6000, 'room to think and answer');
+  const down = { async ask() { const e = new Error('x'); e.code = 'timeout'; throw e; } };
+  const h3 = harness({ ai: down });
+  const c = await signUp(h3);
+  const id3 = (await h3.call({ action: 'sheetNew', code: c.code, key: c.key, title: 'P', ids: ['s_2024_29'], pages: 2 })).body.sheet.id;
+  await h3.call({ action: 'sheetUpload', code: c.code, key: c.key, sheet: id3, pdf: PDF });
+  const busy = await h3.call({ action: 'sheetAsk', code: c.code, key: c.key, sheet: id3, page: 1, image: PAGE, message: 'hint' });
+  assert.equal(busy.statusCode, 503);
+  assert.deepEqual([busy.body.error, busy.body.problems], ['ai-busy', ['timeout']]);
+});
