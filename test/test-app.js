@@ -11,6 +11,8 @@
  *                       🖨 print the test as an A4 worksheet with the cover, and 📷 mark the printed
  *                       worksheet from a scan (PDF or photos) into the same report
  *   /test/#scan=CODE    the QR code on every printed page: the teacher's scan-and-mark panel
+ *                       v1.2.0: 📷 Scan any work (any maths or science paper, cover page included:
+ *                       name and level filled in from the scan), and the 🔬 analysis on every report
  *
  * Everything goes through two functions: diagnosticTest (the student, no account: the test code
  * opens that one test) and diagnosticTestAdmin (Google sign-in; the function decides who is an
@@ -19,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.1.0';
+  const TEST_PAGE_VERSION = 'v1.2.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -109,6 +111,9 @@
     'ai-unavailable': 'The marking AI is not connected right now.',
     'ai-limit': 'The marking AI has done its most for today. Please try again tomorrow.',
     'cancelled': 'This test was cancelled.',
+    'nothing-read': 'No questions were found on the scanned pages yet.',
+    'page-read-failed': 'Chung GPT could not read that page. Try a clearer photo.',
+    'not-scan': 'That is not a scanned-work test.',
     'booking-not-found': 'That /diagnostic booking was not found.',
     'too-many-tests': 'That is the most tests for one day. Please try again tomorrow.',
     'too-large': 'That answer is too big to save. Try rubbing out some of the drawing.',
@@ -602,11 +607,12 @@
   function answerText(q) {
     if (q.kind === 'mcq') return q.answer.choice ? 'Option ' + q.answer.choice + (q.view.options[q.answer.choice - 1] ? ': ' + q.view.options[q.answer.choice - 1].text : '') : '(no answer)';
     const typed = (q.answer.texts || []).map((t, i) => ((q.view.boxes || [])[i] && q.view.boxes[i].part ? q.view.boxes[i].part + ' ' : '') + (t || '')).filter(t => t.trim()).join('\n');
-    if (q.answer.scan) return typed ? 'Read from the worksheet: ' + typed : '(nothing could be read on the worksheet)';
+    if (q.answer.scan) return typed ? 'Read from the ' + (q.label ? 'scan' : 'worksheet') + ': ' + typed : '(nothing could be read on the scan)';
     const read = q.result && q.result.read && q.result.by === 'ai' && (q.answer.inks || []).length ? '\nRead from the working: ' + q.result.read : '';
     return (typed || ((q.answer.inks || []).length ? '(written in the working)' : '(no answer)')) + read;
   }
   function rightText(q) {
+    if (q.kind === 'mcq' && !q.right.option) return q.right.text || '';
     if (q.kind === 'mcq') return 'Option ' + q.right.option + (q.view.options[q.right.option - 1] ? ': ' + q.view.options[q.right.option - 1].text : '');
     return q.right.text || '';
   }
@@ -623,7 +629,8 @@
       + '<td class="num">' + o.questions.map(n => 'Q' + n).join(', ') + '</td><td class="num">' + fmtMark(o.got) + ' / ' + fmtMark(o.total) + '</td><td>' + bandChip(o.band) + '</td></tr>').join('');
     const qs = rep.questions.map(q => {
       const r = q.result;
-      return '<div class="qr" id="qr-' + q.n + '"><div class="qr-head">' + verdictIcon(r && r.verdict) + '<b>Question ' + q.n + '</b><span class="chip">' + esc(q.topic) + '</span>'
+      return '<div class="qr" id="qr-' + q.n + '"><div class="qr-head">' + verdictIcon(r && r.verdict) + '<b>Question ' + q.n + '</b>' + (q.label ? '<span class="small muted">(' + esc(q.label) + ' on the paper)</span>' : '') + '<span class="chip">' + esc(q.topic) + '</span>'
+        + (admin && q.result && q.result.error && q.result.error !== 'none' ? '<span class="chip err-chip">' + (ERROR_ICONS[q.result.error] || '') + ' ' + esc(q.result.error) + '</span>' : '')
         + '<span class="qr-mark">' + (r && typeof r.score === 'number' ? fmtMark(r.score) + ' / ' + q.marks : 'not marked yet') + '</span></div>'
         + (q.los.length ? '<div class="small muted">🎯 ' + q.los.map(o => esc(o.text)).join(' · ') + '</div>' : '')
         + '<div class="qr-answers"><div><small>' + esc(name.split(' ')[0]) + '\'s answer</small>' + esc(answerText(q)) + '</div><div><small>Answer</small>' + esc(rightText(q)) + '</div></div>'
@@ -637,18 +644,23 @@
       + '<div class="card"><div class="report-head">' + ringHtml(nums.pct, nums.band)
       + '<div class="grow"><div class="small muted">Diagnostic test report</div><h1 style="margin-bottom:4px">' + esc(name) + '</h1>'
       + '<div class="row small"><span class="chip">' + esc(rep.levelName + ' ' + rep.subjectName) + '</span><span class="chip">' + esc(fmtDate(rep.dateMs)) + '</span>'
-      + (rep.minutes ? '<span class="chip">' + rep.minutes + ' min</span>' : '') + (rep.mode === 'paper' ? '<span class="chip">📝 Done on paper</span>' : '') + '</div>'
+      + (rep.minutes ? '<span class="chip">' + rep.minutes + ' min</span>' : '') + (rep.mode === 'paper' ? '<span class="chip">📝 Done on paper</span>' : '') + (rep.mode === 'scan' ? '<span class="chip">📷 Marked from scanned work</span>' : '')
+      + (rep.school ? '<span class="chip">🏫 ' + esc(rep.school) + '</span>' : '') + (rep.className ? '<span class="chip">' + esc(rep.className) + '</span>' : '') + '</div>'
+      + (rep.paperTitle ? '<div class="small muted" style="margin-top:4px">' + esc(rep.paperTitle) + '</div>' : '')
       + '<p style="margin-top:10px;font-size:1.25rem"><b>' + fmtMark(nums.got) + ' / ' + fmtMark(nums.total) + ' marks</b> ' + bandChip(nums.band) + '</p>'
       + (nums.pending.length ? '<p class="small" style="color:var(--mid)">' + plural(nums.pending.length, 'question') + ' still to be marked by the teacher.</p>' : '')
       + '</div></div>'
+      + (rep.analysis && rep.analysis.headline ? '<p class="headline">' + esc(rep.analysis.headline) + '</p>' : '')
+      + (nums.marked ? statTiles(rep) : '')
       + (rep.summary ? '<p style="margin-top:var(--space-md)">' + esc(rep.summary) + '</p>' : '')
       + (rep.note ? '<p class="note-box" style="margin-top:var(--space-sm)"><b>Teacher\'s note:</b> ' + esc(rep.note) + '</p>' : '')
       + '</div>'
       + '<section class="card"><h2>📊 Summary of marks by topic</h2><div class="table-scroll"><table class="marks"><thead><tr><th>Topic</th><th class="num">Questions</th><th class="num">Marks</th><th class="num">%</th><th>Band</th></tr></thead><tbody>'
       + topicRows + totalRow + '</tbody></table></div>'
       + '<p class="small muted" style="margin-top:8px">Strong: 75% and above · Developing: 50% to 74% · Needs work: below 50%</p></section>'
-      + '<section class="card"><h2>🎯 Learning objectives</h2><p class="small muted">Each question is filed under the MOE syllabus learning objective it tests.</p><div class="table-scroll"><table class="marks"><thead><tr><th>Learning objective</th><th class="num">Questions</th><th class="num">Marks</th><th>Band</th></tr></thead><tbody>'
-      + objRows + '</tbody></table></div></section>'
+      + (objRows ? breakdownHtml(rep) : '')
+      + (nums.marked ? mistakesHtml(rep) : '')
+      + planHtml(rep)
       + '<div class="two-col">'
       + '<section class="card"><h2>💪 Strengths</h2>' + (nums.strengths.length ? '<ul class="list-plain">' + nums.strengths.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>' : '<p class="muted">Keep going: strengths show up as topics reach 75%.</p>') + '</section>'
       + '<section class="card"><h2>🧭 Next steps</h2>' + (rep.next.length ? '<ol style="padding-left:20px;display:grid;gap:6px">' + rep.next.map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' : '<p class="muted">—</p>') + '</section>'
@@ -755,11 +767,12 @@
       + '<span class="small muted">' + TEST_PAGE_VERSION + (A.ai ? '' : ' · ⚠️ marking AI not connected') + '</span>'
       + '<button class="btn ghost small" id="sign-out">Sign out</button></div>'
       + '<div class="tabs" role="tablist"><button data-tab="new" class="' + (state.adminTab === 'new' ? 'on' : '') + '">＋ New test</button>'
+      + '<button data-tab="scan" class="' + (state.adminTab === 'scan' ? 'on' : '') + '">📷 Scan any work</button>'
       + '<button data-tab="tests" class="' + (state.adminTab === 'tests' ? 'on' : '') + '">📋 Tests (' + A.tests.length + (live ? ', ' + live + ' in progress' : '') + ')</button></div>'
       + '<div id="admin-body"></div>';
     app.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.adminTab = b.getAttribute('data-tab'); drawAdmin(); }));
     $('sign-out').addEventListener('click', () => { auth.signOut(); location.hash = ''; location.reload(); });
-    if (state.adminTab === 'tests') drawTestList(); else drawNewTest();
+    if (state.adminTab === 'tests') drawTestList(); else if (state.adminTab === 'scan') drawScanAny(); else drawNewTest();
   }
 
   // ─── New test ───
@@ -846,7 +859,7 @@
 
   // ─── Test list ───
   function statusChip(s) {
-    const words = { ready: 'Not started', started: 'In progress', marking: 'Marking', done: 'Marked', cancelled: 'Cancelled' };
+    const words = { ready: 'Not started', started: 'In progress', marking: 'Marking', done: 'Marked', cancelled: 'Cancelled', scanning: 'Being read' };
     return '<span class="status ' + esc(s) + '">' + (words[s] || esc(s)) + '</span>';
   }
   function drawTestList() {
@@ -854,7 +867,8 @@
     const tests = A.tests.filter(t => t.status !== 'cancelled');
     $('admin-body').innerHTML = '<div class="card tight">' + (tests.length ? tests.map(t => '<div class="test-row" data-code="' + esc(t.code) + '" role="button" tabindex="0">'
       + '<span class="mono"><b>' + esc(t.show) + '</b></span>'
-      + '<div><b>' + esc(t.student.name) + '</b> <span class="small muted">' + esc(t.level + ' ' + (t.subject === 'math' ? 'Maths' : 'Science') + ' · ' + t.count + ' questions · ' + fmtMoment(t.createdAtMs)) + '</span>'
+      + '<div><b>' + esc(t.student.name || '(name from the scan)') + '</b> <span class="small muted">' + esc((t.level || '') + ' ' + (t.subject === 'math' ? 'Maths' : 'Science') + ' · ' + t.count + ' questions · ' + fmtMoment(t.createdAtMs)) + '</span>'
+      + (t.mode === 'scan' ? ' <span class="chip">📷 scanned work</span>' : t.mode === 'paper' ? ' <span class="chip">📝 paper</span>' : '')
       + (t.status === 'done' ? '<div class="small">' + fmtMark(t.got) + ' / ' + fmtMark(t.total) + ' (' + t.pct + '%)' + (t.pending ? ' · ' + t.pending + ' to mark' : '') + (t.emailedAtMs ? ' · emailed' : '') + '</div>' : '') + '</div>'
       + statusChip(t.status) + '</div>').join('') : '<p class="muted center">No tests yet. Set one up in ＋ New test.</p>') + '</div>';
     $('admin-body').querySelectorAll('[data-code]').forEach(row => {
@@ -882,9 +896,10 @@
       + '<div class="small muted">Made ' + esc(fmtMoment(t.createdAtMs)) + (t.startedAtMs ? ' · started ' + esc(fmtMoment(t.startedAtMs)) : '') + (t.submittedAtMs ? ' · handed in ' + esc(fmtMoment(t.submittedAtMs)) : '') + '</div></div>'
       + statusChip(t.status) + '</div>'
       + '<div class="row admin-tools" style="margin-top:var(--space-md)">'
-      + (t.status === 'ready' || t.status === 'started' ? '<a class="btn primary" href="./?c=' + esc(showCode) + '" target="_blank" rel="noopener">▶ Open the test on this device</a>' : '')
-      + '<button class="btn ghost small" id="copy-link">📋 Copy the student link</button>'
-      + (t.status !== 'cancelled' ? '<button class="btn small" id="print-paper">🖨 Print as a worksheet</button>' : '')
+      + ((t.status === 'ready' || t.status === 'started') && t.mode !== 'scan' ? '<a class="btn primary" href="./?c=' + esc(showCode) + '" target="_blank" rel="noopener">▶ Open the test on this device</a>' : '')
+      + '<button class="btn ghost small" id="edit-student">✏️ Name &amp; level</button>'
+      + (t.mode !== 'scan' ? '<button class="btn ghost small" id="copy-link">📋 Copy the student link</button>' : '')
+      + (t.status !== 'cancelled' && t.mode !== 'scan' ? '<button class="btn small" id="print-paper">🖨 Print as a worksheet</button>' : '')
       + (t.reportLink && t.status === 'done' ? '<button class="btn ghost small" id="copy-report">📋 Copy the parent\'s report link</button>' : '')
       + '</div>'
       + (t.status === 'ready' ? '<p class="small muted" style="margin-top:10px">The student goes to <b>polymathlc.com.sg/test</b> and types <b>' + esc(showCode) + '</b>, or does it on paper: 🖨 print it as a worksheet, then scan it below to mark it. '
@@ -892,14 +907,15 @@
       + (t.status === 'started' ? '<p class="small" style="margin-top:10px">⏳ In progress: ' + saved + ' of ' + t.count + ' answered so far. <button class="btn small ghost" id="mark-now">Hand in &amp; mark now</button></p>' : '')
       + '</div>';
     const totalMarks = rep.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
-    const scanCard = t.status !== 'cancelled' && (t.status !== 'done' || t.mode === 'paper') ? scanCardHtml(t) : '';
+    const scanCard = t.mode === 'scan' ? (t.status !== 'done' ? scanAnyCardHtml(t) : '')
+      : t.status !== 'cancelled' && (t.status !== 'done' || t.mode === 'paper') ? scanCardHtml(t) : '';
     if (t.status === 'done') {
       top += adminReportTools(t);
       app.innerHTML = top + scanCard + reportHtml(rep, { admin: true });
       animateReport();
       wireAdminReport(t);
     } else {
-      const editable = t.status === 'ready';
+      const editable = t.status === 'ready' && t.mode !== 'scan';
       app.innerHTML = top + scanCard + '<section class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">The questions</h2>'
         + '<span class="small muted">' + plural(rep.questions.length, 'question') + ' · ' + plural(totalMarks, 'mark') + '</span></div>'
         + rep.questions.map(q => adminQuestionPreview(q, t, rep.questions.length)).join('')
@@ -934,10 +950,13 @@
     }
     $('back').addEventListener('click', () => adminHome('tests'));
     $('refresh').addEventListener('click', async () => { try { openAdminTest(await adminCall('get', { code: t.code })); toast('Up to date.'); } catch (error) { toast(errorText(error), true); } });
-    $('copy-link').addEventListener('click', () => copy(t.link, 'Student link copied.'));
+    const cl = $('copy-link');
+    if (cl) cl.addEventListener('click', () => copy(t.link, 'Student link copied.'));
+    $('edit-student').addEventListener('click', () => openStudentEditor(t));
+    if ($('any-card')) wireScanAnyCard(t);
     const pp = $('print-paper');
     if (pp) pp.addEventListener('click', () => openPrintDialog(t, rep));
-    if ($('scan-card')) wireScanCard(t);
+    if ($('scan-card') && t.mode !== 'scan') wireScanCard(t);
     const cr = $('copy-report');
     if (cr) cr.addEventListener('click', () => copy(t.reportLink, 'Parent\'s report link copied.'));
     window.scrollTo({ top: 0 });
@@ -957,7 +976,7 @@
     return '<div class="key">' + esc(lines.join('\n')) + (k.image ? '<br><a href="' + esc(k.image) + '" target="_blank" rel="noopener">Answer key picture</a>' : '') + '</div>';
   }
   function adminQuestionPreview(q, t, count) {
-    const editable = t.status === 'ready';
+    const editable = t.status === 'ready' && t.mode !== 'scan';
     const tools = editable ? '<span class="aq-tools"><button class="btn ghost small" data-swap="' + q.n + '" title="Swap for another question on the same topic, at random">🔁 Swap</button>'
       + '<button class="btn small" data-pick="' + q.n + '" title="Choose the question to put here">📚 Choose from bank</button>'
       + '<button class="btn ghost small" data-up="' + q.n + '"' + (q.n === 1 ? ' disabled' : '') + ' aria-label="Move up">↑</button>'
@@ -1499,7 +1518,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const total = pages.length + (cover ? 1 : 0);
     const layout = (cover ? [[]] : []).concat(pages.map(p => p.ns));
     status('Saving the page layout…');
-    const saved = await adminCall('paper', { code: t.code, pages: layout, cover });
+    const saved = await adminCall('paper', { code: t.code, pages: layout, cover, named: !!paperOpts.name });
     const qrFor = page => (wantQr ? qrDataUrl(PAGE_URL + '#scan=' + t.show + '&p=' + page) : '');
     const sheets = [];
     if (cover) {
@@ -1717,6 +1736,11 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const batch = t.scanBatch || 6;
     document.querySelectorAll('#scan-card .btn, #remark-all').forEach(b => { b.disabled = true; });
     try {
+      // The cover first: the name written on it, when the worksheet was printed without one.
+      if (!only && t.paper && t.paper.cover && (t.paper.scans || []).includes(1)) {
+        scanStatus('Reading the cover…', from + 2);
+        try { await adminCall('scanCover', { code: t.code }, { timeoutMs: 120000 }); } catch (e) { /* the marks still come */ }
+      }
       for (let i = 0; i < ns.length; i += batch) {
         const chunk = ns.slice(i, i + batch);
         scanStatus('Chung GPT is marking question' + (chunk.length > 1 ? 's ' + chunk[0] + '–' + chunk[chunk.length - 1] : ' ' + chunk[0]) + ' of ' + count + '…', from + (95 - from) * (i / ns.length));
@@ -1732,6 +1756,264 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       toast(errorText(error), true);
       document.querySelectorAll('#scan-card .btn, #remark-all').forEach(b => { b.disabled = false; });
     }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 🔬 The analysis (on every report)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 9 Dec 2026: "summarise everything under topics and learning objective and
+  // give a very impressive table and analysis". Score tiles, then every topic with its
+  // learning objectives under it (marks, bar, band and Chung GPT's note), the kinds of
+  // mistakes and the marks each cost, the patterns, where the child stands, and a plan.
+  const ERROR_ICONS = { concept: '🧠', method: '🧩', careless: '✏️', incomplete: '⏳', misread: '👀', blank: '⬜', other: '•' };
+  function pctText(p) { return p === null || p === undefined ? '–' : p + '%'; }
+  function bar(row, wide) {
+    return row.pct === null || row.pct === undefined ? '' : '<div class="meter' + (wide ? ' wide' : '') + '"><i class="' + row.band + '" style="width:' + Math.max(3, row.pct) + '%"></i></div>';
+  }
+  // Each objective goes under the topic it shares most questions with.
+  function objectivesByTopic(nums) {
+    const out = new Map(nums.topics.map(t => [t.topic, []]));
+    for (const o of nums.objectives) {
+      let best = null, overlap = 0;
+      for (const t of nums.topics) {
+        const k = o.questions.filter(n => t.questions.includes(n)).length;
+        if (k > overlap) { overlap = k; best = t.topic; }
+      }
+      if (best) out.get(best).push(o);
+    }
+    return out;
+  }
+  function statTiles(rep) {
+    const nums = rep.numbers;
+    const secure = nums.objectives.filter(o => o.band === 'strong').length;
+    const strongTopics = nums.topics.filter(t => t.band === 'strong').length;
+    const careless = (rep.errors || []).filter(e => e.type === 'careless').reduce((s, e) => s + e.lost, 0);
+    const tiles = [
+      ['🎯', pctText(nums.pct), 'overall score', nums.band],
+      ['✅', (nums.counts.correct || 0) + ' / ' + nums.marked, 'questions fully right', ''],
+      ['📚', strongTopics + ' / ' + nums.topics.length, 'topics strong', ''],
+      ['🧭', secure + ' / ' + nums.objectives.length, 'learning objectives secure', ''],
+      ['✏️', fmtMark(careless), 'marks lost to careless slips', careless ? 'developing' : 'strong']
+    ];
+    return '<div class="stat-tiles">' + tiles.map(([icon, big, small, band]) => '<div class="stat-tile' + (band ? ' ' + band : '') + '"><span class="st-icon">' + icon + '</span><b>' + esc(big) + '</b><span>' + esc(small) + '</span></div>').join('') + '</div>';
+  }
+  function breakdownHtml(rep) {
+    const nums = rep.numbers, a = rep.analysis || {};
+    const topicNote = new Map((a.topics || []).map(t => [t.topic, t.note]));
+    const objNote = new Map((a.objectives || []).map(o => [o.id, o.note]));
+    const grouped = objectivesByTopic(nums);
+    const rows = nums.topics.map(t => {
+      const objs = grouped.get(t.topic) || [];
+      return '<tbody class="bd-topic"><tr class="bd-head"><td><b>' + esc(t.topic) + '</b>' + bar(t, true) + (topicNote.get(t.topic) ? '<div class="bd-note">💬 ' + esc(topicNote.get(t.topic)) + '</div>' : '') + '</td>'
+        + '<td class="num">' + t.questions.map(n => 'Q' + n).join(', ') + '</td><td class="num"><b>' + fmtMark(t.got) + ' / ' + fmtMark(t.total) + '</b></td><td class="num"><b>' + pctText(t.pct) + '</b></td><td>' + bandChip(t.band) + '</td></tr>'
+        + objs.map(o => '<tr class="bd-obj"><td><span class="bd-branch">└</span>' + esc(o.text.charAt(0).toUpperCase() + o.text.slice(1))
+          + (/^(P\d|[a-z]+-)/.test(o.id) && !/^topic:/.test(o.id) ? '<span class="obj-topic">' + esc(o.id) + '</span>' : '')
+          + (objNote.get(o.id) ? '<div class="bd-note">' + esc(objNote.get(o.id)) + '</div>' : '') + bar(o) + '</td>'
+          + '<td class="num">' + o.questions.map(n => 'Q' + n).join(', ') + '</td><td class="num">' + fmtMark(o.got) + ' / ' + fmtMark(o.total) + '</td><td class="num">' + pctText(o.pct) + '</td><td>' + bandChip(o.band) + '</td></tr>').join('')
+        + '</tbody>';
+    }).join('');
+    return '<section class="card"><h2>🎯 Learning objectives, topic by topic</h2><p class="small muted">Every question is filed under its topic and the MOE syllabus learning objective it tests. '
+      + 'Strong: 75% and above · Developing: 50% to 74% · Needs work: below 50%.</p>'
+      + '<div class="table-scroll"><table class="marks breakdown"><thead><tr><th>Topic / learning objective</th><th class="num">Questions</th><th class="num">Marks</th><th class="num">%</th><th>Band</th></tr></thead>'
+      + rows + '<tbody><tr class="total"><td>Total</td><td class="num">' + nums.marked + ' marked</td><td class="num">' + fmtMark(nums.got) + ' / ' + fmtMark(nums.total) + '</td><td class="num">' + pctText(nums.pct) + '</td><td>' + bandChip(nums.band) + '</td></tr></tbody></table></div></section>';
+  }
+  function mistakesHtml(rep) {
+    const errors = rep.errors || [];
+    const a = rep.analysis || {};
+    const lostAll = errors.reduce((s, e) => s + e.lost, 0) || 1;
+    const left = '<section class="card"><h2>⚠️ Where the marks went</h2>' + (errors.length
+      ? '<div class="err-bars">' + errors.map(e => '<div class="err-row"><div class="err-label">' + (ERROR_ICONS[e.type] || '•') + ' ' + esc(e.label) + '<span class="small muted"> · ' + e.questions.map(n => 'Q' + n).join(', ') + '</span></div>'
+        + '<div class="err-track"><i class="err-' + esc(e.type) + '" style="width:' + Math.max(4, Math.round(100 * e.lost / lostAll)) + '%"></i></div><b class="err-lost">−' + fmtMark(e.lost) + '</b></div>').join('') + '</div>'
+      : '<p class="muted">No marks lost. Excellent work!</p>') + '</section>';
+    const right = '<section class="card"><h2>🔍 Patterns</h2>' + ((a.patterns || []).length ? '<ul class="list-plain">' + a.patterns.map(p => '<li>' + esc(p) + '</li>').join('') + '</ul>' : '<p class="muted">Patterns show up once a few questions are marked.</p>')
+      + (a.readiness ? '<p class="readiness"><b>Where ' + esc(rep.student.name.split(' ')[0] || 'the child') + ' stands:</b> ' + esc(a.readiness) + '</p>' : '') + '</section>';
+    return '<div class="two-col">' + left + right + '</div>';
+  }
+  function planHtml(rep) {
+    const plan = (rep.analysis && rep.analysis.plan) || [];
+    if (!plan.length) return '';
+    return '<section class="card"><h2>📅 Study plan</h2><div class="table-scroll"><table class="marks plan"><thead><tr><th>When</th><th>Focus</th><th>How</th></tr></thead><tbody>'
+      + plan.map(p => '<tr><td class="nowrap"><b>' + esc(p.weeks) + '</b></td><td><b>' + esc(p.focus) + '</b></td><td>' + esc(p.how) + '</td></tr>').join('') + '</tbody></table></div></section>';
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 📷 Scan any work (a new admin tab)
+  // ═══════════════════════════════════════════════════════════
+  // The teacher scans a pupil's work (cover page first if there is one): a school paper,
+  // a worksheet, an exercise book. Chung GPT reads each page (the name and level from
+  // the cover, every question with the pupil's answer), works out and marks every
+  // question, and the report is written. Name and level are filled in from the scan
+  // unless the teacher typed them.
+  const scanForm = { subject: 'auto', name: '', level: '', parentEmail: '', bookingCode: '' };
+  function drawScanAny() {
+    const A = state.admin;
+    const bookingOptions = '<option value="">No booking</option>' + A.bookings.map(b => '<option value="' + esc(b.code) + '"' + (scanForm.bookingCode === b.code ? ' selected' : '') + '>'
+      + esc(b.child + ' · ' + b.level + ' ' + b.subject + (b.date ? ' · ' + b.date : '')) + '</option>').join('');
+    $('admin-body').innerHTML = '<div class="two-col" style="align-items:start">'
+      + '<section class="card" id="any-form"><h2>📷 Scan any work</h2>'
+      + '<p class="small muted" style="margin-bottom:var(--space-md)">A school paper, a worksheet, an exercise book: Maths or Science, P1 to P6. Scan the cover too. '
+      + 'Chung GPT reads the name and level off the cover, finds every question, works it out, marks the working and writes the report by topic and learning objective.</p>'
+      + '<div class="field"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Subject</span><div class="seg" id="any-subject">'
+      + [['auto', '✨ Read from the scan'], ['math', '➗ Maths'], ['science', '🔬 Science']].map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (scanForm.subject === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>'
+      + '<div class="grid2" style="margin-top:var(--space-md)"><label class="field"><span>Student\'s name</span><input id="any-name" type="text" maxlength="60" value="' + esc(scanForm.name) + '" placeholder="Blank: read from the cover"></label>'
+      + '<label class="field"><span>Level</span><select id="any-level"><option value="">✨ Read from the scan</option>' + ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'].map(l => '<option' + (scanForm.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>'
+      + '<label class="field"><span>/diagnostic booking (optional)</span><select id="any-booking">' + bookingOptions + '</select></label>'
+      + '<label class="field"><span>Parent\'s email (optional)</span><input id="any-email" type="email" maxlength="120" value="' + esc(scanForm.parentEmail) + '" placeholder="For emailing the report"></label>'
+      + '<div class="row"><label class="btn primary big grow">📄 Choose the scan (PDF or photos)<input type="file" id="any-files" accept="application/pdf,image/*" multiple hidden></label>'
+      + '<label class="btn ghost big">📸 Take photos<input type="file" id="any-camera" accept="image/*" capture="environment" multiple hidden></label></div>'
+      + '<p class="small muted" style="margin-top:8px">Pages are read in the order chosen. Photos: one page per photo, flat and in good light.</p></section>'
+      + '<section class="card" id="any-live"><h2>What happens</h2><ol class="any-steps">'
+      + '<li data-step="1"><b>Upload</b><span>Each page is shrunk to a sharp JPEG and sent up.</span></li>'
+      + '<li data-step="2"><b>Read</b><span>Chung GPT reads every page: the cover (name, level, school, class) and every question with the pupil\'s answer.</span></li>'
+      + '<li data-step="3"><b>Mark</b><span>Each question is worked out, then the pupil\'s answer and working are marked, with method marks, and filed under its MOE learning objective.</span></li>'
+      + '<li data-step="4"><b>Analyse</b><span>Topic and learning objective tables, where the marks went, the patterns and a study plan.</span></li></ol>'
+      + '<div id="any-pages" class="any-pages"></div><div id="any-progress" class="hidden"><div class="bar"><i id="any-bar" style="width:0%"></i></div><p class="small" id="any-status" aria-live="polite" style="margin-top:6px"></p></div></section></div>';
+    const read = () => { scanForm.name = $('any-name').value.trim(); scanForm.level = $('any-level').value; scanForm.parentEmail = $('any-email').value.trim(); scanForm.bookingCode = $('any-booking').value; };
+    document.querySelectorAll('#any-subject [data-v]').forEach(b => b.addEventListener('click', () => {
+      scanForm.subject = b.getAttribute('data-v');
+      document.querySelectorAll('#any-subject [data-v]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    $('any-booking').addEventListener('change', () => {
+      read();
+      const b = A.bookings.find(x => x.code === scanForm.bookingCode);
+      if (b) {
+        scanForm.name = scanForm.name || b.child || '';
+        scanForm.parentEmail = scanForm.parentEmail || b.email || '';
+        scanForm.subject = /sci/i.test(b.subject) ? 'science' : 'math';
+      }
+      drawScanAny();
+    });
+    const take = input => input.addEventListener('change', () => { const list = [...input.files]; input.value = ''; if (list.length) { read(); runScanAny(list); } });
+    take($('any-files')); take($('any-camera'));
+  }
+  function anyStep(n, state2) {
+    document.querySelectorAll('.any-steps li').forEach(li => {
+      const k = Number(li.getAttribute('data-step'));
+      li.classList.toggle('done', k < n || (k === n && state2 === 'done'));
+      li.classList.toggle('now', k === n && state2 !== 'done');
+    });
+  }
+  function anyStatus(text, pct) {
+    const box = $('any-progress');
+    if (!box) return;
+    box.classList.remove('hidden');
+    $('any-status').textContent = text;
+    if (typeof pct === 'number') $('any-bar').style.width = Math.max(2, Math.min(100, pct)) + '%';
+  }
+  async function filesToPages(list, status) {
+    const images = [];
+    for (const [i, file] of list.entries()) {
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) images.push(...await pdfFileToJpegs(file, s => status(s)));
+      else { status('Preparing photo ' + (i + 1) + ' of ' + list.length + '…'); images.push(await imageFileToJpeg(file)); }
+    }
+    return images;
+  }
+  async function runScanAny(list, existing) {
+    document.querySelectorAll('#any-form .btn, #any-form input, #any-form select').forEach(el => { el.disabled = true; });
+    let t = existing || null;
+    try {
+      anyStep(1);
+      const images = await filesToPages(list, s => anyStatus(s, 4));
+      if (!images.length) throw new Error('no pages');
+      if (!t) {
+        const made = await adminCall('scanNew', { subject: scanForm.subject, name: scanForm.name, level: scanForm.level, parentEmail: scanForm.parentEmail, bookingCode: scanForm.bookingCode });
+        t = made.test;
+        state.admin.tests.unshift(made.test);
+      }
+      const start = existing ? (existing.pagesRead || 0) + 1 : 1;
+      const pagesBox = $('any-pages');
+      if (pagesBox) pagesBox.innerHTML = images.map((src, i) => '<figure id="anyp-' + (start + i) + '"><img src="' + src + '" alt="Page ' + (start + i) + '"><figcaption>Page ' + (start + i) + '<br><span class="small muted">waiting</span></figcaption></figure>').join('');
+      const caption = (p, html) => { const f = $('anyp-' + p); if (f) f.querySelector('figcaption').innerHTML = 'Page ' + p + '<br>' + html; };
+      for (let i = 0; i < images.length; i++) {
+        anyStatus('Uploading page ' + (i + 1) + ' of ' + images.length + '…', 5 + 15 * (i / images.length));
+        await adminCall('scanPage', { code: t.code, page: start + i, image: images[i].replace(/^data:image\/jpeg;base64,/, '') });
+        caption(start + i, '<span class="small muted">uploaded</span>');
+      }
+      anyStep(2);
+      let info = null;
+      for (let i = 0; i < images.length; i++) {
+        const p = start + i;
+        anyStatus('Chung GPT is reading page ' + (i + 1) + ' of ' + images.length + '…', 20 + 25 * (i / images.length));
+        caption(p, '<span class="small">reading…</span>');
+        try {
+          info = await adminCall('scanRead', { code: t.code, page: p }, { timeoutMs: 180000 });
+          const r = info.reading;
+          caption(p, r.kind === 'cover' ? '<span class="small">📘 cover' + (r.student.name ? ': ' + esc(r.student.name) : '') + '</span>'
+            : '<span class="small">' + plural(r.questions, 'question') + (r.student.name && r.kind === 'both' ? ' · ' + esc(r.student.name) : '') + '</span>');
+        } catch (error) { caption(p, '<span class="small" style="color:var(--bad)">not read</span>'); if (error.code === 'ai-limit' || error.code === 'ai-unavailable') throw error; }
+      }
+      if (!info || !info.test.count) throw Object.assign(new Error('nothing'), { code: 'nothing-read' });
+      const who = info.test;
+      anyStatus('Found ' + plural(who.count, 'question') + (who.student.name ? ' for ' + who.student.name : '') + ' · ' + (who.level || 'level not found') + ' ' + (who.subject === 'math' ? 'Maths' : 'Science') + '.', 46);
+      toast((who.student.name ? who.student.name : 'The student') + ' · ' + (who.level || '?') + ' ' + (who.subject === 'math' ? 'Maths' : 'Science') + ': ' + plural(who.count, 'question') + ' found.');
+      anyStep(3);
+      const batch = 6;
+      for (let i = 0; i < who.count; i += batch) {
+        const ns = Array.from({ length: Math.min(batch, who.count - i) }, (_, k) => i + k + 1);
+        anyStatus('Working out and marking question' + (ns.length > 1 ? 's ' + ns[0] + '–' + ns[ns.length - 1] : ' ' + ns[0]) + ' of ' + who.count + '…', 47 + 43 * (i / who.count));
+        await adminCall('scanMark', { code: t.code, ns }, { timeoutMs: 240000 });
+      }
+      anyStep(4);
+      anyStatus('Writing the analysis…', 93);
+      const data = await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 });
+      anyStep(4, 'done');
+      scanForm.name = ''; scanForm.parentEmail = ''; scanForm.bookingCode = '';
+      openAdminTest(data);
+      const pending = data.report.numbers.pending.length;
+      toast(pending ? 'Marked. ' + plural(pending, 'question') + ' could not be read: mark ' + (pending === 1 ? 'it' : 'them') + ' by hand below.' : 'Marked and analysed. The report is ready.', !!pending);
+    } catch (error) {
+      anyStatus(error.code === 'nothing-read' ? 'No questions were found on those pages. Try clearer photos, one page per photo.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead.' : errorText(error), 0);
+      toast(error.code ? errorText(error) : 'The scan could not be read.', true);
+      document.querySelectorAll('#any-form .btn, #any-form input, #any-form select').forEach(el => { el.disabled = false; });
+      if (t && !existing) { try { const d = await adminCall('get', { code: t.code }); if (d.test.count) setTimeout(() => openAdminTest(d), 2500); } catch (e) { /* stay */ } }
+    }
+  }
+  // A scanned-work test that has not been marked yet: carry on.
+  function scanAnyCardHtml(t) {
+    return '<section class="card no-print" id="any-card"><h2>📷 Scanned work</h2>'
+      + '<p class="small">' + plural(t.pagesRead || 0, 'page') + ' read · ' + plural(t.count, 'question') + ' found' + (t.school ? ' · ' + esc(t.school) : '') + (t.className ? ' · ' + esc(t.className) : '') + '.</p>'
+      + '<div class="row" style="margin-top:8px"><label class="btn ghost small">📄 Add more pages<input type="file" id="any-more" accept="application/pdf,image/*" multiple hidden></label>'
+      + (t.count ? '<button class="btn primary small" type="button" id="any-mark">✨ Mark and analyse</button>' : '') + '</div>'
+      + '<div id="any-pages" class="any-pages"></div><div id="any-progress" class="hidden"><div class="bar"><i id="any-bar" style="width:0%"></i></div><p class="small" id="any-status" aria-live="polite" style="margin-top:6px"></p></div></section>';
+  }
+  function wireScanAnyCard(t) {
+    const more = $('any-more');
+    if (more) more.addEventListener('change', () => { const list = [...more.files]; more.value = ''; if (list.length) runScanAny(list, t); });
+    const mark = $('any-mark');
+    if (mark) mark.addEventListener('click', async () => {
+      mark.disabled = true;
+      try {
+        for (let i = 0; i < t.count; i += 6) {
+          const ns = Array.from({ length: Math.min(6, t.count - i) }, (_, k) => i + k + 1);
+          anyStatus('Marking questions ' + ns[0] + '–' + ns[ns.length - 1] + ' of ' + t.count + '…', 90 * (i / t.count));
+          await adminCall('scanMark', { code: t.code, ns }, { timeoutMs: 240000 });
+        }
+        anyStatus('Writing the analysis…', 94);
+        openAdminTest(await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 }));
+        toast('Marked and analysed.');
+      } catch (error) { toast(errorText(error), true); mark.disabled = false; }
+    });
+  }
+  // ✏️ The name, level, school and class (read from the scan, or typed), corrected.
+  function openStudentEditor(t) {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<form class="modal" id="stu-form"><h2>✏️ Student details</h2>'
+      + (t.auto && (t.auto.name === false || t.auto.level === false) ? '' : '<p class="small muted" style="margin-bottom:10px">Filled in from the scan. Correct anything Chung GPT misread.</p>')
+      + '<label class="field"><span>Name</span><input id="stu-name" type="text" maxlength="60" required value="' + esc(t.student.name) + '"></label>'
+      + '<div class="grid2"><label class="field"><span>Level</span><select id="stu-level">' + (t.mode === 'scan' ? ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'] : (state.admin.levels[t.subject] || [])).map(l => '<option' + (t.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
+      + '<label class="field"><span>Class</span><input id="stu-class" type="text" maxlength="30" value="' + esc(t.className || '') + '"></label></div>'
+      + '<label class="field"><span>School</span><input id="stu-school" type="text" maxlength="80" value="' + esc(t.school || '') + '"></label>'
+      + '<div class="row"><button class="btn ghost" type="button" id="stu-cancel">Cancel</button><span class="grow"></span><button class="btn primary" type="submit">Save</button></div></form>';
+    document.body.appendChild(bg);
+    $('stu-cancel').addEventListener('click', () => bg.remove());
+    $('stu-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        const data = await adminCall('student', { code: t.code, name: $('stu-name').value.trim(), level: $('stu-level').value, school: $('stu-school').value.trim(), className: $('stu-class').value.trim() });
+        bg.remove(); openAdminTest(data); toast('Student details saved.');
+      } catch (error) { toast(errorText(error), true); }
+    });
   }
 
   // ═══════════════════════════════════════════════════════════

@@ -115,6 +115,43 @@ const aiCalls = [];
 const ai = {
   async ask(prompt, options) {
     aiCalls.push({ prompt, images: (options.images || []).length });
+    if (options.system === D.PAGE_SYSTEM) {
+      const page = Number(/Scanned page (\d+)/.exec(prompt)[1]);
+      if (page === 1) return { kind: 'cover', subject: 'math', student: { name: 'Name: Ethan Koh', school: 'Nanyang Primary School', className: '5 Kindness', title: 'Term 4 Weighted Assessment' }, questions: [] };
+      if (page === 2) return { kind: 'questions', subject: 'math', questions: [
+        { label: 'Q1', text: 'Which of the following is equal to 0.35?', options: ['35/10', '7/20', '3/5', '35/1000'], marks: 1, choice: 2, topic: 'Decimals' },
+        { label: 'Q2', text: 'Express 3/8 as a percentage.', marks: 2, answer: '37.5%', working: '3 ÷ 8 = 0.375', topic: 'Percentage' },
+        { label: 'Q3', text: 'A car travels 180 km in 2 h 30 min. Find its average speed in km/h.', marks: 2, answer: '90 km/h', working: '180 ÷ 2 = 90', topic: 'Rate and Speed' }] };
+      return { kind: 'questions', subject: 'math', questions: [
+        { label: 'Q4(a)', text: 'The ratio of boys to girls is 4 : 5. There are 36 girls. How many boys are there?', marks: 2, answer: '28', working: '36 ÷ 5 … 7 × 4 = 28', topic: 'Ratio' },
+        { label: 'Q4(b)', text: 'What fraction of the pupils are boys?', marks: 1, answer: '4/9', topic: 'Ratio' },
+        { label: 'Q5', text: 'Find the area of the shaded triangle. [Triangle with base 10 cm and height 6 cm in a rectangle]', marks: 2, answer: '', topic: 'Area and Volume', hasFigure: true }] };
+    }
+    if (options.system === D.SCAN_ANY_SYSTEM) {
+      const marks = Number(/Marks available: (\d+)/.exec(prompt)[1]);
+      const list = (prompt.split('SYLLABUS LIST (id — objective):\n')[1] || '').split('\n')[0].split(' — ')[0];
+      const label = /question (\S+) on scanned/.exec(prompt)[1];
+      const table = { Q1: ['Option 2: 7/20', 2, marks, 'correct', 'none', 'Option 2'], Q2: ['37.5%', 0, marks, 'correct', 'none', '37.5%'],
+        Q3: ['72 km/h (2 h 30 min = 2.5 h, 180 ÷ 2.5 = 72)', 0, 0, 'wrong', 'concept', '90 km/h'], 'Q4(a)': ['32', 0, 1, 'partial', 'careless', '28'],
+        'Q4(b)': ['4/9', 0, marks, 'correct', 'none', '4/9'], Q5: ['30 cm²', 0, 0, 'blank', 'blank', ''] }[label];
+      return { found: true, answer: table[0], solution: table[0], choice: table[1], score: table[2], outOf: marks, verdict: table[3], error: table[4], read: table[5], lo: list,
+        feedback: table[3] === 'correct' ? 'Well done, clear working.' : 'Have another look at this one with your teacher.',
+        mistake: { concept: 'Treated 2 h 30 min as 2 h', careless: 'Divided 36 by 5 instead of 4 units per 9', blank: 'Not attempted' }[table[4]] || '' };
+    }
+    if (options.system === D.ANALYSIS_SYSTEM) {
+      const topics = [...(/By topic: ([^\n]+)/.exec(prompt) || ['', ''])[1].matchAll(/([A-Za-z][A-Za-z ]+?) \d/g)].map(m => m[1].trim());
+      const objectives = [...prompt.matchAll(/(P\d\.[A-Z]+\.\d+\.\d+) — [^:]+: (\d+(?:\.\d+)?)\/(\d+)/g)].filter(m => Number(m[2]) < Number(m[3])).map(m => m[1]);
+      return { headline: 'Strong number sense with fractions, decimals and percentage; speed and ratio questions show gaps in setting up the units.',
+        summary: 'The work shows confident conversions between fractions, decimals and percentages. Marks were lost when time had to be converted before finding speed, and when the ratio units were set up from the wrong total.',
+        readiness: 'Mostly at Primary 5 expectations; speed and ratio need to be secure before Primary 6.',
+        topics: topics.map(t => ({ topic: t, note: /Speed|Ratio|Area/.test(t) ? 'Knows the idea but sets up the working wrongly; practise the first step.' : 'Secure: accurate and quick.' })),
+        objectives: objectives.map(id => ({ id, note: 'Not yet secure: redo with a model drawing.' })),
+        patterns: ['Converts units only when reminded (hours and minutes)', 'Stops checking once an answer looks reasonable', 'Leaves diagram questions blank'],
+        plan: [{ weeks: 'Week 1', focus: 'Rate and Speed', how: 'Convert time to hours first; 8 speed questions with a time line.' },
+          { weeks: 'Week 2', focus: 'Ratio', how: 'Draw the model with units for every question; check against the total.' },
+          { weeks: 'Week 3-4', focus: 'Area of triangles', how: 'Identify base and height in 10 diagram questions, then mixed review.' }],
+        next: ['Convert time units before finding speed', 'Draw a ratio model for every ratio question', 'Attempt every diagram question'] };
+    }
     if (options.system && options.system.includes('writing to a parent')) {
       return { summary: 'Ava worked steadily and is confident with fractions, decimals and percentage, picking up full marks on most of those questions. Marks were lost on ratio, where the units were not set up from the model, and on area of triangles, where the half was left out.',
         next: ['Practise ratio questions with the units method, drawing the model first', 'Revise area of triangles: always multiply by one half', 'Check each answer against the question before moving on'] };
@@ -519,6 +556,57 @@ await check('the test prints as an A4 worksheet with the cover, and is marked fr
   await phone.waitForSelector('#scan-card');
   assert.match(await phone.textContent('.code-big'), new RegExp(paperCode));
   await shot(phone, '22-scan-panel-phone', false);
+  await phone.context().close();
+});
+
+await check('📷 any scanned work: the cover gives the name and level, then marks and the analysis', async () => {
+  // Three "scanned" pages: a cover and two pages of work, photographed.
+  const maker = await browser.newPage({ viewport: { width: 620, height: 877 }, deviceScaleFactor: 1 });
+  const pages = [];
+  const sheet = body => '<html><body style="margin:0;padding:40px;font:18px Arial;background:#fbfaf6">' + body + '</body></html>';
+  for (const body of ['<h1>Nanyang Primary School</h1><h2>Term 4 Weighted Assessment · Mathematics</h2><p>Name: <i style="font:28px cursive">Ethan Koh</i></p><p>Class: 5 Kindness</p>',
+    '<p>1. Which is equal to 0.35? (1) 35/10 (2) 7/20 (3) 3/5 (4) 35/1000 &nbsp; ( <i style="font:26px cursive">2</i> )</p><p>2. Express 3/8 as a percentage. <i style="font:24px cursive">37.5%</i></p><p>3. A car travels 180 km in 2 h 30 min… <i style="font:24px cursive">180÷2 = 90 km/h</i></p>',
+    '<p>4(a) Boys : girls = 4 : 5, 36 girls. Boys? <i style="font:24px cursive">28</i></p><p>4(b) Fraction of boys? <i style="font:24px cursive">4/9</i></p><p>5. Area of the shaded triangle.</p>']) {
+    await maker.setContent(sheet(body));
+    pages.push(await maker.screenshot({ type: 'jpeg', quality: 80 }));
+  }
+  await maker.close();
+  const page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.waitForSelector('[data-tab="scan"]');
+  await page.click('[data-tab="scan"]');
+  await page.waitForSelector('#any-files', { state: 'attached' });
+  await shot(page, '23-scan-any-start', false);
+  await page.setInputFiles('#any-files', pages.map((buffer, i) => ({ name: 'IMG_' + (100 + i) + '.jpg', mimeType: 'image/jpeg', buffer })));
+  await page.waitForSelector('#report', { timeout: 60000 });
+  await page.waitForTimeout(1300);
+  const t = [...store.tests.values()].find(x => x.mode === 'scan');
+  assert.equal(t.student.name, 'Ethan Koh', 'the name from the cover');
+  assert.equal(t.level, 'P5', 'the level from the class');
+  assert.equal(t.questions.length, 6);
+  assert.equal(t.status, 'done');
+  const text = await page.textContent('#report');
+  assert.match(text, /Ethan Koh/);
+  assert.match(text, /Marked from scanned work/);
+  assert.match(text, /Nanyang Primary School/);
+  assert.match(text, /Learning objectives, topic by topic/);
+  assert.match(text, /Where the marks went/);
+  assert.match(text, /Study plan/);
+  assert.match(text, /Q4\(a\) on the paper/);
+  await shot(page, '24-scan-any-report-desktop');
+  // The teacher fixes the name.
+  await page.click('#edit-student');
+  await page.fill('#stu-name', 'Ethan Koh Jun Wei');
+  await page.click('#stu-form button[type=submit]');
+  await page.waitForFunction(() => /Student details saved/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  assert.equal(store.tests.get(t.code).student.name, 'Ethan Koh Jun Wei');
+  await page.context().close();
+  const phone = await newPage({ width: 390, height: 844 });
+  await phone.goto(BASE + '?r=' + t.code + '.' + t.reportKey);
+  await phone.waitForSelector('#report');
+  await phone.waitForTimeout(1300);
+  await shot(phone, '25-scan-any-parent-phone');
   await phone.context().close();
 });
 
