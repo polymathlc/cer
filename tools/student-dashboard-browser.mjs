@@ -235,7 +235,7 @@ const same = (actual, expected, message) => { assert.equal(actual, expected, mes
   const { context, page } = await open();
   const cases = [
     [SITE + '/science', APPS + '/cer/'],
-    [SITE + '/psle', APPS + '/cer/#psle'],
+    [SITE + '/psle', SITE + '/psle/'],   // the PSLE paper buyers' portal (students' Science PSLE stays at /cer/#psle)
     [SITE + '/maths', APPS + '/math/'],
     [SITE + '/studybuddy', APPS + '/tutor/'],
     [SITE + '/Answers/', APPS + '/anskey/'],

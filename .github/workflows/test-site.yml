@@ -1,0 +1,37 @@
+name: Diagnostic test site checks
+# polymathlc.com.sg/test: the teacher sets up a diagnostic test from the /math and
+# /cer banks, the student sits it (Study Buddy's pen for working), Chung GPT marks it
+# and the report goes by topic and learning objective. Server code is
+# shop-function/functions/diagnostic-test.js, deployed by deploy-shop.yml.
+on:
+  pull_request:
+    paths: ['test/**', 'shop-function/functions/diagnostic-test*.js', 'shop-function/functions/lo-marks.js', 'shop-function/functions/science-objectives.json', 'tools/test-site-*.mjs', 'app.js', '.github/workflows/test-site.yml']
+  push:
+    branches: [main]
+    paths: ['test/**', 'shop-function/functions/diagnostic-test*.js', 'shop-function/functions/lo-marks.js', 'shop-function/functions/science-objectives.json', 'tools/test-site-*.mjs', 'app.js', '.github/workflows/test-site.yml']
+permissions:
+  contents: read
+jobs:
+  test-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The science objectives match the CER app's list
+        run: node tools/test-site-seed.mjs --check
+      - name: Picking, marking and the report (the service)
+        run: node --test shop-function/functions/test/diagnostic-test.test.js
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Set up a test, sit it with the pen, mark it, read the report (desktop and phone)
+        run: node tools/test-site-browser.mjs
+        env:
+          TEST_SITE_SHOTS: artifacts/test-site
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-site-previews
+          path: artifacts/test-site
+          if-no-files-found: ignore

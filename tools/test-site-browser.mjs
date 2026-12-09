@@ -1,0 +1,383 @@
+// 🩺 The /test diagnostic test site, end to end in a real browser, with the real
+// diagnosticTest / diagnosticTestAdmin service behind it (an in-memory store, a
+// stand-in Chung GPT and a stand-in Google sign-in):
+//   node tools/test-site-browser.mjs        (TEST_SITE_SHOTS=dir keeps screenshots)
+//
+// 1. The teacher signs in at /test/#admin, sees what the bank has, sets up a P5
+//    Maths test for a /diagnostic booking and gets a code.
+// 2. The student types the code at /test, starts, taps options, types answers,
+//    writes working with the pen (Study Buddy's ink), hands in, and sees the report
+//    (summary table of marks by topic, learning objectives, every question).
+// 3. The teacher opens the marked test: changes a mark, sees the handwriting,
+//    emails the parent and fills the /diagnostic booking.
+// 4. The parent's link /test/?r=CODE.KEY shows the same report on a phone.
+// 5. A science test on a phone, with a time limit.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright';
+
+const require = createRequire(import.meta.url);
+const D = require('../shop-function/functions/diagnostic-test.js');
+const { createHttp, hash, ShopError } = require('../shop-function/functions/service.js');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const SHOTS = process.env.TEST_SITE_SHOTS || '';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
+const PICS = 'https://pics.polymath.test/';
+const ADMIN_TOKEN = 'admin-token-'.padEnd(40, 'x');
+
+// ── The banks ──
+const pic = (name, svg) => ({ name, svg: '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="260" viewBox="0 0 520 260"><rect width="520" height="260" fill="#fff"/>' + svg + '</svg>' });
+const PICTURES = [
+  pic('bar.png', '<rect x="40" y="60" width="300" height="50" fill="#c8e6c9" stroke="#333"/><rect x="40" y="140" width="180" height="50" fill="#bbdefb" stroke="#333"/><text x="350" y="92" font-size="20">Ali</text><text x="230" y="172" font-size="20">Ben</text><text x="40" y="40" font-size="18">$240 altogether</text>'),
+  pic('spoon.png', '<rect x="150" y="90" width="220" height="140" rx="10" fill="#e3f2fd" stroke="#333"/><line x1="200" y1="40" x2="300" y2="200" stroke="#777" stroke-width="10"/><text x="170" y="250" font-size="18">hot water</text>'),
+  pic('shadow.png', '<circle cx="80" cy="70" r="30" fill="#ffe082"/><rect x="230" y="100" width="40" height="100" fill="#8d6e63"/><polygon points="270,200 470,200 270,120" fill="#bbb"/><text x="60" y="130" font-size="16">torch</text>')
+];
+const mathQ = (id, los, text, extra) => Object.assign({ id, level: 'P5', los, title: text.slice(0, 40), blocks: [{ id: id + 'b', type: 'text', content: text }] }, extra);
+const MATH = [
+  mathQ('m1', ['P5.FR.2.6'], 'Mrs Lee had 3/4 kg of flour. She used 1/3 of it to bake a cake. How much flour did she use?', { options: ['1/4 kg', '1/3 kg', '5/12 kg', '1/2 kg'] }),
+  mathQ('m2', ['P5.FR.2.1'], 'Find the value of 2/3 + 5/6. Give your answer as a mixed number.', { marks: 2 }),
+  mathQ('m3', ['P5.DEC.1.1'], 'What is 4.07 × 1000?', { options: ['40.7', '407', '4070', '40 700'] }),
+  mathQ('m4', ['P5.DEC.1.3'], 'A pen costs $1.35. Sam buys 6 pens. How much does he pay?', { marks: 2 }),
+  mathQ('m5', ['P5.PCT.1.2'], 'What is 15% of 80?', { options: ['8', '12', '15', '20'] }),
+  mathQ('m6', ['P5.PCT.1.3'], 'A shirt costs $40. It is sold at a 25% discount. What is the selling price?', { marks: 2 }),
+  mathQ('m7', ['P5.RAT.1.4'], 'Ali and Ben share $240 in the ratio 5 : 3. How much more money does Ali get than Ben?', { marks: 3,
+    blocks: [{ type: 'text', content: 'Ali and Ben share $240 in the ratio 5 : 3, as shown in the model below.' }, { type: 'image', url: PICS + 'bar.png' }, { type: 'text', content: 'How much more money does Ali get than Ben?' }] }),
+  mathQ('m8', ['P5.RAT.1.1'], 'Which ratio is in its simplest form?', { options: ['4 : 6', '6 : 9', '2 : 3', '10 : 15'] }),
+  mathQ('m9', ['P5.AV.1.1'], 'Find the area of a triangle with base 12 cm and height 7 cm.', { marks: 2 }),
+  mathQ('m10', ['P5.AV.2.2'], 'A cuboid is 5 cm by 4 cm by 3 cm. What is its volume?', { options: ['12 cm³', '47 cm³', '60 cm³', '94 cm³'] })
+];
+const MATH_KEYS = { m1: { correctOption: 0 }, m2: { expected: '1 1/2', markingGuide: 'M1 common denominator 4/6 + 5/6 = 9/6' }, m3: { correctOption: 2 },
+  m4: { expected: '$8.10' }, m5: { correctOption: 1 }, m6: { expected: '$30', markingGuide: 'M1 25% of 40 = 10' }, m7: { expected: '$60', markingGuide: '8 units = 240, 1 unit = 30, 2 units = 60' },
+  m8: { correctOption: 2 }, m9: { expected: '42 cm²', markingGuide: '1/2 x 12 x 7' }, m10: { correctOption: 2 } };
+const CER = [
+  { id: 'c1', topic: 'Heat', los: ['heat-conductor'], blocks: [{ type: 'text', content: 'Which material is the best conductor of heat?' },
+    { type: 'mcq', options: [{ id: 'a', text: 'Wood' }, { id: 'b', text: 'Steel' }, { id: 'c', text: 'Plastic' }, { id: 'd', text: 'Rubber' }], correctId: 'b' }] },
+  { id: 'c2', topic: 'Heat', blocks: [{ type: 'text', content: 'Ali put a metal spoon into a cup of hot water, as shown.' }, { type: 'image', url: PICS + 'spoon.png' },
+    { type: 'text', part: 'a', content: 'After a while, the handle of the spoon became hot. Explain why.' },
+    { type: 'answer', part: 'a', marks: 2, claim: 'The spoon gained heat from the hot water.', evidence: 'The spoon was placed in hot water.', reasoning: 'Metal is a good conductor of heat, so heat travelled quickly to the handle.' },
+    { type: 'text', part: 'b', content: 'Suggest a material for the handle so that it does not become hot.' },
+    { type: 'answer', part: 'b', marks: 1, claim: 'Plastic or wood, because it is a poor conductor of heat.' }] },
+  { id: 'c3', topic: 'Light', blocks: [{ type: 'text', content: 'Which object allows most light to pass through it?' },
+    { type: 'mcq', options: [{ id: 'a', text: 'Clear glass' }, { id: 'b', text: 'Tracing paper' }, { id: 'c', text: 'Wooden board' }, { id: 'd', text: 'Metal tray' }], correctId: 'a' }] },
+  { id: 'c4', topic: 'Light', blocks: [{ type: 'text', content: 'Siti shone a torch at a block of wood. A shadow formed on the screen.' }, { type: 'image', url: PICS + 'shadow.png' },
+    { type: 'text', content: 'Explain how the shadow was formed.' }, { type: 'plainanswer', marks: 2, content: 'The wood is opaque and blocks the light from the torch, so an area behind it does not receive light.' }] },
+  { id: 'c5', topic: 'Heat', blocks: [{ type: 'text', content: 'What is the temperature of boiling water at sea level?' },
+    { type: 'mcq', options: [{ id: 'a', text: '0°C' }, { id: 'b', text: '37°C' }, { id: 'c', text: '100°C' }, { id: 'd', text: '120°C' }], correctId: 'c' }] },
+  { id: 'c6', topic: 'Light', blocks: [{ type: 'text', content: 'Name one source of light.' }, { type: 'plainanswer', marks: 1, content: 'The Sun (or a lit torch, a candle flame).' }] }
+];
+const BOOKINGS = { DGX7Q2: { kind: 'diagnostic', childName: 'Ava Tan', parentName: 'Mdm Lim', email: 'parent@example.test', subject: 'Math', level: 'Primary 6', diagnosticDate: '2026-12-12', sessionLabel: 'Sat 12 Dec', status: 'confirmed' } };
+
+function memoryStore() {
+  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
+  const clone = v => JSON.parse(JSON.stringify(v));
+  return {
+    tests, answers, mail, bookings,
+    async loadMathBank() { return { questions: clone(MATH), keys: clone(MATH_KEYS) }; },
+    async loadCerBank() { return { questions: clone(CER), topicLevels: {}, objectives: null }; },
+    async getTest(code) { const t = tests.get(code); return t ? clone(t) : null; },
+    async updateTest(code, data) { Object.assign(tests.get(code), clone(data)); },
+    async listTests() { return [...tests.values()].map(clone); },
+    async createTest(generate, build) { for (let i = 0; i < 8; i++) { const c = generate(); if (tests.has(c)) continue; const r = build(c); tests.set(c, clone(r)); return r; } throw new ShopError(503, 'code-clash'); },
+    async deleteTest(code) { tests.delete(code); answers.delete(code); },
+    async claimMarking(code, at, staleMs) {
+      const t = tests.get(code);
+      if (!t || (t.status === 'marking' && at - (t.markingAt || 0) < staleMs) || (t.status !== 'started' && t.status !== 'marking')) return false;
+      Object.assign(t, { status: 'marking', markingAt: at, submittedAt: at }); return true;
+    },
+    async getAnswers(code) { return clone(answers.get(code) || {}); },
+    async saveAnswer(code, n, data) { const a = answers.get(code) || {}; a[String(n)] = clone(data); answers.set(code, a); },
+    async sendMail(id, message, code, fields) { mail.set(id, message); Object.assign(tests.get(code), fields); },
+    async listDiagnosticBookings() { return Object.entries(bookings).map(([code, b]) => Object.assign({ code }, b)); },
+    async getBooking(code) { return bookings[code] ? clone(bookings[code]) : null; },
+    async saveBookingDraft(code, draft, link) { Object.assign(bookings[code], { diagnosticReport: clone(draft), diagnosticTest: link }); },
+    async countAttempts(quotas, errorCode) {
+      const counts = quotas.map(q => limits.get(q.id) || 0);
+      if (counts.some((c, i) => c >= quotas[i].maximum)) throw new ShopError(429, errorCode);
+      quotas.forEach((q, i) => limits.set(q.id, counts[i] + 1));
+    }
+  };
+}
+// A stand-in Chung GPT: full marks when the typed answer holds the key's number or
+// words, one mark short otherwise; handwriting counts as an attempt.
+const aiCalls = [];
+const ai = {
+  async ask(prompt, options) {
+    aiCalls.push({ prompt, images: (options.images || []).length });
+    if (options.system && options.system.includes('writing to a parent')) {
+      return { summary: 'Ava worked steadily and is confident with fractions, decimals and percentage, picking up full marks on most of those questions. Marks were lost on ratio, where the units were not set up from the model, and on area of triangles, where the half was left out.',
+        next: ['Practise ratio questions with the units method, drawing the model first', 'Revise area of triangles: always multiply by one half', 'Check each answer against the question before moving on'] };
+    }
+    const marks = Number(/Marks available: (\d+)/.exec(prompt)[1]);
+    const typed = (/The pupil typed:\n"([\s\S]*?)"\n/.exec(prompt) || [])[1] || '';
+    const key = (/(?:Answer key|Model answer[^:]*): ([^\n]+)/.exec(prompt) || [])[1] || '';
+    const num = (key.match(/\d+(?:\.\d+)?/) || [])[0];
+    const right = (num && typed.includes(num)) || /good conductor|opaque|blocks/i.test(typed);
+    const list = prompt.split('SYLLABUS LIST (id — objective):\n')[1] || '';
+    return { score: right ? marks : Math.max(0, marks - 1), outOf: marks, verdict: right ? 'correct' : marks > 1 ? 'partial' : 'wrong',
+      read: typed.replace(/\\n/g, ' ').slice(0, 60) || 'working on the paper',
+      feedback: right ? 'Well explained, with the right steps.' : 'Good start. Check the last step: work out what one unit stands for before you subtract.',
+      mistake: right ? '' : 'Stopped after finding one unit', lo: (list.split('\n')[0] || '').split(' — ')[0] };
+  }
+};
+const store = memoryStore();
+let seq = 1;
+const service = D.createDiagnosticTestService({ store, http: createHttp(() => {}), hashIp: hash, ai, random: max => (seq = (seq * 48271) % 2147483647) % max,
+  verifyIdToken: async token => { if (token === ADMIN_TOKEN) return { email: 'chungzhikai@gmail.com', email_verified: true }; throw new Error('bad'); } });
+
+async function answerFunction(route) {
+  const request = route.request();
+  const name = request.url().slice(FUNCTIONS.length).split('?')[0];
+  const handler = name === 'diagnosticTest' ? service.diagnosticTest : name === 'diagnosticTestAdmin' ? service.diagnosticTestAdmin : null;
+  if (!handler) return route.fulfill({ status: 404, body: 'no' });
+  const headers = Object.assign({}, request.headers(), { origin: 'https://polymathlc.com.sg' });
+  if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST' } });
+  const raw = request.postData() || '';
+  const req = { method: 'POST', body: JSON.parse(raw || 'null'), rawBody: Buffer.from(raw), ip: '198.51.100.7', get: k => headers[k.toLowerCase()] };
+  const res = { statusCode: 200, headers: {}, set(k, v) { this.headers[k] = v; return this; }, status(c) { this.statusCode = c; return this; },
+    json(v) { this.body = JSON.stringify(v); return this; }, send(v) { this.body = String(v); return this; } };
+  await handler(req, res);
+  return route.fulfill({ status: res.statusCode, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: res.body || '' });
+}
+const FAKE_FIREBASE = `window.firebase = (function(){
+  let user = null; const listeners = [];
+  const authObj = { get currentUser() { return user; },
+    onAuthStateChanged(fn) { listeners.push(fn); setTimeout(() => fn(user), 0); return () => {}; },
+    async signInWithPopup() { user = { email: 'chungzhikai@gmail.com', getIdToken: async () => '${ADMIN_TOKEN}' }; listeners.forEach(f => f(user)); return { user }; },
+    async signOut() { user = null; } };
+  const fb = { apps: [], initializeApp() { fb.apps.push({}); }, auth: Object.assign(() => authObj, { GoogleAuthProvider: function(){} }) };
+  return fb; })();`;
+
+const server = createServer(async (req, res) => {
+  try {
+    let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (path.endsWith('/')) path += 'index.html';
+    const file = normalize(join(ROOT, path));
+    if (!file.startsWith(ROOT)) throw new Error('outside');
+    const body = await readFile(file);
+    res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream' });
+    res.end(body);
+  } catch { res.writeHead(404); res.end('not found'); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const BASE = 'http://127.0.0.1:' + server.address().port + '/test/';
+if (SHOTS) await mkdir(SHOTS, { recursive: true });
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+const errors = [];
+let passed = 0;
+async function check(name, fn) { await fn(); passed++; console.log('ok - ' + name); }
+async function newPage(viewport) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: viewport.width < 600 });
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.route(FUNCTIONS + '**', answerFunction);
+  await page.route('https://www.gstatic.com/**', route => route.fulfill({ contentType: 'text/javascript', body: route.request().url().includes('app-compat') ? FAKE_FIREBASE : '' }));
+  await page.route(PICS + '**', route => { const p = PICTURES.find(x => route.request().url().endsWith(x.name)); return route.fulfill({ contentType: 'image/svg+xml', body: p ? p.svg : '' }); });
+  await page.route('https://dl.dropboxusercontent.com/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="#056C76"/><text x="32" y="42" font-size="30" fill="#fff" text-anchor="middle" font-family="Arial">P</text></svg>' }));
+  return page;
+}
+const shot = async (page, name, full = true) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, name + '.png'), fullPage: full }); };
+async function drawOn(page, selector, path) {
+  const box = await page.locator(selector).boundingBox();
+  await page.mouse.move(box.x + box.width * path[0][0], box.y + box.height * path[0][1]);
+  await page.mouse.down();
+  for (const [x, y] of path.slice(1)) await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 4 });
+  await page.mouse.up();
+}
+
+let code = '';
+await check('the teacher sets up a P5 maths test for a /diagnostic booking', async () => {
+  const page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.waitForSelector('#new-form');
+  await page.waitForSelector('#pool-card table');
+  await page.selectOption('#f-booking', 'DGX7Q2');
+  await page.waitForFunction(() => document.querySelector('#f-name').value === 'Ava Tan');
+  assert.equal(await page.inputValue('#f-email'), 'parent@example.test');
+  assert.match(await page.textContent('#f-level .on'), /P5/, 'going into P6 → a P5 test');
+  await page.waitForSelector('#pool-card table');
+  assert.match(await page.textContent('#pool-card'), /Fractions/);
+  await page.selectOption('#f-count', '10');
+  await shot(page, '01-admin-new-test', false);
+  await page.click('#f-go');
+  await page.waitForSelector('.code-big');
+  code = (await page.textContent('.code-big')).trim();
+  assert.match(code, /^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
+  assert.equal(await page.locator('.admin-q').count(), 10);
+  assert.ok(await page.locator('.admin-q .key').first().isVisible(), 'the teacher sees the answers');
+  await shot(page, '02-admin-test-ready');
+  await page.context().close();
+});
+
+await check('the student sits the test with options, typing and the pen', async () => {
+  const page = await newPage({ width: 1180, height: 860 });
+  await page.goto(BASE);
+  await page.fill('#code-in', code.toLowerCase().replace('-', ''));
+  await shot(page, '03-student-code', false);
+  await page.click('#code-go');
+  await page.waitForSelector('#start-btn');
+  assert.match(await page.textContent('h1'), /Hi Ava/);
+  await shot(page, '04-student-lobby');
+  await page.click('#start-btn');
+  await page.waitForSelector('.q-head');
+  const test = store.tests.get(code.replace('-', ''));
+  const total = test.questions.length;
+  for (let n = 1; n <= total; n++) {
+    const item = test.questions[n - 1];
+    await page.waitForFunction(k => document.querySelector('#q-title') && document.querySelector('#q-title').textContent.startsWith('Question ' + k + ' '), n);
+    if (item.kind === 'mcq') {
+      // One wrong option on purpose.
+      const choice = item.id === 'm8' ? 1 : item.key.option;
+      await page.click('[data-choice="' + choice + '"]');
+      if (n === 1) await shot(page, '05-student-option', false);
+    } else {
+      const answers = { m2: '1 1/2', m4: '8.10', m6: '$30', m7: '', m9: '84' };
+      if (answers[item.id]) await page.fill('textarea[data-box="0"]', answers[item.id]);
+      if (item.id === 'm7') {
+        await page.locator('#pad').scrollIntoViewIfNeeded();
+        await drawOn(page, '#pad', [[.08, .2], [.2, .2], [.2, .32], [.08, .32], [.08, .2]]);
+        await drawOn(page, '#pad', [[.25, .26], [.45, .26]]);
+        await drawOn(page, '#pad', [[.5, .2], [.52, .3], [.56, .2], [.6, .3]]);
+        await drawOn(page, '#pad', [[.1, .5], [.3, .5]]);
+        await drawOn(page, '#pad', [[.1, .6], [.35, .62], [.12, .7]]);
+        await page.fill('textarea[data-box="0"]', '8 units = $240, 1 unit = $30');
+        await page.waitForSelector('#saved.ok', { timeout: 8000 });
+        await shot(page, '06-student-written-with-working', false);
+      }
+    }
+    await page.waitForTimeout(150);
+    await page.click('#next');
+  }
+  await page.waitForSelector('#finish');
+  await shot(page, '07-student-review', false);
+  const saved = store.answers.get(code.replace('-', ''));
+  const m7 = test.questions.findIndex(q => q.id === 'm7') + 1;
+  assert.ok(saved[m7].inks.pad && saved[m7].inks.pad.length > 1000, 'the working went up as a picture');
+  assert.ok(saved[m7].strokes.pad, 'and as strokes, for coming back');
+  await page.click('#finish');
+  await page.click('#fin-yes');
+  await page.waitForSelector('#report', { timeout: 30000 });
+  await page.waitForTimeout(1300);
+  const reportText = await page.textContent('#report');
+  assert.match(reportText, /Summary of marks by topic/);
+  assert.match(reportText, /Learning objectives/);
+  assert.match(reportText, /Fractions/);
+  assert.match(reportText, /Ratio/);
+  assert.ok(!/For the teacher/.test(reportText), 'the teacher\'s notes stay off the student\'s screen');
+  await shot(page, '08-student-report-desktop');
+  const t = store.tests.get(code.replace('-', ''));
+  assert.equal(t.status, 'done');
+  assert.ok(aiCalls.some(c => c.images >= 2), 'the ratio answer went to the marker with the model and the handwriting');
+  await page.context().close();
+});
+
+await check('the teacher reads the marks, changes one, sees the handwriting, emails and fills /diagnostic', async () => {
+  const page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="tests"]');
+  await page.click('.test-row');
+  await page.waitForSelector('#report');
+  const t = store.tests.get(code.replace('-', ''));
+  const n9 = t.questions.findIndex(q => q.id === 'm9') + 1;
+  if (n9 > 0) {
+    await page.fill('[data-score="' + n9 + '"]', '1');
+    await page.fill('[data-feedback="' + n9 + '"]', 'Good method: you only forgot the half.');
+    await page.click('[data-set="' + n9 + '"]');
+    await page.waitForFunction(() => /Mark saved/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  }
+  const m7 = t.questions.findIndex(q => q.id === 'm7') + 1;
+  await page.click('button[data-ink="' + m7 + '"]');
+  await page.waitForSelector('#ink-' + m7 + ' img');
+  await page.click('#mail-go');
+  await page.waitForFunction(() => /emailed/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  await page.selectOption('#diag-booking', 'DGX7Q2');
+  await page.click('#diag-go');
+  await page.waitForFunction(() => /diagnostic/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  assert.equal(store.mail.size, 1);
+  assert.ok(store.bookings.DGX7Q2.diagnosticReport.topics.length >= 3);
+  await page.locator('#qr-' + m7).scrollIntoViewIfNeeded();
+  await shot(page, '09-admin-marked-test');
+  await page.context().close();
+});
+
+await check('the parent opens the report link on a phone', async () => {
+  const page = await newPage({ width: 390, height: 844 });
+  const t = store.tests.get(code.replace('-', ''));
+  await page.goto(BASE + '?r=' + t.code + '.' + t.reportKey);
+  await page.waitForSelector('#report');
+  await page.waitForTimeout(1300);
+  assert.match(await page.textContent('#report'), /Good method: you only forgot the half|Summary of marks/);
+  await shot(page, '10-parent-report-phone');
+  const html = [...store.mail.values()][0].message.html;
+  await page.setContent(html);
+  await shot(page, '11-parent-email-phone');
+  await page.context().close();
+});
+
+await check('a P4 science test on a phone, with a time limit and the pen on a picture', async () => {
+  const admin = await newPage({ width: 1280, height: 900 });
+  await admin.goto(BASE + '#admin');
+  await admin.click('#g-in');
+  await admin.waitForSelector('#new-form');
+  await admin.fill('#f-name', 'Marcus Lim');
+  await admin.click('#f-subject [data-v="science"]');
+  await admin.click('#f-level [data-v="P4"]');
+  await admin.selectOption('#f-count', '5');
+  await admin.selectOption('#f-minutes', '30');
+  await admin.click('#f-go');
+  await admin.waitForSelector('.code-big');
+  const scode = (await admin.textContent('.code-big')).trim();
+  await admin.context().close();
+  const page = await newPage({ width: 390, height: 844 });
+  await page.goto(BASE + '?c=' + scode);
+  await page.click('#start-btn');
+  await page.waitForSelector('.q-head');
+  assert.match(await page.textContent('#timer'), /⏱ (29|30):/);
+  const test = store.tests.get(scode.replace('-', ''));
+  for (let n = 1; n <= test.questions.length; n++) {
+    const item = test.questions[n - 1];
+    await page.waitForFunction(k => document.querySelector('#q-title') && document.querySelector('#q-title').textContent.startsWith('Question ' + k + ' '), n);
+    if (item.kind === 'mcq') await page.click('[data-choice="' + item.key.option + '"]');
+    else {
+      const boxes = await page.locator('textarea[data-box]').count();
+      for (let i = 0; i < boxes; i++) await page.fill('textarea[data-box="' + i + '"]', i === 0 ? 'The spoon gained heat because metal is a good conductor of heat.' : 'Wood');
+      if (item.id === 'c2' || item.id === 'c4') {
+        const img = page.locator('img[data-ink="img0"]');
+        await img.scrollIntoViewIfNeeded();
+        await drawOn(page, 'img[data-ink="img0"]', [[.4, .3], [.55, .55], [.7, .3]]);
+        await page.waitForSelector('#saved.ok', { timeout: 8000 });
+        await page.locator('.q-head').scrollIntoViewIfNeeded();
+        await shot(page, '12-science-phone-question', false);
+      }
+    }
+    await page.waitForTimeout(150);
+    await page.click('#next');
+  }
+  await page.click('#finish');
+  await page.click('#fin-yes');
+  await page.waitForSelector('#report', { timeout: 30000 });
+  await page.waitForTimeout(1300);
+  await shot(page, '13-science-report-phone');
+  assert.match(await page.textContent('#report'), /Heat|Light/);
+  await page.context().close();
+});
+
+await check('a wrong code says so in words', async () => {
+  const page = await newPage({ width: 390, height: 700 });
+  await page.goto(BASE + '?c=ZZZ-ZZZ');
+  await page.waitForSelector('#code-form');
+  assert.match(await page.textContent('#code-form'), /could not find that test code/);
+  await page.context().close();
+});
+
+await browser.close();
+server.close();
+assert.deepEqual(errors, [], 'no page errors');
+console.log('# pass ' + passed);

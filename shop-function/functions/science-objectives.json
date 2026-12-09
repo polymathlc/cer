@@ -1,0 +1,1351 @@
+{
+ "source": "cer app.js SYLLABUS_LO_TOPICS (MOE Primary Science Syllabus 2023, P3-P6 Standard)",
+ "objectives": [
+  {
+   "id": "div-living",
+   "title": "Characteristics of living things",
+   "obj": "Describe the characteristics of living things: they need water, food and air to survive, and they grow, respond and reproduce.",
+   "level": "P3",
+   "theme": "Diversity",
+   "topic": "Diversity of Living and Non-Living Things",
+   "kw": [
+    "living thing",
+    "non-living",
+    "survive",
+    "grow",
+    "respond",
+    "reproduce",
+    "characteristic"
+   ]
+  },
+  {
+   "id": "div-infer",
+   "title": "Telling living from non-living things",
+   "obj": "Observe a variety of living and non-living things and infer the differences between them.",
+   "level": "P3",
+   "theme": "Diversity",
+   "topic": "Diversity of Living and Non-Living Things",
+   "kw": [
+    "living",
+    "non-living",
+    "infer",
+    "difference",
+    "observe",
+    "alive"
+   ]
+  },
+  {
+   "id": "div-groups",
+   "title": "Broad groups of living things",
+   "obj": "Recognise broad groups of living things based on similarities and differences: plants (flowering, non-flowering); animals (amphibians, birds, fish, insects, mammals, reptiles); fungi (mould, mushroom, yeast); and bacteria.",
+   "level": "P3",
+   "theme": "Diversity",
+   "topic": "Diversity of Living and Non-Living Things",
+   "kw": [
+    "flowering",
+    "non-flowering",
+    "mammal",
+    "reptile",
+    "amphibian",
+    "insect",
+    "bird",
+    "fish",
+    "fungi",
+    "fungus",
+    "bacteria",
+    "mould",
+    "mushroom",
+    "yeast"
+   ]
+  },
+  {
+   "id": "div-classify",
+   "title": "Classifying living things",
+   "obj": "Classify living things into broad groups based on similarities and differences in common observable characteristics.",
+   "level": "P3",
+   "theme": "Diversity",
+   "topic": "Diversity of Living and Non-Living Things",
+   "kw": [
+    "classify",
+    "group",
+    "observable",
+    "characteristic",
+    "similarity",
+    "difference",
+    "sort"
+   ]
+  },
+  {
+   "id": "mat-uses",
+   "title": "Materials and their uses",
+   "obj": "Relate the use of various types of materials (wood, metal, ceramic, rubber, glass, plastic, fabric) to their physical properties.",
+   "level": "P3",
+   "theme": "Diversity",
+   "topic": "Diversity of Materials",
+   "kw": [
+    "material",
+    "wood",
+    "metal",
+    "ceramic",
+    "rubber",
+    "glass",
+    "plastic",
+    "fabric",
+    "property",
+    "used to make"
+   ]
+  },
+  {
+   "id": "mat-props",
+   "title": "Comparing physical properties",
+   "obj": "Compare the physical properties of materials: strength, flexibility, ability to float or sink in water, waterproofness and transparency.",
+   "level": "P3",
+   "theme": "Diversity",
+   "topic": "Diversity of Materials",
+   "kw": [
+    "strength",
+    "strong",
+    "flexibility",
+    "flexible",
+    "float",
+    "sink",
+    "waterproof",
+    "transparency",
+    "transparent",
+    "compare"
+   ]
+  },
+  {
+   "id": "lc-different",
+   "title": "Different living things have different life cycles",
+   "obj": "Show an understanding that different living things have different life cycles.",
+   "level": "P3",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Life Cycles)",
+   "kw": [
+    "life cycle",
+    "stage",
+    "adult",
+    "young",
+    "differ"
+   ]
+  },
+  {
+   "id": "lc-plants",
+   "title": "Life cycles of plants grown from seeds",
+   "obj": "Observe and compare the life cycles of plants grown from seeds over a period of time.",
+   "level": "P3",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Life Cycles)",
+   "kw": [
+    "seed",
+    "germinate",
+    "germination",
+    "seedling",
+    "life cycle",
+    "plant",
+    "shoot"
+   ]
+  },
+  {
+   "id": "lc-animals",
+   "title": "Life cycles of animals",
+   "obj": "Observe and compare the life cycles of animals over a period of time (chicken, cockroach, frog, grasshopper, beetle, butterfly, mosquito).",
+   "level": "P3",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Life Cycles)",
+   "kw": [
+    "chicken",
+    "cockroach",
+    "frog",
+    "grasshopper",
+    "beetle",
+    "butterfly",
+    "mosquito",
+    "larva",
+    "pupa",
+    "nymph",
+    "tadpole",
+    "life cycle"
+   ]
+  },
+  {
+   "id": "rep-cell",
+   "title": "The cell — the basic unit of life",
+   "obj": "Recognise that a cell is the basic unit of life.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Reproduction)",
+   "kw": [
+    "cell",
+    "nucleus",
+    "cell membrane",
+    "cytoplasm",
+    "chloroplast",
+    "cell wall",
+    "basic unit"
+   ]
+  },
+  {
+   "id": "rep-continuity",
+   "title": "Reproduction and passing on characteristics",
+   "obj": "Show an understanding that living things reproduce to ensure the continuity of their kind, and that many characteristics of an organism are passed on from parents to offspring.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Reproduction)",
+   "kw": [
+    "reproduce",
+    "reproduction",
+    "continuity",
+    "inherit",
+    "characteristic",
+    "parent",
+    "offspring",
+    "trait"
+   ]
+  },
+  {
+   "id": "rep-plant",
+   "title": "Sexual reproduction in flowering plants",
+   "obj": "Describe the processes in the sexual reproduction of flowering plants: pollination, fertilisation (seed production) and seed dispersal.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Reproduction)",
+   "kw": [
+    "pollination",
+    "pollen",
+    "stigma",
+    "anther",
+    "ovary",
+    "ovule",
+    "fertilisation",
+    "seed dispersal",
+    "flower"
+   ]
+  },
+  {
+   "id": "rep-human",
+   "title": "Fertilisation in humans",
+   "obj": "Recognise the process of fertilisation in the sexual reproduction of humans.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Reproduction)",
+   "kw": [
+    "sperm",
+    "egg",
+    "fertilisation",
+    "womb",
+    "uterus",
+    "embryo",
+    "foetus",
+    "human reproduction"
+   ]
+  },
+  {
+   "id": "rep-similar",
+   "title": "What plant and human reproduction share",
+   "obj": "Recognise the similarity, in terms of fertilisation, between the sexual reproduction of flowering plants and of humans.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Reproduction)",
+   "kw": [
+    "fertilisation",
+    "similarity",
+    "sexual reproduction",
+    "fuse",
+    "nucleus",
+    "male",
+    "female"
+   ]
+  },
+  {
+   "id": "rep-ways",
+   "title": "How plants reproduce",
+   "obj": "Investigate the ways in which plants reproduce — by spores and by seeds.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Plants and Animals (Reproduction)",
+   "kw": [
+    "spore",
+    "seed",
+    "fern",
+    "mould",
+    "reproduce",
+    "plant"
+   ]
+  },
+  {
+   "id": "matt-def",
+   "title": "What matter is",
+   "obj": "State that matter is anything that has mass and occupies space.",
+   "level": "P4",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Matter)",
+   "kw": [
+    "matter",
+    "mass",
+    "occupies space",
+    "volume",
+    "takes up space"
+   ]
+  },
+  {
+   "id": "matt-states",
+   "title": "The three states of matter",
+   "obj": "Differentiate among the three states of matter (solid, liquid and gas) in terms of shape and volume.",
+   "level": "P4",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Matter)",
+   "kw": [
+    "solid",
+    "liquid",
+    "gas",
+    "state of matter",
+    "shape",
+    "volume",
+    "definite"
+   ]
+  },
+  {
+   "id": "matt-measure",
+   "title": "Measuring mass and volume",
+   "obj": "Measure mass and volume using appropriate apparatus.",
+   "level": "P4",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Matter)",
+   "kw": [
+    "mass",
+    "volume",
+    "measuring cylinder",
+    "beaker",
+    "balance",
+    "measure",
+    "apparatus"
+   ]
+  },
+  {
+   "id": "wat-three",
+   "title": "Water in its three states",
+   "obj": "Recognise that water can exist in three interchangeable states of matter.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "water",
+    "ice",
+    "steam",
+    "water vapour",
+    "state",
+    "interchangeable"
+   ]
+  },
+  {
+   "id": "wat-change",
+   "title": "How water changes state",
+   "obj": "Show an understanding of how water changes from one state to another: melting, freezing, boiling, evaporation and condensation.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "melting",
+    "freezing",
+    "boiling",
+    "evaporation",
+    "condensation",
+    "change of state"
+   ]
+  },
+  {
+   "id": "wat-points",
+   "title": "Melting point and boiling point",
+   "obj": "Show an understanding of the terms melting point of ice (or freezing point of water) and boiling point of water.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "melting point",
+    "freezing point",
+    "boiling point",
+    "thermometer",
+    "remains constant"
+   ]
+  },
+  {
+   "id": "wat-heat",
+   "title": "Heat gain and loss changing water",
+   "obj": "Investigate the effect of heat gain or loss on the temperature and state of water.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "heat gain",
+    "heat loss",
+    "temperature",
+    "ice",
+    "melt",
+    "boil",
+    "state",
+    "graph"
+   ]
+  },
+  {
+   "id": "wat-evap",
+   "title": "What affects the rate of evaporation",
+   "obj": "Investigate the factors which affect the rate of evaporation: wind, temperature and exposed surface area.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "evaporation",
+    "rate of evaporation",
+    "wind",
+    "temperature",
+    "exposed surface area",
+    "dry faster"
+   ]
+  },
+  {
+   "id": "wat-cycle",
+   "title": "Evaporation and condensation in the water cycle",
+   "obj": "Show an understanding of the roles of evaporation and condensation in the water cycle.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "water cycle",
+    "evaporation",
+    "condensation",
+    "cloud",
+    "rain",
+    "precipitation"
+   ]
+  },
+  {
+   "id": "wat-import",
+   "title": "Why the water cycle matters",
+   "obj": "Recognise the importance of the water cycle.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "water cycle",
+    "importance",
+    "fresh water",
+    "supply",
+    "rain"
+   ]
+  },
+  {
+   "id": "wat-life",
+   "title": "Water and life processes",
+   "obj": "Recognise the importance of water to life processes.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "water",
+    "life process",
+    "digestion",
+    "transport",
+    "survive",
+    "importance"
+   ]
+  },
+  {
+   "id": "wat-poll",
+   "title": "Water pollution",
+   "obj": "Describe the impact of water pollution on Earth's water resources.",
+   "level": "P5",
+   "theme": "Cycles",
+   "topic": "Cycles in Matter and Water (Water)",
+   "kw": [
+    "water pollution",
+    "pollutant",
+    "contaminate",
+    "water resource",
+    "clean water"
+   ]
+  },
+  {
+   "id": "hum-systems",
+   "title": "The systems of the human body",
+   "obj": "Identify the human systems in the body and state their functions (digestive, respiratory, circulatory, skeletal and muscular).",
+   "level": "P4",
+   "theme": "Systems",
+   "topic": "Human System (Digestive System)",
+   "kw": [
+    "digestive",
+    "respiratory",
+    "circulatory",
+    "skeletal",
+    "muscular",
+    "system",
+    "function"
+   ]
+  },
+  {
+   "id": "hum-digest",
+   "title": "The digestive system",
+   "obj": "Identify the parts in the human digestive system (mouth, gullet, stomach, small intestine and large intestine) and describe their functions.",
+   "level": "P4",
+   "theme": "Systems",
+   "topic": "Human System (Digestive System)",
+   "kw": [
+    "mouth",
+    "gullet",
+    "oesophagus",
+    "stomach",
+    "small intestine",
+    "large intestine",
+    "digestion",
+    "digestive juice",
+    "absorb"
+   ]
+  },
+  {
+   "id": "air-gases",
+   "title": "The gases in air",
+   "obj": "Recognise that air is made up of gases such as nitrogen, carbon dioxide, oxygen and water vapour.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Human System (Respiratory and Circulatory Systems)",
+   "kw": [
+    "air",
+    "nitrogen",
+    "oxygen",
+    "carbon dioxide",
+    "water vapour",
+    "gas"
+   ]
+  },
+  {
+   "id": "resp-parts",
+   "title": "The respiratory and circulatory systems",
+   "obj": "Identify the parts of the human respiratory system (nose, windpipe, lungs) and circulatory system (heart, blood, blood vessels) and describe their functions.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Human System (Respiratory and Circulatory Systems)",
+   "kw": [
+    "nose",
+    "windpipe",
+    "lungs",
+    "heart",
+    "blood",
+    "blood vessel",
+    "respiratory",
+    "circulatory",
+    "breathe"
+   ]
+  },
+  {
+   "id": "sys-integrate",
+   "title": "Systems working together",
+   "obj": "Recognise the integration of the different systems (digestive, respiratory and circulatory) in carrying out life processes.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Human System (Respiratory and Circulatory Systems)",
+   "kw": [
+    "integration",
+    "work together",
+    "digestive",
+    "respiratory",
+    "circulatory",
+    "life process",
+    "oxygen",
+    "digested food"
+   ]
+  },
+  {
+   "id": "gas-exchange",
+   "title": "How plants, fish and humans exchange gases",
+   "obj": "Compare how plants, fish and humans take in oxygen and give out carbon dioxide.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Human System (Respiratory and Circulatory Systems)",
+   "kw": [
+    "oxygen",
+    "carbon dioxide",
+    "gills",
+    "stomata",
+    "tiny openings",
+    "lungs",
+    "gaseous exchange",
+    "fish"
+   ]
+  },
+  {
+   "id": "trans-plant-parts",
+   "title": "The plant transport system",
+   "obj": "Identify the parts of the plant transport system and describe their functions.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Transport in Humans and Plants",
+   "kw": [
+    "water-carrying tube",
+    "food-carrying tube",
+    "tube",
+    "stem",
+    "root",
+    "transport",
+    "mineral salts"
+   ]
+  },
+  {
+   "id": "trans-plant-inv",
+   "title": "How food and water move through a plant",
+   "obj": "Investigate how food and water are transported in the plant.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Transport in Humans and Plants",
+   "kw": [
+    "transport",
+    "water",
+    "food",
+    "dye",
+    "coloured water",
+    "stem",
+    "tube",
+    "stained"
+   ]
+  },
+  {
+   "id": "trans-compare",
+   "title": "Transport in plants compared with humans",
+   "obj": "Compare the ways in which substances are transported within plants and within humans.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Transport in Humans and Plants",
+   "kw": [
+    "transport",
+    "blood vessel",
+    "tube",
+    "substance",
+    "compare",
+    "plant",
+    "human"
+   ]
+  },
+  {
+   "id": "plant-parts",
+   "title": "Parts of a plant and their functions",
+   "obj": "Identify the different parts of plants and state their functions: leaf, stem and root.",
+   "level": "P4",
+   "theme": "Systems",
+   "topic": "Plant System (Plant Parts and Functions)",
+   "kw": [
+    "leaf",
+    "stem",
+    "root",
+    "function",
+    "plant part",
+    "anchor",
+    "support",
+    "absorb"
+   ]
+  },
+  {
+   "id": "elec-circuit",
+   "title": "What makes an electric circuit",
+   "obj": "Recognise that an electric circuit, consisting of an energy source (battery) and other circuit components (wire, bulb, switch), forms an electrical system.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Electrical System",
+   "kw": [
+    "circuit",
+    "battery",
+    "wire",
+    "bulb",
+    "switch",
+    "electrical system",
+    "component"
+   ]
+  },
+  {
+   "id": "elec-closed",
+   "title": "Closed circuits and current flow",
+   "obj": "Show an understanding that a closed circuit allows current to flow.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Electrical System",
+   "kw": [
+    "closed circuit",
+    "open circuit",
+    "current",
+    "flow",
+    "light up",
+    "complete",
+    "gap"
+   ]
+  },
+  {
+   "id": "elec-cond",
+   "title": "Electrical conductors and insulators",
+   "obj": "Identify electrical conductors and insulators.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Electrical System",
+   "kw": [
+    "conductor",
+    "insulator",
+    "electricity",
+    "metal",
+    "plastic",
+    "rubber",
+    "conduct"
+   ]
+  },
+  {
+   "id": "elec-diagram",
+   "title": "Circuit diagrams",
+   "obj": "Construct circuit diagrams.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Electrical System",
+   "kw": [
+    "circuit diagram",
+    "symbol",
+    "draw",
+    "construct",
+    "redraw"
+   ]
+  },
+  {
+   "id": "elec-arrange",
+   "title": "How batteries and bulbs affect the current",
+   "obj": "Investigate how the number and arrangement of batteries and bulbs (in series and in parallel) affect the current in a circuit.",
+   "level": "P5",
+   "theme": "Systems",
+   "topic": "Electrical System",
+   "kw": [
+    "series",
+    "parallel",
+    "number of batteries",
+    "number of bulbs",
+    "brighter",
+    "dimmer",
+    "current",
+    "arrangement"
+   ]
+  },
+  {
+   "id": "mag-push",
+   "title": "A magnet can push or pull",
+   "obj": "Recognise that a magnet can exert a push or a pull.",
+   "level": "P3",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Magnets)",
+   "kw": [
+    "magnet",
+    "push",
+    "pull",
+    "attract",
+    "repel",
+    "force"
+   ]
+  },
+  {
+   "id": "mag-char",
+   "title": "Characteristics of magnets",
+   "obj": "Identify the characteristics of magnets: they can be made of iron or steel; they have two poles; a freely suspended magnet points in the north–south direction; and like poles repel while unlike poles attract.",
+   "level": "P3",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Magnets)",
+   "kw": [
+    "pole",
+    "north",
+    "south",
+    "attract",
+    "repel",
+    "iron",
+    "steel",
+    "freely suspended",
+    "like poles"
+   ]
+  },
+  {
+   "id": "mag-uses",
+   "title": "Uses of magnets",
+   "obj": "Recognise uses of magnets in everyday objects.",
+   "level": "P3",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Magnets)",
+   "kw": [
+    "magnet",
+    "use",
+    "everyday",
+    "fridge",
+    "compass",
+    "door catch"
+   ]
+  },
+  {
+   "id": "mag-materials",
+   "title": "Magnetic and non-magnetic materials",
+   "obj": "Compare magnets, magnetic materials and non-magnetic materials.",
+   "level": "P3",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Magnets)",
+   "kw": [
+    "magnetic material",
+    "non-magnetic",
+    "iron",
+    "steel",
+    "nickel",
+    "cobalt",
+    "attracted"
+   ]
+  },
+  {
+   "id": "mag-make",
+   "title": "Making a magnet",
+   "obj": "Make a magnet by the stroke method and by the electrical method.",
+   "level": "P3",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Magnets)",
+   "kw": [
+    "stroke method",
+    "electrical method",
+    "make a magnet",
+    "magnetise",
+    "electromagnet",
+    "coil"
+   ]
+  },
+  {
+   "id": "force-what",
+   "title": "A force is a push or a pull",
+   "obj": "Identify a force as a push or a pull.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Frictional, Gravitational and Elastic Spring Force)",
+   "kw": [
+    "force",
+    "push",
+    "pull"
+   ]
+  },
+  {
+   "id": "force-effects",
+   "title": "What a force can do",
+   "obj": "Show an understanding of the effects of a force: it can move a stationary object, speed up, slow down or change the direction of a moving object, stop a moving object, and change the shape of an object.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Frictional, Gravitational and Elastic Spring Force)",
+   "kw": [
+    "stationary",
+    "speed up",
+    "slow down",
+    "change direction",
+    "stop",
+    "change shape",
+    "effect of a force"
+   ]
+  },
+  {
+   "id": "force-types",
+   "title": "Types of forces",
+   "obj": "Recognise and give examples of the different types of forces: magnetic force, gravitational force, elastic spring force and frictional force.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Frictional, Gravitational and Elastic Spring Force)",
+   "kw": [
+    "magnetic force",
+    "gravitational force",
+    "elastic spring force",
+    "frictional force",
+    "type of force"
+   ]
+  },
+  {
+   "id": "force-weight",
+   "title": "Weight and gravitational force",
+   "obj": "Recognise that objects have weight because of the gravitational force acting on the object.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Frictional, Gravitational and Elastic Spring Force)",
+   "kw": [
+    "weight",
+    "gravity",
+    "gravitational force",
+    "newton",
+    "mass",
+    "pull of the earth"
+   ]
+  },
+  {
+   "id": "force-friction",
+   "title": "Frictional force and motion",
+   "obj": "Investigate the effect of frictional force on the motion of objects.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Frictional, Gravitational and Elastic Spring Force)",
+   "kw": [
+    "friction",
+    "frictional force",
+    "rough",
+    "smooth",
+    "surface",
+    "slow down",
+    "distance moved"
+   ]
+  },
+  {
+   "id": "force-spring",
+   "title": "Elastic spring force",
+   "obj": "Investigate the effects of elastic spring force.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interaction of Forces (Frictional, Gravitational and Elastic Spring Force)",
+   "kw": [
+    "elastic spring force",
+    "spring",
+    "stretch",
+    "compress",
+    "rubber band",
+    "extension",
+    "load",
+    "elastic"
+   ]
+  },
+  {
+   "id": "env-survival",
+   "title": "Factors affecting survival",
+   "obj": "Identify the factors that affect the survival of an organism: the physical characteristics of the environment (temperature, light, water) and its interactions with other living things (competition, predation, symbiosis).",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interactions within the Environment",
+   "kw": [
+    "survival",
+    "temperature",
+    "light",
+    "water",
+    "competition",
+    "predator",
+    "prey",
+    "symbiosis",
+    "factor"
+   ]
+  },
+  {
+   "id": "env-unfavourable",
+   "title": "When the environment turns unfavourable",
+   "obj": "Show an understanding of the effect on organisms when the environment becomes unfavourable — organisms adapt and survive, move to other places, or die.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interactions within the Environment",
+   "kw": [
+    "unfavourable",
+    "adapt",
+    "move away",
+    "die",
+    "environment",
+    "change",
+    "survive"
+   ]
+  },
+  {
+   "id": "env-food",
+   "title": "Food chains and food webs",
+   "obj": "Show an understanding of the energy pathway from the Sun through living things, and identify the roles of organisms as producers, consumers, predators and prey in food chains and food webs.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interactions within the Environment",
+   "kw": [
+    "food chain",
+    "food web",
+    "producer",
+    "consumer",
+    "predator",
+    "prey",
+    "energy",
+    "sun",
+    "arrow"
+   ]
+  },
+  {
+   "id": "env-levels",
+   "title": "Organism, population and community",
+   "obj": "Differentiate among organism, population and community.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interactions within the Environment",
+   "kw": [
+    "organism",
+    "population",
+    "community",
+    "habitat",
+    "same kind",
+    "group"
+   ]
+  },
+  {
+   "id": "env-habitat",
+   "title": "Different habitats, different communities",
+   "obj": "Show an understanding that different habitats support different communities (garden, field, pond, seashore, tree, mangrove swamp).",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interactions within the Environment",
+   "kw": [
+    "habitat",
+    "community",
+    "pond",
+    "seashore",
+    "mangrove",
+    "field",
+    "garden",
+    "tree"
+   ]
+  },
+  {
+   "id": "env-adapt",
+   "title": "Adaptations for survival",
+   "obj": "Show an understanding that adaptations serve to enhance survival and can be structural or behavioural.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interactions within the Environment",
+   "kw": [
+    "adaptation",
+    "structural",
+    "behavioural",
+    "camouflage",
+    "beak",
+    "adapted",
+    "survive"
+   ]
+  },
+  {
+   "id": "env-man",
+   "title": "Man's impact on the environment",
+   "obj": "Give examples of man's impact, both positive and negative, on the environment.",
+   "level": "P6",
+   "theme": "Interactions",
+   "topic": "Interactions within the Environment",
+   "kw": [
+    "deforestation",
+    "pollution",
+    "conservation",
+    "recycle",
+    "impact",
+    "human activity",
+    "global warming"
+   ]
+  },
+  {
+   "id": "light-see",
+   "title": "How we see objects",
+   "obj": "Recognise that an object can be seen when it reflects light or when it is a source of light.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Light)",
+   "kw": [
+    "light",
+    "reflect",
+    "source of light",
+    "see",
+    "eye",
+    "shine"
+   ]
+  },
+  {
+   "id": "light-straight",
+   "title": "Light travels in straight lines, and shadows",
+   "obj": "Recognise that light travels in straight lines and that a shadow is formed when light is completely or partially blocked by an object.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Light)",
+   "kw": [
+    "straight line",
+    "shadow",
+    "block",
+    "blocked",
+    "light",
+    "opaque"
+   ]
+  },
+  {
+   "id": "light-shadow-vars",
+   "title": "What changes a shadow",
+   "obj": "Investigate the variables that affect the shadows formed: the shape, size and position of the object, and the distance between the light source and object, and between the object and screen.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Light)",
+   "kw": [
+    "shadow",
+    "size",
+    "shape",
+    "position",
+    "distance",
+    "screen",
+    "light source",
+    "bigger",
+    "smaller"
+   ]
+  },
+  {
+   "id": "heat-sources",
+   "title": "Sources of heat",
+   "obj": "Identify some common sources of heat.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "source of heat",
+    "sun",
+    "fire",
+    "stove",
+    "heater",
+    "friction",
+    "electricity"
+   ]
+  },
+  {
+   "id": "heat-temp",
+   "title": "Temperature measures how hot something is",
+   "obj": "State that the temperature of an object is a measurement of its degree of hotness.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "temperature",
+    "degree of hotness",
+    "thermometer",
+    "hot",
+    "cold",
+    "measure"
+   ]
+  },
+  {
+   "id": "heat-energy",
+   "title": "Heat is a form of energy",
+   "obj": "State that heat is a form of energy.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "heat",
+    "form of energy",
+    "energy"
+   ]
+  },
+  {
+   "id": "heat-vs-temp",
+   "title": "Telling heat and temperature apart",
+   "obj": "Differentiate between heat and temperature.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "heat",
+    "temperature",
+    "differentiate",
+    "difference",
+    "amount of heat"
+   ]
+  },
+  {
+   "id": "heat-flow",
+   "title": "Heat flows from hotter to colder",
+   "obj": "Show an understanding that heat flows from a hotter to a colder object, region or place until both reach the same temperature.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "heat flow",
+    "hotter",
+    "colder",
+    "same temperature",
+    "gain heat",
+    "lose heat",
+    "until both"
+   ]
+  },
+  {
+   "id": "heat-change",
+   "title": "Temperature change from heat gain or loss",
+   "obj": "Relate the change in temperature of an object to the gain or loss of heat by the object.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "temperature change",
+    "gain heat",
+    "lose heat",
+    "rise",
+    "fall",
+    "warmer",
+    "cooler"
+   ]
+  },
+  {
+   "id": "heat-effects",
+   "title": "Effects of heat gain and loss",
+   "obj": "List some effects of heat gain or loss in everyday life: the expansion and contraction of solids, liquids and gases, and the change in state of matter.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "expand",
+    "expansion",
+    "contract",
+    "contraction",
+    "change of state",
+    "melt",
+    "boil",
+    "gap",
+    "crack"
+   ]
+  },
+  {
+   "id": "heat-cond",
+   "title": "Good and poor conductors of heat",
+   "obj": "Identify good and poor conductors of heat — good conductors such as metals, and poor conductors such as wood, plastic, air and rubber.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "conductor",
+    "insulator",
+    "metal",
+    "wood",
+    "plastic",
+    "air",
+    "rubber",
+    "conduct heat",
+    "handle"
+   ]
+  },
+  {
+   "id": "heat-measure",
+   "title": "Measuring temperature",
+   "obj": "Measure temperature using a thermometer and a datalogger with temperature or heat sensors.",
+   "level": "P4",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Heat)",
+   "kw": [
+    "thermometer",
+    "datalogger",
+    "sensor",
+    "measure",
+    "temperature",
+    "reading",
+    "scale"
+   ]
+  },
+  {
+   "id": "photo-resp",
+   "title": "Living things need energy from respiration",
+   "obj": "Recognise that living things need energy from respiration to carry out life processes.",
+   "level": "P6",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Photosynthesis)",
+   "kw": [
+    "respiration",
+    "energy",
+    "life process",
+    "release energy",
+    "oxygen",
+    "food"
+   ]
+  },
+  {
+   "id": "photo-sun",
+   "title": "The Sun as our primary source of energy",
+   "obj": "Recognise that the Sun is our primary source of energy, providing light and heat.",
+   "level": "P6",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Photosynthesis)",
+   "kw": [
+    "sun",
+    "primary source",
+    "energy",
+    "light",
+    "heat"
+   ]
+  },
+  {
+   "id": "photo-obtain",
+   "title": "How plants and animals obtain energy",
+   "obj": "Differentiate between the ways in which plants and animals obtain energy.",
+   "level": "P6",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Photosynthesis)",
+   "kw": [
+    "plant",
+    "animal",
+    "obtain energy",
+    "make food",
+    "photosynthesis",
+    "eat",
+    "producer"
+   ]
+  },
+  {
+   "id": "photo-req",
+   "title": "The requirements for photosynthesis",
+   "obj": "Investigate the requirements — water, light energy and carbon dioxide — for photosynthesis, which produces sugar and oxygen.",
+   "level": "P6",
+   "theme": "Energy",
+   "topic": "Energy Forms and Uses (Photosynthesis)",
+   "kw": [
+    "photosynthesis",
+    "water",
+    "light",
+    "carbon dioxide",
+    "sugar",
+    "oxygen",
+    "chlorophyll",
+    "leaf"
+   ]
+  },
+  {
+   "id": "econv-sun",
+   "title": "Energy resources come from the Sun",
+   "obj": "Recognise that the energy from most of our energy resources is derived in some way from the Sun.",
+   "level": "P6",
+   "theme": "Energy",
+   "topic": "Energy Conversion",
+   "kw": [
+    "energy resource",
+    "sun",
+    "derived",
+    "fossil fuel",
+    "solar"
+   ]
+  },
+  {
+   "id": "econv-forms",
+   "title": "Forms of energy",
+   "obj": "Recognise and give examples of the various forms of energy: kinetic energy, potential energy, light energy, electrical energy, sound energy and heat energy.",
+   "level": "P6",
+   "theme": "Energy",
+   "topic": "Energy Conversion",
+   "kw": [
+    "kinetic energy",
+    "potential energy",
+    "light energy",
+    "electrical energy",
+    "sound energy",
+    "heat energy",
+    "form of energy"
+   ]
+  },
+  {
+   "id": "econv-conversion",
+   "title": "Converting energy from one form to another",
+   "obj": "Investigate energy conversion from one form to another.",
+   "level": "P6",
+   "theme": "Energy",
+   "topic": "Energy Conversion",
+   "kw": [
+    "energy conversion",
+    "converted",
+    "convert",
+    "into kinetic",
+    "into sound",
+    "into heat",
+    "rubber band",
+    "spring"
+   ]
+  }
+ ]
+}

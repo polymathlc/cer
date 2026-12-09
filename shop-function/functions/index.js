@@ -25,9 +25,12 @@ const { createDailyQuestionStore } = require('./daily-question-store');
 const { createChungGpt } = require('./daily-question-ai');
 const { createPsleService } = require('./psle');
 const { createPsleStore } = require('./psle-store');
+const { createDiagnosticTestService } = require('./diagnostic-test');
+const { createDiagnosticTestStore } = require('./diagnostic-test-store');
 // The centre's OpenAI key, the existing Firebase secret the homework helper and the
-// visualiser use. Only dailyQuestion (Chung GPT marks typed answers) and pslePortal
-// (CER marking and Study Buddy for PSLE paper buyers) are given it.
+// visualiser use. Only dailyQuestion (Chung GPT marks typed answers), pslePortal
+// (CER marking and Study Buddy for PSLE paper buyers) and the /test diagnostic
+// functions (marking a diagnostic test) are given it.
 const openaiKey = defineSecret('OPENAI_API_KEY');
 initializeApp();
 // Both keys arrive as environment variables written at deploy time from the GitHub
@@ -86,6 +89,15 @@ const psle = createPsleService({
   seed: require('./psle-seed.json'),
   ai: createChungGpt({ apiKey: () => openaiKey.value() })
 });
+// The /test diagnostic test site: the teacher sets up a test from the /math and /cer
+// banks, the student sits it with a test code (no account), Chung GPT marks it the
+// way Study Buddy does, and the report goes by topic and learning objective (see
+// diagnostic-test.js).
+const diagnosticTests = createDiagnosticTestService({
+  store: createDiagnosticTestStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid }),
+  http: createHttp(report), hashIp: hash, verifyIdToken: token => getAuth().verifyIdToken(token), report,
+  ai: createChungGpt({ apiKey: () => openaiKey.value() })
+});
 const service = createService({
   repository, stripe,
   webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
@@ -114,3 +126,6 @@ exports.schoolResults = onRequest(web, schoolResults.schoolResults);
 exports.dailyQuestion = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey] }), dailyQuestions.dailyQuestion);
 exports.pslePortal = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey] }), psle.pslePortal);
 exports.psleAdmin = onRequest(web, psle.psleAdmin);
+// Marking a whole test reads every answer's handwriting with Chung GPT, a few at a time.
+exports.diagnosticTest = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey] }), diagnosticTests.diagnosticTest);
+exports.diagnosticTestAdmin = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey] }), diagnosticTests.diagnosticTestAdmin);
