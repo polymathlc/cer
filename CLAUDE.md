@@ -2,6 +2,24 @@
 
 Guidance for Claude when working in this repo.
 
+## 🤖 Chung GPT on the server has a Gemini backup, and says WHY it failed (v1.494.0)
+
+Owner (2026-12-09): "why is the /psle study buddy still showing busy". From 8 December every OpenAI call from
+the server and from the prepare run came back **429** (the 9 Dec prepare log: "Chung GPT calls: 20 (20 failed),
+0 input and 0 output tokens"), and `sheetAsk` told every child "Study Buddy is busy just now … (busy)". The
+v1.3.0 /psle fix (key rows per page) cured TIMEOUTS, a different cause, which is why "busy" came back.
+- **`shop-function/functions/daily-question-ai.js` is the one door** for dailyQuestion, pslePortal (mark, buddy,
+  sheetAsk) and diagnosticTest. `openAiFault(status, error)` reads a refusal: 429 + `insufficient_quota` / billing
+  words = `quota` (out of credit, only a top-up fixes it), other 429 = `busy` (waited out once when Retry-After ≤
+  4 s), 401/403 = `bad-key`, 5xx = `down`.
+- **Gemini backup** on the existing `GEMINI_API_KEY` secret (Rapid add's, model `gemini-4-hydrogen`), the SAME request
+  (system, pictures inline — an https bank picture is fetched and inlined, a failed fetch is left out — JSON mode).
+  Any route fault in `FALL_BACK_ON` goes to it; a timeout never does (the budget is spent). `quota` / `bad-key`
+  rest OpenAI for `OPENAI_REST_MS` (10 min). Both failing throws `<openai>+gemini-<gemini>` with `codes`.
+- `index.js` binds `[openaiKey, geminiKey]` on all four AI functions through `chungGpt()`; a test counts them.
+  The prepare run takes `GEMINI_API_KEY` from Secret Manager when readable and logs `Chung GPT faults: openai:quota ×n`.
+- Run `npm test --prefix shop-function/functions` (`test/chung-gpt.test.js`).
+
 ## 🎓 PSLE export: year by year has NO divider per year (v1.493.0, /psle v1.4.1)
 
 Owner (2026-12-09): "when choosing mcq then oeq or year by year there is only need for cover page for the first

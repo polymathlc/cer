@@ -186,6 +186,12 @@ jobs:
           else
             echo "Secret Manager not readable here; the run uses the admin's saved Chung GPT key."
           fi
+          GKEY="$(gcloud secrets versions access latest --secret=GEMINI_API_KEY --project=mathgen--app 2>/dev/null || true)"
+          if [ -n "$GKEY" ]; then
+            echo "::add-mask::$GKEY"
+            { echo "GEMINI_API_KEY<<__QOTD_GKEY__"; echo "$GKEY"; echo "__QOTD_GKEY__"; } >> "$GITHUB_ENV"
+            echo "Chung GPT's Gemini backup is on."
+          fi
 
       - name: Question of the Day prepare
         env:
