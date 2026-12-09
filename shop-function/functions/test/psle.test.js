@@ -25,14 +25,23 @@ const SEED = [
   { id: 's_2024_29', year: '2024', n: 29, bk: 'B', marks: 3, topic: 'Heat', type: 'open', title: 'Heat gain', ans: 'Metal is a good conductor of heat', detail: '(a) [1] (b) [2]' },
   { id: 's_2023_30', year: '2023', n: 30, bk: 'B', marks: 2, topic: 'Light', type: 'open', title: 'Shadows', ans: 'Opaque object blocks light', detail: '' }
 ];
+// A question app, published the way CER's editor publishes it (question-apps.js).
+const QA = require('../../../question-apps.js');
+const APP_URL = 'https://polymathlc.github.io/cer/question-app.html#id=' + 'a'.repeat(64) + '&token=12345678-1234-1234-1234-123456789abc';
+function appBlock(extra = {}) {
+  const block = Object.assign({ type: 'widget', html: '<div id="sim">Heat simulator</div><script>1</script>', title: 'Heat flow simulator', height: 480, appUrl: APP_URL }, extra);
+  block.appSourceHash = QA.sourceHash(block);
+  return block;
+}
 const BANK = {
-  'bank-heat': { blocks: [
+  'bank-heat': { topic: 'Heat (bank)', blocks: [
     { type: 'text', content: '<p>Ali put a <b>metal</b> spoon in hot water.</p>' },
     { type: 'image', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/heat.png?alt=media&token=t', caption: 'The set-up' },
     { type: 'text', part: 'a', content: 'Why did the spoon become hot?' },
     { type: 'answer', part: 'a', marks: 1, claim: 'The spoon gained heat', evidence: 'It was in hot water', reasoning: 'Metal is a good conductor of heat' },
     { type: 'video', url: 'https://youtu.be/abcdefghijk', title: 'Heat walkthrough' },
-    { type: 'explanation', content: 'Heat flows from hotter to colder.' }
+    { type: 'explanation', content: 'Heat flows from hotter to colder.' },
+    appBlock()
   ] },
   'bank-cell': { blocks: [
     { type: 'text', content: 'Which part controls the cell?' },
@@ -54,6 +63,7 @@ function fakeStore({ saved = null, map = { s_2024_29: 'bank-heat', s_2024_1: 'ba
     async readSheetPdf(path) { return files.get(path) || null; },
     async loadPapers() { return { saved, map }; },
     async loadBankQuestion(id) { this.bankReads.push(id); return BANK[id] || null; },
+    async loadBankMany(ids) { this.manyReads = (this.manyReads || 0) + 1; return new Map(ids.filter(id => BANK[id]).map(id => [id, BANK[id]])); },
     async getCode(code) { const r = codes.get(code); return r ? JSON.parse(JSON.stringify(r)) : null; },
     async updateCode(code, data) { if (!codes.has(code)) throw new Error('missing'); Object.assign(codes.get(code), JSON.parse(JSON.stringify(data))); },
     async deleteCode(code) { codes.delete(code); },
@@ -263,7 +273,8 @@ test('home: the papers without answers, videos, links and today\'s AI allowance'
   assert.equal(r.body.questions.length, 4);
   const text = JSON.stringify(r.body.questions);
   assert.ok(!text.includes('nucleus') && !text.includes('conductor'), 'no answers in the list');
-  assert.equal(r.body.questions.find(q => q.id === 's_2024_29').videos, 1);
+  // The bank question's own video plus the admin's video for exactly this question.
+  assert.equal(r.body.questions.find(q => q.id === 's_2024_29').videos, 2);
   assert.equal(r.body.links[0].title, 'Ans Key app');
   assert.equal(r.body.videos.length, 2);
   assert.equal(r.body.left.mark, P.LIMITS.markPerDay);
@@ -493,4 +504,91 @@ test('a real-sized PDF fits through the portal (the shop\'s 16 KB cap is not use
   const req = { method: 'POST', body: { x: 'y'.repeat(20000) }, get: n => ({ origin: 'https://polymathlc.com.sg', 'content-type': 'application/json' })[n.toLowerCase()] };
   assert.equal(http.cors(req, res), false);
   assert.equal(res.statusCode, 413);
+});
+
+// ─── v1.2.0: like CER's PSLE papers ───
+test('question apps: the published link only, matching question-apps.js exactly', () => {
+  for (const block of [appBlock(), appBlock({ height: '' }), appBlock({ title: 'x'.repeat(200) }), appBlock({ html: 'ünïcødé ✓ 🧪' })]) {
+    assert.equal(P.appSourceHash(block), QA.sourceHash(block));
+    assert.equal(P.publishedAppUrl(block), QA.publishedUrl(block));
+    assert.equal(P.publishedAppUrl(block), APP_URL);
+  }
+  // Edited after publishing: the snapshot is stale, so no link.
+  const edited = Object.assign(appBlock(), { html: '<p>changed</p>' });
+  assert.equal(P.publishedAppUrl(edited), '');
+  assert.equal(QA.publishedUrl(edited), '');
+  // Never published, or a link to anywhere else.
+  assert.equal(P.publishedAppUrl({ type: 'widget', html: '<p>x</p>' }), '');
+  const elsewhere = appBlock({ appUrl: 'https://evil.example/question-app.html#id=' + 'a'.repeat(64) + '&token=12345678-1234-1234-1234-123456789abc' });
+  assert.equal(P.publishedAppUrl(elsewhere), '');
+  const view = P.bankView(BANK['bank-heat']);
+  assert.deepEqual(view.apps, [{ url: APP_URL, title: 'Heat flow simulator' }]);
+  assert.ok(view.blocks.some(b => b.t === 'app' && b.url === APP_URL));
+  assert.ok(!JSON.stringify(view).includes('Heat simulator</div>'), 'the app\'s own HTML never leaves the server');
+});
+
+test('home: every question says which have videos and apps, with links that open directly', async () => {
+  const h = harness();
+  await h.admin({ action: 'saveContent', intro: '', links: [],
+    videos: [{ title: 'Q2 walkthrough', url: 'https://www.youtube.com/watch?v=ccccccccccc', year: '2024', n: 2 },
+      { title: 'Whole paper', url: 'https://youtu.be/ddddddddddd', year: '2024', n: 0 }] });
+  const s = await signUp(h);
+  const r = await h.call({ action: 'home', code: s.code, key: s.key });
+  const by = id => r.body.questions.find(q => q.id === id);
+  assert.deepEqual(by('s_2024_29').apps, [{ url: APP_URL, title: 'Heat flow simulator' }]);
+  assert.deepEqual(by('s_2024_29').vids.map(v => v.yt), ['abcdefghijk']);
+  assert.equal(by('s_2024_29').topic, 'Heat (bank)', 'the bank question\'s topic first, as CER does');
+  assert.deepEqual(by('s_2024_2').vids, [{ title: 'Q2 walkthrough', url: 'https://www.youtube.com/watch?v=ccccccccccc', yt: 'ccccccccccc' }]);
+  assert.deepEqual(by('s_2024_2').apps, []);
+  assert.equal(by('s_2024_1').videos, 0, 'a whole-paper video is not marked on every question');
+  assert.equal(by('s_2023_30').linked, false);
+  // One bulk read per cache period, not one per question.
+  assert.equal(h.store.manyReads, 1);
+  await h.call({ action: 'home', code: s.code, key: s.key });
+  assert.equal(h.store.manyReads, 1);
+  const q = await h.call({ action: 'question', code: s.code, key: s.key, id: 's_2024_29' });
+  assert.deepEqual(q.body.question.apps, [{ url: APP_URL, title: 'Heat flow simulator' }]);
+});
+
+test('home: CER\'s recurring concepts for print by concept, saved list first, seed fills in', async () => {
+  const concepts = [{ id: 'r1', concept: 'Conductors of heat', topic: 'Heat', note: 'Metal spoon questions', hits: ['s_2024_29', 's_9999_9'] },
+    { id: 'r2', concept: 'Seed dispersal', topic: 'Plants', note: '', hits: ['s_2024_2'] },
+    { id: 'r3', concept: 'Nothing on these papers', topic: 'X', note: '', hits: ['s_1999_1'] }];
+  const store = fakeStore();
+  const loadPapers = store.loadPapers;
+  store.loadPapers = async () => Object.assign(await loadPapers(), { recurring: [{ id: 'r2', concept: 'Seeds (edited)', topic: 'Plants', hits: ['s_2024_2', 's_2023_30'] }] });
+  let clock = NOW, keys = 0;
+  const service = P.createPsleService({ store, http: createHttp(() => {}), hashIp: hash, ai: null, seed: SEED, concepts, verifyIdToken,
+    now: () => clock, random: max => 3 % max, randomKey: () => ('c' + (keys++)).padEnd(43, 'Q'), report: () => {} });
+  const h = harness({ store });
+  const s = await signUp(h);
+  const res = { headers: {}, statusCode: 200, set() { return this; }, status(c) { this.statusCode = c; return this; }, json(v) { this.body = v; return this; }, send(v) { this.body = v; return this; } };
+  await service.pslePortal({ method: 'POST', body: { action: 'home', code: s.code, key: s.key }, ip: '192.0.2.9', get: n => ({ origin: ORIGIN, 'content-type': 'application/json' })[n.toLowerCase()] }, res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.concepts.map(c => [c.id, c.concept, c.hits]), [
+    ['r2', 'Seeds (edited)', ['s_2024_2', 's_2023_30']],
+    ['r1', 'Conductors of heat', ['s_2024_29']]
+  ]);
+  assert.deepEqual(P.mergeConcepts(null, concepts, new Map([['s_2024_2', {}]])).map(c => c.id), ['r2']);
+});
+
+test('the shipped concept seed matches the papers', () => {
+  const seed = require('../psle-seed.json');
+  const shipped = require('../psle-seed-concepts.json');
+  const byId = new Map(seed.map(q => [q.id, q]));
+  const merged = P.mergeConcepts(null, shipped, byId);
+  assert.ok(merged.length >= 10, 'concepts survive the merge');
+  for (const c of merged) assert.ok(c.hits.every(id => byId.has(id)));
+});
+
+test('the per-question Study Buddy chat is gone from the page; Study Buddy is for whole PDFs', () => {
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../psle/index.html'), 'utf8');
+  assert.ok(!/questionToStudyBuddy/.test(page));
+  assert.ok(!/data-mode="buddy"/.test(page));
+  // Print by year, by topic and by concept, as CER's PSLE papers do.
+  assert.ok(page.includes(`id="tab-' + b[0] + '"`));
+  for (const [id, label] of [['years', 'By year'], ['topics', 'By topic'], ['concepts', 'By concept']]) assert.ok(page.includes("['" + id + "', '") && page.includes(label), id);
+  // Videos and apps open where no sign-in is asked for.
+  assert.ok(page.includes('https://polymathlc.github.io/cer/question-app.html'));
+  assert.ok(!/student\/access-gate\.js/.test(page), 'the portal never loads the student access gate');
 });

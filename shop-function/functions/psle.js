@@ -45,6 +45,25 @@
 // Answer-key pages are listed in keyPages: the player never shows them and never
 // sends them to the tutor.
 //
+// LIKE CER'S PSLE PAPERS (v1.2.0, Zhi Kai the same day: "the portal for parents who
+// bought the papers should be like the /cer system's psle paper segment. parents can
+// print by year, by topic or by concepts and study buddy is for the whole pdf rather
+// than individual questions. each year should show list of questions and which ones
+// have videos and app. clicking them access the apps and videos directly. make sure
+// parents accessing through this don't have to register again like the other apps."):
+//   • home lists every paper question with its topic (the bank question's topic first,
+//     as CER's ppTopicOf does), its videos and its question apps, so the year list can
+//     show 🎬 / 🧩 and open them in one tap
+//   • concepts: CER's 🔁 recurring concepts (paperData.recurring, the seed in app.js's
+//     PP_SEED_R filling in when nothing is saved), each with the paper questions that
+//     test it, so a parent can print by concept as CER's ppPrintConcept does
+//   • an app is a bank 'widget' block's PUBLISHED snapshot: the public viewer
+//     polymathlc.github.io/cer/question-app.html, which needs no sign-in (it reads a
+//     public Storage file and runs the app in a sandbox), and only when the published
+//     copy still matches the app (QuestionApps.publishedUrl, ported below). A video is
+//     a link (YouTube) that needs no sign-in either. Nothing here sends a parent to a
+//     page that asks them to register.
+//
 // WHY THIS CANNOT OPEN CER OR STUDY BUDDY. A buyer never gets a Firebase account: the
 // portal signs them in with its OWN session key (email + access code → a random key,
 // kept only as a SHA-256 hash). Firestore's rules let any signed-in Firebase account
@@ -213,10 +232,35 @@ function keyOption(ans) {
   const m = /^\s*\(?\s*option\s*\(?\s*([1-4])\s*\)?/i.exec(String(ans || '')) || /^\s*\(\s*([1-4])\s*\)/.exec(String(ans || ''));
   return m ? Number(m[1]) : null;
 }
-// What the paper list shows: no answers.
-function listItem(q, linked, videoCount) {
-  return { id: q.id, year: q.year, n: q.n, bk: q.bk, marks: q.marks, topic: q.topic, type: q.type, title: q.title,
-    kind: q.bk === 'A' ? 'mcq' : 'open', linked: !!linked, videos: videoCount || 0 };
+// What the paper list shows: no answers. `extra` is what the linked bank question adds
+// (its topic, its videos and its published apps); `adminVideos` are the videos the
+// admin added for this exact question on /psle/#admin.
+function listItem(q, linked, extra, adminVideos) {
+  const e = extra || {};
+  const vids = (e.videos || []).map(v => ({ title: v.title, url: v.url, yt: v.yt }))
+    .concat((adminVideos || []).map(v => ({ title: v.title, url: v.url, yt: youtubeId(v.url) }))).slice(0, 8);
+  return { id: q.id, year: q.year, n: q.n, bk: q.bk, marks: q.marks, topic: oneLine(e.topic, 60) || q.topic, type: q.type, title: q.title,
+    kind: q.bk === 'A' ? 'mcq' : 'open', linked: !!linked, videos: vids.length, vids, apps: (e.apps || []).slice(0, 4) };
+}
+// CER's 🔁 recurring concepts: the saved list wins, every seed concept it lacks is added
+// (as ppMergeSeedContent does), and each keeps only the paper questions that exist.
+function mergeConcepts(saved, seed, byId) {
+  const list = Array.isArray(saved) && saved.length ? saved.slice() : [];
+  const have = new Set(list.map(c => c && c.id));
+  for (const c of Array.isArray(seed) ? seed : []) if (c && !have.has(c.id)) list.push(c);
+  const out = [], seen = new Set();
+  for (const c of list) {
+    if (!c || typeof c !== 'object') continue;
+    const id = String(c.id || '');
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(id) || seen.has(id)) continue;
+    const hits = [...new Set((Array.isArray(c.hits) ? c.hits : []).map(String))].filter(h => byId.has(h)).slice(0, 80);
+    const concept = oneLine(c.concept, 160);
+    if (!concept || !hits.length) continue;
+    seen.add(id);
+    out.push({ id, concept, topic: oneLine(c.topic, 60), note: plain(c.note || '', 600), hits });
+    if (out.length >= 120) break;
+  }
+  return out;
 }
 
 // ─── A bank question, cut down to what a buyer may see ───
@@ -227,6 +271,41 @@ function cleanVideoUrl(url) {
   if (!/^https:\/\/[^\s"<>]{4,500}$/.test(s)) return '';
   return s;
 }
+// ─── Question apps (a bank 'widget' block), as question-apps.js publishes them ───
+// Kept in step with question-apps.js by a test that runs both on the same blocks.
+const APP_VIEWER_URL = 'https://polymathlc.github.io/cer/question-app.html';
+const APP_ID = /^[a-f0-9]{64}$/;
+const APP_TOKEN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+function appHeight(value) {
+  const number = Number(value);
+  return value === '' || value == null || !Number.isFinite(number) ? 560 : Math.max(240, Math.min(900, Math.floor(number)));
+}
+function appContentHash(html) {
+  const source = String(html || '');
+  let hash = 2166136261;
+  for (let i = 0; i < source.length; i++) { hash ^= source.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+  return 'v1-' + source.length + '-' + (hash >>> 0).toString(16).padStart(8, '0');
+}
+function appSourceHash(block) {
+  const b = block || {};
+  return appContentHash(JSON.stringify({ html: String(b.html || ''), title: String(b.title || 'Explore this question').slice(0, 120), height: appHeight(b.height) }));
+}
+function appViewerUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    if (url.origin + url.pathname !== APP_VIEWER_URL || url.search || url.username || url.password) return '';
+    const params = new URLSearchParams(url.hash.replace(/^#/, ''));
+    if ([...params.keys()].length !== 2 || params.getAll('id').length !== 1 || params.getAll('token').length !== 1) return '';
+    const id = params.get('id'), token = params.get('token');
+    return APP_ID.test(id || '') && APP_TOKEN.test(token || '') ? APP_VIEWER_URL + '#id=' + id + '&token=' + token : '';
+  } catch { return ''; }
+}
+// The public link of a question app, or '' when it was never published or was edited
+// after it was published (the snapshot would be out of date).
+function publishedAppUrl(block) {
+  return block && String(block.html || '').trim() && block.appSourceHash === appSourceHash(block) ? appViewerUrl(block.appUrl) : '';
+}
+
 function tableRows(b) {
   if (Array.isArray(b.rows)) return b.rows.map(r => (r && Array.isArray(r.c) ? r.c : Array.isArray(r) ? r : []));
   const data = b.data;
@@ -241,9 +320,9 @@ function partLabel(b) {
   return (L ? '(' + L[1].toLowerCase() + ')' : '') + (S ? '(' + S[1].toLowerCase() + ')' : '');
 }
 // → { blocks: [...shown to the buyer], answers: [...for the answer key and the AI],
-//     videos: [{ url, id, title }], images: [url], mcq: { options, right } | null }
+//     videos: [{ url, id, title }], apps: [{ url, title }], images: [url], mcq: { options, right } | null }
 function bankView(bank) {
-  const out = { blocks: [], answers: [], videos: [], images: [], mcq: null };
+  const out = { blocks: [], answers: [], videos: [], apps: [], images: [], mcq: null };
   if (!bank || !Array.isArray(bank.blocks)) return out;
   let part = '';
   for (const b of bank.blocks.slice(0, 120)) {
@@ -310,6 +389,15 @@ function bankView(bank) {
       case 'video': {
         const url = cleanVideoUrl(b.url);
         if (url && out.videos.length < 6) out.videos.push({ url, yt: youtubeId(url), title: oneLine(b.title || b.caption || 'Video explanation', 120) });
+        break;
+      }
+      case 'widget': {
+        const url = publishedAppUrl(b);
+        if (url && out.apps.length < 4) {
+          const app = { url, title: oneLine(b.title || 'Explore this question', 120) };
+          out.apps.push(app);
+          out.blocks.push({ t: 'app', part: head, url, title: app.title });
+        }
         break;
       }
       default: break;
@@ -481,7 +569,7 @@ function codeBox(code, link, button) {
 // The service
 // ═══════════════════════════════════════════════════════════
 // store: see psle-store.js. ai: createChungGpt (daily-question-ai.js), or null.
-function createPsleService({ store, http, hashIp, ai = null, seed = [], verifyIdToken = async () => { throw new Error('no auth'); },
+function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts = [], verifyIdToken = async () => { throw new Error('no auth'); },
   now = Date.now, random = randomInt, randomKey = newSessionKey, report = () => {} }) {
   const ipOf = req => String(req.ip || (req.socket && req.socket.remoteAddress) || 'unknown');
   const hourQuota = (name, req, at, maximum) => {
@@ -494,10 +582,24 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], verifyId
   let cache = null;
   async function papers(at) {
     if (cache && at - cache.at < PAPER_CACHE_MS) return cache;
-    const { saved, map } = await store.loadPapers();
+    const { saved, map = {}, recurring = null } = await store.loadPapers();
     const list = mergePapers(saved, seed);
     const byId = new Map(list.map(q => [q.id, q]));
-    cache = { at, list, byId, map: map || {} };
+    // The 🎬 / 🧩 marks and the bank topic for every linked question, read in one go.
+    const extra = new Map();
+    const linkedIds = list.map(q => map[q.id]).filter(Boolean).map(String);
+    if (linkedIds.length && store.loadBankMany) {
+      try {
+        const banks = await store.loadBankMany(linkedIds);
+        for (const q of list) {
+          const bank = map[q.id] && banks.get(String(map[q.id]));
+          if (!bank) continue;
+          const v = bankView(bank);
+          extra.set(q.id, { topic: typeof bank.topic === 'string' ? bank.topic : '', videos: v.videos, apps: v.apps });
+        }
+      } catch { report('psle-bank-many-failed'); }
+    }
+    cache = { at, list, byId, map, extra, concepts: mergeConcepts(recurring, concepts, byId) };
     return cache;
   }
   async function questionWithBank(id, at) {
@@ -548,11 +650,11 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], verifyId
     const record = await buyerFrom(body, at);
     const [p, content] = await Promise.all([papers(at), store.getContent()]);
     const c = readContent(content);
-    const list = p.list.map(q => listItem(q, !!p.map[q.id], c.videos.filter(v => v.year && videoFor(v, q) && v.n).length));
+    const list = p.list.map(q => listItem(q, !!p.map[q.id], p.extra.get(q.id), c.videos.filter(v => v.year && v.n && videoFor(v, q))));
     const years = [...new Set(list.map(q => q.year))];
     const used = await store.usage(record.code, sgDayKey(at)).catch(() => ({ mark: 0, buddy: 0 }));
     return { ok: true, now: at, buyer: { email: record.email, name: record.name || '', code: showAccessCode(record.code) },
-      years, questions: list, intro: c.intro, links: c.links, videos: c.videos.map(publicVideo),
+      years, questions: list, concepts: p.concepts, intro: c.intro, links: c.links, videos: c.videos.map(publicVideo),
       left: { mark: Math.max(0, LIMITS.markPerDay - (used.mark || 0)), buddy: Math.max(0, LIMITS.buddyPerDay - (used.buddy || 0)),
         markPerDay: LIMITS.markPerDay, buddyPerDay: LIMITS.buddyPerDay },
       ai: !!ai };
@@ -567,8 +669,9 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], verifyId
     const videos = view.videos.map(v => ({ title: v.title, url: v.url, yt: v.yt, from: 'question' }))
       .concat(c.videos.filter(v => v.year && videoFor(v, q)).map(v => Object.assign(publicVideo(v), { from: v.n ? 'question' : 'paper' })));
     // The bank's answer spaces are shown as boxes; the answers themselves wait for "Show answer".
-    return { ok: true, question: Object.assign(listItem(q, linked, 0), {
-      blocks: view.blocks, videos, autoCheck: q.bk === 'A' ? !!(view.mcq || keyOption(q.ans)) : false,
+    const p = await papers(at);
+    return { ok: true, question: Object.assign(listItem(q, linked, p.extra.get(q.id), []), {
+      blocks: view.blocks, videos, apps: view.apps, autoCheck: q.bk === 'A' ? !!(view.mcq || keyOption(q.ans)) : false,
       optionCount: view.mcq ? view.mcq.count : 4 }) };
   }
 
@@ -885,7 +988,7 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], verifyId
 module.exports = {
   PSLE_ROOT, CODES, SHEETS, SHEET_DIR, SHEET_ID, PAGE_URL, MAIL_PREFIX, LIMITS, STATUSES, TRIAL_ADMINS, ACCESS_CODE_PATTERN, SESSION_KEY,
   newAccessCode, normalAccessCode, showAccessCode, newSessionKey, sha256, accessLink, adminCode,
-  mergePapers, cleanPaperQuestion, keyOption, listItem, bankView, youtubeId, cleanVideos, cleanLinks, readContent, videoFor,
+  mergePapers, mergeConcepts, publishedAppUrl, appSourceHash, cleanPaperQuestion, keyOption, listItem, bankView, youtubeId, cleanVideos, cleanLinks, readContent, videoFor,
   MARK_SYSTEM, BUDDY_SYSTEM, questionContext, answerKeyText, markPrompt, cleanMark, buddyPrompt, cleanMessages,
   codeMail, welcomeMail, plain, sgDayKey, fmtMoment,
   createPsleService

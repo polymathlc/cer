@@ -86,7 +86,7 @@ const psle = createPsleService({
   store: createPsleStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid,
     bucket: getStorage().bucket('mathgen--app.firebasestorage.app') }),
   http: createHttp(report), hashIp: hash, verifyIdToken: token => getAuth().verifyIdToken(token), report,
-  seed: require('./psle-seed.json'),
+  seed: require('./psle-seed.json'), concepts: require('./psle-seed-concepts.json'),
   ai: createChungGpt({ apiKey: () => openaiKey.value() })
 });
 // The /test diagnostic test site: the teacher sets up a test from the /math and /cer

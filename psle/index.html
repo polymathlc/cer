@@ -146,7 +146,45 @@
   .chip { font-size: 12px; font-weight: 700; background: var(--line-soft); padding: 2px 9px; border-radius: 999px; color: var(--ink-soft); }
   .chip.topic { background: var(--deep-soft); color: #0b4c53; }
   .chip.done { background: var(--good-bg); color: var(--good); }
-  .q-go { flex: none; color: var(--muted); font-size: 20px; }
+  .q-go { flex: none; color: var(--muted); font-size: 20px; background: none; border: none; cursor: pointer; padding: 4px 2px; }
+
+  /* ─── v1.2.0: browse by year / topic / concept, 🎬 and 🧩 marks ─── */
+  .q-row { cursor: default; padding: 8px 10px 8px 8px; }
+  .q-open { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; background: none; border: none; text-align: left; cursor: pointer; padding: 2px 4px; font: inherit; color: inherit; }
+  .q-num small { display: block; font-size: 10px; font-weight: 700; opacity: .8; line-height: 1; }
+  .q-num { flex-direction: column; }
+  .q-marks { display: flex; gap: 6px; flex: none; }
+  .mk-btn { display: inline-flex; align-items: center; gap: 5px; border: none; border-radius: 10px; padding: 8px 10px; min-height: 40px; font-weight: 700; font-size: 13px; cursor: pointer; transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease; }
+  .mk-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-btn); }
+  .mk-btn.vid { background: #FDE2E4; color: #9B1C2C; }
+  .mk-btn.app { background: #E3F0FF; color: #1B4F91; }
+  .mk { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; margin-right: 4px; }
+  .mk.vid { background: #FDE2E4; color: #9B1C2C; } .mk.app { background: #E3F0FF; color: #1B4F91; }
+  .yc-marks { display: block; margin-top: 6px; }
+  .legend { font-size: 12.5px; color: var(--muted); margin: 4px 0 6px; }
+  .legend .mk { margin: 0 2px 0 8px; } .legend .mk:first-child { margin-left: 0; }
+  .browse { display: inline-flex; gap: 4px; background: var(--white); border-radius: 14px; padding: 4px; box-shadow: var(--shadow-card); margin-bottom: var(--space-md); flex-wrap: wrap; }
+  .browse-tab { border: none; background: none; border-radius: 10px; padding: 9px 16px; font-weight: 700; font-size: 14px; color: var(--ink-soft); cursor: pointer; min-height: 40px; }
+  .browse-tab.on { background: var(--deep); color: #fff; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .topic-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: 16px; cursor: pointer; border: none; text-align: left; display: flex; flex-direction: column; gap: 6px; transition: box-shadow .25s ease, transform .25s ease; animation: scaleIn .35s ease both; }
+  .topic-card:hover { box-shadow: var(--shadow-modal); transform: translateY(-2px); }
+  .topic-card b { font-size: 1.05rem; line-height: 1.3; }
+  .topic-card span { font-size: 13px; color: var(--muted); }
+  .topic-card .chip.topic { align-self: flex-start; color: #0b4c53; }
+  .topic-card .tc-years { font-size: 12px; }
+  .year-head h2 small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .set-note { background: var(--gold); color: var(--gold-ink); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 10px; }
+  .sb-hint { display: flex; gap: 10px; align-items: center; background: var(--deep-soft); color: #0b4c53; border-radius: 12px; padding: 9px 14px; font-size: 13.5px; margin-bottom: 10px; }
+  .sb-hint span:first-child { font-size: 20px; }
+  .q-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .qf { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; color: var(--ink-soft); cursor: pointer; min-height: 34px; }
+  .qf.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .qf:disabled { opacity: .45; cursor: default; }
+  .app-row { display: grid; gap: 8px; margin: 14px 0 0; }
+  .app-open { display: flex; align-items: center; gap: 10px; background: #E3F0FF; color: #1B4F91; border-radius: 12px; padding: 12px 14px; text-decoration: none; font-size: 14.5px; }
+  .app-open span { margin-left: auto; font-size: 13px; font-weight: 700; }
+  @media (max-width: 560px) { .mk-btn span { display: none; } .mk-btn { padding: 8px; } .q-num { width: 40px; height: 40px; } }
 
   /* ─── Question sheet ─── */
   .sheet-bg { position: fixed; inset: 0; background: rgba(20,20,20,.45); z-index: 60; display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 18px 10px; }
@@ -321,6 +359,8 @@
   .a4-opts div { margin: 0 0 3px; }
   .a4-qr { float: right; width: 92px; margin: 0 0 6px 14px; text-align: center; font-size: 9.5px; line-height: 1.15; color: #444; }
   .a4-ref { font-size: 13px; color: #555; font-style: italic; }
+  .a4-app { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; font-size: 12px; color: #333; }
+  .a4-app svg { width: 72px; height: auto; flex: none; }
   .a4-lines { margin-top: 6px; }
   .a4-lines div { border-bottom: 1px solid #888; height: 30px; font-size: 12.5px; color: #555; padding-top: 10px; box-sizing: border-box; }
   .a4-mcq { margin-top: 6px; }
@@ -451,7 +491,7 @@
     <div class="welcome">
       <div>
         <h1 id="hello">Welcome</h1>
-        <p>Pick a year, then open any question.</p>
+        <p>Browse the papers by year, topic or concept. Tap 🎬 or 🧩 to watch a video or open an app. Print any set, and it opens whole in 🤖 Study Buddy.</p>
       </div>
       <div class="allowance" id="allowance"></div>
     </div>
@@ -490,7 +530,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
 <script>
-const PSLE_PAGE_VERSION = 'v1.1.0';
+const PSLE_PAGE_VERSION = 'v1.2.0';
 const API = 'https://us-central1-mathgen--app.cloudfunctions.net/';
 const PORTAL_URL = API + 'pslePortal';
 const ADMIN_URL = API + 'psleAdmin';
@@ -665,15 +705,19 @@ function renderPortal() {
   if (portalTab === 'app') return renderApp();
   return renderYears();
 }
-// #y=2024 a year · #q=s_2024_29 a question · #videos · #app
+// #y=2024 a year · #t=Heat a topic · #c=r1 a concept · #q=s_2024_29 a question · #videos · #app
 function route() {
   if (!home) return;
   const h = location.hash;
   let m;
   if ((m = /^#y=(\d{4})$/.exec(h))) { setTab('papers'); renderYear(m[1]); return; }
+  if ((m = /^#t=([^&]{1,200})$/.exec(h))) { setTab('papers'); let t = ''; try { t = decodeURIComponent(m[1]); } catch (e) {} renderTopic(t); return; }
+  if ((m = /^#c=([A-Za-z0-9_-]{1,40})$/.exec(h))) { setTab('papers'); renderConcept(m[1]); return; }
   if ((m = /^#q=([A-Za-z0-9_-]{1,64})$/.exec(h))) {
     const q = home.questions.find(x => x.id === m[1]);
-    setTab('papers'); if (q) { renderYear(q.year); openQuestion(q.id); } else renderYears();
+    // Behind the question: the list it was opened from (a topic or concept page stays).
+    setTab('papers');
+    if (q) { if (!document.querySelector('#set-pdf')) renderYear(q.year); openQuestion(q.id); } else renderYears();
     return;
   }
   if ((m = /^#sb=([A-Za-z0-9_-]{22})(?:&p=(\d{1,2}))?$/.exec(h))) {
@@ -686,70 +730,246 @@ function route() {
   if (h === '#app') { portalTab = 'app'; return renderPortal(); }
   renderPortal();
 }
-window.addEventListener('hashchange', () => {
+// The list a question was opened from, so closing it goes back there.
+let lastListHash = '';
+window.addEventListener('hashchange', e => {
+  try { lastListHash = new URL(e.oldURL).hash; } catch (err) { lastListHash = ''; }
   if (location.hash === '#admin') { enterAdmin(); return; }
   if (!$('view-admin').classList.contains('hidden')) { if (session) loadPortal(); else renderSignIn(); return; }
   if (home) { if (!/^#q=/.test(location.hash)) closeSheet(true); route(); }
 });
 
-function topics() { return [...new Set(home.questions.map(q => q.topic).filter(Boolean))].sort(); }
+// ═══════════════════════════════════════════════════════════
+// 📄 Papers, the way CER's 🎓 PSLE Papers are laid out (v1.2.0)
+//
+// Zhi Kai: "the portal for parents who bought the papers should be like the /cer
+// system's psle paper segment. parents can print by year, by topic or by concepts
+// and study buddy is for the whole pdf rather than individual questions. each year
+// should show list of questions and which ones have videos and app. clicking them
+// access the apps and videos directly."
+//
+//   📅 By year     every paper; a year lists its questions, Booklet A then B, each
+//                  marked 🎬 (a video) and 🧩 (a question app). Tapping the mark
+//                  plays the video or opens the app at once.
+//   🧭 By topic    CER's topics (the bank question's topic first, as ppTopicOf);
+//                  print one topic across every year, or one year of it.
+//   🔁 By concept  CER's recurring concepts (ppRecurring), the questions that test
+//                  the same idea year after year; print one concept (ppPrintConcept).
+// Every print is one PDF that also opens, whole, in 🤖 Study Buddy. There is no
+// one-question Study Buddy any more: Study Buddy is for the whole PDF.
+//
+// NO SECOND SIGN-UP. Videos are YouTube (played here) or a plain link; an app is the
+// question app's public viewer (polymathlc.github.io/cer/question-app.html), which
+// needs no account. Nothing here sends a parent to a CER or Study Buddy sign-in.
+// ═══════════════════════════════════════════════════════════
+const APP_VIEWER = 'https://polymathlc.github.io/cer/question-app.html';
+const BROWSE = [['years', '📅 By year'], ['topics', '🧭 By topic'], ['concepts', '🔁 By concept']];
+let browse = local('browse') || 'years';
+if (!BROWSE.some(b => b[0] === browse)) browse = 'years';
+const listFilter = { only: '' };   // '' | 'video' | 'app' on a question list
+
+function topics() { return [...new Set(home.questions.map(q => q.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b)); }
+const byPaperOrder = (a, b) => Number(b.year) - Number(a.year) || a.bk.localeCompare(b.bk) || a.n - b.n;
+const hasVideo = q => !!(q.vids && q.vids.length);
+const hasApp = q => !!(q.apps && q.apps.length);
+// Plain text (headings), or with html the 🎬 / 🧩 counts as coloured marks (cards).
+function countLine(qs, html) {
+  const v = qs.filter(hasVideo).length, a = qs.filter(hasApp).length;
+  const base = qs.length + ' question' + (qs.length === 1 ? '' : 's') + ' · ' + qs.reduce((s, q) => s + q.marks, 0) + ' marks';
+  if (html) return base + (v || a ? '</span><span class="yc-marks">' + (v ? '<span class="mk vid">🎬 ' + v + '</span>' : '') + (a ? '<span class="mk app">🧩 ' + a + '</span>' : '') : '');
+  return base + (v ? ' · 🎬 ' + v : '') + (a ? ' · 🧩 ' + a : '');
+}
+function conceptQs(c) { const set = new Set(c.hits); return home.questions.filter(q => set.has(q.id)).sort(byPaperOrder); }
+function topicQs(topic, year) { return home.questions.filter(q => q.topic === topic && (!year || q.year === year)).sort(byPaperOrder); }
+
+function browseBar() {
+  return '<div class="browse" role="tablist" aria-label="Browse the papers">' + BROWSE.map(b => '<button class="browse-tab' + (browse === b[0] ? ' on' : '')
+    + '" type="button" role="tab" id="tab-' + b[0] + '" data-browse="' + b[0] + '" aria-selected="' + (browse === b[0]) + '">' + b[1] + '</button>').join('') + '</div>';
+}
+function legend() {
+  return '<p class="legend"><span class="mk vid">🎬</span> has a video <span class="mk app">🧩</span> has an app. Tap a mark to open it straight away.</p>';
+}
+
 function renderYears() {
-  const years = home.years;
   const body = $('portal-body');
-  const searching = !!(paperFilter.text || paperFilter.topic);
-  body.innerHTML = '<div class="search-row"><input type="search" id="q-search" placeholder="Search every paper: a topic or a word, e.g. magnets, food web" value="' + escapeHtml(paperFilter.text) + '">'
-    + '<select id="q-topic" aria-label="Topic"><option value="">All topics</option>' + topics().map(x => '<option' + (x === paperFilter.topic ? ' selected' : '') + '>' + escapeHtml(x) + '</option>').join('') + '</select></div>'
+  const searching = !!paperFilter.text;
+  body.innerHTML = '<div id="sheets-strip"></div>' + browseBar()
+    + '<div class="search-row"><input type="search" id="q-search" placeholder="Search every paper: a topic or a word, e.g. magnets, food web" value="' + escapeHtml(paperFilter.text) + '"></div>'
     + '<div id="papers-out"></div>';
-  body.insertAdjacentHTML('afterbegin', '<div id="sheets-strip"></div>');
   renderSheetsStrip();
   const draw = () => {
     const out = $('papers-out');
-    if (paperFilter.text || paperFilter.topic) {
+    if (paperFilter.text) {
       const words = paperFilter.text.toLowerCase().split(/\s+/).filter(Boolean);
-      const hits = home.questions.filter(q => (!paperFilter.topic || q.topic === paperFilter.topic)
-        && words.every(w => (q.title + ' ' + q.topic + ' ' + q.year + ' q' + q.n).toLowerCase().includes(w)));
-      out.innerHTML = '<p class="note" style="margin-bottom:8px">' + hits.length + ' question' + (hits.length === 1 ? '' : 's') + ' found</p>'
+      const hits = home.questions.filter(q => words.every(w => (q.title + ' ' + q.topic + ' ' + q.year + ' q' + q.n).toLowerCase().includes(w)));
+      out.innerHTML = '<p class="note" style="margin-bottom:8px">' + hits.length + ' question' + (hits.length === 1 ? '' : 's') + ' found</p>' + legend()
         + '<div class="q-list">' + hits.slice(0, 200).map(q => qRow(q, true)).join('') + '</div>';
       return;
     }
-    out.innerHTML = '<div class="years">' + years.map((y, i) => {
+    if (browse === 'topics') { out.innerHTML = topicCards(); return; }
+    if (browse === 'concepts') { out.innerHTML = conceptCards(); return; }
+    out.innerHTML = '<div class="years">' + home.years.map((y, i) => {
       const qs = home.questions.filter(q => q.year === y);
       const tried = qs.filter(q => done.has(q.id)).length;
+      const v = qs.filter(hasVideo).length, a = qs.filter(hasApp).length;
       return '<button class="year-card" type="button" data-year="' + y + '" style="animation-delay:' + Math.min(i * 0.03, 0.4) + 's"><b>' + y + '</b><span>' + qs.length + ' questions · '
-        + qs.reduce((s, q) => s + q.marks, 0) + ' marks</span><div class="bar" title="' + tried + ' tried"><i style="width:' + Math.round(100 * tried / Math.max(1, qs.length)) + '%"></i></div></button>';
+        + qs.reduce((s, q) => s + q.marks, 0) + ' marks</span>'
+        + (v || a ? '<span class="yc-marks">' + (v ? '<span class="mk vid">🎬 ' + v + '</span>' : '') + (a ? '<span class="mk app">🧩 ' + a + '</span>' : '') + '</span>' : '')
+        + '<div class="bar" title="' + tried + ' tried"><i style="width:' + Math.round(100 * tried / Math.max(1, qs.length)) + '%"></i></div></button>';
     }).join('') + '</div>';
   };
   draw();
   $('q-search').addEventListener('input', e => { paperFilter.text = e.target.value.trim(); draw(); });
-  $('q-topic').addEventListener('change', e => { paperFilter.topic = e.target.value; draw(); });
   body.onclick = e => {
+    const t = e.target.closest('[data-browse]');
+    if (t) { browse = t.dataset.browse; local('browse', browse); paperFilter.text = ''; renderYears(); return; }
+    if (onMark(e)) return;
     const y = e.target.closest('[data-year]'); if (y) { location.hash = '#y=' + y.dataset.year; return; }
+    const tp = e.target.closest('[data-topic]'); if (tp) { location.hash = '#t=' + encodeURIComponent(tp.dataset.topic); return; }
+    const c = e.target.closest('[data-concept]'); if (c) { location.hash = '#c=' + c.dataset.concept; return; }
     const q = e.target.closest('[data-q]'); if (q) location.hash = '#q=' + q.dataset.q;
   };
   if (searching) $('q-search').focus();
 }
+function topicCards() {
+  const list = topics();
+  if (!list.length) return '<div class="state">The topics will appear here once the papers have them.</div>';
+  return '<p class="note" style="margin-bottom:10px">Every PSLE question on one topic, from every year. Open a topic to see its questions, then print it.</p>'
+    + '<div class="cards">' + list.map((t, i) => {
+      const qs = topicQs(t);
+      const years = [...new Set(qs.map(q => q.year))];
+      return '<button class="topic-card" type="button" data-topic="' + escapeHtml(t) + '" style="animation-delay:' + Math.min(i * 0.025, 0.4) + 's"><b>' + escapeHtml(t) + '</b>'
+        + '<span>' + countLine(qs, true) + '</span><span class="tc-years">' + (years.length > 1 ? years[years.length - 1] + '–' + years[0] : years[0] || '') + '</span></button>';
+    }).join('') + '</div>';
+}
+function conceptCards() {
+  const list = home.concepts || [];
+  if (!list.length) return '<div class="state">Mr Chung\'s recurring concepts will appear here.</div>';
+  return '<p class="note" style="margin-bottom:10px">The ideas PSLE tests again and again, from CER\'s 🔁 Recurring Concepts. Each one gathers the questions that test it across the years.</p>'
+    + '<div class="cards">' + list.map((c, i) => {
+      const qs = conceptQs(c);
+      const years = [...new Set(qs.map(q => q.year))];
+      return '<button class="topic-card concept" type="button" data-concept="' + escapeHtml(c.id) + '" style="animation-delay:' + Math.min(i * 0.025, 0.4) + 's">'
+        + (c.topic ? '<span class="chip topic">' + escapeHtml(c.topic) + '</span>' : '') + '<b>' + escapeHtml(c.concept) + '</b>'
+        + '<span>' + countLine(qs, true) + '</span><span class="tc-years">Tested in ' + years.length + ' year' + (years.length === 1 ? '' : 's') + '</span></button>';
+    }).join('') + '</div>';
+}
+
+// One question in a list: the row opens the question; 🎬 and 🧩 open the video or
+// the app directly (separate buttons, never nested inside the row's own button).
 function qRow(q, withYear) {
-  return '<button class="q-row' + (q.kind === 'mcq' ? ' mcq' : '') + '" type="button" data-q="' + escapeHtml(q.id) + '">'
-    + '<span class="q-num">Q' + q.n + '</span><span class="q-main"><span class="q-title">' + escapeHtml(q.title || 'Question ' + q.n) + '</span>'
-    + '<span class="q-meta">' + (withYear ? '<span class="chip">' + q.year + '</span>' : '') + (q.topic ? '<span class="chip topic">' + escapeHtml(q.topic) + '</span>' : '')
+  const vids = q.vids || [], apps = q.apps || [];
+  return '<div class="q-row' + (q.kind === 'mcq' ? ' mcq' : '') + '">'
+    + '<button class="q-open" type="button" data-q="' + escapeHtml(q.id) + '" aria-label="Open ' + escapeHtml(qLabel(q)) + '">'
+    + '<span class="q-num">' + (withYear ? '<small>' + q.year + '</small>' : '') + 'Q' + q.n + '</span><span class="q-main"><span class="q-title">' + escapeHtml(q.title || 'Question ' + q.n) + '</span>'
+    + '<span class="q-meta">' + (q.topic ? '<span class="chip topic">' + escapeHtml(q.topic) + '</span>' : '')
     + '<span class="chip">' + marksText(q.marks) + '</span>' + (q.linked ? '<span class="chip" title="The question itself is shown in the portal">🖼️ question inside</span>' : '')
-    + (q.videos ? '<span class="chip">🎬 ' + q.videos + '</span>' : '') + (done.has(q.id) ? '<span class="chip done">✓ tried</span>' : '') + '</span></span>'
-    + '<span class="q-go" aria-hidden="true">›</span></button>';
+    + (done.has(q.id) ? '<span class="chip done">✓ tried</span>' : '') + '</span></span></button>'
+    + '<span class="q-marks">'
+    + (vids.length ? '<button class="mk-btn vid" type="button" data-vid="' + escapeHtml(q.id) + '" title="Play the video' + (vids.length > 1 ? 's' : '') + '">🎬<span>Video' + (vids.length > 1 ? ' ×' + vids.length : '') + '</span></button>' : '')
+    + (apps.length ? '<button class="mk-btn app" type="button" data-app="' + escapeHtml(q.id) + '" title="Open the app">🧩<span>App' + (apps.length > 1 ? ' ×' + apps.length : '') + '</span></button>' : '')
+    + '</span><button class="q-go" type="button" data-q="' + escapeHtml(q.id) + '" aria-hidden="true" tabindex="-1">›</button></div>';
+}
+// A 🎬 / 🧩 tap anywhere: true when it was one.
+function onMark(e) {
+  const v = e.target.closest('[data-vid]');
+  if (v) { e.stopPropagation(); openVideos(v.dataset.vid); return true; }
+  const a = e.target.closest('[data-app]');
+  if (a) { e.stopPropagation(); openApps(a.dataset.app); return true; }
+  return false;
+}
+function openNewTab(url) {
+  const w = window.open(url, '_blank');
+  if (w) { try { w.opener = null; } catch (e) { /* cross-origin already */ } } else location.href = url;
+}
+// Only the question app's public viewer, nothing else, is opened as an app.
+function safeAppUrl(url) {
+  try { const u = new URL(url); return u.origin + u.pathname === APP_VIEWER && !u.search ? u.href : ''; } catch (e) { return ''; }
+}
+function openVideos(id) {
+  const q = home.questions.find(x => x.id === id); if (!q || !hasVideo(q)) return;
+  // One plain (non-YouTube) link: straight there.
+  if (q.vids.length === 1 && !q.vids[0].yt) { openNewTab(q.vids[0].url); return; }
+  modal('<h2>🎬 ' + escapeHtml(qLabel(q)) + '</h2><p class="sub">' + escapeHtml(q.title || '') + '</p><div class="videos">' + q.vids.map(v => videoHtml(v, true)).join('') + '</div>'
+    + '<div class="modal-foot"><button class="btn ghost" type="button" data-q-open="' + escapeHtml(q.id) + '">Open the question</button><button class="btn deep" type="button" id="vid-close">Done</button></div>', true);
+  $('vid-close').onclick = closeModal;
+  document.querySelector('[data-q-open]').onclick = () => { closeModal(); location.hash = '#q=' + q.id; };
+  markDone(q.id);
+}
+function openApps(id) {
+  const q = home.questions.find(x => x.id === id); if (!q || !hasApp(q)) return;
+  const apps = q.apps.map(a => Object.assign({}, a, { url: safeAppUrl(a.url) })).filter(a => a.url);
+  if (!apps.length) return;
+  if (apps.length === 1) { openNewTab(apps[0].url); return; }
+  modal('<h2>🧩 ' + escapeHtml(qLabel(q)) + '</h2><p class="sub">Pick an app. It opens in a new tab, no sign-in needed.</p><div class="link-list">'
+    + apps.map(a => '<a class="link-card" href="' + escapeHtml(a.url) + '" target="_blank" rel="noopener"><span class="li-icon">🧩</span><span><b>' + escapeHtml(a.title) + '</b></span><span style="margin-left:auto;color:var(--muted)">↗</span></a>').join('') + '</div>');
+}
+
+function questionList(qs, { grouped, withYear } = {}) {
+  const only = listFilter.only;
+  const shown = qs.filter(q => (only !== 'video' || hasVideo(q)) && (only !== 'app' || hasApp(q)));
+  const v = qs.filter(hasVideo).length, a = qs.filter(hasApp).length;
+  const filters = '<div class="q-filter" role="group" aria-label="Show">'
+    + [['', 'All ' + qs.length], ['video', '🎬 With a video · ' + v], ['app', '🧩 With an app · ' + a]]
+      .map(f => '<button type="button" class="qf' + (only === f[0] ? ' on' : '') + '" data-only="' + f[0] + '"' + ((f[0] === 'video' && !v) || (f[0] === 'app' && !a) ? ' disabled' : '') + '>' + f[1] + '</button>').join('') + '</div>';
+  let html = filters + legend();
+  if (!shown.length) return html + '<div class="state">No question here has one yet.</div>';
+  if (grouped === 'booklet') {
+    const A = shown.filter(q => q.bk === 'A'), B = shown.filter(q => q.bk === 'B');
+    if (A.length) html += '<div class="booklet-title">Booklet A · multiple choice · ' + A.length + ' questions</div><div class="q-list">' + A.map(q => qRow(q)).join('') + '</div>';
+    if (B.length) html += '<div class="booklet-title">Booklet B · open-ended · ' + B.length + ' questions</div><div class="q-list">' + B.map(q => qRow(q)).join('') + '</div>';
+    return html;
+  }
+  const years = [...new Set(shown.map(q => q.year))];
+  return html + years.map(y => {
+    const ys = shown.filter(q => q.year === y);
+    return '<div class="booklet-title">PSLE ' + y + ' · ' + ys.length + ' question' + (ys.length === 1 ? '' : 's') + '</div><div class="q-list">' + ys.map(q => qRow(q, withYear)).join('') + '</div>';
+  }).join('');
+}
+// The page for one set of questions: a year, a topic or a concept.
+function renderSet({ title, sub, qs, back, grouped, actions, exportSet, note }) {
+  const body = $('portal-body');
+  const draw = () => {
+    body.innerHTML = '<div class="year-head"><button class="btn ghost small" type="button" id="back-list">‹ ' + escapeHtml(back) + '</button><h2>' + escapeHtml(title) + (sub ? '<small>' + escapeHtml(sub) + '</small>' : '') + '</h2>'
+      + (actions || '') + '<button class="btn deep small" type="button" id="set-pdf" title="Make a PDF to print; it also opens whole in Study Buddy">🖨️ Print · PDF</button></div>'
+      + (note ? '<div class="set-note">' + note + '</div>' : '')
+      + '<div class="sb-hint"><span>🤖</span><span>Every PDF you print also opens <b>whole</b> in Study Buddy, where your child writes on the pages and asks for hints.</span></div>'
+      + questionList(qs, { grouped });
+  };
+  draw();
+  body.onclick = e => {
+    if (e.target.closest('#back-list')) { history.replaceState(null, '', location.pathname); listFilter.only = ''; renderYears(); return; }
+    if (e.target.closest('#set-pdf')) { openExport(exportSet()); return; }
+    const f = e.target.closest('[data-only]'); if (f) { listFilter.only = f.dataset.only; draw(); return; }
+    if (onMark(e)) return;
+    const q = e.target.closest('[data-q]'); if (q) { location.hash = '#q=' + q.dataset.q; return; }
+    const k = e.target.closest('#year-key'); if (k) openYearKey(k.dataset.year);
+  };
 }
 function renderYear(year) {
   const qs = home.questions.filter(q => q.year === year);
   if (!qs.length) { renderYears(); return; }
-  const a = qs.filter(q => q.bk === 'A'), b = qs.filter(q => q.bk === 'B');
-  const body = $('portal-body');
-  body.innerHTML = '<div class="year-head"><button class="btn ghost small" type="button" id="back-years">‹ All years</button><h2>PSLE Science ' + year + '</h2>'
-    + '<button class="btn ghost small" type="button" id="year-key">🔑 Answer key</button>'
-    + '<button class="btn deep small" type="button" id="year-pdf" title="Make a PDF to print, and open it in Study Buddy to write on">📄 Export PDF · Study Buddy</button></div>'
-    + (a.length ? '<div class="booklet-title">Booklet A · multiple choice · ' + a.length + ' questions</div><div class="q-list">' + a.map(q => qRow(q)).join('') + '</div>' : '')
-    + (b.length ? '<div class="booklet-title">Booklet B · open-ended · ' + b.length + ' questions</div><div class="q-list">' + b.map(q => qRow(q)).join('') + '</div>' : '');
-  $('back-years').onclick = () => { history.replaceState(null, '', location.pathname); renderYears(); };
-  $('year-key').onclick = () => openYearKey(year);
-  $('year-pdf').onclick = () => openExport(year);
-  body.onclick = e => { const q = e.target.closest('[data-q]'); if (q) location.hash = '#q=' + q.dataset.q; };
+  if (browse !== 'years') { browse = 'years'; local('browse', browse); }
+  renderSet({ title: 'PSLE Science ' + year, sub: countLine(qs), qs, back: 'All years', grouped: 'booklet',
+    actions: '<button class="btn ghost small" type="button" id="year-key" data-year="' + year + '">🔑 Answer key</button>',
+    exportSet: () => ({ title: 'PSLE Science ' + year, short: 'PSLE ' + year, qs, year }) });
+}
+function renderTopic(topic, year) {
+  const all = topicQs(topic);
+  if (!all.length) { renderYears(); return; }
+  if (browse !== 'topics') { browse = 'topics'; local('browse', browse); }
+  const years = [...new Set(all.map(q => q.year))];
+  renderSet({ title: topic, sub: 'Every PSLE year · ' + countLine(all), qs: all, back: 'All topics',
+    exportSet: () => ({ title: topic + ' · PSLE Science past-paper questions', short: topic, qs: all, years }) });
+}
+function renderConcept(id) {
+  const c = (home.concepts || []).find(x => x.id === id);
+  if (!c) { renderYears(); return; }
+  if (browse !== 'concepts') { browse = 'concepts'; local('browse', browse); }
+  const qs = conceptQs(c);
+  renderSet({ title: c.concept, sub: (c.topic ? c.topic + ' · ' : '') + countLine(qs), qs, back: 'All concepts', withYear: true,
+    note: c.note ? '🔁 ' + escapeHtml(c.note) : '',
+    exportSet: () => ({ title: c.concept, short: 'Concept: ' + c.concept, qs }) });
 }
 
 // ─── One question ───
@@ -758,7 +978,7 @@ function closeSheet(fromHash) {
   const bg = document.querySelector('.sheet-bg'); if (bg) bg.remove();
   document.body.style.overflow = '';
   if (!fromHash && current && /^#q=/.test(location.hash)) {
-    history.pushState(null, '', location.pathname + '#y=' + current.item.year);
+    if (current.from) history.back(); else history.pushState(null, '', location.pathname + '#y=' + current.item.year);
   }
   current = null;
 }
@@ -766,7 +986,8 @@ async function openQuestion(id) {
   const item = home.questions.find(q => q.id === id);
   if (!item) return;
   closeSheet(true);
-  current = { item, question: null, answer: null, mode: item.kind === 'mcq' ? 'pick' : 'cer', chat: [], cer: localJson('cer:' + id, {}) };
+  const from = /^#(y|t|c)=/.test(lastListHash) ? lastListHash : '';
+  current = { item, question: null, answer: null, mode: item.kind === 'mcq' ? 'pick' : 'cer', cer: localJson('cer:' + id, {}), from };
   const bg = document.createElement('div');
   bg.className = 'sheet-bg';
   bg.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><h2 id="sheet-title">Question ' + item.n + ' · ' + marksText(item.marks)
@@ -790,7 +1011,7 @@ function blocksHtml(blocks) {
     if (b.t === 'table') return '<table>' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + escapeHtml(c) + '</td>').join('') + '</tr>').join('') + '</table>';
     if (b.t === 'mcq') return '<ol class="opt-list">' + b.options.map((o, i) => '<li><b>(' + (i + 1) + ')</b> ' + escapeHtml(o.text) + (o.image ? '<img src="' + escapeHtml(o.image) + '" alt="Option ' + (i + 1) + '" loading="lazy">' : '') + '</li>').join('') + '</ol>';
     if (b.t === 'answer') return '<div class="answer-space">' + part + 'Your answer' + (b.marks ? ' · ' + marksText(b.marks) : '') + '</div>';
-    return '';
+    return '';   // 'app' blocks: shown as 🧩 buttons above the videos
   }).join('');
 }
 function videoHtml(v) {
@@ -804,11 +1025,14 @@ function renderSheet() {
   const prev = qs[i - 1], next = qs[i + 1];
   const content = q.blocks.length ? '<div class="q-content">' + blocksHtml(q.blocks) + '</div>'
     : '<div class="paper-note"><b>📖 Turn to ' + escapeHtml(item.year) + ' Booklet ' + item.bk + ', Question ' + item.n + ' in your printed paper.</b>' + escapeHtml(item.title) + '</div>';
+  // Study Buddy is for whole PDFs (print a year, topic or concept), not one question.
   const modes = item.kind === 'mcq'
-    ? [['pick', '✅ Answer it'], ['buddy', '🤖 Study Buddy'], ['key', '🔑 Answer key']]
-    : [['cer', '✍️ CER practice'], ['buddy', '🤖 Study Buddy'], ['key', '🔑 Answer key']];
+    ? [['pick', '✅ Answer it'], ['key', '🔑 Answer key']]
+    : [['cer', '✍️ CER practice'], ['key', '🔑 Answer key']];
+  const apps = (q.apps || []).filter(a => safeAppUrl(a.url));
   $('sheet-body').innerHTML = content
-    + (q.videos.length ? '<div class="videos">' + q.videos.map(videoHtml).join('') + '</div>' : '')
+    + (apps.length ? '<div class="app-row">' + apps.map(a => '<a class="app-open" href="' + escapeHtml(safeAppUrl(a.url)) + '" target="_blank" rel="noopener">🧩 <b>' + escapeHtml(a.title) + '</b><span>Open the app ↗</span></a>').join('') + '</div>' : '')
+    + (q.videos.length ? '<div class="videos">' + q.videos.map(v => videoHtml(v)).join('') + '</div>' : '')
     + '<div class="modes" role="tablist">' + modes.map(m => '<button class="mode' + (current.mode === m[0] ? ' on' : '') + '" type="button" data-mode="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>'
     + '<div id="mode-panel" class="mode-panel"></div>'
     + '<div class="sheet-nav">' + (prev ? '<button class="btn ghost small" type="button" data-go="' + prev.id + '">‹ Q' + prev.n + '</button>' : '<span></span>')
@@ -824,7 +1048,6 @@ function renderMode() {
   panel.onclick = null;
   if (current.mode === 'pick') return renderPick(panel);
   if (current.mode === 'cer') return renderCer(panel);
-  if (current.mode === 'buddy') return renderBuddy(panel);
   return renderKeyPanel(panel);
 }
 function answerHtml(a) {
@@ -911,19 +1134,6 @@ function renderCer(panel) {
     $('cer-show').onclick = () => { $('cer-key-out').innerHTML = answerHtml(current.answer); $('cer-show').remove(); };
   };
 }
-// 🤖 Study Buddy for one question: the question on its own A4 page, sent to Study
-// Buddy's PDF player (the same way as every export), where the child writes on it.
-function renderBuddy(panel) {
-  if (!home.ai) { panel.innerHTML = '<div class="state" style="box-shadow:none">' + escapeHtml(say('ai-unavailable')) + '</div>'; return; }
-  const ready = !!localJson('qsheets', {})[current.item.id];
-  panel.innerHTML = '<div class="qsb"><span class="buddy-face">🤖</span><b>Study Buddy</b>'
-    + '<p class="note">Study Buddy opens this question as a page to write on, with a pen and highlighter. Ask for a hint or a check of your working at any step. It helps one step at a time and never just gives the answer.</p>'
-    + '<button class="btn deep" type="button" id="qsb-go">' + (ready ? 'Open in Study Buddy again' : 'Open in Study Buddy') + '</button>'
-    + '<p class="note" id="qsb-step" style="margin-top:8px"></p>'
-    + '<p class="note">' + home.left.buddy + ' Study Buddy replies left today.</p></div>';
-  $('qsb-go').onclick = () => questionToStudyBuddy(panel);
-}
-
 // ─── A year's whole answer key ───
 async function openYearKey(year) {
   modal('<h2>🔑 PSLE Science ' + escapeHtml(year) + ': answer key</h2><p class="sub">Loading…</p>', true);
@@ -1031,12 +1241,18 @@ function openStudyBuddy(sheetId, page, sameTab) {
   if (w) { try { w.opener = null; } catch (e) { /* cross-origin already */ } } else location.href = url;
 }
 
-function openExport(year) {
+// set: { title, short, qs, year? } — a year's paper, a topic or a concept (renderSet).
+function openExport(set) {
   const p = exportPrefs();
+  const setYears = [...new Set(set.qs.map(q => q.year))].sort((a, b) => b - a);
+  const hasA = set.qs.some(q => q.bk === 'A'), hasB = set.qs.some(q => q.bk === 'B');
   const radio = (name, value, label, help) => '<label class="check"><input type="radio" name="' + name + '" value="' + value + '"' + (p[name] === value ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
   const box = (name, label, help) => '<label class="check"><input type="checkbox" name="' + name + '"' + (p[name] ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
-  modal('<h2>🖨️ Export PSLE ' + escapeHtml(year) + '</h2><p class="sub">Choose what goes into your PDF. Your choices are remembered on this device. Every PDF also opens in 🤖 Study Buddy, where your child can write on it and get hints.</p>'
-    + '<div class="opt-group"><h3>Questions</h3>' + radio('booklets', 'all', 'The whole paper') + radio('booklets', 'A', 'Booklet A only (multiple choice)') + radio('booklets', 'B', 'Booklet B only (open-ended)')
+  modal('<h2>🖨️ Print · ' + escapeHtml(set.short || set.title) + '</h2><p class="sub">' + set.qs.length + ' question' + (set.qs.length === 1 ? '' : 's') + '. Choose what goes into your PDF; your choices are remembered on this device. The whole PDF also opens in 🤖 Study Buddy, where your child writes on it and gets hints.</p>'
+    + '<div class="opt-group"><h3>Questions</h3>' + radio('booklets', 'all', set.year ? 'The whole paper' : 'All of them')
+    + (hasA ? radio('booklets', 'A', 'Multiple choice only (Booklet A)') : '') + (hasB ? radio('booklets', 'B', 'Open-ended only (Booklet B)') : '')
+    + (setYears.length > 1 ? '<label class="field" style="margin-top:8px">Years <select name="years"><option value="">Every year (' + setYears.length + ')</option>'
+      + setYears.map(y => '<option value="' + y + '">PSLE ' + y + ' only (' + set.qs.filter(q => q.year === y).length + ')</option>').join('') + '</select></label>' : '')
     + box('content', 'Print the question wording and pictures', 'Where the portal has the question. Otherwise a line points to your printed paper.')
     + box('lines', 'CER answer lines for open-ended questions', 'Claim, Evidence and Reasoning lines to write on.') + '</div>'
     + '<div class="opt-group"><h3>📱 App QR codes</h3><div class="quick" id="qr-quick">' + QR_QUICK.map(q => '<button type="button" data-qq="' + q[0] + '">' + q[1] + '</button>').join('') + '</div>'
@@ -1073,10 +1289,13 @@ function openExport(year) {
       wrap.classList.remove('hidden'); wrap.querySelector('i').style.width = Math.round(frac * 100) + '%';
       if (step) $('export-step').textContent = step;
     };
-    let qs = home.questions.filter(q => q.year === year);
+    const pickYear = (m.querySelector('[name=years]') || {}).value || '';
+    let qs = set.qs.slice();
     if (next.booklets !== 'all') qs = qs.filter(q => q.bk === next.booklets);
-    const title = 'PSLE Science ' + year + (next.booklets === 'all' ? '' : ' · Booklet ' + next.booklets);
-    const r = await makeSheet({ title, year, qs, opts: next, progress, isCancelled: () => cancelled });
+    if (pickYear) qs = qs.filter(q => q.year === pickYear);
+    if (!qs.length) { busy($('export-go'), false); m.querySelectorAll('input, #qr-quick button').forEach(x => { x.disabled = false; }); toast('No question matches those choices.', true); return; }
+    const title = set.title + (pickYear ? ' · PSLE ' + pickYear : '') + (next.booklets === 'all' ? '' : next.booklets === 'A' ? ' · multiple choice' : ' · open-ended');
+    const r = await makeSheet({ title, year: set.year || pickYear || (setYears.length === 1 ? setYears[0] : ''), qs, opts: next, progress, isCancelled: () => cancelled });
     if (cancelled) return;
     if (!r.ok) { busy($('export-go'), false); m.querySelectorAll('input, #qr-quick button').forEach(x => { x.disabled = false; }); toast(r.message, true); return; }
     showSheetReady(r);
@@ -1084,12 +1303,19 @@ function openExport(year) {
 }
 
 // The questions, their wording and the key, then the A4 pages, then the PDF.
-async function makeSheet({ title, year, qs, opts, progress, isCancelled = () => false, single = false }) {
+async function makeSheet({ title, year, qs, opts, progress, isCancelled = () => false }) {
   try {
     progress(0.02, 'Getting the questions…');
     const ids = qs.map(q => q.id);
-    const key = opts.key === 'none' ? null : await call({ action: 'yearKey', year });
-    const answers = {}; if (key && key.ok) key.answers.forEach(a => { answers[a.id] = a; });
+    // The key, one year's paper at a time (a topic or concept spans several years).
+    const answers = {};
+    if (opts.key !== 'none') {
+      const want = new Set(ids);
+      for (const y of [...new Set(qs.map(q => q.year))]) {
+        const key = await call({ action: 'yearKey', year: y });
+        if (key && key.ok) key.answers.forEach(a => { if (want.has(a.id)) answers[a.id] = a; });
+      }
+    }
     const content = {};
     if (opts.content) {
       const linked = qs.filter(q => q.linked);
@@ -1106,16 +1332,16 @@ async function makeSheet({ title, year, qs, opts, progress, isCancelled = () => 
     progress(0.24, 'Loading the PDF maker…');
     await Promise.all([loadLib('html2canvas'), loadLib('PDFLib')]);
     // A first layout, to count pages (the QR code's address is the same length, so the second layout matches).
-    const draft = blocksFor({ title, year, qs, content, answers, opts, single, sheetId: 'x'.repeat(22) });
+    const draft = blocksFor({ title, qs, content, answers, opts, sheetId: 'x'.repeat(22) });
     const stage = makeStage();
     let pages = await layoutPages(draft, stage);
     const keyPages = pages.map((pg, i) => (pg.key ? i + 1 : 0)).filter(Boolean);
-    if (pages.length > 60) { stage.remove(); return { ok: false, message: 'This PDF would be over 60 pages. Choose one booklet at a time.' }; }
+    if (pages.length > 60) { stage.remove(); return { ok: false, message: 'This PDF would be over 60 pages. Choose one booklet or one year at a time.' }; }
     progress(0.3, 'Saving to Study Buddy…');
     const made = await call({ action: 'sheetNew', title: title.slice(0, 120), year: year || '', ids, pages: pages.length, keyPages });
     if (!made.ok) { stage.remove(); return { ok: false, message: say(made.error) }; }
     const sheet = made.sheet;
-    pages = await layoutPages(blocksFor({ title, year, qs, content, answers, opts, single, sheetId: sheet.id }), stage);
+    pages = await layoutPages(blocksFor({ title, qs, content, answers, opts, sheetId: sheet.id }), stage);
     if (pages.length !== sheet.pages) { stage.remove(); return { ok: false, message: 'The pages moved while the PDF was being made. Please try again.' }; }
     const doc = await PDFLib.PDFDocument.create();
     doc.setTitle(title); doc.setAuthor('Polymath Learning Centre'); doc.setCreator('Polymath PSLE portal');
@@ -1131,7 +1357,7 @@ async function makeSheet({ title, year, qs, opts, progress, isCancelled = () => 
     const bytes = await doc.save();
     const printHtml = pages.map(pg => pg.html).join('');
     stage.remove();
-    if (bytes.length > MAX_PDF_BYTES) return { ok: false, message: 'This PDF is too big to save. Choose one booklet at a time.' };
+    if (bytes.length > MAX_PDF_BYTES) return { ok: false, message: 'This PDF is too big to save. Choose one booklet or one year at a time.' };
     const blob = new Blob([bytes], { type: 'application/pdf' });
     progress(0.92, 'Sending it to Study Buddy…');
     const up = await call({ action: 'sheetUpload', sheet: sheet.id, pdf: await blobBase64(blob) });
@@ -1195,34 +1421,42 @@ function sheetBlocks(blocks) {
   }).join('');
 }
 // [{ html, alone, key, newPage }]: what goes on the pages, in order.
-function blocksFor({ title, year, qs, content, answers, opts, single, sheetId }) {
+function blocksFor({ title, qs, content, answers, opts, sheetId }) {
   const blocks = [];
   const total = qs.reduce((s, q) => s + q.marks, 0);
+  // A topic or a concept spans years: every question then says which paper it is from.
+  const multi = new Set(qs.map(q => q.year)).size > 1;
+  const name = q => (multi ? 'PSLE ' + q.year + ' · ' : '') + q.bk + ' Q' + q.n;
   const keyHtml = a => !a ? '' : (a.option ? '<b>(' + a.option + ')</b> ' : '') + escapeHtml(a.ans) + (a.detail ? '<div class="a4-keynote">' + escapeHtml(a.detail) + '</div>' : '');
-  if (!single) {
-    const sbLink = SITE + '#sb=' + sheetId;
-    blocks.push({ alone: true, html: '<div class="a4-front">' + imgTag(BRAND_LOGO_SRC, 'a4-logo', 'Polymath Learning Centre') + '<h1>' + escapeHtml(title) + '</h1>'
-      + '<div class="a4-sub">' + qs.length + ' question' + (qs.length === 1 ? '' : 's') + ' · ' + total + ' marks · Polymath Learning Centre</div>'
-      + (opts.qrFront ? '<div class="a4-qr-big">' + qrSvg(sbLink, 'Scan to do this paper in Study Buddy') + '</div><div class="a4-qr-cap"><b>🤖 Scan to do this paper in Study Buddy.</b> Write on these pages on a phone, tablet or computer, and get hints and checks one step at a time.</div>' : '')
-      + (opts.nameBox ? '<div class="a4-fields"><div>Name:</div><div>Date:</div><div>Score: ______ / ' + total + '</div></div>' : '') + '</div>' });
-  }
-  let lastBk = '';
+  const sbLink = SITE + '#sb=' + sheetId;
+  blocks.push({ alone: true, html: '<div class="a4-front">' + imgTag(BRAND_LOGO_SRC, 'a4-logo', 'Polymath Learning Centre') + '<h1>' + escapeHtml(title) + '</h1>'
+    + '<div class="a4-sub">' + qs.length + ' question' + (qs.length === 1 ? '' : 's') + ' · ' + total + ' marks · Polymath Learning Centre</div>'
+    + (opts.qrFront ? '<div class="a4-qr-big">' + qrSvg(sbLink, 'Scan to do this paper in Study Buddy') + '</div><div class="a4-qr-cap"><b>🤖 Scan to do this whole PDF in Study Buddy.</b> Write on these pages on a phone, tablet or computer, and get hints and checks one step at a time.</div>' : '')
+    + (opts.nameBox ? '<div class="a4-fields"><div>Name:</div><div>Date:</div><div>Score: ______ / ' + total + '</div></div>' : '') + '</div>' });
+  let lastHead = '';
   for (const q of qs) {
     let head = '';
-    if (!single && q.bk !== lastBk) { lastBk = q.bk; head = '<h2 class="a4-booklet">Booklet ' + q.bk + (q.bk === 'A' ? ' · multiple choice' : ' · open-ended') + '</h2>'; }
+    const group = (multi ? q.year : '') + q.bk;
+    if (group !== lastHead) {
+      lastHead = group;
+      head = '<h2 class="a4-booklet">' + (multi ? 'PSLE ' + q.year + ' · ' : '') + 'Booklet ' + q.bk + (q.bk === 'A' ? ' · multiple choice' : ' · open-ended') + '</h2>';
+    }
     const c = content[q.id];
     const hasCer = c && c.blocks.some(b => b.t === 'answer');
-    blocks.push({ html: head + '<div class="a4-q">' + (opts.qrEach && !single ? '<div class="a4-qr">' + qrSvg(SITE + '#q=' + q.id, 'Scan to open question ' + q.n) + '<span>Video, answer<br>and practice</span></div>' : '')
-      + '<h3>' + (single ? escapeHtml(title) : 'Question ' + q.n) + ' <small>(' + marksText(q.marks) + (q.topic ? ' · ' + escapeHtml(q.topic) : '') + ')</small></h3>'
+    // A question app prints its own QR code, straight to the app (no sign-in), as CER's printBlock does.
+    const apps = opts.qrEach ? ((c && c.apps) || q.apps || []).map(a => safeAppUrl(a.url)).filter(Boolean).slice(0, 2) : [];
+    blocks.push({ html: head + '<div class="a4-q">' + (opts.qrEach ? '<div class="a4-qr">' + qrSvg(SITE + '#q=' + q.id, 'Scan to open question ' + q.n) + '<span>Video, answer<br>and practice</span></div>' : '')
+      + '<h3>' + (multi ? escapeHtml(q.year) + ' · ' : '') + 'Question ' + q.n + ' <small>(' + marksText(q.marks) + (q.topic ? ' · ' + escapeHtml(q.topic) : '') + ')</small></h3>'
       + (c && c.blocks.length ? sheetBlocks(c.blocks) : '<p class="a4-ref">' + escapeHtml(q.title) + ': see ' + escapeHtml(q.year) + ' Booklet ' + q.bk + ' Q' + q.n + ' in your printed paper.</p>')
       + (q.kind === 'open' && opts.lines && !hasCer ? '<div class="a4-lines"><div>Claim:</div><div>Evidence:</div><div>Reasoning:</div><div></div></div>' : '')
       + (q.kind === 'mcq' ? '<p class="a4-mcq">Answer:&nbsp;&nbsp; ( 1 ) &nbsp; ( 2 ) &nbsp; ( 3 ) &nbsp; ( 4 )</p>' : '')
+      + apps.map(u => '<div class="a4-app">' + qrSvg(u, 'Scan to open the app') + '<span><b>🧩 Explore this question</b><br>Scan to open the app. No sign-in needed.</span></div>').join('')
       + (opts.key === 'each' && answers[q.id] ? '<div class="a4-key"><b>Answer:</b> ' + keyHtml(answers[q.id]) + '</div>' : '')
       + '</div>' });
   }
   if (opts.key === 'end' && Object.keys(answers).length) {
     blocks.push({ key: true, newPage: true, html: '<h2 class="a4-keytitle">🔑 Answer key · ' + escapeHtml(title) + '</h2>' });
-    qs.forEach(q => blocks.push({ key: true, html: '<div class="a4-keyrow"><b>' + q.bk + ' Q' + q.n + '</b> <span class="a4-keymarks">(' + marksText(q.marks) + ')</span> ' + keyHtml(answers[q.id]) + '</div>' }));
+    qs.forEach(q => blocks.push({ key: true, html: '<div class="a4-keyrow"><b>' + escapeHtml(name(q)) + '</b> <span class="a4-keymarks">(' + marksText(q.marks) + ')</span> ' + keyHtml(answers[q.id]) + '</div>' }));
   }
   return blocks;
 }
@@ -1296,24 +1530,6 @@ function renderSheetsStrip() {
   box.innerHTML = '<div class="sheets-head"><b>🤖 My Study Buddy sheets</b><span class="note">Every PDF you export opens here to write on.</span></div><div class="sheets-row">'
     + list.slice(0, 6).map(s => '<button class="sheet-chip" type="button" data-sb="' + escapeHtml(s.id) + '"><b>' + escapeHtml(s.title) + '</b><span>' + s.pages + ' page' + (s.pages === 1 ? '' : 's') + ' · ' + new Date(s.at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' }) + '</span></button>').join('') + '</div>';
   box.onclick = e => { const b = e.target.closest('[data-sb]'); if (b) openStudyBuddy(b.dataset.sb); };
-}
-
-// One question on its own page, straight into Study Buddy (the 🤖 mode of a question).
-async function questionToStudyBuddy(panel) {
-  const item = current.item;
-  const made = localJson('qsheets', {});
-  if (made[item.id]) { openStudyBuddy(made[item.id]); return; }
-  const b = $('qsb-go'); busy(b, true, 'Preparing…');
-  const step = $('qsb-step');
-  const r = await makeSheet({ title: 'PSLE ' + item.year + ' · Booklet ' + item.bk + ' · Question ' + item.n, year: item.year, qs: [item], single: true,
-    opts: { content: true, lines: true, qrEach: false, qrFront: false, key: 'none', nameBox: false },
-    progress: (f, s) => { if (s && step) step.textContent = s; } });
-  if (!current || current.item.id !== item.id) return;
-  busy(b, false);
-  if (!r.ok || !r.sheet) { toast(r.message || r.uploadError || 'Study Buddy could not open this question.', true); return; }
-  made[item.id] = r.sheet.id; local('qsheets', JSON.stringify(made));
-  if (step) step.textContent = '';
-  openStudyBuddy(r.sheet.id);
 }
 
 window.addEventListener('afterprint', () => { $('print-root').innerHTML = ''; $('print-root').classList.remove('a4-print'); });
