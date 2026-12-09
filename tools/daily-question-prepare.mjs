@@ -435,6 +435,8 @@ export async function prepareRun(ctx) {
   if (Object.keys(summary.added).length) log('Passed by level: ' + Object.entries(summary.added).map(([k, v]) => k + ' ' + v).join(', ') + '.');
   if (Object.keys(summary.reasons).length) log('Why questions were rejected: ' + Object.entries(summary.reasons).sort((a, b) => b[1] - a[1]).map(([k, v]) => v + '× ' + k).join('; ') + '.');
   if (ai.usage) log(`Chung GPT calls: ${ai.usage.calls} (${ai.usage.failures} failed), ${ai.usage.inputTokens} input and ${ai.usage.outputTokens} output tokens.`);
+  // Why calls failed, by route (e.g. openai:quota = the OpenAI account is out of credit).
+  if (ai.usage && ai.usage.faults && Object.keys(ai.usage.faults).length) log('Chung GPT faults: ' + Object.entries(ai.usage.faults).map(([k, n]) => k + ' ×' + n).join(', ') + (ai.usage.gemini ? '; ' + ai.usage.gemini + ' answered by the Gemini backup.' : '.'));
   return summary;
 }
 
@@ -677,7 +679,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const env = await openAll();
   if (!env.apiKey) { console.log('::error::Chung GPT has no key: neither the OPENAI_API_KEY secret nor an admin\'s saved OpenAI key could be read.'); process.exit(1); }
   console.log('Chung GPT: ' + env.model + ' (key from ' + env.keyFrom + ').');
-  const ai = createChungGpt({ apiKey: env.apiKey, model: env.model });
+  // GEMINI_API_KEY, when the run has it, is Chung GPT's backup route (daily-question-ai.js).
+  const ai = createChungGpt({ apiKey: env.apiKey, model: env.model, geminiKey: String(process.env.GEMINI_API_KEY || '').trim() });
   if (flag('--recheck-tables')) {
     await recheckTables({ store: env.store, src: env.src, ai, canvasKit: env.canvasKit, dryRun: flag('--dry-run') });
   } else if (flag('--check-marking')) {

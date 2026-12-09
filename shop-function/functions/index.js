@@ -32,6 +32,11 @@ const { createDiagnosticTestStore } = require('./diagnostic-test-store');
 // (CER marking and Study Buddy for PSLE paper buyers) and the /test diagnostic
 // functions (marking a diagnostic test) are given it.
 const openaiKey = defineSecret('OPENAI_API_KEY');
+// Chung GPT's backup route (daily-question-ai.js): the GEMINI_API_KEY Rapid add already
+// uses. Without it a refused OpenAI call (out of credit, rate limited) reached every
+// /psle Study Buddy child as "busy".
+const geminiKey = defineSecret('GEMINI_API_KEY');
+const chungGpt = () => createChungGpt({ apiKey: () => openaiKey.value(), geminiKey: () => geminiKey.value() });
 initializeApp();
 // Both keys arrive as environment variables written at deploy time from the GitHub
 // repository secrets STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (see
@@ -77,7 +82,7 @@ const schoolResults = createSchoolResultsService({ store: createSchoolResultsSto
 const dailyQuestions = createDailyQuestionService({
   store: createDailyQuestionStore(getFirestore(), Timestamp), http: createHttp(report), hashIp: hash,
   verifyIdToken: token => getAuth().verifyIdToken(token), report,
-  ai: createChungGpt({ apiKey: () => openaiKey.value() })
+  ai: chungGpt()
 });
 // The PSLE papers buyers' portal on /psle: access codes made on /psle/#admin, the real
 // PSLE Science papers, answer keys, videos, CER marking and Study Buddy, and nothing
@@ -87,7 +92,7 @@ const psle = createPsleService({
     bucket: getStorage().bucket('mathgen--app.firebasestorage.app') }),
   http: createHttp(report), hashIp: hash, verifyIdToken: token => getAuth().verifyIdToken(token), report,
   seed: require('./psle-seed.json'), concepts: require('./psle-seed-concepts.json'),
-  ai: createChungGpt({ apiKey: () => openaiKey.value() })
+  ai: chungGpt()
 });
 // The /test diagnostic test site: the teacher sets up a test from the /math and /cer
 // banks, the student sits it with a test code (no account), Chung GPT marks it the
@@ -96,7 +101,7 @@ const psle = createPsleService({
 const diagnosticTests = createDiagnosticTestService({
   store: createDiagnosticTestStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid }),
   http: createHttp(report), hashIp: hash, verifyIdToken: token => getAuth().verifyIdToken(token), report,
-  ai: createChungGpt({ apiKey: () => openaiKey.value() })
+  ai: chungGpt()
 });
 const service = createService({
   repository, stripe,
@@ -123,10 +128,10 @@ exports.revisionPackAdmin = onRequest(web, revision.revisionPackAdmin);
 exports.mapsLibrary = onRequest(web, maps.mapsLibrary);
 exports.mistakeNotebook = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB' }), notebook.mistakeNotebook);
 exports.schoolResults = onRequest(web, schoolResults.schoolResults);
-exports.dailyQuestion = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey] }), dailyQuestions.dailyQuestion);
+exports.dailyQuestion = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey, geminiKey] }), dailyQuestions.dailyQuestion);
 // 120 s: Study Buddy's page help may try Chung GPT twice (psle.js sheetAsk).
-exports.pslePortal = onRequest(Object.assign({}, web, { timeoutSeconds: 120, memory: '512MiB', secrets: [openaiKey] }), psle.pslePortal);
+exports.pslePortal = onRequest(Object.assign({}, web, { timeoutSeconds: 120, memory: '512MiB', secrets: [openaiKey, geminiKey] }), psle.pslePortal);
 exports.psleAdmin = onRequest(web, psle.psleAdmin);
 // Marking a whole test reads every answer's handwriting with Chung GPT, a few at a time.
-exports.diagnosticTest = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey] }), diagnosticTests.diagnosticTest);
-exports.diagnosticTestAdmin = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey] }), diagnosticTests.diagnosticTestAdmin);
+exports.diagnosticTest = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey, geminiKey] }), diagnosticTests.diagnosticTest);
+exports.diagnosticTestAdmin = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey, geminiKey] }), diagnosticTests.diagnosticTestAdmin);
