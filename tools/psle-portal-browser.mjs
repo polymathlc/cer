@@ -8,8 +8,8 @@
 //   • a button opens CER's sheet: year chips for a topic, ▶ Practice, 📖 Practice in
 //     Study Buddy, 📄 Export PDF;
 //   • 📄 Export PDF shows psle-export.js's rows (Order only for more than one year)
-//     and lays the pages out as chosen: question cover, a year cover before each
-//     year, the answer booklet's own cover ("Parent's copy") before the key, page
+//     and lays the pages out as chosen: ONE question cover (no divider per year,
+//     v1.4.1), the answer booklet's own cover ("Parent's copy") before the key, page
 //     numbers from 1 again after it; an answer booklet alone makes no Study Buddy copy;
 //   • 📖 Practice in Study Buddy makes the pages, uploads them and opens Study Buddy;
 //   • ▶ Practice opens the question list.
@@ -141,9 +141,8 @@ try {
       return (s.querySelector('.print-answer-key-page') ? 'key' : 'q') + num.replace(/\s/g, '');
     }));
     assert.match(seq[0], /^cover:.*\|Question booklet$/, seq[0]);
-    const yearCovers = seq.filter((x) => /^cover:PSLE 20\d\d\|Question booklet · /.test(x));
-    assert.ok(yearCovers.length >= 2, 'a cover per year: ' + seq.join(' / '));
-    assert.equal(yearCovers[0].slice(6, 15), 'PSLE 2025', 'years in the order the portal lists them (newest first)');
+    const coversBeforeKey = seq.slice(0, seq.findIndex((x) => /Answer booklet · Parent's copy/.test(x))).filter((x) => x.startsWith('cover:'));
+    assert.equal(coversBeforeKey.length, 1, 'year by year: only the first cover, no divider per year: ' + seq.join(' / '));
     const ak = seq.findIndex((x) => /Answer booklet · Parent's copy/.test(x));
     assert.ok(ak > 0, 'the answer booklet has its own cover');
     assert.ok(seq.slice(1, ak).every((x) => !x.startsWith('key')), 'no key before the answer cover');
