@@ -1774,3 +1774,84 @@ test('the withdrawn list: whole families and single children, newest first; rest
   // A child withdrawn on their own is not billed; the sister still is.
   assert.deepEqual(C.activeStudents(C.normalizeFamily(w2.family)).map(s => s.name), ['Tia']);
 });
+
+/* ───────── v1.18.0: package invoices and the package offer ───────── */
+test('package months: one per invoice month, November – December 2026 counts once', () => {
+  const pk = (a, b, extra) => Object.assign({}, SF_FAMS[1], { paymentType: 'package', packageStart: a, packageEnd: b }, extra || {});
+  assert.deepEqual(C.packageMonths(pk('2027-01-01', '2027-06-30'), {}), ['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06']);
+  assert.deepEqual(C.packageMonths(pk('2026-11-01', '2027-02-28'), {}), ['2026-11', '2027-01', '2027-02'], 'December is paid with November');
+  assert.deepEqual(C.packageMonths(pk('2026-12-01', '2027-01-31'), {}), ['2026-11', '2027-01'], 'a package starting in December is billed under November');
+  assert.deepEqual(C.packageMonths(pk('2026-11-01', '2027-02-28'), { combinedMonths: [] }).length, 4, 'without the setting every month counts');
+  assert.deepEqual(C.packageMonths(pk('', ''), {}), []);
+  assert.deepEqual(C.packageMonths(pk('2027-06-01', '2027-01-01'), {}), [], 'end before start');
+  assert.equal(C.packageRangeLabel(pk('2027-01-01', '2027-06-30'), {}), 'January – June 2027 (6 months)');
+});
+
+test('the package offer is kept on the family: free printed PSLE papers, 8% off, or nothing', () => {
+  assert.equal(C.normalizeFamily({ packagePerk: 'papers' }).packagePerk, 'papers');
+  assert.equal(C.normalizeFamily({ packagePerk: 'discount' }).packagePerk, 'discount');
+  assert.equal(C.normalizeFamily({ packagePerk: 'gold' }).packagePerk, '', 'unknown offers are dropped');
+  assert.equal(C.normalizeFamily({}).packagePerk, '', 'older families have none');
+  assert.equal(C.PACKAGE_DISCOUNT_PERCENT, 8);
+  assert.equal(C.packagePerkText({ paymentType: 'package', packagePerk: 'discount' }), '🏷 8% off');
+  assert.equal(C.packagePerkText({ paymentType: 'package', packagePerk: 'papers' }), '📚 Free PSLE papers');
+  assert.equal(C.packagePerkText({ paymentType: 'monthly', packagePerk: 'papers' }), '', 'only on a package');
+});
+
+test('a package invoice: every class × months, 8% off the tuition, or a FREE line for the PSLE papers', () => {
+  const S = REC_SCHEDULE;
+  const base = Object.assign({}, SF_FAMS[1], { paymentType: 'package', packageStart: '2027-01-01', packageEnd: '2027-06-30' });
+  // 8% off: Ben $180 + Bea $220 a month, six months = $2,400; 8% = $192.
+  let pk = C.packageInvoiceLines(Object.assign({}, base, { packagePerk: 'discount' }), { schedule: S, settings: {} });
+  assert.deepEqual(pk.issues, []);
+  assert.equal(pk.count, 6);
+  assert.deepEqual(pk.lines.map(l => l.kind), ['class', 'class', 'discount']);
+  assert.deepEqual(pk.lines.map(l => l.amount), [1080, 1320, -192]);
+  assert.match(pk.lines[0].detail, /6 months × \$180\.00/);
+  assert.match(pk.lines[0].detail, /Jan–Jun 2027/);
+  assert.match(pk.lines[2].detail, /8% off the tuition fees of \$2,?400\.00/);
+  assert.ok(pk.lines.every(l => l.prefill && l.pkg && !l.forPeriod), 'package lines never pay a single month');
+  assert.equal(pk.total, 2208);
+  assert.equal(pk.title, 'Package: January – June 2027 (6 months)');
+  assert.match(pk.note, /8% off/);
+  // Free printed PSLE papers: full fees, and a FREE line.
+  pk = C.packageInvoiceLines(Object.assign({}, base, { packagePerk: 'papers' }), { schedule: S, settings: {} });
+  assert.deepEqual(pk.lines.map(l => l.kind), ['class', 'class', 'perk']);
+  assert.equal(pk.total, 2400);
+  const free = pk.lines[2];
+  assert.equal(free.amount, 0);
+  assert.equal(C.lineAmountText(free), 'FREE');
+  assert.equal(C.lineAmountText(pk.lines[0]), C.money(1080));
+  assert.match(pk.note, /printed PSLE papers/);
+  // A standing discount comes first, and the 8% is taken off what is left.
+  pk = C.packageInvoiceLines(Object.assign({}, base, { packagePerk: 'discount', discount: { kind: 'amount', value: 100, label: 'Sibling discount' } }), { schedule: S, settings: {} });
+  assert.deepEqual(pk.lines.map(l => l.amount), [1080, 1320, -100, -184]);
+  // Hardcopy printing is charged per month when a fee is set.
+  pk = C.packageInvoiceLines(Object.assign({}, base, { packagePerk: 'papers', hardcopy: true, address: '1 Road' }), { schedule: S, settings: { hardcopyFee: 10 } });
+  assert.equal(pk.lines.find(l => l.kind === 'hardcopy').amount, 60);
+  // No dates: nothing to bill, and the reason.
+  pk = C.packageInvoiceLines(Object.assign({}, base, { packageStart: '', packageEnd: '' }), { schedule: S, settings: {} });
+  assert.equal(pk.lines.length, 0);
+  assert.match(pk.issues[0], /start and end dates/);
+});
+
+test('a package invoice draft saves as a custom invoice, keeps the FREE line, and the parent sees FREE', () => {
+  const S = REC_SCHEDULE;
+  const fam = Object.assign({}, SF_FAMS[1], { paymentType: 'package', packageStart: '2027-01-01', packageEnd: '2027-03-31', packagePerk: 'papers' });
+  const { draft, info } = C.packageInvoiceDraft(fam, { tag: 'PK3A9', today: '2026-12-20', schedule: S, settings: {} });
+  assert.equal(draft.custom, true);
+  assert.equal(draft.title, 'Package: January – March 2027 (3 months)');
+  assert.equal(info.count, 3);
+  const res = C.invoiceFromDraft(draft);
+  assert.ok(res.ok, res.errors.join('; '));
+  assert.equal(res.fields.total, 1200);
+  assert.equal(res.fields.feesFrom, '', 'it does not stand for one month');
+  assert.ok(res.fields.lines.some(l => l.kind === 'perk' && l.amount === 0 && l.desc === 'Printed PSLE papers'), 'the FREE line is kept');
+  const inv = Object.assign({ id: draft.id, custom: true, paid: 0, status: 'draft' }, res.fields);
+  const pub = C.publicInvoiceDoc(inv, {});
+  assert.equal(pub.lines.find(l => l.desc === 'Printed PSLE papers').kind, 'perk');
+  assert.ok(pub.lines.every(l => typeof l.kind === 'string'), 'no undefined values go to Firestore');
+  const mail = C.invoiceEmail(inv, {}, { payUrl: 'https://polymathlc.com.sg/pay/?i=x' });
+  assert.match(mail.html, /Printed PSLE papers[\s\S]*FREE/);
+  assert.match(mail.text, /Printed PSLE papers \(Free with the package\): FREE/);
+});

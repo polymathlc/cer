@@ -51,7 +51,8 @@ const LIB = {
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js': join(LIBS, 'pdfjs-dist', 'build', 'pdf.min.js'),
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js': join(LIBS, 'pdfjs-dist', 'build', 'pdf.worker.min.js'),
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js': join(LIBS, 'xlsx', 'dist', 'xlsx.full.min.js'),
-  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js': join(LIBS, 'jsqr', 'dist', 'jsQR.js')
+  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js': join(LIBS, 'jsqr', 'dist', 'jsQR.js'),
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js': join(LIBS, 'pdf-lib', 'dist', 'pdf-lib.min.js')
 };
 const FAKE_FB = readFileSync(join(ROOT, 'tools', 'office-fake-firebase.js'), 'utf8');
 let linkDocs = {};   // token → data, for the parent's page
@@ -1204,6 +1205,97 @@ try {
   assert.deepEqual([wongRec.status, wongRec.pauseFrom, wongRec.pauseUntil], ['active', '', '']);
   await page.click('#tabs [data-view="settings"]');
 
+  // ── v1.21.0: 📦 a package with 8% off → one package invoice → 📄 an A4 PDF with the logo ──
+  await page.click('#tabs [data-view="families"]');
+  await page.click('text=Chen Li');
+  await page.waitForSelector('.modal select[data-k="paymentType"]');
+  await page.selectOption('.modal select[data-k="paymentType"]', 'package');
+  await page.waitForSelector('.modal #fam-package-perk');
+  await page.fill('.modal input[data-k="packageStart"]', '2027-01-01');
+  await page.locator('.modal input[data-k="packageStart"]').dispatchEvent('change');
+  await page.fill('.modal input[data-k="packageEnd"]', '2027-06-30');
+  await page.locator('.modal input[data-k="packageEnd"]').dispatchEvent('change');
+  await settle(page);
+  const perkOptions = await page.locator('.modal #fam-package-perk option').allInnerTexts();
+  assert.ok(perkOptions.some(t => /Free printed PSLE papers/.test(t)) && perkOptions.some(t => /8% discount/.test(t)), 'both package offers: ' + perkOptions.join(' | '));
+  await page.selectOption('.modal #fam-package-perk', 'discount');
+  await settle(page);
+  assert.match(await page.locator('.modal .help-cell .help').first().innerText(), /6 invoice months[\s\S]*8% off/);
+  await shot(page, '04j-family-package-offer');
+  await page.click('.modal [data-act="saveFamily"]');
+  await page.waitForSelector('#modal.show', { state: 'detached' });
+  let chenRec = docsIn(await store(page), 'officeFamilies').find(f => f.parentName === 'Chen Li');
+  assert.deepEqual([chenRec.paymentType, chenRec.packageStart, chenRec.packageEnd, chenRec.packagePerk], ['package', '2027-01-01', '2027-06-30', 'discount']);
+  await page.waitForSelector('.fam:has-text("Chen Li") .pill:has-text("8% off")', { timeout: 10000 });
+  await page.click('text=Chen Li');
+  await page.waitForSelector('.modal [data-act="packageInvoice"]');
+  await page.click('.modal [data-act="packageInvoice"]');
+  await page.waitForSelector('.modal .ed-preview');
+  // Chen Hao's Master Class, $320 a month × 6 = $1,920; 8% off = $153.60.
+  assert.equal(await page.locator('#ed-total').innerText(), '$1,766.40', 'six months less 8%');
+  const pkgPreview = await page.locator('.modal .ed-preview').innerText();
+  assert.match(pkgPreview, /Package: January – June 2027 \(6 months\)/);
+  assert.match(pkgPreview, /Package discount/);
+  assert.match(pkgPreview, /6 months × \$320\.00/);
+  await shot(page, '23c-package-invoice-editor');
+  // Switch the offer to free PSLE papers in the editor: refill keeps the typed title.
+  await page.click('.modal [data-act="saveInvoiceEdit"]');
+  await page.waitForFunction(() => window.PolymathOffice.S.modal && window.PolymathOffice.S.modal.type === 'invoice');
+  const pkgInvId = await page.evaluate(() => window.PolymathOffice.S.modal.id);
+  const pkgInv = docsIn(await store(page), 'officeInvoices').find(i => i._id === pkgInvId);
+  assert.equal(pkgInv.total, 1766.4);
+  assert.ok(pkgInv.custom && pkgInv.lines.some(l => l.kind === 'discount' && l.amount === -153.6));
+  assert.ok(await page.locator('.modal .inv-paper .hd-logo').isVisible(), 'the logo is on the invoice');
+  // 📄 The A4 PDF: a real PDF, one A4 page, named after the invoice.
+  const [pdfDl] = await Promise.all([page.waitForEvent('download'), page.click('.modal [data-act="saveInvoicePdf"]')]);
+  assert.equal(pdfDl.suggestedFilename(), 'Polymath-Invoice-' + pkgInv.number + '.pdf');
+  const pdfBytes = readFileSync(await pdfDl.path());
+  assert.equal(pdfBytes.slice(0, 5).toString(), '%PDF-');
+  const pdfDoc = await PDFDocument.load(pdfBytes);
+  assert.equal(pdfDoc.getPageCount(), 1);
+  const { width: pw, height: ph } = pdfDoc.getPage(0).getSize();
+  assert.ok(Math.abs(pw - 595.28) < 1 && Math.abs(ph - 841.89) < 1, 'A4: ' + pw + ' × ' + ph);
+  assert.match(pdfDoc.getTitle() || '', new RegExp(pkgInv.number));
+  // The page itself: the QR on it scans to the invoice's amount and reference.
+  const pdfPage = await page.evaluate(async id => {
+    const O = window.PolymathOffice;
+    const inv = O.S.invoices.find(i => i.id === id);
+    const [cv] = await O.PDF.invoicePages(O.invoicePdfPaper(inv), { qrCanvas: O.qrCanvas });
+    const small = document.createElement('canvas'); small.width = 1191; small.height = 1684;
+    small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height);
+    return small.toDataURL('image/png').split(',')[1];
+  }, pkgInvId);
+  writeFileSync(join(OUT, '23d-package-invoice-pdf-page.png'), Buffer.from(pdfPage, 'base64'));
+  assert.equal(decodePng(pdfPage), C.buildPayNow(1766.4, pkgInv.reference), 'the QR on the PDF scans');
+  // Free printed PSLE papers instead: the FREE line, no discount.
+  await page.click('.modal [data-act="editInvoice"]');
+  await page.waitForSelector('.modal [data-act="edPackage"]');
+  await page.evaluate(() => { const O = window.PolymathOffice; const f = O.S.families.find(x => x.parentName === 'Chen Li'); f.packagePerk = 'papers'; });
+  await page.click('.modal [data-act="edPackage"]');
+  await settle(page);
+  assert.equal(await page.locator('#ed-total').innerText(), '$1,920.00');
+  assert.match(await page.locator('.modal .ed-preview').innerText(), /Printed PSLE papers[\s\S]*FREE/);
+  assert.match(await page.locator('.modal .ed-preview').innerText(), /comes with a free set of printed PSLE papers/, 'the note follows the offer');
+  await shot(page, '23e-package-free-papers');
+  await page.click('.modal [data-act="saveInvoiceEdit"]');
+  await page.waitForFunction(() => window.PolymathOffice.S.modal && window.PolymathOffice.S.modal.type === 'invoice');
+  await page.waitForFunction(id => window.PolymathOffice.S.invoices.find(i => i.id === id).total === 1920, pkgInvId);
+  // Tidy up: the test invoice is deleted (never sent) and Chen goes back to monthly.
+  await page.click('.modal [data-act="deleteCustomInvoice"]');
+  await page.waitForFunction(id => !window.PolymathOffice.S.invoices.some(i => i.id === id), pkgInvId);
+  await page.waitForSelector('#modal.show', { state: 'detached' }).catch(() => {});
+  if (await page.locator('#modal.show').count()) { await page.click('#modal-box .modal-head [data-act="closeModal"]'); await page.waitForSelector('#modal.show', { state: 'detached' }); }
+  await page.click('#tabs [data-view="families"]');
+  await page.click('.fam-grid .fam-name:has-text("Chen Li")');
+  await page.waitForSelector('.modal select[data-k="paymentType"]');
+  await page.selectOption('.modal select[data-k="paymentType"]', 'monthly');
+  await settle(page);
+  await page.click('.modal [data-act="saveFamily"]');
+  await page.waitForSelector('#modal.show', { state: 'detached' });
+  chenRec = docsIn(await store(page), 'officeFamilies').find(f => f.parentName === 'Chen Li');
+  assert.equal(chenRec.paymentType, 'monthly');
+  await page.click('#tabs [data-view="settings"]');
+
   // An office whose rules are NOT published refuses to save.
   lockStatus = 404;
   await page.click('[data-act="recheckLock"]');
@@ -1271,6 +1363,11 @@ try {
   await pp.goto(BASE + '/pay/?i=' + tanToken);
   await pp.waitForSelector('text=Paid — thank you!');
   await shot(pp, '22-pay-paid');
+  // 📄 The parent can download the invoice as an A4 PDF with the logo.
+  const [payPdf] = await Promise.all([pp.waitForEvent('download'), pp.click('#pdf')]);
+  assert.match(payPdf.suggestedFilename(), /^Polymath-Invoice-.+\.pdf$/);
+  const payPdfDoc = await PDFDocument.load(readFileSync(await payPdf.path()));
+  assert.equal(payPdfDoc.getPageCount(), 1);
   // A custom invoice with the generic QR: its title, and a QR with no amount.
   const customInv = docsIn(await store(page), 'officeInvoices').find(i => i.custom);
   await pp.goto(BASE + '/pay/?i=' + customInv.linkToken);

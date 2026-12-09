@@ -57,6 +57,8 @@
   .btn.main.pulse { animation:pulse 1.4s ease-in-out 4; }
   @keyframes pulse { 50% { box-shadow:0 0 0 10px rgba(46,156,166,.25); } }
   .btn.wa { background:#1fa855; color:#fff; font-size:15px; padding:13px; }
+  .btn.ghost { background:#fff; color:var(--deep); border:1.5px solid #cfe7ea; font-size:15px; padding:12px; margin-top:14px; }
+  .btn.ghost:disabled { opacity:.6; }
   .rows { margin-top:16px; border-top:1px solid #e7eef0; }
   .row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 2px; border-bottom:1px solid #e7eef0; font-size:14.5px; }
   .row span { color:var(--muted); }
@@ -87,9 +89,10 @@
 <main class="wrap" id="main"><div class="card msg"><div class="big">⏳</div><b>Opening your invoice…</b></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import * as C from '../office/office-core.mjs?v=1.1.0';
+import * as C from '../office/office-core.mjs?v=1.18.0';
+import * as PDF from '../office/invoice-pdf.mjs?v=1.0.0';
 
-const PAY_PAGE_VERSION = 'v1.1.0';
+const PAY_PAGE_VERSION = 'v1.2.0';
 const $ = id => document.getElementById(id);
 const esc = C.escapeHtml;
 const params = new URLSearchParams(location.search);
@@ -151,7 +154,7 @@ function draw() {
     : paid ? '<div class="status paid"><span class="i">✅</span><div><b>Paid — thank you!</b><br>We have received ' + C.money(inv.paid || inv.total) + ' for ' + esc(inv.title || inv.periodLabel || C.periodLabel(inv.period)) + '.</div></div>'
       : late ? '<div class="status late"><span class="i">⚠️</span><div>This was due on <b>' + esc(C.prettyDate(inv.dueDate)) + '</b>. If you have just paid, thank you — it can take a day to show here.</div></div>'
         : '<div class="status due"><span class="i">📅</span><div>Please pay by <b>' + esc(C.prettyDate(inv.dueDate)) + '</b>.</div></div>';
-  const lines = (inv.lines || []).map(l => '<tr><td>' + (l.studentName ? '<b>' + esc(l.studentName) + '</b> · ' : '') + esc(l.desc) + (l.detail ? '<small>' + esc(l.detail) + '</small>' : '') + '</td><td class="r"' + (l.amount < 0 ? ' style="color:#15803d"' : '') + '>' + C.money(l.amount) + '</td></tr>').join('');
+  const lines = (inv.lines || []).map(l => '<tr><td>' + (l.studentName ? '<b>' + esc(l.studentName) + '</b> · ' : '') + esc(l.desc) + (l.detail ? '<small>' + esc(l.detail) + '</small>' : '') + '</td><td class="r"' + (l.amount < 0 ? ' style="color:#15803d"' : '') + '>' + C.lineAmountText(l) + '</td></tr>').join('');
   $('main').innerHTML = status
     + (!payload && !paid && !voided ? '<div class="card"><div class="what">' + esc(what) + '</div>'
       + '<div class="amount">' + C.money(owe) + '</div><div class="for">for ' + esc(inv.parentName || '') + '</div>'
@@ -174,7 +177,8 @@ function draw() {
     + '<div class="card"><h2>Invoice ' + esc(inv.number || '') + '</h2>' + (inv.title ? '<p style="margin:-4px 0 8px;font-weight:700;">' + esc(inv.title) + '</p>' : '') + '<table><tbody>' + lines
     + '<tr class="total"><td>Total</td><td class="r">' + C.money(inv.total) + '</td></tr>'
     + (inv.paid > 0 && !paid ? '<tr><td>Received</td><td class="r" style="color:#15803d">' + C.money(inv.paid) + '</td></tr><tr><td><b>Still to pay</b></td><td class="r"><b>' + C.money(owe) + '</b></td></tr>' : '')
-    + '</tbody></table>' + (inv.issueDate ? '<p class="foot" style="text-align:left;margin-top:10px;">Issued ' + esc(C.prettyDate(inv.issueDate)) + '</p>' : '') + '</div>'
+    + '</tbody></table>' + (inv.issueDate ? '<p class="foot" style="text-align:left;margin-top:10px;">Issued ' + esc(C.prettyDate(inv.issueDate)) + '</p>' : '')
+    + '<button class="btn ghost" id="pdf" type="button">📄&nbsp; Download the invoice (PDF)</button></div>'
     + (inv.note ? '<div class="card"><p style="white-space:pre-wrap;">' + esc(inv.note) + '</p></div>' : '')
     + '<div class="card"><a class="btn wa" href="https://wa.me/' + esc(inv.centreWhatsapp || C.CENTRE_WHATSAPP) + '?text=' + encodeURIComponent('Hi Polymath, about invoice ' + (inv.number || '') + ' (' + (inv.reference || '') + ')') + '">💬 Questions? WhatsApp us</a></div>'
     + '<p class="foot">Polymath Learning Centre · <a href="https://polymathlc.com.sg/">polymathlc.com.sg</a> · ' + PAY_PAGE_VERSION + '</p>';
@@ -183,6 +187,7 @@ function draw() {
     $('save').addEventListener('click', () => saveQr(payload, owe));
     if (wantSave) setTimeout(() => { $('save').scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!TOUCH) saveQr(payload, owe); }, 500);
   }
+  $('pdf').addEventListener('click', () => savePdf(payload, owe));
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => copy(b.dataset.copy, b.dataset.label)));
 }
 
@@ -238,6 +243,28 @@ async function cardImage(payload, owe) {
   ctx.textAlign = 'center'; ctx.fillStyle = '#525252'; ctx.font = font('500', 18);
   ctx.fillText('Open your banking app → Scan QR → choose this picture', W / 2, y + 34);
   return cv;
+}
+// 📄 The invoice as an A4 PDF with the centre's logo (the same paper the office prints).
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector('script[data-src="' + src + '"]')) { resolve(); return; }
+    const s = document.createElement('script');
+    s.src = src; s.dataset.src = src; s.onload = () => resolve(); s.onerror = () => reject(new Error('Could not load ' + src));
+    document.head.appendChild(s);
+  });
+}
+async function savePdf(payload, owe) {
+  const btn = $('pdf');
+  btn.disabled = true;
+  try {
+    const paper = PDF.invoicePaper(inv, {
+      title: inv.title || ((inv.periodLabel || C.periodLabel(inv.period)) + ' tuition fees'),
+      qrPayload: payload, qrMode: C.invoiceQrMode(inv), owe, uen: inv.uen, merchant: inv.merchant,
+      centreWhatsapp: inv.centreWhatsapp || C.CENTRE_WHATSAPP, note: inv.note || ''
+    });
+    await PDF.saveInvoicePdf(paper, { qrCanvas, loadScript, share: TOUCH });
+    toast(TOUCH ? 'Invoice ready' : 'Invoice saved to your Downloads');
+  } catch (e) { console.error(e); toast('Could not make the PDF — please try again'); } finally { btn.disabled = false; }
 }
 async function saveQr(payload, owe) {
   const btn = $('save');

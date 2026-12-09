@@ -18,6 +18,9 @@
      ⚙️ Settings   invoice day, due days, the autopilot, emails, PayNow, ChatGPT
      💬 Lessons    (v1.18.0, lesson-updates.mjs) a WhatsApp to every parent after
                    each lesson: covered, how the child did, homework; one tap each
+     📄 v1.21.0: A4 PDF invoices with the logo (invoice-pdf.mjs) from any invoice;
+                   📦 package invoices: one invoice for the whole package, with the
+                   package offer — free printed PSLE papers or 8% off the tuition.
      📲 WhatsApp   (v1.19.0, whatsapp-list.mjs) any message to a list of parents,
                    one tap each, with who was sent and when (officeSettings/walist-*);
                    v1.20.0: 🤖 or sent by a spare Android "sender phone" (wasender-function/)
@@ -38,9 +41,10 @@
      mail/polymath-office-*    emails for the Trigger Email extension
    Reads: schedule_config/main (the /schedule page's own document).
    ═══════════════════════════════════════════════════════════════════════════ */
-import * as C from './office-core.mjs?v=1.17.0';
+import * as C from './office-core.mjs?v=1.18.0';
+import * as PDF from './invoice-pdf.mjs?v=1.0.0';
 
-const OFFICE_VERSION = 'v1.20.0';
+const OFFICE_VERSION = 'v1.21.0';
 
 /* ═══════════════ Firebase — the CER project ═══════════════ */
 firebase.initializeApp({
@@ -825,7 +829,7 @@ function familyTableHtml(rows) {
         + '<td>' + (r.school ? esc(r.school) : '<span class="muted">—</span>') + '</td>'
         + '<td class="nowrap">' + (r.since ? esc(C.prettyDate(r.since)) : '<span class="muted">—</span>') + '</td>'
         + '<td class="slots">' + (r.slots.length || r.otherClasses.length ? r.slots.map(x => subjChip(x.subject, x.master, x.label.replace(/ · .*$/, '') + ' · ' + (x.subject || 'Class') + ' ' + modeIcon(x.mode))).join(' ') + r.otherClasses.map(x => ' <span class="subj other">📘 ' + esc(x) + '</span>').join('') : (r.studentId ? '<span class="warn-t">⚠ none</span>' : '')) + '</td>'
-        + '<td class="nowrap">' + (first ? (r.paymentType === 'package' ? '<span class="pill green">📦 Package</span><div class="small muted">' + esc(C.prettyDateShort(r.packageStart) + ' – ' + C.prettyDate(r.packageEnd)) + '</div>' : '<span class="muted">Monthly</span>') : '') + '</td>'
+        + '<td class="nowrap">' + (first ? (r.paymentType === 'package' ? '<span class="pill green">📦 Package' + (r.packagePerkText ? ' · ' + esc(r.packagePerkText) : '') + '</span><div class="small muted">' + esc(C.prettyDateShort(r.packageStart) + ' – ' + C.prettyDate(r.packageEnd)) + '</div>' : '<span class="muted">Monthly</span>') : '') + '</td>'
         + '<td title="' + esc(r.paidText ? 'Paid: ' + r.paidText : 'No month paid yet') + '">' + (first ? monthDots(r.months, 4) : '') + '</td>'
         + '<td class="unpaid-cell">' + (first ? (r.unpaidCount ? '<span class="pill amber" title="' + esc(r.unpaid.map(u => u.label + ': ' + C.MONTH_STATE_META[u.key].label + (u.outstanding ? ' (' + money(u.outstanding) + ')' : '')).join('\n')) + '">' + C.plural(r.unpaidCount, 'month', 'months') + '</span><div class="small unpaid-list">' + esc(r.unpaidText) + '</div>' + (r.unpaidOwed ? '<div class="small muted">' + money(r.unpaidOwed) + ' invoiced, not paid</div>' : '') : '<span class="ok-t">✓ None</span>') : '') + '</td>'
         + '<td class="nowrap">' + (first ? (r.lastScreenshot ? '<span class="' + (shotThisMonth ? '' : 'muted') + '">📸 ' + esc(C.prettyDateShort(r.lastScreenshot.date)) + '</span><div class="small muted">' + esc(whenText(r.lastScreenshot.date)) + '</div>' : '<span class="muted">—</span>') : '') + '</td>'
@@ -847,7 +851,7 @@ function famCardHtml(f, period) {
   return '<button type="button" class="fam ' + (famRoster(f) === 'withdrawn' ? 'inactive' : '') + (famNow(f) === 'paused' ? ' paused' : '') + '" data-act="openFamily" data-id="' + esc(f.id) + '" data-levels="' + esc(C.familyLevels(f).join(' ')) + '">'
     + '<div class="fam-top"><div><div class="fam-name">' + esc(f.parentName || 'Unnamed parent') + '</div>'
     + '<span class="code">' + esc(C.familyReference(f.code)) + '</span>' + (f.status === 'paused' ? ' <span class="pill amber" title="Not billed for the paused months">⏸ ' + esc(C.pauseText(f)) + '</span>' : '')
-    + (f.paymentType === 'package' ? ' <span class="pill green" title="' + esc(C.packageText(f)) + '">📦 Package</span>' : '')
+    + (f.paymentType === 'package' ? ' <span class="pill green" title="' + esc(C.packageText(f)) + '">📦 Package' + (C.packagePerkText(f) ? ' · ' + esc(C.packagePerkText(f)) : '') + '</span>' : '')
     + (f.hardcopy ? ' <span class="pill deep" title="Hardcopy posted to: ' + esc(f.address) + '">📮 Hardcopy</span>' : '')
     + (f.withdrawn ? ' <span class="pill ' + (famNow(f) === 'withdrawn' ? 'grey' : 'amber') + '">👋 ' + esc(f.lastMonth ? 'Last month ' + C.monthShort(f.lastMonth) + ' ' + f.lastMonth.slice(2, 4) : 'Withdrawn') + '</span>' : '') + '</div>' + pill(st) + '</div>'
     + '<div class="fam-kids">' + (kids.length ? kids.map(s => {
@@ -1566,9 +1570,10 @@ MODALS.family = function (m) {
     + fld('signUpDate', 'Signed up on', 'date')
     + '<div class="field"><label>Payment type</label><select data-ch="famOpt" data-k="paymentType">' + C.PAYMENT_TYPES.map(t => '<option value="' + t.key + '" ' + (f.paymentType === t.key ? 'selected' : '') + '>' + esc(t.label) + '</option>').join('') + '</select></div>'
     + (f.paymentType === 'package'
-      ? '<div class="field help-cell"><div class="help">Months inside the package are not invoiced monthly and count as paid.</div></div>'
-        + '<div class="field"><label>Package start</label><input type="date" value="' + esc(f.packageStart) + '" data-in="fam" data-ch="famOpt" data-k="packageStart"></div>'
+      ? '<div class="field"><label>Package start</label><input type="date" value="' + esc(f.packageStart) + '" data-in="fam" data-ch="famOpt" data-k="packageStart"></div>'
         + '<div class="field"><label>Package end</label><input type="date" value="' + esc(f.packageEnd) + '" data-in="fam" data-ch="famOpt" data-k="packageEnd"></div>'
+        + '<div class="field"><label>Package comes with</label><select data-ch="famOpt" data-k="packagePerk" id="fam-package-perk">' + C.PACKAGE_PERKS.map(t => '<option value="' + t.key + '" ' + (f.packagePerk === t.key ? 'selected' : '') + '>' + (t.icon ? t.icon + ' ' : '') + esc(t.label) + '</option>').join('') + '</select></div>'
+        + '<div class="field help-cell"><div class="help">' + esc(packageHelp(f)) + '</div></div>'
       : '<div></div>')
     + '<div class="field"><label>Hardcopy subscription</label><select data-ch="famOpt" data-k="hardcopy"><option value="no" ' + (f.hardcopy ? '' : 'selected') + '>No</option><option value="yes" ' + (f.hardcopy ? 'selected' : '') + '>📮 Yes</option></select></div>'
     + '<div></div>'
@@ -1611,6 +1616,7 @@ MODALS.family = function (m) {
     foot: (isNew ? '' : '<button class="btn danger left" data-act="deleteFamily">Delete family</button>')
       + (f.whatsapp ? '<a class="btn wa" href="' + esc(C.whatsappLink(f.whatsapp, 'Hi ' + (f.parentName || ''), !TOUCH)) + '" target="polymath_whatsapp" rel="noopener" data-act="noop">💬 WhatsApp</a>' : '')
       + (isNew ? '' : '<button class="btn ghost" data-act="newCustomInvoice" data-fam="' + esc(f.id) + '" title="Write an invoice by hand for this family">＋ Custom invoice</button>')
+      + (!isNew && f.paymentType === 'package' ? '<button class="btn ghost" data-act="packageInvoice" data-fam="' + esc(f.id) + '" title="One invoice for every month of the package, with what the package comes with">📦 Package invoice</button>' : '')
       + '<button class="btn ghost" data-act="closeModal">Cancel</button><button class="btn" data-act="saveFamily">' + (isNew ? 'Add family' : 'Save changes') + '</button>'
   };
 };
@@ -1724,7 +1730,7 @@ MODALS.invoice = function (m) {
   const fam = famById(inv.familyId);
   const lines = inv.lines || [];
   const linesHtml = '<table class="inv-lines"><tbody>' + lines.map(l =>
-    '<tr><td>' + (l.studentName ? '<b>' + esc(l.studentName) + '</b><br>' : '') + esc(l.desc) + (l.detail ? '<div class="det">' + esc(l.detail) + '</div>' : '') + '</td><td class="r" style="' + (l.amount < 0 ? 'color:var(--green)' : '') + '">' + money(l.amount) + '</td></tr>').join('')
+    '<tr><td>' + (l.studentName ? '<b>' + esc(l.studentName) + '</b><br>' : '') + esc(l.desc) + (l.detail ? '<div class="det">' + esc(l.detail) + '</div>' : '') + '</td><td class="r" style="' + (l.amount < 0 ? 'color:var(--green)' : '') + '">' + C.lineAmountText(l) + '</td></tr>').join('')
     + '<tr class="total"><td>Total</td><td class="r">' + money(inv.total) + '</td></tr>'
     + (inv.paid > 0 ? '<tr><td class="muted">Received</td><td class="r" style="color:var(--green)">' + money(inv.paid) + '</td></tr><tr><td><b>Still to pay</b></td><td class="r"><b>' + money(owe) + '</b></td></tr>' : '')
     + '</tbody></table>';
@@ -1759,6 +1765,7 @@ MODALS.invoice = function (m) {
         + '<div class="small muted" style="margin-top:6px;">Changes the office, the parent\'s page and anything sent from now on.</div>' : '')
       + '</div>'
       + '<div><div class="section-title">Send</div><div class="side-actions">'
+      + '<button class="btn ghost" data-act="saveInvoicePdf" data-id="' + esc(inv.id) + '">📄 Download PDF invoice</button>'
       + (live ? (canEmail ? '<button class="btn" data-act="emailInvoice" data-id="' + esc(inv.id) + '">✉ ' + ((inv.sends || []).some(s => s.via === 'email') ? 'Email the invoice again' : 'Email the invoice') + '</button>' : noContact)
         + (remind && canEmail ? '<button class="btn ghost" data-act="remindOne" data-id="' + esc(inv.id) + '">🔔 Email a reminder' + ((inv.reminders || []).length ? ' (#' + ((inv.reminders || []).length + 1) + ')' : '') + '</button>' : '')
         + (canWa ? '<button class="btn wa" data-act="waOne" data-id="' + esc(inv.id) + '" data-kind="' + (remind ? 'reminder' : 'invoice') + '">💬 WhatsApp ' + (remind ? 'a reminder' : 'the invoice') + '</button><div class="small muted">Copies the invoice picture' + (mode === 'none' ? '' : ' (with the QR)') + ' and opens the chat — press Ctrl+V there, then Enter.</div>' : '')
@@ -1848,7 +1855,7 @@ MODALS.invEdit = function (m) {
   const right = '<div class="ed-preview"><div class="section-title">Preview</div><div class="inv-paper"><div class="hd"><img class="hd-logo" src="../assets/branding/polymath-logo-email.png" alt=""><b>POLYMATH LEARNING CENTRE</b><span>Invoice ' + esc(res.fields.number || '—') + '</span></div><div class="bar"></div><div class="bd">'
     + '<div class="small muted" style="margin-bottom:6px;">For ' + esc(res.fields.parentName || '…') + (C.isDayKey(res.fields.issueDate) ? ' · issued ' + esc(C.prettyDate(res.fields.issueDate)) : '') + '</div>'
     + '<div style="font-weight:700;margin-bottom:6px;">' + esc(C.invoiceTitle(preview, S.settings)) + '</div>'
-    + '<table class="inv-lines"><tbody>' + res.fields.lines.map(l => '<tr><td>' + (l.studentName ? '<b>' + esc(l.studentName) + '</b><br>' : '') + esc(l.desc) + (l.detail ? '<div class="det">' + esc(l.detail) + '</div>' : '') + '</td><td class="r" style="' + (l.amount < 0 ? 'color:var(--green)' : '') + '">' + money(l.amount) + '</td></tr>').join('')
+    + '<table class="inv-lines"><tbody>' + res.fields.lines.map(l => '<tr><td>' + (l.studentName ? '<b>' + esc(l.studentName) + '</b><br>' : '') + esc(l.desc) + (l.detail ? '<div class="det">' + esc(l.detail) + '</div>' : '') + '</td><td class="r" style="' + (l.amount < 0 ? 'color:var(--green)' : '') + '">' + C.lineAmountText(l) + '</td></tr>').join('')
     + '<tr class="total"><td>Total</td><td class="r" id="ed-total">' + money(res.fields.total) + '</td></tr>'
     + (preview.paid > 0 ? '<tr><td class="muted">Received</td><td class="r" style="color:var(--green)">' + money(preview.paid) + '</td></tr><tr><td><b>Still to pay</b></td><td class="r"><b>' + money(owe) + '</b></td></tr>' : '')
     + '</tbody></table>'
@@ -1874,6 +1881,7 @@ function editorFillButtons(d) {
   const pre = (d.lines || []).some(l => l.prefill);
   return '<span class="ed-fill">'
     + (f ? '<button class="btn xs ghost" data-act="edFill" title="Each child\'s classes and fees from the family record">↻ Fill in ' + esc(C.firstWords ? '' : '') + 'the children\'s fees</button>' : '')
+    + (f && f.paymentType === 'package' ? '<button class="btn xs ghost" data-act="edPackage" title="Every month of the package, with what the package comes with">📦 Fill in the package</button>' : '')
     + (pre ? '<button class="btn xs ghost" data-act="edUnfill" title="Keep only the lines you typed, e.g. for a materials purchase">✕ Take off the children\'s fees</button>' : '')
     + '</span>';
 }
@@ -2120,7 +2128,7 @@ async function invoiceImage(inv) {
     y += 40;
     ctx.textAlign = 'left'; ctx.fillStyle = '#10303a'; ctx.font = font('bold', 19);
     ctx.fillText(fitText(ctx, (l.studentName ? l.studentName + ' — ' : '') + l.desc, W - P * 2 - 150), P, y);
-    ctx.textAlign = 'right'; ctx.fillStyle = l.amount < 0 ? '#15803d' : '#10303a'; ctx.fillText(money(l.amount), W - P, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = l.amount < 0 ? '#15803d' : '#10303a'; ctx.fillText(C.lineAmountText(l), W - P, y);
     if (l.detail) { ctx.textAlign = 'left'; ctx.fillStyle = '#6b7f85'; ctx.font = font('500', 15); ctx.fillText(fitText(ctx, l.detail, W - P * 2 - 150), P, y + 20); }
     ctx.strokeStyle = '#e7eef0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P, y + 32); ctx.lineTo(W - P, y + 32); ctx.stroke();
   });
@@ -3091,6 +3099,26 @@ const ACT = {
   copyPayLink: async el => { const inv = IX.invById.get(el.dataset.id); if (!inv) return; try { const t = await ensureLink(inv); copyText(C.payLink(t), 'Pay link copied'); } catch (e) { fail('Could not make the link', e); } },
   async markSent(el) { const inv = IX.invById.get(el.dataset.id); if (!inv) return; await markSent(inv, 'other'); toast('Marked as sent', 'ok'); },
   async saveInvoiceQr() { const inv = IX.invById.get(S.modal.id); const payload = inv && C.invoiceQrPayload(inv, S.settings); if (!payload) { toast('This invoice has no QR.', 'err'); return; } savePng(await qrPngBase64(payload), C.qrFileName(inv.reference)); },
+  async saveInvoicePdf(el) {
+    const inv = IX.invById.get((el && el.dataset.id) || S.modal.id); if (!inv) return;
+    const btn = el && el.tagName === 'BUTTON' ? el : null;
+    busy(btn, true);
+    try { const name = await saveInvoicePdfFile(inv); toast('Saved ' + name, 'ok'); }
+    catch (e) { fail('Could not make the PDF', e); } finally { busy(btn, false); }
+  },
+  packageInvoice(el) { openPackageEditor(famById(el.dataset.fam)); },
+  edPackage() {
+    const d = S.modal.draft, f = famById(d.familyId); if (!f) return;
+    const pk = C.packageInvoiceLines(f, { schedule: S.schedule, settings: S.settings });
+    if (!pk.lines.length) { toast(pk.issues[0] || 'Nothing to fill in for this package.', 'err'); return; }
+    const keep = (d.lines || []).filter(l => !l.prefill && !lineIsBlank(l));
+    d.lines = pk.lines.concat(keep);
+    d.periodTo = '';
+    if (!String(d.title || '').trim() || /^Package/.test(d.title)) d.title = pk.title;
+    if (!String(d.note || '').trim() || /^Your package comes with /.test(d.note)) d.note = pk.note;
+    renderModal();
+    toast('Filled in the package: ' + (pk.range || C.plural(pk.count, 'month')) + ' · ' + money(pk.total) + '.', 'ok');
+  },
   async saveInvoiceImage() { const inv = IX.invById.get(S.modal.id); savePng(await invoiceImage(inv), 'Polymath-' + inv.number + '.png'); },
   // The invoice editor (custom invoices, and changing any invoice)
   newCustomInvoice(el) { openCustomEditor(el && el.dataset.fam ? famById(el.dataset.fam) : null); },
@@ -3284,6 +3312,35 @@ const ACT = {
 
 /* ═══════════════ Custom invoices and the invoice editor ═══════════════ */
 function customTags() { return new Set(S.invoices.filter(i => i.custom).map(i => String(i.id).replace(/^custom_/, ''))); }
+// 📦 One invoice for the whole package (v1.21.0), opened in the editor so every line can be checked first.
+function openPackageEditor(family) {
+  if (!family) { toast('That family is not loaded yet', 'err'); return; }
+  const tag = C.newCustomTag(rnd, customTags());
+  const { draft, info } = C.packageInvoiceDraft(family, { tag, today: today(), settings: S.settings, schedule: S.schedule });
+  openModal({ type: 'invEdit', editing: false, draft, autoDue: true });
+  if (info.issues.length) toast(info.issues[0], 'err');
+}
+// What the package offer means, under the select.
+function packageHelp(f) {
+  const n = C.packageMonths(f, S.settings).length;
+  const what = f.packagePerk === 'papers' ? 'The package invoice lists the printed PSLE papers as FREE.'
+    : f.packagePerk === 'discount' ? 'The package invoice takes ' + C.PACKAGE_DISCOUNT_PERCENT + '% off the tuition fees.'
+      : 'Choose what the package comes with: free printed PSLE papers or ' + C.PACKAGE_DISCOUNT_PERCENT + '% off.';
+  return 'Months inside the package are not invoiced monthly and count as paid. ' + (n ? 'It covers ' + C.plural(n, 'invoice month') + '. ' : '') + what + ' Save, then press 📦 Package invoice.';
+}
+// 📄 The A4 PDF of an invoice, with the logo (invoice-pdf.mjs).
+function invoicePdfPaper(inv) {
+  return PDF.invoicePaper(inv, {
+    title: C.invoiceTitle(inv, S.settings),
+    qrPayload: C.invoiceQrPayload(inv, S.settings), qrMode: C.invoiceQrMode(inv),
+    merchant: S.settings.merchant, uen: S.settings.uen,
+    centreEmail: S.settings.replyTo || C.SENDER_EMAIL, centreWhatsapp: S.settings.centreWhatsapp,
+    note: String(inv.note || '').trim() || S.settings.invoiceNote || ''
+  });
+}
+function saveInvoicePdfFile(inv) {
+  return PDF.saveInvoicePdf(invoicePdfPaper(inv), { qrCanvas, loadScript, share: TOUCH });
+}
 function openCustomEditor(family) {
   const tag = C.newCustomTag(rnd, customTags());
   openModal({ type: 'invEdit', editing: false, draft: C.blankCustomInvoice({ tag, today: today(), settings: S.settings, schedule: S.schedule, family }), autoDue: true });
@@ -3971,4 +4028,4 @@ window.addEventListener('hashchange', () => { const v = location.hash.replace('#
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.admin && S.protected !== true) probeProtection(); });
 
 // For the browser checks only.
-window.PolymathOffice = { S, C, VIEWS, ACT, reindex, render, invoiceImage, qrCanvas, version: OFFICE_VERSION };
+window.PolymathOffice = { S, C, PDF, VIEWS, ACT, reindex, render, invoiceImage, invoicePdfPaper, qrCanvas, version: OFFICE_VERSION };
