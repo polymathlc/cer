@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.489.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.489.0';
+import { createGameInsightsController } from './game-insights.js?v=1.490.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.490.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -4789,7 +4789,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.489.0';
+const APP_VERSION = 'v1.490.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7507,26 +7507,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.489.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.490.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.489.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.490.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.489.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.490.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.489.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.490.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.489.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.490.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -42796,7 +42796,8 @@ function _wsHeaderHtml(worksheetTitle, hasCover, noFields, questFrame) {
 // step at a time and talks it through. See `polymath-tutor-core.mjs` for
 // the shape of a paper and the URL, and "🧠 The Polymath" in CLAUDE.md.
 //
-// • OPT IN, PER SURFACE, NEVER REMEMBERED. Off on every visit, like 🎮 Quest
+// • OPT IN, PER SURFACE. Off on every visit (but see 🖨️ Export options below:
+//   since v1.490.0 the pop-up before every export can switch them on and remembers it), like 🎮 Quest
 //   frame: a code on paper is a promise that a page will answer it, so a
 //   paper only carries them when the teacher ticked the box for THAT print.
 //   Every surface has its own switch (`TQR_SURFACES`), for the reason
@@ -42834,7 +42835,17 @@ function tqrSwitchHtml(where, cls) {
   return `<label class="${cls || ''}" title="${escapeHtml(TQR_SWITCH_TITLE)}"><input type="checkbox" data-tqr-switch="${where}" ${tqrPrintOn(where) ? 'checked' : ''} onchange="tqrToggle('${where}', this.checked)"> 🧠 The Polymath QR codes</label>`;
 }
 // What `buildWorksheetHtml` is handed. Null when the switch is off.
-function tqrOpts(where, publish) { return tqrPrintOn(where) ? { publish: !!publish } : null; }
+// 🖨️ Export options (export-options.js, v1.490.0): the pop-up before every export can
+// also switch the codes on, and choose the whole-paper code, the per-answer codes, or both.
+function _xoPrefs() { try { return window.PolymathExportOptions ? window.PolymathExportOptions.get() : null; } catch (e) { return null; } }
+function tqrOpts(where, publish) {
+  const xo = _xoPrefs();
+  const fromPopup = !!(xo && (xo.tutorEach || xo.tutorPaper));
+  if (!tqrPrintOn(where) && !fromPopup) return null;
+  // The page's own tick box means both kinds of code, as it always did.
+  const each = tqrPrintOn(where) || !!(xo && xo.tutorEach), paper = tqrPrintOn(where) || !!(xo && xo.tutorPaper);
+  return { publish: !!publish, each, paper };
+}
 window.tqrToggle = tqrToggle;
 
 // Plain text out of a field that may be plain text OR HTML. A stem typed as
@@ -42984,7 +42995,8 @@ function _tqrKeyParts(selected, answerKeyData, title, tq) {
       + tutorQrSvg(window.qrcode, url, TQR_QR_MM, 'Scan to try question ' + (i + 1) + ' with ' + TUTOR_NAME)
       + `<div style="font-size:6.5pt;line-height:1.1;color:#444;margin-top:1pt;">Try it with<br>${escapeHtml(TUTOR_NAME)}</div></div>`;
   };
-  return { id, paper, paperRow, rowQr };
+  // Export options: either kind of code can be left off (both are on unless told otherwise).
+  return { id, paper, paperRow: tq.paper === false ? '' : paperRow, rowQr: tq.each === false ? () => '' : rowQr };
 }
 
 // =====================================================================
@@ -43045,6 +43057,9 @@ function _qaPackPublish(code, title, items) {
   return job;
 }
 function _qaPackStrip(selected, title, opts) {
+  // 🖨️ Export options: "One QR code on the front page" unticked → no strip.
+  const xo = typeof _xoPrefs === 'function' ? _xoPrefs() : null;
+  if (xo && xo.appFront === false) return '';
   try {
     const QA = window.QuestionApps;
     if (!QA || typeof QA.packCode !== 'function') return '';
@@ -44219,7 +44234,8 @@ function buildWorksheetHtml(selected, worksheetTitle, opts) {
       answerKeyData.forEach((qData, i) => {
         // data-qid is what lets the LIVE PREVIEW hang an "✏️ edit answer"
         // button on this row. It prints nothing and changes no layout.
-        allHtml += `<div class="print-ak-question${tq ? ' tqr-has' : ''}" data-qid="${escapeHtml(String(qData.qid || ''))}">${tq ? tq.rowQr(i) : ''}<h4>${escapeHtml(qData.title)}</h4><div class="print-ak-fulltext">`;
+        const tqRow = tq ? tq.rowQr(i) : '';
+        allHtml += `<div class="print-ak-question${tqRow ? ' tqr-has' : ''}" data-qid="${escapeHtml(String(qData.qid || ''))}">${tqRow}<h4>${escapeHtml(qData.title)}</h4><div class="print-ak-fulltext">`;
         allHtml += _akSectionsHtml(_akQuestionSections(qData));
         allHtml += `</div>${tq ? '<div style="clear:both"></div>' : ''}</div>`;
       });
@@ -66416,7 +66432,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.489.0';
+      f.src = 'science-legends.html?v=1.490.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -67773,7 +67789,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.489.0';
+  window.location.href = 'fps.html?v=1.490.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';

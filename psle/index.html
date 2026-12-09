@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>/* HTTPS UPGRADE — a page opened over plain http:// on the custom domain moves to https://, but only after a probe proves the secure address answers. */(function(){var l=location;if(l.protocol!=='http:'||!/(^|\.)polymathlc\.com\.sg$/i.test(l.hostname))return;try{fetch('https://'+l.host+'/?https-check='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(function(){l.replace('https://'+l.host+l.pathname+l.search+l.hash)},function(){})}catch(e){}})();</script>
+<title>PSLE Papers Portal | Polymath Learning Centre</title>
+<!-- 🎓 The PSLE papers buyers' portal (Dec 2026, Zhi Kai: "Create a /PSLE portal that allows my
+     buyer of the PSLE papers to access without gaining access to the CER system").
+     Buyers sign up with their email and an access code made on /psle/#admin. Inside: every
+     real PSLE Science paper question by question, the answer key, updated videos, the
+     portal as an installable app plus the admin's app/download links, CER practice marked
+     by Chung GPT and a Study Buddy tutor for one question at a time. A buyer never gets a
+     Firebase account: everything comes from the pslePortal function, which picks only
+     PSLE paper material out of CER (shop-function/functions/psle.js). Admin: /psle/#admin
+     (Google sign-in; the psleAdmin function decides who is an admin). -->
+<meta name="description" content="The Polymath PSLE Science papers portal for buyers: every paper question by question, answer keys, video explanations, CER practice and a Study Buddy tutor.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#056C76">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../assets/branding/polymath-learning-centre.png">
+<link rel="apple-touch-icon" href="../assets/app-icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PSLE Papers">
+<link rel="preconnect" href="https://us-central1-mathgen--app.cloudfunctions.net" crossorigin>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --font: 'Century Gothic', CenturyGothic, AppleGothic, 'DM Sans', system-ui, sans-serif;
+    --bg: #F7F7F5; --white: #FFFFFF; --ink: #1A1A1A; --ink-soft: #4A4A4A; --muted: #767676; --line: #E6E6E1; --line-soft: #F0F0EC;
+    --accent: #FFE0B2; --accent-hover: #FFCC80; --accent-ink: #8A4B00;
+    --science: #BBDEFB; --science-ink: #0D47A1; --math: #C8E6C9; --math-ink: #1B5E20;
+    --deep: #056C76; --deep-soft: #E0F2F1; --gold: #FFF3C4; --gold-ink: #7A5A00;
+    --good: #1B7F3B; --good-bg: #EAF7EE; --warn: #8A5A00; --warn-bg: #FFF7E3; --bad: #B3261E; --bad-bg: #FDECEA;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+    --shadow-btn: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+    --shadow-btn-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+    --shadow-modal: 0 4px 6px rgba(0,0,0,0.05), 0 10px 30px rgba(0,0,0,0.1);
+    --radius: 16px; --radius-sm: 10px;
+    --space-xs: 6px; --space-sm: 10px; --space-md: 16px; --space-lg: 24px; --space-xl: 36px; --space-2xl: 56px;
+  }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font); background: var(--bg); color: var(--ink); line-height: 1.6; -webkit-font-smoothing: antialiased; min-height: 100vh; }
+  button, input, select, textarea { font-family: inherit; font-size: 15px; color: inherit; }
+  a { color: var(--deep); }
+  .hidden { display: none !important; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .06em; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes dots { 0%, 20% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; } }
+  .fade-in > * { animation: fadeUp .45s ease both; }
+  .fade-in > *:nth-child(2) { animation-delay: .06s; } .fade-in > *:nth-child(3) { animation-delay: .12s; } .fade-in > *:nth-child(4) { animation-delay: .18s; }
+
+  /* ─── Header ─── */
+  .polymath-header { position: sticky; top: 0; z-index: 30; background: rgba(247,247,245,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .header-inner { max-width: 1060px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); min-width: 0; }
+  .polymath-logo { height: 46px; width: auto; max-width: 120px; flex-shrink: 0; object-fit: contain; overflow: hidden; }
+  .brand-text { font-weight: 700; font-size: 15px; line-height: 1.2; }
+  .brand-text span { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .who-chip { font-size: 13px; color: var(--ink-soft); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 560px) { .who-chip { display: none; } .brand-text span { display: none; } }
+
+  main { max-width: 1060px; margin: 0 auto; padding: var(--space-lg) 16px var(--space-2xl); }
+
+  /* ─── Buttons ─── */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: 12px; padding: 12px 20px; font-weight: 700; cursor: pointer; background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-btn); transition: box-shadow .25s ease, transform .25s cubic-bezier(.34,1.56,.64,1), background .2s ease; text-decoration: none; line-height: 1.2; min-height: 44px; }
+  .btn:hover { background: var(--accent-hover); box-shadow: var(--shadow-btn-hover); transform: translateY(-1px); }
+  .btn:active { transform: translateY(.5px); box-shadow: var(--shadow-btn); }
+  .btn[disabled] { opacity: .55; cursor: wait; transform: none; }
+  .btn.dark { background: var(--ink); color: var(--white); } .btn.dark:hover { background: #333; }
+  .btn.deep { background: var(--deep); color: var(--white); } .btn.deep:hover { background: #04565e; }
+  .btn.ghost { background: var(--white); color: var(--ink); border: 1px solid var(--line); } .btn.ghost:hover { background: var(--line-soft); }
+  .btn.small { padding: 8px 12px; min-height: 36px; font-size: 14px; border-radius: 10px; }
+  .btn.danger { background: var(--bad-bg); color: var(--bad); }
+  .btn.good { background: var(--good-bg); color: var(--good); }
+  .btn .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+  .link-btn { background: none; border: none; color: var(--deep); cursor: pointer; text-decoration: underline; padding: 0; font-size: inherit; }
+
+  /* ─── Forms ─── */
+  label.field { display: block; text-align: left; font-size: 13.5px; font-weight: 700; color: var(--ink-soft); margin-bottom: 12px; }
+  label.field small { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=email], input[type=number], input[type=url], input[type=search], select, textarea {
+    width: 100%; margin-top: 5px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); outline: none; transition: border-color .2s ease, box-shadow .2s ease; font-weight: 400;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--deep); box-shadow: 0 0 0 3px rgba(5,108,118,.12); }
+  textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+  .error { color: var(--bad); font-size: 14px; margin-top: 8px; min-height: 1em; }
+  .note { font-size: 13px; color: var(--muted); }
+
+  /* ─── Sign in ─── */
+  .hero { text-align: center; padding: var(--space-xl) 0 var(--space-lg); }
+  .eyebrow { display: inline-block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-ink); background: var(--gold); padding: 4px 12px; border-radius: 999px; font-weight: 700; }
+  .hero h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.2; margin: 14px auto 10px; max-width: 760px; }
+  .hero p { color: var(--ink-soft); max-width: 640px; margin: 0 auto; font-size: 1.05rem; }
+  .features { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; max-width: 940px; margin: var(--space-lg) auto 0; }
+  .feature { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 14px 10px; text-align: center; font-size: 13.5px; color: var(--ink-soft); }
+  .feature b { display: block; font-size: 24px; margin-bottom: 4px; }
+  @media (max-width: 760px) { .features { grid-template-columns: repeat(2, 1fr); } .features .feature:last-child { grid-column: span 2; } }
+  .signin-card { max-width: 460px; margin: var(--space-xl) auto 0; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: var(--space-lg); }
+  .signin-card h2 { font-size: 1.25rem; margin-bottom: 4px; }
+  .signin-card .sub { color: var(--ink-soft); font-size: 14.5px; margin-bottom: 16px; }
+  .code-input { text-transform: uppercase; letter-spacing: .14em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 18px !important; text-align: center; }
+
+  /* ─── Portal ─── */
+  .welcome { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: var(--space-md); }
+  .welcome h1 { font-size: 1.5rem; line-height: 1.25; }
+  .welcome p { color: var(--ink-soft); font-size: 14.5px; }
+  .allowance { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; background: var(--white); border-radius: 999px; padding: 6px 12px; font-size: 13px; box-shadow: var(--shadow-btn); color: var(--ink-soft); }
+  .pill b { color: var(--ink); }
+  .intro-box { background: var(--deep-soft); color: #0b4c53; border-radius: 14px; padding: 12px 16px; margin-bottom: var(--space-md); font-size: 14.5px; white-space: pre-line; }
+  .tabs { display: flex; gap: 6px; background: var(--white); border-radius: 14px; padding: 5px; box-shadow: var(--shadow-card); width: fit-content; max-width: 100%; overflow-x: auto; margin-bottom: var(--space-md); }
+  .tab { border: none; background: none; padding: 8px 16px; border-radius: 10px; cursor: pointer; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+  .tab.on { background: var(--accent); color: var(--accent-ink); }
+  .tab .badge { background: var(--deep); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-md); }
+  .state { text-align: center; color: var(--muted); padding: var(--space-xl) 16px; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+
+  .search-row { display: flex; gap: 8px; margin-bottom: var(--space-md); flex-wrap: wrap; }
+  .search-row input { flex: 1; min-width: 200px; margin-top: 0; }
+  .search-row select { width: auto; margin-top: 0; }
+  .years { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .year-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: 16px; cursor: pointer; border: none; text-align: left; transition: box-shadow .25s ease, transform .25s ease; animation: scaleIn .35s ease both; }
+  .year-card:hover { box-shadow: var(--shadow-modal); transform: translateY(-2px); }
+  .year-card b { display: block; font-size: 1.7rem; line-height: 1.1; }
+  .year-card span { font-size: 13px; color: var(--muted); }
+  .year-card .bar { height: 6px; border-radius: 99px; background: var(--line-soft); margin-top: 10px; overflow: hidden; }
+  .year-card .bar i { display: block; height: 100%; background: var(--deep); border-radius: 99px; }
+
+  .year-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: var(--space-md); }
+  .year-head h2 { font-size: 1.5rem; margin-right: auto; }
+  .booklet-title { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: var(--space-md) 0 8px; font-weight: 700; }
+  .q-list { display: grid; gap: 8px; }
+  .q-row { display: flex; align-items: center; gap: 12px; background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 10px 14px; cursor: pointer; border: 2px solid transparent; text-align: left; width: 100%; transition: border-color .2s ease, box-shadow .2s ease; }
+  .q-row:hover { border-color: var(--science); box-shadow: var(--shadow-modal); }
+  .q-num { flex: none; width: 46px; height: 46px; border-radius: 12px; background: var(--science); color: var(--science-ink); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+  .q-row.mcq .q-num { background: var(--gold); color: var(--gold-ink); }
+  .q-main { min-width: 0; flex: 1; }
+  .q-title { font-weight: 700; font-size: 14.5px; line-height: 1.35; display: block; }
+  .q-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .chip { font-size: 12px; font-weight: 700; background: var(--line-soft); padding: 2px 9px; border-radius: 999px; color: var(--ink-soft); }
+  .chip.topic { background: var(--deep-soft); color: #0b4c53; }
+  .chip.done { background: var(--good-bg); color: var(--good); }
+  .q-go { flex: none; color: var(--muted); font-size: 20px; }
+
+  /* ─── Question sheet ─── */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(20,20,20,.45); z-index: 60; display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 18px 10px; }
+  .sheet { background: var(--white); border-radius: 20px; box-shadow: var(--shadow-modal); width: 100%; max-width: 820px; animation: scaleIn .28s ease; margin: auto 0; position: relative; }
+  .sheet-head { position: sticky; top: 0; z-index: 2; background: var(--white); border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--line-soft); padding: 14px 18px; display: flex; gap: 10px; align-items: center; }
+  .sheet-head h2 { font-size: 1.1rem; line-height: 1.25; flex: 1; min-width: 0; }
+  .sheet-head h2 small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; }
+  .sheet-x { width: 38px; height: 38px; border-radius: 10px; border: none; background: var(--line-soft); cursor: pointer; font-size: 20px; line-height: 1; flex: none; }
+  .sheet-body { padding: 16px 18px 22px; }
+  .q-content { font-size: 15.5px; line-height: 1.65; }
+  .q-content p { margin: 0 0 10px; white-space: pre-line; }
+  .q-content .part { font-weight: 700; color: var(--deep); margin-right: 4px; }
+  .q-content figure { margin: 10px 0 14px; text-align: center; }
+  .q-content figure img { max-width: 100%; max-height: 420px; border-radius: 10px; border: 1px solid var(--line-soft); }
+  .q-content figcaption { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .q-content table { border-collapse: collapse; margin: 8px 0 14px; font-size: 14px; max-width: 100%; display: block; overflow-x: auto; }
+  .q-content td { border: 1px solid var(--line); padding: 6px 10px; }
+  .q-content tr:first-child td { background: var(--line-soft); font-weight: 700; }
+  .q-content .opt-list { list-style: none; display: grid; gap: 6px; margin: 6px 0 12px; }
+  .q-content .opt-list li { background: var(--line-soft); border-radius: 10px; padding: 8px 12px; }
+  .q-content .opt-list li img { max-height: 120px; display: block; margin-top: 4px; }
+  .answer-space { border: 1px dashed var(--line); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
+  .paper-note { background: var(--gold); color: var(--gold-ink); border-radius: 14px; padding: 14px 16px; font-size: 14.5px; margin-bottom: 14px; }
+  .paper-note b { display: block; font-size: 15.5px; }
+  .videos { display: grid; gap: 10px; margin: 14px 0; }
+  .video { border-radius: 14px; overflow: hidden; background: #000; position: relative; aspect-ratio: 16 / 9; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-link { display: flex; gap: 10px; align-items: center; background: var(--line-soft); border-radius: 12px; padding: 10px 14px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: 14px; }
+  .video-cap { font-size: 13px; color: var(--ink-soft); margin: 4px 2px 0; }
+
+  .modes { display: flex; gap: 6px; margin: 18px 0 12px; flex-wrap: wrap; }
+  .mode { border: 2px solid var(--line); background: var(--white); border-radius: 12px; padding: 9px 14px; cursor: pointer; font-weight: 700; color: var(--ink-soft); transition: all .2s ease; }
+  .mode.on { border-color: var(--deep); background: var(--deep-soft); color: #0b4c53; }
+  .mode-panel { animation: fadeUp .3s ease both; }
+  .opt-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .opt-btn { width: 64px; height: 64px; border-radius: 16px; border: 2px solid var(--line); background: var(--white); font-size: 1.4rem; font-weight: 700; cursor: pointer; transition: all .2s ease; box-shadow: var(--shadow-btn); }
+  .opt-btn:hover { border-color: var(--deep); transform: translateY(-2px); }
+  .opt-btn.right { background: var(--good-bg); border-color: var(--good); color: var(--good); animation: pulse .5s ease; }
+  .opt-btn.wrong { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+  .cer-grid { display: grid; gap: 10px; }
+  .cer-grid label.field { margin-bottom: 0; }
+  .cer-tag { display: inline-block; width: 22px; height: 22px; border-radius: 6px; text-align: center; line-height: 22px; color: #fff; font-size: 12px; margin-right: 6px; font-weight: 700; }
+  .cer-c { background: #0D47A1; } .cer-e { background: #1B7F3B; } .cer-r { background: #8A4B00; }
+  .result { border-radius: 16px; padding: 14px 16px; margin-top: 14px; animation: scaleIn .3s ease; }
+  .result.good { background: var(--good-bg); } .result.mid { background: var(--warn-bg); } .result.low { background: var(--bad-bg); }
+  .score { font-size: 2rem; font-weight: 700; line-height: 1; }
+  .score small { font-size: 1rem; color: var(--ink-soft); font-weight: 400; }
+  .ratings { display: grid; gap: 6px; margin: 10px 0; }
+  .rating { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+  .rating .r-tag { flex: none; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .r-good { background: var(--good); color: #fff; } .r-weak { background: #E0A100; color: #fff; } .r-missing { background: var(--bad); color: #fff; }
+  .keywords { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .keyword { background: var(--white); border: 1px dashed var(--bad); color: var(--bad); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+  .key-box { background: var(--deep-soft); border-radius: 14px; padding: 14px 16px; margin-top: 14px; font-size: 14.5px; animation: scaleIn .3s ease; }
+  .key-box h4 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #0b4c53; margin: 8px 0 4px; }
+  .key-box h4:first-child { margin-top: 0; }
+  .key-box p { white-space: pre-line; margin-bottom: 6px; }
+  .key-box .cer-line { margin: 2px 0; }
+
+  .chat { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+  .chat-log { padding: 12px; display: flex; flex-direction: column; gap: 8px; max-height: 420px; min-height: 160px; overflow-y: auto; background: #FBFBF9; }
+  .bubble { max-width: 85%; padding: 9px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.5; white-space: pre-line; animation: fadeUp .25s ease both; }
+  .bubble.buddy { background: var(--white); box-shadow: var(--shadow-btn); border-bottom-left-radius: 4px; align-self: flex-start; }
+  .bubble.me { background: var(--deep); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .bubble.typing span { animation: dots 1.2s infinite; font-size: 20px; line-height: 10px; }
+  .bubble.typing span:nth-child(2) { animation-delay: .2s; } .bubble.typing span:nth-child(3) { animation-delay: .4s; }
+  .chat-quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px 0; }
+  .chat-quick button { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+  .chat-quick button:hover { background: var(--line-soft); }
+  .chat-input { display: flex; gap: 8px; padding: 10px 12px 12px; }
+  .chat-input textarea { margin-top: 0; min-height: 44px; height: 44px; flex: 1; }
+  .buddy-start { text-align: center; padding: 20px 10px; }
+  .buddy-face { font-size: 44px; display: block; margin-bottom: 6px; }
+  .sheet-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; border-top: 1px solid var(--line-soft); padding-top: 14px; }
+
+  /* ─── Videos and app ─── */
+  .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-md); }
+  .video-card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); overflow: hidden; }
+  .video-card .vc-body { padding: 10px 14px 14px; }
+  .video-card h3 { font-size: 15px; line-height: 1.3; }
+  .link-list { display: grid; gap: 10px; }
+  .link-card { display: flex; align-items: center; gap: 14px; background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow-card); padding: 14px 16px; text-decoration: none; color: var(--ink); transition: box-shadow .25s ease, transform .25s ease; }
+  .link-card:hover { box-shadow: var(--shadow-modal); transform: translateY(-2px); }
+  .link-card .li-icon { font-size: 28px; flex: none; }
+  .link-card b { display: block; }
+  .link-card span { font-size: 13.5px; color: var(--ink-soft); }
+  .install-card { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .install-card img { width: 64px; height: 64px; border-radius: 16px; box-shadow: var(--shadow-btn); }
+
+  /* ─── Modal ─── */
+  .modal-bg { position: fixed; inset: 0; background: rgba(20,20,20,.4); z-index: 70; display: flex; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; }
+  .modal { background: var(--white); border-radius: 18px; box-shadow: var(--shadow-modal); width: 100%; max-width: 540px; padding: var(--space-lg); animation: scaleIn .3s ease; position: relative; margin: auto 0; }
+  .modal.wide { max-width: 820px; }
+  .modal h2 { font-size: 1.25rem; margin-bottom: 4px; padding-right: 36px; }
+  .modal .sub { color: var(--ink-soft); font-size: 14px; margin-bottom: 16px; }
+  .modal-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 10px; border: none; background: var(--line-soft); cursor: pointer; font-size: 20px; line-height: 1; }
+  .opt-group { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+  .opt-group h3 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; padding: 7px 4px; border-radius: 10px; cursor: pointer; font-size: 14.5px; line-height: 1.35; }
+  .check:hover { background: var(--line-soft); }
+  .check input { width: 18px; height: 18px; margin-top: 1px; flex: none; accent-color: var(--deep); }
+  .check small { display: block; color: var(--muted); font-size: 12.5px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .quick button { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .quick button.on { background: var(--deep); color: #fff; border-color: var(--deep); }
+  .modal-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .modal-foot .note { margin-right: auto; }
+  .progress { height: 8px; background: var(--line-soft); border-radius: 99px; overflow: hidden; margin: 10px 0; }
+  .progress i { display: block; height: 100%; background: var(--deep); width: 0; transition: width .3s ease; }
+  .key-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .key-table td, .key-table th { border-bottom: 1px solid var(--line-soft); padding: 8px 6px; vertical-align: top; text-align: left; }
+  .key-table th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+  /* ─── Admin ─── */
+  .admin-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: var(--space-md); }
+  .admin-bar h1 { font-size: 1.4rem; margin-right: auto; }
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: var(--space-md); }
+  .stat { background: var(--white); border-radius: 14px; box-shadow: var(--shadow-card); padding: 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
+  .stat b { display: block; font-size: 1.5rem; color: var(--ink); }
+  @media (max-width: 640px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+  .make-row { display: grid; grid-template-columns: 110px 1fr 1fr auto; gap: 10px; align-items: end; }
+  @media (max-width: 760px) { .make-row { grid-template-columns: 1fr 1fr; } }
+  .made-box { background: var(--good-bg); border-radius: 14px; padding: 12px 14px; margin-top: 12px; animation: scaleIn .3s ease; }
+  .made-codes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .made-codes span { background: var(--white); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
+  .code-row { display: grid; grid-template-columns: 130px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+  .code-row:last-child { border-bottom: none; }
+  .code-row .code { font-weight: 700; font-size: 15px; }
+  .code-row .meta { font-size: 13px; color: var(--muted); }
+  .code-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 640px) { .code-row { grid-template-columns: 1fr; } .code-actions { justify-content: flex-start; } }
+  .status { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 9px; }
+  .status.new { background: var(--gold); color: var(--gold-ink); } .status.active { background: var(--good-bg); color: var(--good); } .status.revoked { background: var(--bad-bg); color: var(--bad); }
+  .edit-row { display: grid; grid-template-columns: 1.3fr 1.6fr 90px 1.2fr auto; gap: 8px; align-items: end; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+  .edit-row.link { grid-template-columns: 60px 1.3fr 1.6fr 1.3fr auto; }
+  @media (max-width: 760px) { .edit-row, .edit-row.link { grid-template-columns: 1fr 1fr; } }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .filter-row input { flex: 1; min-width: 180px; margin-top: 0; }
+  .filter-row select { width: auto; margin-top: 0; }
+
+  .toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 90; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; box-shadow: var(--shadow-modal); font-size: 14px; max-width: calc(100% - 24px); animation: scaleIn .25s ease; }
+  .toast.bad { background: var(--bad); }
+  footer { text-align: center; font-size: 13px; color: var(--muted); padding: 0 16px var(--space-xl); }
+  footer a { color: var(--muted); }
+
+  /* ─── Print: the export (#print-root) only ─── */
+  #print-root { display: none; }
+  @page { size: A4; margin: 14mm 16mm; }
+  @media print {
+    body { background: #fff; }
+    body > *:not(#print-root) { display: none !important; }
+    #print-root { display: block !important; color: #000; font-family: var(--font); font-size: 11pt; line-height: 1.45; }
+    .pr-front { page-break-after: always; text-align: center; padding-top: 30mm; }
+    .pr-front img.logo { height: 70px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .pr-front h1 { font-size: 26pt; margin: 14pt 0 6pt; }
+    .pr-front .sub { font-size: 12pt; color: #333; }
+    .pr-front .qr-big { margin: 18mm auto 4mm; width: 48mm; }
+    .pr-front .qr-cap { font-size: 10pt; color: #333; max-width: 120mm; margin: 0 auto; }
+    .pr-front .fields { margin: 16mm auto 0; text-align: left; width: 120mm; font-size: 12pt; }
+    .pr-front .fields div { border-bottom: 1px solid #000; padding: 8mm 0 1mm; }
+    .pr-q { break-inside: avoid; page-break-inside: avoid; padding: 6pt 0 10pt; border-bottom: 0.6pt solid #bbb; overflow: hidden; }
+    .pr-q h3 { font-size: 12pt; margin-bottom: 4pt; }
+    .pr-q h3 small { font-weight: 400; color: #444; font-size: 9.5pt; }
+    .pr-q p { margin: 0 0 4pt; white-space: pre-line; }
+    .pr-q img { max-width: 120mm; max-height: 80mm; display: block; margin: 4pt 0; }
+    .pr-q table { border-collapse: collapse; margin: 4pt 0; } .pr-q td { border: 0.6pt solid #555; padding: 2pt 5pt; font-size: 9.5pt; }
+    .pr-q .pr-ref { font-size: 9.5pt; color: #555; font-style: italic; }
+    .pr-qr { float: right; width: 24mm; text-align: center; margin: 0 0 4pt 8pt; font-size: 7pt; color: #444; }
+    .pr-qr svg { width: 22mm; height: 22mm; display: block; margin: 0 auto; }
+    .pr-lines { margin-top: 4pt; }
+    .pr-lines div { border-bottom: 0.6pt solid #888; height: 8mm; font-size: 8.5pt; color: #555; padding-top: 1mm; }
+    .pr-key { background: #f3f7f8; border-left: 3pt solid #056C76; padding: 4pt 8pt; margin-top: 6pt; font-size: 10pt; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .pr-keypage { page-break-before: always; }
+    .pr-keypage h2 { font-size: 16pt; margin-bottom: 6pt; }
+    .pr-keyrow { break-inside: avoid; padding: 4pt 0; border-bottom: 0.5pt solid #ccc; font-size: 10pt; }
+    .pr-foot { margin-top: 10pt; font-size: 8.5pt; color: #666; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<header class="polymath-header">
+  <div class="header-inner">
+    <a class="brand" href="./">
+      <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre" onerror="this.onerror=null;this.src='../assets/branding/polymath-learning-centre.png'">
+      <div class="brand-text">PSLE Papers Portal<span>Polymath Learning Centre</span></div>
+    </a>
+    <div class="header-actions">
+      <span class="who-chip hidden" id="who-chip"></span>
+      <button class="btn ghost small hidden" type="button" id="signout-btn">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ─── Signed out: sign up / sign in ─── -->
+  <section id="view-signin" class="hidden fade-in">
+    <div class="hero">
+      <span class="eyebrow">For buyers of the Polymath PSLE papers</span>
+      <h1>Your PSLE Science papers, with answers, videos and a tutor</h1>
+      <p>Every real PSLE Science paper, question by question. Check your answers, watch the explanations, practise writing Claim, Evidence and Reasoning answers that Chung GPT marks, or work through a question with Study Buddy.</p>
+      <div class="features">
+        <div class="feature"><b>📄</b>Every paper, question by question</div>
+        <div class="feature"><b>🔑</b>Answer keys with marking notes</div>
+        <div class="feature"><b>🎬</b>Updated video explanations</div>
+        <div class="feature"><b>✍️</b>CER practice, marked for you</div>
+        <div class="feature"><b>🤖</b>Study Buddy, one step at a time</div>
+      </div>
+    </div>
+    <div class="signin-card">
+      <h2>Open your portal</h2>
+      <p class="sub">First time? Use the email you want to sign in with and the access code that came with your papers. Next time, the same email and code sign you in on any device.</p>
+      <form id="signin-form" autocomplete="on" novalidate>
+        <label class="field">Email<input type="email" id="in-email" autocomplete="email" placeholder="you@example.com" required></label>
+        <label class="field">Access code<input type="text" id="in-code" class="code-input" autocomplete="off" placeholder="ABCD-EFGH" maxlength="12" spellcheck="false" autocapitalize="characters" required></label>
+        <label class="field">Your name <small>(optional, first time only)</small><input type="text" id="in-name" autocomplete="name" maxlength="60" placeholder="e.g. Mrs Tan"></label>
+        <button class="btn deep" type="submit" id="signin-go" style="width:100%">Open my PSLE portal</button>
+        <div class="error" id="signin-error" role="alert"></div>
+      </form>
+      <p class="note" style="margin-top:10px">No code yet? WhatsApp us at <a href="https://wa.me/6596450588">+65 9645 0588</a> with your order details.</p>
+      <p class="note">Polymath student? Your Science PSLE practice is at <a href="https://polymathlc.github.io/cer/#psle">polymathlc.com.sg/cer/#psle</a>.</p>
+    </div>
+  </section>
+
+  <!-- ─── Signed in: the portal ─── -->
+  <section id="view-portal" class="hidden">
+    <div class="welcome">
+      <div>
+        <h1 id="hello">Welcome</h1>
+        <p>Pick a year, then open any question.</p>
+      </div>
+      <div class="allowance" id="allowance"></div>
+    </div>
+    <div class="intro-box hidden" id="intro-box"></div>
+    <div class="tabs" id="portal-tabs" role="tablist">
+      <button class="tab on" data-tab="papers" type="button">📄 Papers</button>
+      <button class="tab" data-tab="videos" type="button">🎬 Videos <span class="badge hidden" id="video-badge"></span></button>
+      <button class="tab" data-tab="app" type="button">📱 App &amp; downloads</button>
+    </div>
+    <div id="portal-body"></div>
+  </section>
+
+  <!-- ─── Admin: /psle/#admin ─── -->
+  <section id="view-admin" class="hidden">
+    <div class="admin-bar">
+      <h1>PSLE portal: admin</h1>
+      <span class="note" id="admin-who"></span>
+      <button class="btn ghost small" type="button" id="admin-out">Sign out</button>
+    </div>
+    <div class="tabs" id="admin-tabs">
+      <button class="tab on" data-tab="codes" type="button">🎟️ Access codes</button>
+      <button class="tab" data-tab="videos" type="button">🎬 Videos</button>
+      <button class="tab" data-tab="links" type="button">📱 App links &amp; welcome</button>
+      <button class="tab" data-tab="papers" type="button">📊 Papers</button>
+    </div>
+    <div id="admin-body"><div class="state">Loading…</div></div>
+  </section>
+</main>
+<footer>
+  <p>Questions? WhatsApp <a href="https://wa.me/6596450588">+65 9645 0588</a> · <a href="#admin" id="admin-link">Teacher login</a></p>
+  <p id="page-version" class="hidden"></p>
+</footer>
+<div id="print-root" aria-hidden="true"></div>
+
+<script src="../vendor/qrcode-generator.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
+<script>
+const PSLE_PAGE_VERSION = 'v1.0.0';
+const API = 'https://us-central1-mathgen--app.cloudfunctions.net/';
+const PORTAL_URL = API + 'pslePortal';
+const ADMIN_URL = API + 'psleAdmin';
+const SITE = 'https://polymathlc.com.sg/psle/';
+const LOGO = 'https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj';
+const STORE = 'polymath-psle:';
+const $ = id => document.getElementById(id);
+function escapeHtml(value) {
+  return String(value === undefined || value === null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function local(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem(STORE + key);
+    if (value === null) localStorage.removeItem(STORE + key); else localStorage.setItem(STORE + key, value);
+  } catch (e) { /* private window: the page still works, it just forgets */ }
+  return null;
+}
+function localJson(key, fallback) { try { const v = JSON.parse(local(key) || 'null'); return v === null ? fallback : v; } catch (e) { return fallback; } }
+function toast(message, bad) {
+  const old = document.querySelector('.toast'); if (old) old.remove();
+  const el = document.createElement('div');
+  el.className = 'toast' + (bad ? ' bad' : '');
+  el.setAttribute('role', 'status');
+  el.textContent = message;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+async function post(url, body, token) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let res;
+  try { res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) }); }
+  catch (e) { return { ok: false, status: 0, error: 'offline' }; }
+  const data = await res.json().catch(() => null);
+  return Object.assign({ status: res.status }, data || { ok: false, error: 'temporarily-unavailable' });
+}
+const WORDS = {
+  'offline': 'You seem to be offline. Please check your connection and try again.',
+  'temporarily-unavailable': 'Something went wrong on our side. Please try again in a moment.',
+  'invalid-email': 'Please check the email address.',
+  'code-not-found': 'That access code was not found. Please check it (letters and numbers, like ABCD-EFGH).',
+  'email-mismatch': 'This code is already registered to a different email. Please use that email, or WhatsApp us.',
+  'code-revoked': 'This access code has been switched off. Please WhatsApp us if you think this is a mistake.',
+  'too-many-attempts': 'Too many tries from this connection. Please try again in an hour.',
+  'signed-out': 'Please sign in again.',
+  'mark-limit': 'You have used today\'s CER markings. They come back tomorrow.',
+  'buddy-limit': 'Study Buddy has answered as many messages as it can today. It is back tomorrow.',
+  'ai-busy': 'Chung GPT is busy right now. Please try again in a moment.',
+  'ai-unavailable': 'AI marking is not available right now. You can still check the answer key.',
+  'answer-empty': 'Please write your answer first.',
+  'chat-too-long': 'This chat is long. Tap "Start again" to begin a new one.',
+  'question-not-found': 'That question is not in the portal any more.',
+  'invalid-request': 'Please check the details and try again.'
+};
+const say = error => WORDS[error] || WORDS['temporarily-unavailable'];
+function busy(button, on, label) {
+  if (!button) return;
+  if (on) { button.dataset.label = button.innerHTML; button.style.minWidth = button.offsetWidth + 'px'; button.disabled = true; button.innerHTML = '<span class="spinner"></span>' + (label ? ' ' + escapeHtml(label) : ''); }
+  else { button.disabled = false; if (button.dataset.label) button.innerHTML = button.dataset.label; button.style.minWidth = ''; }
+}
+function show(view) {
+  ['signin', 'portal', 'admin'].forEach(name => $('view-' + name).classList.toggle('hidden', name !== view));
+}
+function qrSvg(url, label) {
+  if (typeof window.qrcode !== 'function') return '';
+  try {
+    const qr = window.qrcode(0, 'M'); qr.addData(url, 'Byte'); qr.make();
+    return qr.createSvgTag({ cellSize: 2, margin: 8, scalable: true }).replace('<svg ', '<svg role="img" aria-label="' + escapeHtml(label || 'QR code') + '" ');
+  } catch (e) { return ''; }
+}
+const qLabel = q => q.year + ' · Booklet ' + q.bk + ' · Q' + q.n;
+const marksText = m => m + ' mark' + (m === 1 ? '' : 's');
+
+// ═══════════════════════════════════════════════════════════
+// Session (the portal's own: email + access code → a key; never a Firebase account)
+// ═══════════════════════════════════════════════════════════
+let session = localJson('session', null);
+let home = null;                 // the home answer: questions, videos, links, allowance
+let portalTab = 'papers';
+const paperFilter = { text: '', topic: '' };
+const done = new Set(localJson('done', []));   // questions tried on this device
+function markDone(id) { if (!done.has(id)) { done.add(id); local('done', JSON.stringify([...done].slice(-2000))); } }
+async function call(body) {
+  if (!session) return { ok: false, error: 'signed-out' };
+  const r = await post(PORTAL_URL, Object.assign({ code: session.code, key: session.key }, body));
+  if (!r.ok && (r.error === 'signed-out' || r.error === 'code-revoked')) { signOutLocal(); toast(say(r.error), true); }
+  return r;
+}
+function signOutLocal() {
+  session = null; home = null; local('session', null);
+  closeSheet(true); closeModal();
+  $('who-chip').classList.add('hidden'); $('signout-btn').classList.add('hidden');
+  if (location.hash !== '#admin') { history.replaceState(null, '', location.pathname + location.search); renderSignIn(); }
+}
+$('signout-btn').onclick = async () => {
+  const s = session;
+  signOutLocal();
+  if (s) post(PORTAL_URL, { action: 'signOut', code: s.code, key: s.key });
+};
+
+function renderSignIn() {
+  show('signin');
+  const params = new URLSearchParams(location.search);
+  if (params.get('code') && !$('in-code').value) $('in-code').value = params.get('code').toUpperCase();
+  const last = local('lastEmail'); if (last && !$('in-email').value) $('in-email').value = last;
+}
+$('in-code').addEventListener('input', e => {
+  let v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (v.length > 4) v = v.slice(0, 4) + '-' + v.slice(4);
+  e.target.value = v;
+});
+$('signin-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('in-email').value.trim(), code = $('in-code').value.trim(), name = $('in-name').value.trim();
+  $('signin-error').textContent = '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('signin-error').textContent = say('invalid-email'); return; }
+  if (code.replace(/-/g, '').length !== 8) { $('signin-error').textContent = 'Please type the 8-character access code, like ABCD-EFGH.'; return; }
+  const btn = $('signin-go');
+  busy(btn, true, 'Opening…');
+  const r = await post(PORTAL_URL, { action: 'enter', email, code, name });
+  busy(btn, false);
+  if (!r.ok) { $('signin-error').textContent = say(r.error); return; }
+  session = { code: r.code, key: r.key, email: r.email };
+  local('session', JSON.stringify(session)); local('lastEmail', r.email);
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+  toast(r.firstTime ? 'Welcome! Your portal is ready. We have emailed you your sign-in details.' : 'Welcome back!');
+  loadPortal();
+});
+
+// ═══════════════════════════════════════════════════════════
+// The portal
+// ═══════════════════════════════════════════════════════════
+async function loadPortal() {
+  show('portal');
+  $('portal-body').innerHTML = '<div class="state">Loading your papers…</div>';
+  const r = await call({ action: 'home' });
+  if (!r.ok) {
+    if (session) $('portal-body').innerHTML = '<div class="state">Could not load. ' + escapeHtml(say(r.error)) + ' <button class="link-btn" type="button" onclick="loadPortal()">Try again</button></div>';
+    return;
+  }
+  home = r;
+  $('who-chip').textContent = r.buyer.email; $('who-chip').classList.remove('hidden'); $('signout-btn').classList.remove('hidden');
+  $('hello').textContent = 'Welcome' + (r.buyer.name ? ', ' + r.buyer.name : '') + ' 👋';
+  $('intro-box').textContent = r.intro || ''; $('intro-box').classList.toggle('hidden', !r.intro);
+  $('video-badge').textContent = r.videos.length; $('video-badge').classList.toggle('hidden', !r.videos.length);
+  renderAllowance();
+  route();
+}
+function renderAllowance() {
+  if (!home) return;
+  const l = home.left;
+  $('allowance').innerHTML = home.ai
+    ? '<span class="pill" title="CER answers Chung GPT can mark for you today">✍️ <b>' + l.mark + '</b> markings left today</span>'
+      + '<span class="pill" title="Study Buddy messages left today">🤖 <b>' + l.buddy + '</b> Study Buddy messages</span>'
+    : '';
+}
+$('portal-tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  portalTab = b.dataset.tab;
+  if (location.hash && location.hash !== '#admin') history.replaceState(null, '', location.pathname);
+  renderPortal();
+});
+function setTab(tab) { portalTab = tab; document.querySelectorAll('#portal-tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab)); }
+function renderPortal() {
+  setTab(portalTab);
+  if (portalTab === 'videos') return renderVideos();
+  if (portalTab === 'app') return renderApp();
+  return renderYears();
+}
+// #y=2024 a year · #q=s_2024_29 a question · #videos · #app
+function route() {
+  if (!home) return;
+  const h = location.hash;
+  let m;
+  if ((m = /^#y=(\d{4})$/.exec(h))) { setTab('papers'); renderYear(m[1]); return; }
+  if ((m = /^#q=([A-Za-z0-9_-]{1,64})$/.exec(h))) {
+    const q = home.questions.find(x => x.id === m[1]);
+    setTab('papers'); if (q) { renderYear(q.year); openQuestion(q.id); } else renderYears();
+    return;
+  }
+  if (h === '#videos') { portalTab = 'videos'; return renderPortal(); }
+  if (h === '#app') { portalTab = 'app'; return renderPortal(); }
+  renderPortal();
+}
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#admin') { enterAdmin(); return; }
+  if (!$('view-admin').classList.contains('hidden')) { if (session) loadPortal(); else renderSignIn(); return; }
+  if (home) { if (!/^#q=/.test(location.hash)) closeSheet(true); route(); }
+});
+
+function topics() { return [...new Set(home.questions.map(q => q.topic).filter(Boolean))].sort(); }
+function renderYears() {
+  const years = home.years;
+  const body = $('portal-body');
+  const searching = !!(paperFilter.text || paperFilter.topic);
+  body.innerHTML = '<div class="search-row"><input type="search" id="q-search" placeholder="Search every paper: a topic or a word, e.g. magnets, food web" value="' + escapeHtml(paperFilter.text) + '">'
+    + '<select id="q-topic" aria-label="Topic"><option value="">All topics</option>' + topics().map(x => '<option' + (x === paperFilter.topic ? ' selected' : '') + '>' + escapeHtml(x) + '</option>').join('') + '</select></div>'
+    + '<div id="papers-out"></div>';
+  const draw = () => {
+    const out = $('papers-out');
+    if (paperFilter.text || paperFilter.topic) {
+      const words = paperFilter.text.toLowerCase().split(/\s+/).filter(Boolean);
+      const hits = home.questions.filter(q => (!paperFilter.topic || q.topic === paperFilter.topic)
+        && words.every(w => (q.title + ' ' + q.topic + ' ' + q.year + ' q' + q.n).toLowerCase().includes(w)));
+      out.innerHTML = '<p class="note" style="margin-bottom:8px">' + hits.length + ' question' + (hits.length === 1 ? '' : 's') + ' found</p>'
+        + '<div class="q-list">' + hits.slice(0, 200).map(q => qRow(q, true)).join('') + '</div>';
+      return;
+    }
+    out.innerHTML = '<div class="years">' + years.map((y, i) => {
+      const qs = home.questions.filter(q => q.year === y);
+      const tried = qs.filter(q => done.has(q.id)).length;
+      return '<button class="year-card" type="button" data-year="' + y + '" style="animation-delay:' + Math.min(i * 0.03, 0.4) + 's"><b>' + y + '</b><span>' + qs.length + ' questions · '
+        + qs.reduce((s, q) => s + q.marks, 0) + ' marks</span><div class="bar" title="' + tried + ' tried"><i style="width:' + Math.round(100 * tried / Math.max(1, qs.length)) + '%"></i></div></button>';
+    }).join('') + '</div>';
+  };
+  draw();
+  $('q-search').addEventListener('input', e => { paperFilter.text = e.target.value.trim(); draw(); });
+  $('q-topic').addEventListener('change', e => { paperFilter.topic = e.target.value; draw(); });
+  body.onclick = e => {
+    const y = e.target.closest('[data-year]'); if (y) { location.hash = '#y=' + y.dataset.year; return; }
+    const q = e.target.closest('[data-q]'); if (q) location.hash = '#q=' + q.dataset.q;
+  };
+  if (searching) $('q-search').focus();
+}
+function qRow(q, withYear) {
+  return '<button class="q-row' + (q.kind === 'mcq' ? ' mcq' : '') + '" type="button" data-q="' + escapeHtml(q.id) + '">'
+    + '<span class="q-num">Q' + q.n + '</span><span class="q-main"><span class="q-title">' + escapeHtml(q.title || 'Question ' + q.n) + '</span>'
+    + '<span class="q-meta">' + (withYear ? '<span class="chip">' + q.year + '</span>' : '') + (q.topic ? '<span class="chip topic">' + escapeHtml(q.topic) + '</span>' : '')
+    + '<span class="chip">' + marksText(q.marks) + '</span>' + (q.linked ? '<span class="chip" title="The question itself is shown in the portal">🖼️ question inside</span>' : '')
+    + (q.videos ? '<span class="chip">🎬 ' + q.videos + '</span>' : '') + (done.has(q.id) ? '<span class="chip done">✓ tried</span>' : '') + '</span></span>'
+    + '<span class="q-go" aria-hidden="true">›</span></button>';
+}
+function renderYear(year) {
+  const qs = home.questions.filter(q => q.year === year);
+  if (!qs.length) { renderYears(); return; }
+  const a = qs.filter(q => q.bk === 'A'), b = qs.filter(q => q.bk === 'B');
+  const body = $('portal-body');
+  body.innerHTML = '<div class="year-head"><button class="btn ghost small" type="button" id="back-years">‹ All years</button><h2>PSLE Science ' + year + '</h2>'
+    + '<button class="btn ghost small" type="button" id="year-key">🔑 Answer key</button>'
+    + '<button class="btn deep small" type="button" id="year-pdf">🖨️ Export PDF / Print</button></div>'
+    + (a.length ? '<div class="booklet-title">Booklet A · multiple choice · ' + a.length + ' questions</div><div class="q-list">' + a.map(q => qRow(q)).join('') + '</div>' : '')
+    + (b.length ? '<div class="booklet-title">Booklet B · open-ended · ' + b.length + ' questions</div><div class="q-list">' + b.map(q => qRow(q)).join('') + '</div>' : '');
+  $('back-years').onclick = () => { history.replaceState(null, '', location.pathname); renderYears(); };
+  $('year-key').onclick = () => openYearKey(year);
+  $('year-pdf').onclick = () => openExport(year);
+  body.onclick = e => { const q = e.target.closest('[data-q]'); if (q) location.hash = '#q=' + q.dataset.q; };
+}
+
+// ─── One question ───
+let current = null;   // { item, question, answer, mode, chat: [], cer: {} }
+function closeSheet(fromHash) {
+  const bg = document.querySelector('.sheet-bg'); if (bg) bg.remove();
+  document.body.style.overflow = '';
+  if (!fromHash && current && /^#q=/.test(location.hash)) {
+    history.pushState(null, '', location.pathname + '#y=' + current.item.year);
+  }
+  current = null;
+}
+async function openQuestion(id) {
+  const item = home.questions.find(q => q.id === id);
+  if (!item) return;
+  closeSheet(true);
+  current = { item, question: null, answer: null, mode: item.kind === 'mcq' ? 'pick' : 'cer', chat: [], cer: localJson('cer:' + id, {}) };
+  const bg = document.createElement('div');
+  bg.className = 'sheet-bg';
+  bg.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><h2 id="sheet-title">Question ' + item.n + ' · ' + marksText(item.marks)
+    + '<small>' + escapeHtml(qLabel(item)) + (item.topic ? ' · ' + escapeHtml(item.topic) : '') + '</small></h2><button class="sheet-x" type="button" aria-label="Close">×</button></div>'
+    + '<div class="sheet-body" id="sheet-body"><div class="state" style="box-shadow:none">Opening the question…</div></div></div>';
+  document.body.appendChild(bg);
+  document.body.style.overflow = 'hidden';
+  bg.querySelector('.sheet-x').onclick = () => closeSheet();
+  bg.addEventListener('click', e => { if (e.target === bg) closeSheet(); });
+  const r = await call({ action: 'question', id });
+  if (!current || current.item.id !== id) return;
+  if (!r.ok) { $('sheet-body').innerHTML = '<div class="state" style="box-shadow:none">' + escapeHtml(say(r.error)) + '</div>'; return; }
+  current.question = r.question;
+  renderSheet();
+}
+function blocksHtml(blocks) {
+  return (blocks || []).map(b => {
+    const part = b.part ? '<span class="part">' + escapeHtml(b.part) + '</span>' : '';
+    if (b.t === 'text') return '<p>' + part + escapeHtml(b.text) + '</p>';
+    if (b.t === 'image') return '<figure>' + (part ? '<div style="text-align:left">' + part + '</div>' : '') + '<img src="' + escapeHtml(b.url) + '" alt="' + escapeHtml(b.caption || 'Diagram') + '" loading="lazy">' + (b.caption ? '<figcaption>' + escapeHtml(b.caption) + '</figcaption>' : '') + '</figure>';
+    if (b.t === 'table') return '<table>' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + escapeHtml(c) + '</td>').join('') + '</tr>').join('') + '</table>';
+    if (b.t === 'mcq') return '<ol class="opt-list">' + b.options.map((o, i) => '<li><b>(' + (i + 1) + ')</b> ' + escapeHtml(o.text) + (o.image ? '<img src="' + escapeHtml(o.image) + '" alt="Option ' + (i + 1) + '" loading="lazy">' : '') + '</li>').join('') + '</ol>';
+    if (b.t === 'answer') return '<div class="answer-space">' + part + 'Your answer' + (b.marks ? ' · ' + marksText(b.marks) : '') + '</div>';
+    return '';
+  }).join('');
+}
+function videoHtml(v) {
+  if (v.yt) return '<div><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/' + escapeHtml(v.yt) + '?rel=0&modestbranding=1&playsinline=1" title="' + escapeHtml(v.title) + '" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div><div class="video-cap">🎬 ' + escapeHtml(v.title) + (v.note ? ' · ' + escapeHtml(v.note) : '') + '</div></div>';
+  return '<a class="video-link" href="' + escapeHtml(v.url) + '" target="_blank" rel="noopener">🎬 ' + escapeHtml(v.title) + ' <span style="margin-left:auto">Open ↗</span></a>';
+}
+function renderSheet() {
+  const q = current.question, item = current.item;
+  const qs = home.questions.filter(x => x.year === item.year);
+  const i = qs.findIndex(x => x.id === item.id);
+  const prev = qs[i - 1], next = qs[i + 1];
+  const content = q.blocks.length ? '<div class="q-content">' + blocksHtml(q.blocks) + '</div>'
+    : '<div class="paper-note"><b>📖 Turn to ' + escapeHtml(item.year) + ' Booklet ' + item.bk + ', Question ' + item.n + ' in your printed paper.</b>' + escapeHtml(item.title) + '</div>';
+  const modes = item.kind === 'mcq'
+    ? [['pick', '✅ Answer it'], ['buddy', '🤖 Study Buddy'], ['key', '🔑 Answer key']]
+    : [['cer', '✍️ CER practice'], ['buddy', '🤖 Study Buddy'], ['key', '🔑 Answer key']];
+  $('sheet-body').innerHTML = content
+    + (q.videos.length ? '<div class="videos">' + q.videos.map(videoHtml).join('') + '</div>' : '')
+    + '<div class="modes" role="tablist">' + modes.map(m => '<button class="mode' + (current.mode === m[0] ? ' on' : '') + '" type="button" data-mode="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>'
+    + '<div id="mode-panel" class="mode-panel"></div>'
+    + '<div class="sheet-nav">' + (prev ? '<button class="btn ghost small" type="button" data-go="' + prev.id + '">‹ Q' + prev.n + '</button>' : '<span></span>')
+    + (next ? '<button class="btn ghost small" type="button" data-go="' + next.id + '">Q' + next.n + ' ›</button>' : '<span></span>') + '</div>';
+  $('sheet-body').onclick = e => {
+    const m = e.target.closest('[data-mode]'); if (m) { current.mode = m.dataset.mode; document.querySelectorAll('.mode').forEach(x => x.classList.toggle('on', x === m)); renderMode(); return; }
+    const g = e.target.closest('[data-go]'); if (g) { location.hash = '#q=' + g.dataset.go; }
+  };
+  renderMode();
+}
+function renderMode() {
+  const panel = $('mode-panel'); if (!panel || !current) return;
+  panel.onclick = null;
+  if (current.mode === 'pick') return renderPick(panel);
+  if (current.mode === 'cer') return renderCer(panel);
+  if (current.mode === 'buddy') return renderBuddy(panel);
+  return renderKeyPanel(panel);
+}
+function answerHtml(a) {
+  let html = '';
+  if (a.option) html += '<h4>Answer</h4><p><b>Option (' + a.option + ')</b></p>';
+  if (a.ans) html += '<h4>' + (a.option ? 'In words' : 'Answer') + '</h4><p>' + escapeHtml(a.ans) + '</p>';
+  if (a.detail) html += '<h4>Marking notes</h4><p>' + escapeHtml(a.detail) + '</p>';
+  const cer = (a.model || []).filter(m => m.kind === 'cer');
+  if (cer.length) html += '<h4>Model CER answer</h4>' + cer.map(m => (m.part ? '<p><b>' + escapeHtml(m.part) + '</b></p>' : '')
+    + ['claim', 'evidence', 'reasoning'].filter(k => m.cer[k]).map(k => '<p class="cer-line"><span class="cer-tag cer-' + k[0] + '">' + k[0].toUpperCase() + '</span>' + escapeHtml(m.cer[k]) + '</p>').join('')).join('');
+  const other = (a.model || []).filter(m => m.kind === 'text' || m.kind === 'blanks');
+  if (other.length) html += '<h4>Model answer</h4>' + other.map(m => '<p>' + (m.part ? '<b>' + escapeHtml(m.part) + '</b> ' : '') + escapeHtml(m.text) + '</p>').join('');
+  const ex = (a.model || []).filter(m => m.kind === 'explain');
+  if (ex.length) html += '<h4>Explanation</h4>' + ex.map(m => '<p>' + escapeHtml(m.text) + '</p>').join('');
+  return '<div class="key-box">' + (html || '<p>The answer key for this question is not ready yet.</p>') + '</div>';
+}
+async function getAnswer() {
+  if (current.answer) return current.answer;
+  const r = await call({ action: 'answer', id: current.item.id });
+  if (!r.ok) { toast(say(r.error), true); return null; }
+  if (current) current.answer = r.answer;
+  return r.answer;
+}
+function renderKeyPanel(panel) {
+  panel.innerHTML = current.answer ? answerHtml(current.answer)
+    : '<p class="note">Try the question first. When you are ready, open the answer key.</p><button class="btn ghost" type="button" id="show-key" style="margin-top:8px">🔑 Show the answer key</button>';
+  const b = $('show-key');
+  if (b) b.onclick = async () => { busy(b, true); const a = await getAnswer(); busy(b, false); if (a && current) { markDone(current.item.id); renderKeyPanel(panel); } };
+}
+function renderPick(panel) {
+  const n = current.question.optionCount || 4;
+  panel.innerHTML = '<p>Which option is correct?</p><div class="opt-buttons">' + Array.from({ length: n }, (_, i) => '<button class="opt-btn" type="button" data-pick="' + (i + 1) + '">' + (i + 1) + '</button>').join('') + '</div><div id="pick-out"></div>';
+  panel.onclick = async e => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    const id = current.item.id;
+    panel.querySelectorAll('.opt-btn').forEach(x => { x.disabled = true; });
+    const r = await call({ action: 'check', id, choice: Number(b.dataset.pick) });
+    panel.querySelectorAll('.opt-btn').forEach(x => { x.disabled = false; });
+    if (!current || current.item.id !== id) return;
+    if (!r.ok) { toast(say(r.error), true); return; }
+    current.answer = r.answer; markDone(id);
+    panel.querySelectorAll('.opt-btn').forEach(x => x.classList.remove('right', 'wrong'));
+    if (r.known) {
+      b.classList.add(r.correct ? 'right' : 'wrong');
+      if (!r.correct && r.answer.option) { const right = panel.querySelector('[data-pick="' + r.answer.option + '"]'); if (right) right.classList.add('right'); }
+      $('pick-out').innerHTML = '<div class="result ' + (r.correct ? 'good' : 'low') + '"><b>' + (r.correct ? '🎉 Correct! Well done.' : 'Not quite. Have a look at why below.') + '</b></div>' + answerHtml(r.answer);
+    } else {
+      $('pick-out').innerHTML = '<div class="result mid"><b>You chose option (' + escapeHtml(b.dataset.pick) + ').</b> Compare it with the answer below, then try Study Buddy if you are unsure why.</div>' + answerHtml(r.answer);
+    }
+  };
+}
+function renderCer(panel) {
+  const c = current.cer || {};
+  const field = (k, label, help) => '<label class="field"><span class="cer-tag cer-' + k[0] + '">' + k[0].toUpperCase() + '</span>' + label + ' <small>' + help + '</small>'
+    + '<textarea data-cer="' + k + '" rows="2" maxlength="600">' + escapeHtml(c[k] || '') + '</textarea></label>';
+  panel.innerHTML = '<p class="note" style="margin-bottom:10px">Write your answer the CER way. Chung GPT marks it out of ' + marksText(current.item.marks) + ' and tells you what to add.'
+    + (home.ai ? ' You have <b>' + home.left.mark + '</b> markings left today.' : '') + '</p>'
+    + '<div class="cer-grid">' + field('claim', 'Claim', 'your answer in one sentence') + field('evidence', 'Evidence', 'what the question, graph or experiment shows')
+    + field('reasoning', 'Reasoning', 'the science idea and key words that link them') + '</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn deep" type="button" id="cer-mark">✍️ Mark my answer</button>'
+    + '<button class="btn ghost" type="button" id="cer-key">🔑 Just show the answer</button></div><div id="cer-out"></div>';
+  panel.querySelectorAll('[data-cer]').forEach(t => t.addEventListener('input', () => {
+    current.cer[t.dataset.cer] = t.value; local('cer:' + current.item.id, JSON.stringify(current.cer));
+  }));
+  $('cer-key').onclick = async () => { const a = await getAnswer(); if (a && current) { markDone(current.item.id); $('cer-out').innerHTML = answerHtml(a); } };
+  $('cer-mark').onclick = async () => {
+    const answer = {}; panel.querySelectorAll('[data-cer]').forEach(t => { answer[t.dataset.cer] = t.value.trim(); });
+    if (!answer.claim && !answer.evidence && !answer.reasoning) { toast(say('answer-empty'), true); return; }
+    const id = current.item.id;
+    const b = $('cer-mark'); busy(b, true, 'Marking…');
+    const r = await call({ action: 'mark', id, answer });
+    busy(b, false);
+    if (!r.ok) { toast(say(r.error), true); if (r.error === 'mark-limit') { home.left.mark = 0; renderAllowance(); } return; }
+    home.left.mark = Math.max(0, home.left.mark - 1); renderAllowance();
+    if (!current || current.item.id !== id) return;
+    current.answer = r.answer; markDone(id);
+    const s = r.result, share = s.score / Math.max(1, s.outOf);
+    const rate = (k, label) => '<div class="rating"><span class="r-tag r-' + s[k].rating + '">' + label + ' · ' + s[k].rating + '</span><span>' + escapeHtml(s[k].note) + '</span></div>';
+    $('cer-out').innerHTML = '<div class="result ' + (share >= 0.99 ? 'good' : share > 0 ? 'mid' : 'low') + '"><div class="score">' + s.score + '<small> / ' + s.outOf + ' marks</small></div>'
+      + '<div class="ratings">' + rate('claim', 'Claim') + rate('evidence', 'Evidence') + rate('reasoning', 'Reasoning') + '</div>'
+      + (s.missing.length ? '<div class="note">Key words to add:</div><div class="keywords">' + s.missing.map(w => '<span class="keyword">' + escapeHtml(w) + '</span>').join('') + '</div>' : '')
+      + (s.feedback ? '<p style="margin-top:6px">💬 ' + escapeHtml(s.feedback) + '</p>' : '') + (s.tip ? '<p class="note" style="margin-top:4px">💡 ' + escapeHtml(s.tip) + '</p>' : '')
+      + '</div><button class="btn ghost small" type="button" id="cer-show" style="margin-top:10px">🔑 Compare with the answer key</button><div id="cer-key-out"></div>';
+    $('cer-show').onclick = () => { $('cer-key-out').innerHTML = answerHtml(current.answer); $('cer-show').remove(); };
+  };
+}
+function renderBuddy(panel) {
+  if (!home.ai) { panel.innerHTML = '<div class="state" style="box-shadow:none">' + escapeHtml(say('ai-unavailable')) + '</div>'; return; }
+  if (!current.chat.length) {
+    panel.innerHTML = '<div class="buddy-start"><span class="buddy-face">🤖</span><b>Study Buddy</b><p class="note" style="max-width:420px;margin:4px auto 12px">Study Buddy helps you work out this question one step at a time, with questions and hints. It only talks about this question.</p>'
+      + '<button class="btn deep" type="button" id="buddy-go">Start with Study Buddy</button></div>';
+    $('buddy-go').onclick = () => buddySend(null);
+    return;
+  }
+  panel.innerHTML = '<div class="chat"><div class="chat-log" id="chat-log" aria-live="polite">' + current.chat.map(m => '<div class="bubble ' + m.role + '">' + escapeHtml(m.text) + '</div>').join('') + '</div>'
+    + '<div class="chat-quick">' + ['I\'m stuck. Give me a hint.', 'Is my answer right?', 'Show me the full answer.'].map(t => '<button type="button" data-say="' + escapeHtml(t) + '">' + escapeHtml(t) + '</button>').join('')
+    + '<button type="button" id="buddy-restart">↺ Start again</button></div>'
+    + '<form class="chat-input" id="chat-form"><label class="sr-only" for="chat-text">Your message</label><textarea id="chat-text" maxlength="600" placeholder="Type your answer or question…"></textarea><button class="btn deep" type="submit" id="chat-send">Send</button></form></div>'
+    + '<p class="note" style="margin-top:6px">' + home.left.buddy + ' Study Buddy messages left today.</p>';
+  const log = $('chat-log'); log.scrollTop = log.scrollHeight;
+  $('chat-form').onsubmit = e => { e.preventDefault(); const t = $('chat-text').value.trim(); if (t) buddySend(t); };
+  $('chat-text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chat-form').requestSubmit(); } });
+  panel.querySelectorAll('[data-say]').forEach(b => { b.onclick = () => buddySend(b.dataset.say); });
+  $('buddy-restart').onclick = () => { current.chat = []; renderBuddy(panel); };
+  setTimeout(() => { const t = $('chat-text'); if (t && window.innerWidth > 700) t.focus(); }, 50);
+}
+let buddyBusy = false;
+async function buddySend(textIn) {
+  if (buddyBusy || !current) return;
+  const id = current.item.id;
+  if (textIn) current.chat.push({ role: 'me', text: textIn.slice(0, 600) });
+  // Only the newest turns go to the server (it takes at most 14).
+  const history = current.chat.slice(-13);
+  renderBuddy($('mode-panel'));
+  const log = $('chat-log');
+  if (log) { log.insertAdjacentHTML('beforeend', '<div class="bubble buddy typing"><span>•</span><span>•</span><span>•</span></div>'); log.scrollTop = log.scrollHeight; }
+  else $('mode-panel').innerHTML = '<div class="state" style="box-shadow:none">Study Buddy is reading the question…</div>';
+  buddyBusy = true;
+  const r = await call({ action: 'buddy', id, messages: history });
+  buddyBusy = false;
+  if (!current || current.item.id !== id) return;
+  if (!r.ok) {
+    if (textIn) current.chat.pop();
+    toast(say(r.error), true);
+    if (r.error === 'buddy-limit') { home.left.buddy = 0; renderAllowance(); }
+    renderBuddy($('mode-panel'));
+    if (textIn && $('chat-text')) $('chat-text').value = textIn;
+    return;
+  }
+  home.left.buddy = Math.max(0, home.left.buddy - 1); renderAllowance();
+  markDone(id);
+  current.chat.push({ role: 'buddy', text: r.reply });
+  renderBuddy($('mode-panel'));
+}
+
+// ─── A year's whole answer key ───
+async function openYearKey(year) {
+  modal('<h2>🔑 PSLE Science ' + escapeHtml(year) + ': answer key</h2><p class="sub">Loading…</p>', true);
+  const r = await call({ action: 'yearKey', year });
+  if (!r.ok) { modal('<h2>Answer key</h2><p class="sub">' + escapeHtml(say(r.error)) + '</p>'); return; }
+  modal('<h2>🔑 PSLE Science ' + escapeHtml(year) + ': answer key</h2><p class="sub">Tap a question to open it. To print the key with the questions, use 🖨️ Export PDF on the year page.</p>'
+    + '<table class="key-table"><thead><tr><th>Q</th><th>Answer</th><th>Marks</th></tr></thead><tbody>'
+    + r.answers.map(a => '<tr><td><button class="link-btn" type="button" data-open="' + escapeHtml(a.id) + '">' + a.bk + '&nbsp;Q' + a.n + '</button></td><td>'
+      + (a.option ? '<b>(' + a.option + ')</b> ' : '') + escapeHtml(a.ans) + (a.detail ? '<div class="note">' + escapeHtml(a.detail) + '</div>' : '') + '</td><td>' + a.marks + '</td></tr>').join('')
+    + '</tbody></table>', true);
+  document.querySelector('.modal').addEventListener('click', e => { const o = e.target.closest('[data-open]'); if (o) { closeModal(); location.hash = '#q=' + o.dataset.open; } });
+}
+
+// ─── Videos ───
+function renderVideos() {
+  const vids = home.videos;
+  const body = $('portal-body');
+  if (!vids.length) { body.innerHTML = '<div class="state">Videos will appear here as Mr Chung adds them. Open any question to see the videos made for it.</div>'; return; }
+  const label = v => v.year ? (v.n ? 'PSLE ' + v.year + ' · Q' + v.n : 'PSLE ' + v.year) : 'For every paper';
+  body.innerHTML = '<p class="note" style="margin-bottom:12px">The newest videos first. Videos made for one question also appear inside that question.</p>'
+    + '<div class="video-grid">' + vids.slice().reverse().map(v => '<div class="video-card">' + (v.yt ? '<div class="video" style="border-radius:0"><iframe src="https://www.youtube-nocookie.com/embed/' + escapeHtml(v.yt) + '?rel=0&modestbranding=1&playsinline=1" title="' + escapeHtml(v.title) + '" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>' : '')
+      + '<div class="vc-body"><span class="chip topic">' + escapeHtml(label(v)) + '</span><h3 style="margin-top:6px">' + escapeHtml(v.title) + '</h3>' + (v.note ? '<p class="note">' + escapeHtml(v.note) + '</p>' : '')
+      + (v.yt ? '' : '<a class="btn ghost small" style="margin-top:8px" href="' + escapeHtml(v.url) + '" target="_blank" rel="noopener">Watch ↗</a>')
+      + (v.n ? ' <button class="link-btn" type="button" data-vq="' + escapeHtml(v.year + ':' + v.n) + '">Open the question</button>' : '') + '</div></div>').join('') + '</div>';
+  body.onclick = e => {
+    const b = e.target.closest('[data-vq]'); if (!b) return;
+    const [y, n] = b.dataset.vq.split(':');
+    const q = home.questions.find(x => x.year === y && String(x.n) === n);
+    if (q) location.hash = '#q=' + q.id;
+  };
+}
+
+// ─── App & downloads ───
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (portalTab === 'app' && home) renderApp(); });
+function renderApp() {
+  const standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const body = $('portal-body');
+  body.innerHTML = '<div class="card install-card"><img src="../assets/app-icons/icon-192.png" alt=""><div style="flex:1;min-width:220px"><h3>📱 The PSLE Papers app</h3>'
+    + '<p class="note">Put this portal on your phone or tablet home screen. It opens straight to your papers, like an app.</p></div>'
+    + (standalone ? '<span class="chip done">✓ Installed</span>'
+      : installEvent ? '<button class="btn deep" type="button" id="install-btn">Install the app</button>'
+      : '<p class="note" style="max-width:280px">' + (ios ? 'On iPhone or iPad: tap the Share button, then <b>Add to Home Screen</b>.' : 'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.') + '</p>')
+    + '</div>'
+    + (home.links.length ? '<h3 style="margin:18px 0 10px">Apps and downloads for your papers</h3><div class="link-list">' + home.links.map(l => '<a class="link-card" href="' + escapeHtml(l.url) + '" target="_blank" rel="noopener"><span class="li-icon">' + escapeHtml(l.icon || '🔗') + '</span><span><b>' + escapeHtml(l.title) + '</b>' + (l.note ? '<span>' + escapeHtml(l.note) + '</span>' : '') + '</span><span style="margin-left:auto;color:var(--muted)">↗</span></a>').join('') + '</div>' : '')
+    + '<div class="card" style="margin-top:16px"><h3>🖨️ Print with QR codes</h3><p class="note">Open a year and tap <b>Export PDF / Print</b>. You choose a QR code beside each question, one on the front page, both or none. Scanning one opens that question here, on any phone.</p></div>';
+  const b = $('install-btn');
+  if (b) b.onclick = async () => { installEvent.prompt(); try { await installEvent.userChoice; } catch (e) {} installEvent = null; renderApp(); };
+}
+
+// ═══════════════════════════════════════════════════════════
+// 🖨️ Export PDF / Print, with options (remembered on this device)
+// ═══════════════════════════════════════════════════════════
+const EXPORT_DEFAULTS = { booklets: 'all', content: true, qrEach: true, qrFront: true, key: 'end', lines: true, nameBox: true };
+function exportPrefs() { return Object.assign({}, EXPORT_DEFAULTS, localJson('export', {})); }
+const QR_QUICK = [['both', 'Both', true, true], ['front', 'Front page only', false, true], ['each', 'Each question only', true, false], ['none', 'No QR codes', false, false]];
+function openExport(year) {
+  const p = exportPrefs();
+  const radio = (name, value, label, help) => '<label class="check"><input type="radio" name="' + name + '" value="' + value + '"' + (p[name] === value ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
+  const box = (name, label, help) => '<label class="check"><input type="checkbox" name="' + name + '"' + (p[name] ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
+  modal('<h2>🖨️ Export PSLE ' + escapeHtml(year) + '</h2><p class="sub">Choose what goes into your PDF. Your choices are remembered on this device.</p>'
+    + '<div class="opt-group"><h3>Questions</h3>' + radio('booklets', 'all', 'The whole paper') + radio('booklets', 'A', 'Booklet A only (multiple choice)') + radio('booklets', 'B', 'Booklet B only (open-ended)')
+    + box('content', 'Print the question wording and pictures', 'Where the portal has the question. Otherwise a line points to your printed paper.')
+    + box('lines', 'CER answer lines for open-ended questions', 'Claim, Evidence and Reasoning lines to write on.') + '</div>'
+    + '<div class="opt-group"><h3>📱 App QR codes</h3><div class="quick" id="qr-quick">' + QR_QUICK.map(q => '<button type="button" data-qq="' + q[0] + '">' + q[1] + '</button>').join('') + '</div>'
+    + box('qrFront', 'One QR code on the front page', 'Opens this whole paper in the portal app.') + box('qrEach', 'A QR code beside each question', 'Opens that question: video, answer, CER practice and Study Buddy.') + '</div>'
+    + '<div class="opt-group"><h3>🔑 Answer key</h3>' + radio('key', 'end', 'At the end', 'On its own pages, so you can take them out.') + radio('key', 'each', 'Under each question') + radio('key', 'none', 'Leave it out') + '</div>'
+    + '<div class="opt-group"><h3>Front page</h3>' + box('nameBox', 'Name, date and score lines') + '</div>'
+    + '<div class="progress hidden" id="export-progress"><i></i></div>'
+    + '<div class="modal-foot"><span class="note">Saved on this device</span><button class="btn ghost" type="button" id="export-cancel">Cancel</button><button class="btn deep" type="button" id="export-go">🖨️ Export</button></div>');
+  const m = document.querySelector('.modal');
+  const syncQuick = () => {
+    const each = m.querySelector('[name=qrEach]').checked, front = m.querySelector('[name=qrFront]').checked;
+    m.querySelectorAll('[data-qq]').forEach(b => { const q = QR_QUICK.find(x => x[0] === b.dataset.qq); b.classList.toggle('on', q[2] === each && q[3] === front); });
+  };
+  m.addEventListener('change', syncQuick);
+  m.querySelector('#qr-quick').addEventListener('click', e => {
+    const b = e.target.closest('[data-qq]'); if (!b) return;
+    const q = QR_QUICK.find(x => x[0] === b.dataset.qq);
+    m.querySelector('[name=qrEach]').checked = q[2]; m.querySelector('[name=qrFront]').checked = q[3]; syncQuick();
+  });
+  syncQuick();
+  $('export-cancel').onclick = closeModal;
+  $('export-go').onclick = async () => {
+    const next = {
+      booklets: (m.querySelector('[name=booklets]:checked') || {}).value || 'all', key: (m.querySelector('[name=key]:checked') || {}).value || 'end',
+      content: m.querySelector('[name=content]').checked, lines: m.querySelector('[name=lines]').checked, qrEach: m.querySelector('[name=qrEach]').checked,
+      qrFront: m.querySelector('[name=qrFront]').checked, nameBox: m.querySelector('[name=nameBox]').checked
+    };
+    local('export', JSON.stringify(next));
+    busy($('export-go'), true, 'Preparing…');
+    try { await buildPrint(year, next, frac => { const bar = $('export-progress'); if (!bar) return; bar.classList.remove('hidden'); bar.firstChild.style.width = Math.round(frac * 100) + '%'; }); }
+    catch (e) { busy($('export-go'), false); toast('The PDF could not be prepared. Please try again.', true); return; }
+    closeModal();
+    toast('Choose "Save as PDF" (or your printer) in the print window.');
+    setTimeout(() => window.print(), 250);
+  };
+}
+async function buildPrint(year, p, progress) {
+  let qs = home.questions.filter(q => q.year === year);
+  if (p.booklets !== 'all') qs = qs.filter(q => q.bk === p.booklets);
+  const key = p.key === 'none' ? null : await call({ action: 'yearKey', year });
+  const answers = {}; if (key && key.ok) key.answers.forEach(a => { answers[a.id] = a; });
+  // The question wording, a few at a time.
+  const content = {};
+  if (p.content) {
+    const linked = qs.filter(q => q.linked);
+    let doneN = 0;
+    for (let i = 0; i < linked.length; i += 4) {
+      await Promise.all(linked.slice(i, i + 4).map(async q => {
+        const r = await call({ action: 'question', id: q.id });
+        if (r.ok) content[q.id] = r.question;
+        progress(++doneN / Math.max(1, linked.length));
+      }));
+    }
+  }
+  const total = qs.reduce((s, q) => s + q.marks, 0);
+  const title = 'PSLE Science ' + year + (p.booklets === 'all' ? '' : ' · Booklet ' + p.booklets);
+  const keyHtml = a => !a ? '' : (a.option ? '<b>(' + a.option + ')</b> ' : '') + escapeHtml(a.ans) + (a.detail ? '<div style="color:#444;font-size:9pt;margin-top:2pt">' + escapeHtml(a.detail) + '</div>' : '');
+  let html = '<div class="pr-front"><img class="logo" src="' + LOGO + '" alt="Polymath"><h1>' + escapeHtml(title) + '</h1><div class="sub">' + qs.length + ' questions · ' + total + ' marks · Polymath Learning Centre</div>'
+    + (p.qrFront ? '<div class="qr-big">' + qrSvg(SITE + '#y=' + year, 'Scan to open this paper') + '</div><div class="qr-cap">Scan to open this paper in the Polymath PSLE portal: answers, videos, CER practice and Study Buddy for every question.<br><span style="font-size:8.5pt;color:#666">' + escapeHtml(SITE + '#y=' + year) + '</span></div>' : '')
+    + (p.nameBox ? '<div class="fields"><div>Name:</div><div>Date:</div><div>Score: ______ / ' + total + '</div></div>' : '') + '</div>';
+  let lastBk = '';
+  for (const q of qs) {
+    if (q.bk !== lastBk) { lastBk = q.bk; html += '<h2 style="font-size:14pt;margin:8pt 0 4pt">Booklet ' + q.bk + (q.bk === 'A' ? ' · multiple choice' : ' · open-ended') + '</h2>'; }
+    const c = content[q.id];
+    html += '<div class="pr-q">' + (p.qrEach ? '<div class="pr-qr">' + qrSvg(SITE + '#q=' + q.id, 'Scan to open question ' + q.n) + 'Video, answer<br>and practice</div>' : '')
+      + '<h3>Question ' + q.n + ' <small>(' + marksText(q.marks) + (q.topic ? ' · ' + escapeHtml(q.topic) : '') + ')</small></h3>'
+      + (c && c.blocks.length ? printBlocks(c.blocks) : '<p class="pr-ref">' + escapeHtml(q.title) + ': see ' + escapeHtml(year) + ' Booklet ' + q.bk + ' Q' + q.n + ' in your printed paper.</p>')
+      + (q.kind === 'open' && p.lines ? '<div class="pr-lines"><div>Claim:</div><div>Evidence:</div><div>Reasoning:</div><div></div></div>' : '')
+      + (q.kind === 'mcq' ? '<p style="margin-top:4pt">Answer:  ( 1 )   ( 2 )   ( 3 )   ( 4 )</p>' : '')
+      + (p.key === 'each' && answers[q.id] ? '<div class="pr-key"><b>Answer:</b> ' + keyHtml(answers[q.id]) + '</div>' : '')
+      + '</div>';
+  }
+  if (p.key === 'end' && key && key.ok) {
+    html += '<div class="pr-keypage"><h2>Answer key · ' + escapeHtml(title) + '</h2>' + qs.map(q => '<div class="pr-keyrow"><b>' + q.bk + ' Q' + q.n + '</b> (' + marksText(q.marks) + ') ' + keyHtml(answers[q.id]) + '</div>').join('') + '</div>';
+  }
+  html += '<div class="pr-foot">© Polymath Learning Centre · for the buyer\'s own use · ' + escapeHtml(SITE) + '</div>';
+  $('print-root').innerHTML = html;
+  // Wait for pictures so the PDF is not missing any.
+  await Promise.all([...$('print-root').querySelectorAll('img')].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; setTimeout(r, 8000); })));
+}
+function printBlocks(blocks) {
+  return blocks.map(b => {
+    const part = b.part ? '<b>' + escapeHtml(b.part) + '</b> ' : '';
+    if (b.t === 'text') return '<p>' + part + escapeHtml(b.text) + '</p>';
+    if (b.t === 'image') return (part ? '<p>' + part + '</p>' : '') + '<img src="' + escapeHtml(b.url) + '" alt="">';
+    if (b.t === 'table') return '<table>' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + escapeHtml(c) + '</td>').join('') + '</tr>').join('') + '</table>';
+    if (b.t === 'mcq') return '<p>' + b.options.map((o, i) => '(' + (i + 1) + ') ' + escapeHtml(o.text)).join('<br>') + '</p>';
+    return '';
+  }).join('');
+}
+window.addEventListener('afterprint', () => { $('print-root').innerHTML = ''; });
+
+// ─── Modal ───
+function modal(html, wide) {
+  closeModal();
+  const bg = document.createElement('div');
+  bg.className = 'modal-bg';
+  bg.innerHTML = '<div class="modal' + (wide ? ' wide' : '') + '" role="dialog" aria-modal="true"><button class="modal-x" type="button" aria-label="Close">×</button>' + html + '</div>';
+  bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('.modal-x')) closeModal(); });
+  document.body.appendChild(bg);
+}
+function closeModal() { const m = document.querySelector('.modal-bg'); if (m) m.remove(); }
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.querySelector('.modal-bg')) closeModal(); else if (document.querySelector('.sheet-bg')) closeSheet();
+});
+
+// ═══════════════════════════════════════════════════════════
+// Admin: /psle/#admin. Google sign-in on this page; the psleAdmin function decides
+// who is an admin (the /trial admins) and refuses everyone else.
+// ═══════════════════════════════════════════════════════════
+let auth = null, adminData = null, adminTab = 'codes', lastMade = null;
+const codeFilter = { text: '', status: '' };
+const firebaseConfig = {
+  apiKey: "AIzaSyAUSI3Uh28IeqASEp0JhH4QPaVt-O3meBo", authDomain: "mathgen--app.firebaseapp.com", projectId: "mathgen--app",
+  storageBucket: "mathgen--app.firebasestorage.app", messagingSenderId: "165654161198", appId: "1:165654161198:web:16c8bd60eb3a2aa7edbcbf"
+};
+function firebaseReady() {
+  if (auth) return true;
+  if (!window.firebase || !firebase.initializeApp) return false;
+  firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  auth.onAuthStateChanged(onAuth);
+  return true;
+}
+async function adminSignIn() {
+  if (!firebaseReady()) { toast('Sign-in is still loading. Please try again in a moment.', true); return; }
+  try {
+    await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  } catch (e) {
+    if (e && (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) { adminGate(); return; }
+    if (e && e.code === 'auth/popup-blocked') { adminGate(); return; }
+    toast('Sign-in failed: ' + (e.message || e), true);
+  }
+}
+function adminGate() {
+  show('admin');
+  $('admin-who').textContent = '';
+  $('admin-body').innerHTML = '<div class="state"><p style="margin-bottom:12px">Teacher login: sign in with the centre\'s Google account to make access codes and add videos.</p><button class="btn dark" type="button" id="login-go">Continue with Google</button></div>';
+  $('login-go').onclick = adminSignIn;
+}
+function onAuth(user) {
+  if (location.hash !== '#admin') return;
+  if (user) { $('admin-who').textContent = user.email || ''; show('admin'); adminLoad(); }
+  else adminGate();
+}
+$('admin-link').onclick = e => { e.preventDefault(); location.hash = '#admin'; };
+$('admin-out').onclick = async () => { if (auth) await auth.signOut(); adminData = null; history.replaceState(null, '', location.pathname); $('page-version').classList.add('hidden'); if (session) loadPortal(); else renderSignIn(); };
+async function enterAdmin() {
+  closeSheet(true);
+  show('admin');
+  $('admin-body').innerHTML = '<div class="state">Loading…</div>';
+  if (!firebaseReady()) { setTimeout(enterAdmin, 400); return; }
+  await new Promise(res => { const off = auth.onAuthStateChanged(() => { off(); res(); }); });
+  if (auth.currentUser) { $('admin-who').textContent = auth.currentUser.email || ''; adminLoad(); } else adminGate();
+}
+async function adminCall(body) {
+  if (!auth || !auth.currentUser) { adminGate(); return { ok: false, error: 'sign-in-required' }; }
+  const token = await auth.currentUser.getIdToken();
+  const r = await post(ADMIN_URL, body, token);
+  if (!r.ok) {
+    if (r.error === 'admin-only') {
+      const who = auth.currentUser.email;
+      await auth.signOut();
+      toast('Access denied. ' + who + ' is not an admin account.', true);
+      return r;
+    }
+    const words = { 'sign-in-required': 'Please sign in again.', 'invalid-count': 'Make between 1 and 100 codes at a time.',
+      'send-one-code': 'To email a code to a buyer, make one code at a time.', 'too-many-codes': 'There are too many codes. Delete some unused ones first.',
+      'code-in-use': 'Someone has signed up with this code, so it cannot be deleted. Switch it off or reset it instead.', 'email-just-sent': 'The email was just sent. Try again in a minute.',
+      'invalid-video-url': 'Each video needs an https link (YouTube or any page).', 'invalid-video-year': 'A video for one question needs its year too.',
+      'invalid-link-url': 'Each link needs an https address.', 'too-many-videos': 'At most 300 videos.', 'too-many-links': 'At most 20 links.',
+      'invalid-email': 'Please check the email address.', 'invalid-request': 'Please check the fields (every video and link needs a title).' };
+    toast(words[r.error] || say(r.error), true);
+  }
+  return r;
+}
+async function adminLoad() {
+  $('admin-body').innerHTML = '<div class="state">Loading…</div>';
+  const r = await adminCall({ action: 'load' });
+  if (!r.ok) { if (r.error !== 'admin-only') $('admin-body').innerHTML = '<div class="state">Could not load. ' + escapeHtml(say(r.error)) + '</div>'; return; }
+  adminData = r;
+  $('page-version').textContent = 'PSLE portal page ' + PSLE_PAGE_VERSION; $('page-version').classList.remove('hidden');
+  renderAdmin();
+}
+$('admin-tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  adminTab = b.dataset.tab;
+  document.querySelectorAll('#admin-tabs .tab').forEach(t => t.classList.toggle('on', t === b));
+  renderAdmin();
+});
+function renderAdmin() {
+  if (!adminData) return;
+  if (adminTab === 'videos') return renderAdminVideos();
+  if (adminTab === 'links') return renderAdminLinks();
+  if (adminTab === 'papers') return renderAdminPapers();
+  return renderAdminCodes();
+}
+function fmt(ms) { return ms ? new Date(ms).toLocaleString('en-SG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
+const STATUS_WORDS = { new: 'not used', active: 'signed up', revoked: 'switched off' };
+function renderAdminCodes() {
+  const codes = adminData.codes;
+  const count = s => codes.filter(c => c.status === s).length;
+  const f = codeFilter;
+  const words = f.text.toLowerCase();
+  const shown = codes.filter(c => (!f.status || c.status === f.status) && (!words || (c.show + ' ' + c.code + ' ' + c.email + ' ' + c.name + ' ' + c.label + ' ' + c.sentTo).toLowerCase().includes(words)));
+  $('admin-body').innerHTML = '<div class="stat-row"><div class="stat"><b>' + codes.length + '</b>codes made</div><div class="stat"><b>' + count('new') + '</b>not used yet</div>'
+    + '<div class="stat"><b>' + count('active') + '</b>buyers signed up</div><div class="stat"><b>' + codes.reduce((s, c) => s + c.marks, 0) + ' · ' + codes.reduce((s, c) => s + c.chats, 0) + '</b>CER markings · Study Buddy chats</div></div>'
+    + '<div class="card"><h3 style="margin-bottom:4px">🎟️ Make access codes</h3><p class="note" style="margin-bottom:10px">Each code is random (8 letters and numbers) and is for ONE buyer: the first email that signs up with it keeps it. Give one to each buyer of the PSLE papers.</p>'
+    + '<div class="make-row"><label class="field" style="margin:0">How many<input type="number" id="mk-count" min="1" max="100" value="1"></label>'
+    + '<label class="field" style="margin:0">Label <small>(optional: order no., buyer, batch)</small><input type="text" id="mk-label" maxlength="80" placeholder="e.g. Shopee order 2412"></label>'
+    + '<label class="field" style="margin:0">Email the code to <small>(optional, one code)</small><input type="email" id="mk-email" placeholder="buyer@example.com"></label>'
+    + '<button class="btn deep" type="button" id="mk-go">🎲 Make codes</button></div>'
+    + (lastMade ? '<div class="made-box"><b>' + lastMade.length + ' new code' + (lastMade.length === 1 ? '' : 's') + '</b>' + (lastMade[0].sentTo ? ' · emailed to ' + escapeHtml(lastMade[0].sentTo) : '')
+      + '<div class="made-codes">' + lastMade.map(c => '<span class="mono">' + escapeHtml(c.show) + '</span>').join('') + '</div>'
+      + '<button class="btn ghost small" type="button" id="mk-copy">📋 Copy codes</button> <button class="btn ghost small" type="button" id="mk-copymsg">💬 Copy a message for the buyer</button> <button class="btn ghost small" type="button" id="mk-print">🖨️ Print code cards</button></div>' : '')
+    + '</div>'
+    + '<div class="card"><div class="filter-row"><input type="search" id="cf-text" placeholder="Search code, email, name or label" value="' + escapeHtml(f.text) + '">'
+    + '<select id="cf-status" aria-label="Status"><option value="">All (' + codes.length + ')</option><option value="new"' + (f.status === 'new' ? ' selected' : '') + '>Not used (' + count('new') + ')</option><option value="active"' + (f.status === 'active' ? ' selected' : '') + '>Signed up (' + count('active') + ')</option><option value="revoked"' + (f.status === 'revoked' ? ' selected' : '') + '>Switched off (' + count('revoked') + ')</option></select></div>'
+    + (shown.length ? shown.slice(0, 300).map(c => '<div class="code-row" data-code="' + c.code + '"><div><div class="code mono">' + escapeHtml(c.show) + '</div><span class="status ' + c.status + '">' + STATUS_WORDS[c.status] + '</span></div>'
+      + '<div><div>' + (c.email ? '<b>' + escapeHtml(c.email) + '</b>' + (c.name ? ' · ' + escapeHtml(c.name) : '') : '<span class="note">No one has signed up yet</span>') + '</div>'
+      + '<div class="meta">' + [c.label ? '🏷️ ' + escapeHtml(c.label) : '', 'made ' + fmt(c.createdAtMs), c.registeredAtMs ? 'signed up ' + fmt(c.registeredAtMs) : '', c.lastSeenAtMs ? 'last seen ' + fmt(c.lastSeenAtMs) : '',
+        c.devices ? c.devices + ' device' + (c.devices === 1 ? '' : 's') : '', c.sentTo ? '📧 sent to ' + escapeHtml(c.sentTo) + (c.emailedAtMs ? ' ' + fmt(c.emailedAtMs) : '') : '', c.marks || c.chats ? c.marks + ' markings · ' + c.chats + ' chats' : ''].filter(Boolean).join(' · ') + '</div></div>'
+      + '<div class="code-actions"><button class="btn ghost small" type="button" data-act="copy" title="Copy the code">📋</button><button class="btn ghost small" type="button" data-act="email">📧 Email</button><button class="btn ghost small" type="button" data-act="label" title="Change the label">🏷️</button>'
+      + (c.status === 'revoked' ? '<button class="btn good small" type="button" data-act="restore">Switch on</button>' : '<button class="btn danger small" type="button" data-act="revoke">Switch off</button>')
+      + (c.email ? '<button class="btn ghost small" type="button" data-act="reset" title="Free the code so a different email can sign up with it">Reset</button>' : '<button class="btn ghost small" type="button" data-act="delete" title="Delete this unused code">🗑️</button>') + '</div></div>').join('')
+      : '<div class="state" style="box-shadow:none">No codes ' + (codes.length ? 'match.' : 'yet. Make the first one above.') + '</div>')
+    + (shown.length > 300 ? '<p class="note">Showing the first 300. Search to find others.</p>' : '') + '</div>';
+  $('mk-go').onclick = makeCodes;
+  if ($('mk-copy')) $('mk-copy').onclick = () => copy(lastMade.map(c => c.show).join('\n'));
+  if ($('mk-copymsg')) $('mk-copymsg').onclick = () => copy(lastMade.map(c => 'Thank you for buying the Polymath PSLE papers! Open your PSLE portal at ' + SITE + '?code=' + c.show + ' and sign up with your email and the access code ' + c.show + '.').join('\n\n'));
+  if ($('mk-print')) $('mk-print').onclick = () => printCodeCards(lastMade);
+  $('cf-text').addEventListener('input', e => { codeFilter.text = e.target.value.trim(); const pos = e.target.selectionStart; renderAdminCodes(); const t = $('cf-text'); t.focus(); try { t.setSelectionRange(pos, pos); } catch (x) {} });
+  $('cf-status').addEventListener('change', e => { codeFilter.status = e.target.value; renderAdminCodes(); });
+  $('admin-body').onclick = async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const code = b.closest('[data-code]').dataset.code;
+    const c = adminData.codes.find(x => x.code === code);
+    const act = b.dataset.act;
+    if (act === 'copy') return copy(c.show);
+    const extra = {};
+    if (act === 'label') { const label = prompt('Label for ' + c.show + ' (order number, buyer…)', c.label); if (label === null) return; extra.label = label.slice(0, 80); }
+    if (act === 'email') { const to = prompt('Email the code ' + c.show + ' to:', c.email || c.sentTo || ''); if (!to) return; extra.email = to.trim(); }
+    if (act === 'revoke' && !confirm('Switch off ' + c.show + '? ' + (c.email ? c.email + ' is signed out at once and cannot sign in again until you switch it back on.' : 'Nobody can sign up with it.'))) return;
+    if (act === 'reset' && !confirm('Reset ' + c.show + '? ' + c.email + ' is signed out, and the next email that signs up with the code keeps it.')) return;
+    if (act === 'delete' && !confirm('Delete the unused code ' + c.show + '?')) return;
+    busy(b, true);
+    const r = await adminCall(Object.assign({ action: act, code }, extra));
+    busy(b, false);
+    if (!r.ok) return;
+    if (act === 'delete') adminData.codes = adminData.codes.filter(x => x.code !== code);
+    else adminData.codes = adminData.codes.map(x => (x.code === code ? r.code : x));
+    toast({ email: '📧 Code emailed', revoke: 'Code switched off', restore: 'Code switched on', reset: 'Code reset', delete: 'Code deleted', label: 'Label saved' }[act]);
+    renderAdminCodes();
+  };
+}
+async function makeCodes() {
+  const count = Math.floor(Number($('mk-count').value));
+  const label = $('mk-label').value.trim(), sendTo = $('mk-email').value.trim();
+  if (!(count >= 1 && count <= 100)) { toast('Make between 1 and 100 codes at a time.', true); return; }
+  if (sendTo && count !== 1) { toast('To email a code to a buyer, make one code at a time.', true); return; }
+  const b = $('mk-go'); busy(b, true, 'Making…');
+  const r = await adminCall({ action: 'makeCodes', count, label, sendTo });
+  busy(b, false);
+  if (!r.ok) return;
+  lastMade = r.codes;
+  adminData.codes = r.codes.concat(adminData.codes);
+  toast('🎲 ' + r.codes.length + ' new code' + (r.codes.length === 1 ? '' : 's') + (sendTo ? ', emailed to ' + sendTo : ''));
+  renderAdminCodes();
+}
+function copy(text) {
+  const ok = () => toast('📋 Copied');
+  const fallback = () => { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (e) { toast('Could not copy', true); } t.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+}
+function printCodeCards(list) {
+  $('print-root').innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6mm">' + list.map(c => '<div style="border:0.8pt dashed #555;border-radius:4mm;padding:5mm;break-inside:avoid;text-align:center">'
+    + '<img src="' + LOGO + '" alt="" style="height:12mm"><div style="font-weight:700;font-size:12pt;margin-top:2mm">Polymath PSLE Papers Portal</div>'
+    + '<div style="width:30mm;margin:3mm auto">' + qrSvg(SITE + '?code=' + c.show, 'Scan to sign up') + '</div>'
+    + '<div style="font-size:9pt;color:#444">Your access code</div><div style="font-family:Consolas,Menlo,monospace;font-weight:700;font-size:18pt;letter-spacing:2pt">' + escapeHtml(c.show) + '</div>'
+    + '<div style="font-size:8.5pt;color:#444;margin-top:2mm">Scan, or go to polymathlc.com.sg/psle, and sign up with your email and this code.</div></div>').join('') + '</div>';
+  setTimeout(() => window.print(), 200);
+}
+function questionOptions(year, n) {
+  const qs = adminData.questions.filter(q => q.year === year);
+  return '<option value="0">Whole paper</option>' + qs.map(q => '<option value="' + q.n + '"' + (q.n === n ? ' selected' : '') + '>' + q.bk + ' Q' + q.n + ' · ' + escapeHtml(q.title.slice(0, 40)) + '</option>').join('');
+}
+let editVideos = null, editLinks = null, editIntro = null;
+function renderAdminVideos() {
+  if (!editVideos) editVideos = adminData.content.videos.map(v => Object.assign({}, v));
+  const years = adminData.years.map(y => y.year);
+  $('admin-body').innerHTML = '<div class="card"><h3>🎬 Updated videos</h3><p class="note" style="margin-bottom:10px">Paste a YouTube link (or any https link). Pick a year and a question to show it inside that question, a year alone for the whole paper, or no year for everyone. Buyers see the newest first. Videos already inside the CER questions show automatically.</p>'
+    + '<div id="v-rows">' + (editVideos.length ? '' : '<p class="note">No videos added yet.</p>') + editVideos.map((v, i) => '<div class="edit-row" data-i="' + i + '">'
+      + '<label class="field" style="margin:0">Title<input type="text" data-f="title" maxlength="120" value="' + escapeHtml(v.title) + '"></label>'
+      + '<label class="field" style="margin:0">Link<input type="url" data-f="url" value="' + escapeHtml(v.url) + '" placeholder="https://youtu.be/…"></label>'
+      + '<label class="field" style="margin:0">Year<select data-f="year"><option value="">All</option>' + years.map(y => '<option' + (y === v.year ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></label>'
+      + '<label class="field" style="margin:0">Question<select data-f="n"' + (v.year ? '' : ' disabled') + '>' + (v.year ? questionOptions(v.year, v.n) : '<option value="0">—</option>') + '</select></label>'
+      + '<button class="btn danger small" type="button" data-del="' + i + '" aria-label="Remove">✕</button></div>').join('') + '</div>'
+    + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn ghost" type="button" id="v-add">＋ Add a video</button><button class="btn deep" type="button" id="v-save">💾 Save videos</button></div></div>';
+  const rows = $('v-rows');
+  rows.addEventListener('input', e => { const row = e.target.closest('[data-i]'); if (!row) return; const v = editVideos[row.dataset.i]; const f = e.target.dataset.f;
+    if (f === 'title' || f === 'url') v[f] = e.target.value; });
+  rows.addEventListener('change', e => { const row = e.target.closest('[data-i]'); if (!row) return; const v = editVideos[row.dataset.i]; const f = e.target.dataset.f;
+    if (f === 'year') { v.year = e.target.value; v.n = 0; renderAdminVideos(); } else if (f === 'n') v.n = Number(e.target.value) || 0; });
+  rows.addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; editVideos.splice(Number(d.dataset.del), 1); renderAdminVideos(); });
+  $('v-add').onclick = () => { editVideos.push({ title: '', url: '', year: years[0] || '', n: 0, note: '' }); renderAdminVideos(); };
+  $('v-save').onclick = () => saveContent($('v-save'));
+}
+function renderAdminLinks() {
+  if (!editLinks) editLinks = adminData.content.links.map(l => Object.assign({}, l));
+  if (editIntro === null) editIntro = adminData.content.intro || '';
+  $('admin-body').innerHTML = '<div class="card"><h3>👋 Welcome note</h3><p class="note">Shown at the top of every buyer\'s portal. Leave it empty for none.</p><textarea id="intro" maxlength="600" rows="3" placeholder="e.g. New: 2025 videos are up!">' + escapeHtml(editIntro) + '</textarea></div>'
+    + '<div class="card"><h3>📱 App and download links</h3><p class="note" style="margin-bottom:10px">Buyers see these on the App &amp; downloads tab, under the button that installs the portal as an app. Add the app that comes with the papers, a download or a folder: anything with an https link. Do not link to CER or Study Buddy themselves: buyers have no account there.</p>'
+    + '<div id="l-rows">' + (editLinks.length ? '' : '<p class="note">No links added yet.</p>') + editLinks.map((l, i) => '<div class="edit-row link" data-i="' + i + '">'
+      + '<label class="field" style="margin:0">Icon<input type="text" data-f="icon" maxlength="4" value="' + escapeHtml(l.icon) + '" placeholder="📱"></label>'
+      + '<label class="field" style="margin:0">Title<input type="text" data-f="title" maxlength="80" value="' + escapeHtml(l.title) + '"></label>'
+      + '<label class="field" style="margin:0">Link<input type="url" data-f="url" value="' + escapeHtml(l.url) + '" placeholder="https://"></label>'
+      + '<label class="field" style="margin:0">Note<input type="text" data-f="note" maxlength="200" value="' + escapeHtml(l.note) + '"></label>'
+      + '<button class="btn danger small" type="button" data-del="' + i + '" aria-label="Remove">✕</button></div>').join('') + '</div>'
+    + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn ghost" type="button" id="l-add">＋ Add a link</button><button class="btn deep" type="button" id="l-save">💾 Save</button></div></div>';
+  $('intro').addEventListener('input', e => { editIntro = e.target.value; });
+  const rows = $('l-rows');
+  rows.addEventListener('input', e => { const row = e.target.closest('[data-i]'); if (row) editLinks[row.dataset.i][e.target.dataset.f] = e.target.value; });
+  rows.addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (!d) return; editLinks.splice(Number(d.dataset.del), 1); renderAdminLinks(); });
+  $('l-add').onclick = () => { editLinks.push({ icon: '📱', title: '', url: '', note: '' }); renderAdminLinks(); };
+  $('l-save').onclick = () => saveContent($('l-save'));
+}
+async function saveContent(button) {
+  const videos = (editVideos || adminData.content.videos).map(v => ({ id: v.id, title: (v.title || '').trim(), url: (v.url || '').trim(), year: v.year || '', n: Number(v.n) || 0, note: v.note || '' }));
+  const links = (editLinks || adminData.content.links).map(l => ({ title: (l.title || '').trim(), url: (l.url || '').trim(), note: (l.note || '').trim(), icon: (l.icon || '').trim() }));
+  const intro = editIntro === null ? adminData.content.intro : editIntro;
+  busy(button, true, 'Saving…');
+  const r = await adminCall({ action: 'saveContent', videos, links, intro });
+  busy(button, false);
+  if (!r.ok) return;
+  adminData.content = r.content; editVideos = null; editLinks = null; editIntro = null;
+  toast('💾 Saved. Buyers see it the next time they open the portal.');
+  renderAdmin();
+}
+function renderAdminPapers() {
+  const y = adminData.years;
+  $('admin-body').innerHTML = '<div class="card"><h3>📊 What buyers get</h3><p class="note" style="margin-bottom:10px">The papers come from the CER app\'s 🎓 PSLE Papers page (the answers and marking notes you keep there). A question shows its wording and pictures in the portal when it is linked to a bank question on that page; the others point buyers to their printed paper. AI: ' + (adminData.ai ? 'on' : 'off')
+    + '. Each buyer gets ' + adminData.limits.markPerDay + ' CER markings and ' + adminData.limits.buddyPerDay + ' Study Buddy messages a day, on up to ' + adminData.limits.devices + ' devices.</p>'
+    + '<table class="key-table"><thead><tr><th>Year</th><th>Questions</th><th>Marks</th><th>Shown in full</th></tr></thead><tbody>'
+    + y.map(r => '<tr><td><b>' + r.year + '</b></td><td>' + r.questions + '</td><td>' + r.marks + '</td><td>' + r.linked + ' of ' + r.questions + '</td></tr>').join('') + '</tbody></table></div>';
+}
+
+// ═══════════════════════════════════════════════════════════
+// Start
+// ═══════════════════════════════════════════════════════════
+(function start() {
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // The portal's own tiny worker: it only makes the app installable (it caches nothing).
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+  }
+  if (location.hash === '#admin') { show('admin'); window.addEventListener('load', enterAdmin); return; }
+  window.addEventListener('load', () => firebaseReady());
+  if (session) loadPortal(); else renderSignIn();
+})();
+</script>
+</body>
+</html>

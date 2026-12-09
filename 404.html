@@ -65,7 +65,6 @@
     // The names a child actually types. Each is a repository plus, at most, the #hash it opens on.
     var APP_ALIASES = {
       science: { repo: 'cer' },
-      psle: { repo: 'cer', hash: '#psle', name: 'Science PSLE' },
       maths: { repo: 'math' },
       answers: { repo: 'anskey' },
       answerkey: { repo: 'anskey' },
@@ -74,6 +73,13 @@
       studybuddy: { repo: 'tutor' },
       'study-buddy': { repo: 'tutor' },
       reward: { repo: 'rewards' }
+    };
+
+    // Pages that live on this site in a lowercase folder: GitHub Pages is case-sensitive, so
+    // /PSLE or /Psle/... lands here, and goes on to the real folder. (/psle is the PSLE paper
+    // buyers' portal since cer v1.490.0; students' Science PSLE stays at /cer/#psle.)
+    var SITE_PAGES = {
+      psle: 'PSLE Papers'
     };
 
     function own(map, key) {
@@ -97,6 +103,10 @@
         return { url: '/student' + (after || '/') + query + fragment, name: 'My Polymath', sameSite: true };
       }
 
+      if (own(SITE_PAGES, first)) {
+        return { url: '/' + first + '/' + query + fragment, name: SITE_PAGES[first], sameSite: true };
+      }
+
       if (own(APP_REPOS, first)) {
         return { url: APP_ORIGIN + '/' + first + (rest || '/') + query + fragment, name: APP_REPOS[first], sameSite: false };
       }
@@ -118,6 +128,7 @@
       appOrigin: APP_ORIGIN,
       appRepos: APP_REPOS,
       appAliases: APP_ALIASES,
+      sitePages: SITE_PAGES,
       forwardTarget: forwardTarget,
       target: null,
       go: function () { /* nothing to do: this page stays */ }

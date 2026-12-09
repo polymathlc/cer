@@ -223,11 +223,10 @@ test('404 forwarder: decides in <head> but leaves only once the page is parsed, 
   assert.ok(NOT_FOUND.indexOf(bodyScript) > NOT_FOUND.indexOf('id="forwardLink"'), 'and it runs after the card exists');
 });
 
-test('404 forwarder: the names a child types (/science, /psle, /maths, /studybuddy …) go to the front door', () => {
+test('404 forwarder: the names a child types (/science, /maths, /studybuddy …) go to the front door', () => {
   const cases = [
     ['/science', APP_ORIGIN + '/cer/'],
     ['/Science/', APP_ORIGIN + '/cer/'],
-    ['/psle', APP_ORIGIN + '/cer/#psle'],
     ['/maths', APP_ORIGIN + '/math/'],
     ['/answers', APP_ORIGIN + '/anskey/'],
     ['/answer-keys', APP_ORIGIN + '/anskey/'],
@@ -237,9 +236,18 @@ test('404 forwarder: the names a child types (/science, /psle, /maths, /studybud
     ['/maths/some/page', APP_ORIGIN + '/math/']
   ];
   for (const [pathname, expected] of cases) assert.equal(visit(SITE, pathname).landed, expected, pathname);
-  const psle = visit(SITE, '/psle');
-  assert.equal(psle.target.name, 'Science PSLE', 'the forwarding card names the page, not just the app');
-  assert.equal(visit(SITE, '/psle', '', '#other').landed, APP_ORIGIN + '/cer/#other', 'a hash the student typed wins over the alias\'s own');
+  const science = visit(SITE, '/science');
+  assert.equal(science.target.name, 'Science', 'the forwarding card names the app');
+});
+
+test('404 forwarder: /PSLE in any capitals opens the PSLE paper buyers\' portal at /psle/ on the same site', () => {
+  assert.ok(fs.existsSync(path.join(root, 'psle', 'index.html')), 'the portal folder exists');
+  assert.equal(visit(SITE, '/PSLE').landed, '/psle/');
+  assert.equal(visit(SITE, '/Psle/', '?code=ABCD-EFGH', '#admin').landed, '/psle/?code=ABCD-EFGH#admin');
+  assert.equal(visit(SITE, '/psle/missing.html').landed, '/psle/');
+  assert.equal(visit(SITE, '/PSLE').target.sameSite, true);
+  assert.equal(visit(SITE, '/PSLE').target.name, 'PSLE Papers');
+  assert.ok(!Object.prototype.hasOwnProperty.call(loadForwarder().PolymathForward.appAliases, 'psle'), 'no app alias fights the portal for /psle');
 });
 
 test('404 forwarder: the dashboard\'s second copy at /cer/student/ steps over to its one address on the same domain', () => {

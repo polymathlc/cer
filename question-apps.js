@@ -67,6 +67,8 @@
   }
   function printBlock(block) {
     if (!block || !String(block.html || '').trim()) return '';
+    // 🖨️ Export options (export-options.js): "A QR code under each question" unticked.
+    try { if (root.PolymathExportOptions && root.PolymathExportOptions.get().appEach === false) return ''; } catch (_) {}
     const url = publishedUrl(block);
     const title = escapeHtml(block && block.title || 'Explore this question');
     const style = 'break-inside:avoid;page-break-inside:avoid;display:flex;align-items:center;gap:14px;border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:10px 0;color:#17283e;background:white';

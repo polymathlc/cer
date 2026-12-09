@@ -23,8 +23,11 @@ const { createSchoolResultsService, createSchoolResultsStore } = require('./scho
 const { createDailyQuestionService } = require('./daily-question');
 const { createDailyQuestionStore } = require('./daily-question-store');
 const { createChungGpt } = require('./daily-question-ai');
+const { createPsleService } = require('./psle');
+const { createPsleStore } = require('./psle-store');
 // The centre's OpenAI key, the existing Firebase secret the homework helper and the
-// visualiser use. Only dailyQuestion is given it (Chung GPT marks typed answers).
+// visualiser use. Only dailyQuestion (Chung GPT marks typed answers) and pslePortal
+// (CER marking and Study Buddy for PSLE paper buyers) are given it.
 const openaiKey = defineSecret('OPENAI_API_KEY');
 initializeApp();
 // Both keys arrive as environment variables written at deploy time from the GitHub
@@ -73,6 +76,15 @@ const dailyQuestions = createDailyQuestionService({
   verifyIdToken: token => getAuth().verifyIdToken(token), report,
   ai: createChungGpt({ apiKey: () => openaiKey.value() })
 });
+// The PSLE papers buyers' portal on /psle: access codes made on /psle/#admin, the real
+// PSLE Science papers, answer keys, videos, CER marking and Study Buddy, and nothing
+// else of CER (buyers get no Firebase account; see psle.js).
+const psle = createPsleService({
+  store: createPsleStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid }),
+  http: createHttp(report), hashIp: hash, verifyIdToken: token => getAuth().verifyIdToken(token), report,
+  seed: require('./psle-seed.json'),
+  ai: createChungGpt({ apiKey: () => openaiKey.value() })
+});
 const service = createService({
   repository, stripe,
   webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
@@ -99,3 +111,5 @@ exports.mapsLibrary = onRequest(web, maps.mapsLibrary);
 exports.mistakeNotebook = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB' }), notebook.mistakeNotebook);
 exports.schoolResults = onRequest(web, schoolResults.schoolResults);
 exports.dailyQuestion = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey] }), dailyQuestions.dailyQuestion);
+exports.pslePortal = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey] }), psle.pslePortal);
+exports.psleAdmin = onRequest(web, psle.psleAdmin);
