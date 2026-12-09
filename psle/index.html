@@ -58,7 +58,7 @@
   .polymath-header { position: sticky; top: 0; z-index: 30; background: rgba(247,247,245,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
   .header-inner { max-width: 1060px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); min-width: 0; }
-  .polymath-logo { height: 46px; width: auto; }
+  .polymath-logo { height: 46px; width: auto; max-width: 120px; flex-shrink: 0; object-fit: contain; overflow: hidden; }
   .brand-text { font-weight: 700; font-size: 15px; line-height: 1.2; }
   .brand-text span { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
   .header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
@@ -330,7 +330,7 @@
 <header class="polymath-header">
   <div class="header-inner">
     <a class="brand" href="./">
-      <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre">
+      <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre" onerror="this.onerror=null;this.src='../assets/branding/polymath-learning-centre.png'">
       <div class="brand-text">PSLE Papers Portal<span>Polymath Learning Centre</span></div>
     </a>
     <div class="header-actions">
