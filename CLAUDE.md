@@ -2,6 +2,21 @@
 
 Guidance for Claude when working in this repo.
 
+## ✅ /psle Study Buddy marks a whole page (v1.495.0, tutor psle.html v1.1.0)
+
+Owner (2026-12-09): "tutor app marking implement on /psle also". The PSLE Study Buddy player (polymathlc/tutor
+`psle.html` / `psle-buddy.js`) gets ✅ Mark this page, which calls `pslePortal` action **`sheetMark`** `{sheet, page,
+image, working?}` → `{page, questions, score}`.
+- **`shop-function/functions/study-buddy-mark.js`** holds Study Buddy's own ✅ Mark my work rules, copied from tutor
+  `index.html` (`MARK_SYS`, `MARK_RULE`, `MARK_MARKS_RULE`, `MARK_WHERE_RULE`, the science subject rule,
+  `markKeyFirstRule`), science only, one page. The key is `sheetKeyRows` for THAT page (the browser never sends one).
+- **A blank question never gets its answer** (the player's 'method' ceiling): `cleanMarking` (the one door) empties
+  `answer` / `feedback` when nothing was written, keeps the one-sentence start in `explanation`, forces marks to agree
+  with the verdict (correct = full, wrong = 0, partial strictly between), drops invented verdicts and bad `at`.
+- Counts as one of the day's markings (`aiQuota(record, 'mark')`, `LIMITS.markPerDay`), tried twice like `sheetAsk`;
+  a failure is `ai-busy` with the route's reason (`quota+gemini-busy`).
+- Tests: `test/psle.test.js` (sheetMark, cleanMarking).
+
 ## 🤖 Chung GPT on the server has a Gemini backup, and says WHY it failed (v1.494.0)
 
 Owner (2026-12-09): "why is the /psle study buddy still showing busy". From 8 December every OpenAI call from

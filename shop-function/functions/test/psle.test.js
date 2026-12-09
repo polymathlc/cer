@@ -644,3 +644,61 @@ test('sheetAsk sends only the key of the questions on that page, and retries onc
   assert.equal(busy.statusCode, 503);
   assert.deepEqual([busy.body.error, busy.body.problems], ['ai-busy', ['timeout']]);
 });
+
+// ─── ✅ Mark this page (sheetMark, study-buddy-mark.js) ───
+test('sheetMark marks the page against the PSLE key of that page and cleans the reply', async () => {
+  const replies = [];
+  const ai = { calls: [], async ask(prompt, options) { this.calls.push({ prompt, options }); return replies.shift(); } };
+  const h = harness({ ai });
+  const a = await signUp(h);
+  const id = (await h.call({ action: 'sheetNew', code: a.code, key: a.key, title: 'Magnets', ids: ['s_2024_1', 's_2024_29'] })).body.sheet.id;
+  await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id, pdf: PDF, pages: 3, keyPages: [3], pageIds: [['s_2024_1'], ['s_2024_29'], []] });
+  replies.push({ questions: [
+    { number: '1', type: 'mcq', question: 'Which is a magnet?', option: '4', answer: '(4) Both X and Z', studentAnswer: '3', verdict: 'wrong', marks: '2/2', at: [880, 900], feedback: 'Look at row 2.', keyed: true },
+    { number: '2', type: 'open', question: 'Explain', answer: 'SECRET ANSWER', explanation: 'Start with the table.', studentAnswer: '', verdict: 'correct', marks: '2/2', at: [1200, 5], feedback: 'x' },
+    { number: '3', type: 'open', studentAnswer: 'heat moves', verdict: 'partial', marks: '2/2', at: [500, 500] },
+    'junk'
+  ] });
+  const r = await h.call({ action: 'sheetMark', code: a.code, key: a.key, sheet: id, page: 1, image: PAGE, working: 'I chose 3' });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  const call = ai.calls[0];
+  const input = JSON.parse(call.prompt);
+  assert.deepEqual(input.answerKey.map(k => k.question), ['PSLE 2024 Booklet A Question 1'], 'only the key of the questions on that page');
+  assert.equal(input.typedWorking, 'I chose 3');
+  assert.equal(call.options.json, true);
+  assert.match(call.options.system, /KEY-FIRST MARKING/);
+  assert.match(call.options.system, /never hands over the answer to a question nobody attempted/);
+  const [q1, q2, q3] = r.body.questions;
+  assert.deepEqual([q1.verdict, q1.got, q1.total, q1.at], ['wrong', 0, 2, [880, 900]], 'wrong is 0 whatever the reply says');
+  assert.deepEqual([q2.verdict, q2.answer, q2.feedback, q2.at, q2.got], ['', '', '', null, 0], 'a blank never carries its answer');
+  assert.equal(q2.explanation, 'Start with the table.');
+  assert.deepEqual([q3.verdict, q3.got, q3.total], ['partial', 1, 2], 'partial is in between');
+  assert.equal(r.body.questions.length, 3);
+  assert.deepEqual(r.body.score, { got: 1, total: 6, triedTotal: 4, attempted: 2, questions: 3, correct: 0 });
+  // A key page is never marked; a refusal names its reason; the day's markings are counted.
+  assert.equal((await h.call({ action: 'sheetMark', code: a.code, key: a.key, sheet: id, page: 3, image: PAGE })).body.error, 'invalid-page');
+  const down = { async ask() { const e = new Error('x'); e.code = 'quota+gemini-busy'; throw e; } };
+  const h2 = harness({ ai: down });
+  const b = await signUp(h2);
+  const id2 = (await h2.call({ action: 'sheetNew', code: b.code, key: b.key, title: 'P', ids: ['s_2024_29'], pages: 2 })).body.sheet.id;
+  await h2.call({ action: 'sheetUpload', code: b.code, key: b.key, sheet: id2, pdf: PDF });
+  const busy = await h2.call({ action: 'sheetMark', code: b.code, key: b.key, sheet: id2, page: 1, image: PAGE });
+  assert.deepEqual([busy.statusCode, busy.body.error, busy.body.problems], [503, 'ai-busy', ['quota+gemini-busy']]);
+});
+
+test('cleanMarking is the one door: verdicts, marks, blanks and the tick position', () => {
+  const M = require('../study-buddy-mark');
+  assert.equal(M.cleanMarking(null), null);
+  assert.equal(M.cleanMarking({ questions: 'x' }), null);
+  assert.deepEqual(M.cleanMarking({ questions: [] }), []);
+  const [a, b] = M.cleanMarking({ questions: [
+    { number: '35a', verdict: 'Correct', studentAnswer: 'attracts', marks: 'one', type: 'open' },
+    { number: '35b', verdict: 'maybe', studentAnswer: 'x', marks: '1/2', at: [1, 2, 3] }
+  ] });
+  assert.deepEqual([a.verdict, a.got, a.total], ['correct', 1, 1]);
+  assert.deepEqual([b.verdict, b.got, b.at], ['', 0, null], 'an invented verdict is no verdict');
+  assert.deepEqual(M.readMarks('1.5/2'), { got: 1.5, total: 2 });
+  assert.equal(M.readMarks('3/2'), null);
+  assert.equal(M.cleanMarking({ questions: Array.from({ length: 50 }, () => ({})) }).length, M.MAX_QUESTIONS);
+  assert.ok(!/\[\[/.test(M.cleanMarking({ questions: [{ studentAnswer: 'a', verdict: 'wrong', feedback: 'see [[focus x]] here' }] })[0].feedback));
+});
