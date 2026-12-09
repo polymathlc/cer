@@ -12,6 +12,9 @@
 //    emails the parent and fills the /diagnostic booking.
 // 4. The parent's link /test/?r=CODE.KEY shows the same report on a phone.
 // 5. A science test on a phone, with a time limit.
+// 6. v1.1.0: the teacher chooses questions from the bank (replace, add, move), prints
+//    the test as an A4 worksheet with the cover, and marks the printed worksheet from
+//    a scan (the printed pages themselves, photographed) into the same report.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -73,17 +76,17 @@ const CER = [
 const BOOKINGS = { DGX7Q2: { kind: 'diagnostic', childName: 'Ava Tan', parentName: 'Mdm Lim', email: 'parent@example.test', subject: 'Math', level: 'Primary 6', diagnosticDate: '2026-12-12', sessionLabel: 'Sat 12 Dec', status: 'confirmed' } };
 
 function memoryStore() {
-  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
+  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), scans = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
   const clone = v => JSON.parse(JSON.stringify(v));
   return {
-    tests, answers, mail, bookings,
+    tests, answers, mail, scans, bookings,
     async loadMathBank() { return { questions: clone(MATH), keys: clone(MATH_KEYS) }; },
     async loadCerBank() { return { questions: clone(CER), topicLevels: {}, objectives: null }; },
     async getTest(code) { const t = tests.get(code); return t ? clone(t) : null; },
     async updateTest(code, data) { Object.assign(tests.get(code), clone(data)); },
     async listTests() { return [...tests.values()].map(clone); },
     async createTest(generate, build) { for (let i = 0; i < 8; i++) { const c = generate(); if (tests.has(c)) continue; const r = build(c); tests.set(c, clone(r)); return r; } throw new ShopError(503, 'code-clash'); },
-    async deleteTest(code) { tests.delete(code); answers.delete(code); },
+    async deleteTest(code) { tests.delete(code); answers.delete(code); scans.delete(code); },
     async claimMarking(code, at, staleMs) {
       const t = tests.get(code);
       if (!t || (t.status === 'marking' && at - (t.markingAt || 0) < staleMs) || (t.status !== 'started' && t.status !== 'marking')) return false;
@@ -92,6 +95,10 @@ function memoryStore() {
     async getAnswers(code) { return clone(answers.get(code) || {}); },
     async saveAnswer(code, n, data) { const a = answers.get(code) || {}; a[String(n)] = clone(data); answers.set(code, a); },
     async sendMail(id, message, code, fields) { mail.set(id, message); Object.assign(tests.get(code), fields); },
+    async saveScan(code, page, data) { const m = scans.get(code) || {}; m[String(page)] = { page, image: data.image, at: data.at }; scans.set(code, m); },
+    async getScans(code, only = null) { const m = clone(scans.get(code) || {}); if (!only) return m; const o = {}; for (const p of only) if (m[p]) o[p] = m[p]; return o; },
+    async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
+    async clearScans(code) { scans.delete(code); },
     async listDiagnosticBookings() { return Object.entries(bookings).map(([code, b]) => Object.assign({ code }, b)); },
     async getBooking(code) { return bookings[code] ? clone(bookings[code]) : null; },
     async saveBookingDraft(code, draft, link) { Object.assign(bookings[code], { diagnosticReport: clone(draft), diagnosticTest: link }); },
@@ -113,6 +120,11 @@ const ai = {
         next: ['Practise ratio questions with the units method, drawing the model first', 'Revise area of triangles: always multiply by one half', 'Check each answer against the question before moving on'] };
     }
     const marks = Number(/Marks available: (\d+)/.exec(prompt)[1]);
+    if (options.system === D.SCAN_SYSTEM) {
+      const key = /Answer key: option (\d)/.exec(prompt);
+      return key ? { found: true, choice: Number(key[1]) } : { found: true, choice: 0, score: marks, outOf: marks, verdict: 'correct', read: 'Ans: 42 (from the scan)',
+        feedback: 'Clear working, well done.', mistake: '', lo: '' };
+    }
     const typed = (/The pupil typed:\n"([\s\S]*?)"\n/.exec(prompt) || [])[1] || '';
     const key = (/(?:Answer key|Model answer[^:]*): ([^\n]+)/.exec(prompt) || [])[1] || '';
     const num = (key.match(/\d+(?:\.\d+)?/) || [])[0];
@@ -152,6 +164,13 @@ const FAKE_FIREBASE = `window.firebase = (function(){
   const fb = { apps: [], initializeApp() { fb.apps.push({}); }, auth: Object.assign(() => authObj, { GoogleAuthProvider: function(){} }) };
   return fb; })();`;
 
+// A stand-in for qrcodejs: a square pattern drawn from the text, enough to see where it goes.
+const FAKE_QR = `window.QRCode = function (el, o) { const c = document.createElement('canvas'); c.width = o.width; c.height = o.height; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000'; let h = 0; for (const ch of o.text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const n = 21, s = c.width / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { h = (h * 1103515245 + 12345) >>> 0; const finder = (i < 7 && j < 7) || (i > 13 && j < 7) || (i < 7 && j > 13);
+  if (finder ? (i % 6 === 0 || j % 6 === 0 || (i % 14 > 1 && i % 14 < 5 && j % 14 > 1 && j % 14 < 5)) : (h >> 16) & 1) x.fillRect(i * s, j * s, s, s); } el.appendChild(c); };
+window.QRCode.CorrectLevel = { L: 1, M: 0, Q: 3, H: 2 };`;
+
 const server = createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -177,6 +196,8 @@ async function newPage(viewport) {
   page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.route(FUNCTIONS + '**', answerFunction);
   await page.route('https://www.gstatic.com/**', route => route.fulfill({ contentType: 'text/javascript', body: route.request().url().includes('app-compat') ? FAKE_FIREBASE : '' }));
+  await page.route('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/**', route => route.fulfill({ contentType: 'text/javascript', body: FAKE_QR }));
+  await page.addInitScript(() => { window.__polymathNoPrint = true; });
   await page.route(PICS + '**', route => { const p = PICTURES.find(x => route.request().url().endsWith(x.name)); return route.fulfill({ contentType: 'image/svg+xml', body: p ? p.svg : '' }); });
   await page.route('https://dl.dropboxusercontent.com/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="#056C76"/><text x="32" y="42" font-size="30" fill="#fff" text-anchor="middle" font-family="Arial">P</text></svg>' }));
   return page;
@@ -367,6 +388,138 @@ await check('a P4 science test on a phone, with a time limit and the pen on a pi
   await shot(page, '13-science-report-phone');
   assert.match(await page.textContent('#report'), /Heat|Light/);
   await page.context().close();
+});
+
+let paperCode = '';
+await check('the teacher chooses questions from the /math bank: replace, add, move', async () => {
+  const page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.waitForSelector('#new-form');
+  await page.fill('#f-name', 'Chloe Ng');
+  await page.selectOption('#f-count', '5');
+  await page.click('#f-go');
+  await page.waitForSelector('.code-big');
+  paperCode = (await page.textContent('.code-big')).trim();
+  const raw = paperCode.replace('-', '');
+  const ids = () => store.tests.get(raw).questions.map(q => q.id);
+  // Replace question 2 with the ratio model question, found by searching.
+  const PHRASES = { m7: 'share $240', m2: 'mixed number', m9: 'base 12 cm', m4: 'pen costs', m6: 'shirt costs', m10: 'cuboid' };
+  const want = Object.keys(PHRASES).find(id => !ids().includes(id));
+  await page.click('[data-pick="2"]');
+  await page.waitForSelector('#pick-list .pick-row');
+  assert.match(await page.textContent('#pick-title'), /\/math question bank/);
+  assert.ok(await page.locator('.pick-row.used').count() >= 1, 'the question being replaced is flagged');
+  await page.selectOption('#pick-topic', '');
+  await page.waitForFunction(() => document.querySelectorAll('#pick-list .pick-row.used').length >= 5);
+  await page.fill('#pick-q', PHRASES[want]);
+  await page.waitForFunction(() => document.querySelectorAll('#pick-list .pick-row').length === 1);
+  await page.click('[data-look="0"]');
+  await page.waitForSelector('#pick-full-0 .key');
+  await shot(page, '14-bank-picker-desktop', false);
+  await page.click('[data-use="0"]');
+  await page.waitForFunction(() => /replaced/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  assert.equal(ids()[1], want);
+  // Add one from P5, filtered to options, then move it up to question 1.
+  await page.click('#add-q');
+  await page.waitForSelector('#pick-list .pick-row');
+  await page.click('#pick-kind [data-v="mcq"]');
+  await page.waitForFunction(() => [...document.querySelectorAll('#pick-list .pick-row .chip')].filter(c => /Written/.test(c.textContent)).length === 0);
+  const free = await page.locator('#pick-list .pick-row:not(.used) [data-use]').first();
+  await free.click();
+  await page.waitForFunction(() => /Added as Question 6/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  assert.equal(ids().length, 6);
+  const added = ids()[5];
+  await page.click('[data-up="6"]');
+  await page.waitForFunction(() => /Moved up/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  assert.equal(ids()[4], added);
+  await page.locator('#aq-2').scrollIntoViewIfNeeded();
+  await shot(page, '15-admin-question-tools', false);
+  await page.context().close();
+  const phone = await newPage({ width: 390, height: 844 });
+  await phone.goto(BASE + '#admin');
+  await phone.click('#g-in');
+  await phone.click('[data-tab="tests"]');
+  await phone.click('.test-row[data-code="' + raw + '"]');
+  await phone.waitForSelector('[data-pick="1"]');
+  await phone.click('[data-pick="1"]');
+  await phone.waitForSelector('#pick-list .pick-row');
+  await shot(phone, '16-bank-picker-phone', false);
+  await phone.context().close();
+});
+
+await check('the test prints as an A4 worksheet with the cover, and is marked from a scan', async () => {
+  const page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="tests"]');
+  const raw = paperCode.replace('-', '');
+  await page.click('.test-row[data-code="' + raw + '"]');
+  await page.waitForSelector('#print-paper');
+  assert.match(await page.textContent('#scan-card'), /Print the worksheet first/);
+  await page.click('#print-paper');
+  await page.waitForSelector('#po-go');
+  await shot(page, '17-print-options', false);
+  await page.click('#po-key');
+  await page.click('#po-go');
+  await page.waitForFunction(() => /Worksheet ready/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''), null, { timeout: 30000 });
+  const paper = await page.evaluate(() => window.__polymathLastPaper);
+  const t = store.tests.get(raw);
+  assert.ok(t.paper, 'the layout went to the server');
+  assert.deepEqual(paper.layout[0], [], 'page 1 is the cover');
+  assert.deepEqual([...new Set(paper.layout.flat())].sort((a, b) => a - b), t.questions.map((_, i) => i + 1), 'every question is on a page');
+  assert.match(paper.html, /wc-cover/, 'the CER cover');
+  assert.match(paper.html, new RegExp(paperCode), 'the test code is printed');
+  assert.match(paper.html, /Answer key/, 'the teacher\'s answer key at the back');
+  assert.match(paper.html, /Ans: <span class="pq-br">\(/, 'brackets for the options');
+  await page.waitForSelector('#scan-files', { state: 'attached' });
+  assert.match(await page.textContent('#scan-card'), /No pages scanned yet/);
+
+  // The printed pages, as a scan app would give them back.
+  const sheetPage = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1 });
+  await sheetPage.route('https://dl.dropboxusercontent.com/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="#056C76"/></svg>' }));
+  await sheetPage.route(PICS + '**', route => { const p = PICTURES.find(x => route.request().url().endsWith(x.name)); return route.fulfill({ contentType: 'image/svg+xml', body: p ? p.svg : '' }); });
+  await sheetPage.goto(BASE);
+  await sheetPage.setContent(paper.html.replace(/<html[^>]*>/, '<html><base href="' + BASE + '">'), { waitUntil: 'load' });
+  await sheetPage.waitForTimeout(400);
+  const sheets = await sheetPage.locator('.sheet').count();
+  const studentPages = paper.layout.length;
+  assert.ok(sheets > studentPages, 'the answer key pages come after the worksheet');
+  const scanFiles = [];
+  for (let i = 0; i < sheets; i++) {
+    const buffer = await sheetPage.locator('.sheet').nth(i).screenshot({ type: 'jpeg', quality: 80 });
+    if (SHOTS) await (await import('node:fs/promises')).writeFile(join(SHOTS, (i === 0 ? '18-worksheet-cover' : i < studentPages ? '19-worksheet-page-' + (i + 1) : '20-answer-key-' + (i + 1 - studentPages)) + '.jpg'), buffer);
+    if (i < studentPages) scanFiles.push({ name: 'scan-' + String(i + 1).padStart(2, '0') + '.jpg', mimeType: 'image/jpeg', buffer });
+  }
+  await sheetPage.close();
+
+  // Upload the scan: marked as soon as it is up.
+  await page.setInputFiles('#scan-files', scanFiles);
+  await page.waitForFunction(() => /Marked from the scan|could not be read/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''), null, { timeout: 60000 });
+  await page.waitForSelector('#report');
+  const done = store.tests.get(raw);
+  assert.equal(done.status, 'done');
+  assert.equal(done.mode, 'paper');
+  assert.equal(Object.keys(store.scans.get(raw)).length, studentPages);
+  assert.ok(Object.values(done.results).every(r => r.by === 'scan'));
+  assert.match(await page.textContent('#report'), /Done on paper/);
+  assert.match(await page.textContent('#scan-card'), /Marked from the scan/);
+  const firstPageButton = page.locator('[data-scan-page]').first();
+  await firstPageButton.click();
+  await page.waitForSelector('.ink-shots img[alt^="Scanned page"]');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot(page, '21-marked-from-scan-desktop');
+  await page.context().close();
+
+  // The QR code on a printed page opens this test's scan panel.
+  const phone = await newPage({ width: 390, height: 844 });
+  await phone.goto(BASE + '#scan=' + paperCode + '&p=2');
+  await phone.waitForSelector('#g-in');
+  await phone.click('#g-in');
+  await phone.waitForSelector('#scan-card');
+  assert.match(await phone.textContent('.code-big'), new RegExp(paperCode));
+  await shot(phone, '22-scan-panel-phone', false);
+  await phone.context().close();
 });
 
 await check('a wrong code says so in words', async () => {

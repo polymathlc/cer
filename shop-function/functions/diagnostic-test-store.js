@@ -6,6 +6,8 @@
 //                                                          the report
 //   trialSettings/diagnosticTests/tests/{CODE}/answers/{n} the student's answer to question n,
 //                                                          with their handwriting
+//   trialSettings/diagnosticTests/tests/{CODE}/scans/{p}   page p of the printed worksheet, as
+//                                                          scanned by the teacher (base64 JPEG)
 //
 // trialSettings/** is closed to every browser by the /trial rules, so none of this
 // needs a Firestore rule of its own.
@@ -25,7 +27,7 @@
 //   schedule_bookings/{code}.diagnosticTest   { code, at, pct } — which test filled it
 const { ShopError } = require('./service');
 const { MAIL_COLLECTION } = require('./receipt');
-const { TEST_ROOT, TESTS, ANSWERS } = require('./diagnostic-test');
+const { TEST_ROOT, TESTS, ANSWERS, SCANS } = require('./diagnostic-test');
 
 const LIMIT_COLLECTION = 'shop_checkout_limits';
 const BOOKINGS = 'schedule_bookings';
@@ -39,6 +41,7 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
   const root = () => db.collection(TEST_ROOT[0]).doc(TEST_ROOT[1]);
   const tests = () => root().collection(TESTS);
   const answers = code => tests().doc(code).collection(ANSWERS);
+  const scans = code => tests().doc(code).collection(SCANS);
   const limits = () => db.collection(LIMIT_COLLECTION);
   const mail = () => db.collection(MAIL_COLLECTION);
   const countOf = snapshot => (snapshot.exists ? Number(snapshot.data().count) || 0 : 0);
@@ -125,9 +128,10 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
       throw new ShopError(503, 'code-clash');
     },
     async deleteTest(code) {
-      const snap = await answers(code).get();
+      const [snap, pages] = await Promise.all([answers(code).get(), scans(code).get()]);
       const batch = db.batch();
       snap.docs.forEach(d => batch.delete(d.ref));
+      pages.docs.forEach(d => batch.delete(d.ref));
       batch.delete(tests().doc(code));
       await batch.commit();
     },
@@ -153,6 +157,31 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
       return out;
     },
     async saveAnswer(code, n, data) { await answers(code).doc(String(n)).set(stamp(data)); },
+
+    // The scanned pages of the printed worksheet.
+    async saveScan(code, page, data) { await scans(code).doc(String(page)).set({ page, image: data.image, at: timestamp(data.at) }); },
+    async getScans(code, only = null) {
+      const out = {};
+      if (only) {
+        const snaps = await Promise.all(only.map(p => scans(code).doc(String(p)).get()));
+        snaps.forEach((d, i) => { if (d.exists) out[only[i]] = d.data(); });
+        return out;
+      }
+      const snap = await scans(code).get();
+      snap.docs.forEach(d => { out[d.id] = d.data(); });
+      return out;
+    },
+    async scanPages(code) {
+      const snap = await scans(code).select('page').get();
+      return snap.docs.map(d => Number(d.id)).filter(n => Number.isInteger(n) && n > 0);
+    },
+    async clearScans(code) {
+      const snap = await scans(code).get();
+      if (!snap.size) return;
+      const batch = db.batch();
+      snap.docs.forEach(d => batch.delete(d.ref));
+      await batch.commit();
+    },
 
     async sendMail(id, message, code, fields) {
       if (!message) throw new ShopError(400, 'invalid-email');
