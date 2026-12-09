@@ -232,7 +232,8 @@ const server = createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const BASE = 'http://127.0.0.1:' + server.address().port + '/test/';
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
-const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+const LAUNCH_ARGS = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+const browser = await chromium.launch(Object.assign({ args: LAUNCH_ARGS }, process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}));
 const errors = [];
 let passed = 0;
 async function check(name, fn) { await fn(); passed++; console.log('ok - ' + name); }
@@ -588,7 +589,13 @@ await check('📷 any scanned work: the cover gives the name and level, then mar
   await page.click('[data-tab="scan"]');
   await page.waitForSelector('#any-files', { state: 'attached' });
   await shot(page, '23-scan-any-start', false);
-  await page.setInputFiles('#any-files', pages.map((buffer, i) => ({ name: 'IMG_' + (100 + i) + '.jpg', mimeType: 'image/jpeg', buffer })));
+  // Many photos from the gallery at once, through the page tray.
+  await page.click('#any-tray');
+  await page.waitForSelector('.tray');
+  await page.setInputFiles('#tray-gallery', pages.map((buffer, i) => ({ name: 'IMG_' + (100 + i) + '.jpg', mimeType: 'image/jpeg', buffer })));
+  await page.waitForFunction(n => document.querySelectorAll('.tray-page').length === n, pages.length);
+  await shot(page, '22b-tray-gallery', false);
+  await page.click('#tray-go');
   await page.waitForSelector('#report', { timeout: 60000 });
   await page.waitForTimeout(1300);
   const t = [...store.tests.values()].find(x => x.mode === 'scan');
@@ -618,6 +625,209 @@ await check('📷 any scanned work: the cover gives the name and level, then mar
   await phone.waitForTimeout(1300);
   await shot(phone, '25-scan-any-parent-phone');
   await phone.context().close();
+});
+
+// The service called straight from here (no page), for set-up steps.
+async function direct(handlerName, body) {
+  const headers = { origin: 'https://polymathlc.com.sg', authorization: 'Bearer ' + ADMIN_TOKEN, 'content-type': 'application/json' };
+  const req = { method: 'POST', body, rawBody: Buffer.from(JSON.stringify(body)), ip: '198.51.100.8', get: k => headers[k.toLowerCase()] };
+  const res = { statusCode: 200, set() { return this; }, status(c) { this.statusCode = c; return this; }, json(v) { this.body = v; return this; }, send(v) { this.body = v; return this; } };
+  await service[handlerName](req, res);
+  assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+  return res.body;
+}
+async function sitDirect(code, rightEvery = 2) {
+  const started = await direct('diagnosticTest', { action: 'start', code });
+  const t = store.tests.get(code.replace('-', ''));
+  for (const q of started.questions) {
+    const item = t.questions[q.n - 1];
+    const answer = q.kind === 'mcq' ? { choice: q.n % rightEvery === 0 ? item.key.option : (item.key.option % item.view.options.length) + 1 } : { texts: ['12'] };
+    await direct('diagnosticTest', { action: 'save', code, n: q.n, answer });
+  }
+  await direct('diagnosticTest', { action: 'submit', code });
+  return store.tests.get(code.replace('-', ''));
+}
+
+let master = null;
+await check('👥 the teacher makes a Master Class account and a test for the student', async () => {
+  const page = await newPage({ width: 1240, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="students"]');
+  await page.waitForSelector('#ns-form');
+  await page.waitForSelector('#st-list');
+  await page.fill('#ns-name', 'Chloe Ng');
+  await page.selectOption('#ns-level', 'P5');
+  await page.uncheck('[data-subj="science"]');
+  await page.fill('#ns-email', 'chloe.parent@example.test');
+  await page.fill('#ns-school', 'Tao Nan School');
+  await shot(page, '30-students-new', false);
+  await page.click('#ns-go');
+  await page.waitForSelector('.login-card');
+  const id = (await page.textContent('#pc-id')).trim();
+  const pin = (await page.textContent('#pc-pin')).trim();
+  assert.match(id, /^chloe\d{3}$/);
+  assert.match(pin, /^\d{6}$/);
+  await shot(page, '31-students-pin-card', false);
+  await page.click('#pc-print');
+  await page.waitForFunction(() => !!window.__polymathLastCard);
+  assert.match(await page.evaluate(() => window.__polymathLastCard), new RegExp(pin));
+  await page.click('#pc-done');
+  await page.waitForSelector('[data-sid="' + id + '"]');
+  master = { id, pin };
+  // The student's page → ＋ New test, already filled in.
+  await page.click('[data-sid="' + id + '"]');
+  await page.waitForSelector('#st-new');
+  await page.click('#st-new');
+  await page.waitForSelector('#new-form');
+  assert.equal(await page.inputValue('#f-name'), 'Chloe Ng');
+  assert.equal(await page.inputValue('#f-student'), id);
+  await page.selectOption('#f-count', '10');
+  await page.click('#f-go');
+  await page.waitForSelector('.code-big');
+  assert.equal(await page.inputValue('#t-student'), id, 'the test is on her record');
+  master.code1 = (await page.textContent('.code-big')).trim();
+  // A second test, made and then linked from the test page.
+  await page.click('[data-tab="new"]').catch(() => {});
+  await page.context().close();
+  const second = await direct('diagnosticTestAdmin', { action: 'create', name: 'Chloe', subject: 'math', level: 'P5', count: 10, minutes: 0, showReport: true });
+  master.code2 = second.test.show;
+  const page2 = await newPage({ width: 1240, height: 900 });
+  await page2.goto(BASE + '#admin');
+  await page2.click('#g-in');
+  await page2.click('[data-tab="tests"]');
+  await page2.click('[data-code="' + second.test.code + '"]');
+  await page2.waitForSelector('#t-student');
+  await page2.selectOption('#t-student', id);
+  await page2.waitForFunction(() => /Linked to Chloe/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  assert.equal(store.tests.get(second.test.code).studentId, id);
+  await page2.context().close();
+  // Both tests sat and marked: each result emailed to admin@ once.
+  const before = [...store.mail.keys()].filter(k => k.startsWith(D.MAIL_PREFIX + 'admin-')).length;
+  await sitDirect(master.code2, 3);
+  await sitDirect(master.code1, 2);
+  const sent = [...store.mail.entries()].filter(([k]) => k.startsWith(D.MAIL_PREFIX + 'admin-'));
+  assert.equal(sent.length - before, 2);
+  assert.ok(sent.every(([, m]) => m.to[0] === 'admin@polymathlc.com.sg' && /^\[Master Class\] Chloe/.test(m.message.subject)));
+});
+
+await check('👥 the student signs in and sees tests, progress and the mistake bank, and fixes a mistake', async () => {
+  const page = await newPage({ width: 1240, height: 900 });
+  await page.goto(BASE + '?s=' + master.id);
+  await page.waitForSelector('#stu-in');
+  assert.equal(await page.inputValue('#stu-id'), master.id);
+  await page.fill('#stu-pin', '000000' === master.pin ? '111111' : '000000');
+  await page.click('#stu-go');
+  await page.waitForFunction(() => /do not match/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  await page.fill('#stu-pin', master.pin);
+  await shot(page, '32-student-sign-in', false);
+  await page.click('#stu-go');
+  await page.waitForSelector('.student-hero');
+  await page.waitForTimeout(3600);
+  assert.match(await page.textContent('h1'), /Hi Chloe/);
+  assert.equal(await page.locator('.stu-test').count(), 2);
+  assert.match(await page.textContent('#stu-body'), /See the report/);
+  await shot(page, '33-student-my-tests');
+  await page.click('[data-stab="progress"]');
+  await page.waitForSelector('.score-chart');
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator('.score-chart circle').count(), 2);
+  assert.match(await page.textContent('#stu-body'), /by topic and learning objective/);
+  await shot(page, '34-student-progress');
+  await page.click('[data-stab="mistakes"]');
+  await page.waitForSelector('.mistake');
+  const open = await page.locator('.mistake').count();
+  assert.ok(open > 0);
+  await page.waitForTimeout(900);
+  await shot(page, '35-student-mistake-bank');
+  // Fix an option question.
+  const home = (await direct('diagnosticTest', { action: 'login', id: master.id, pin: master.pin }));
+  const bank = (await direct('diagnosticTest', { action: 'home', id: master.id, session: home.session })).mistakes;
+  const m = bank.find(x => x.kind === 'mcq');
+  await page.click('[data-redo="' + m.key + '"]');
+  await page.waitForSelector('.redo');
+  await page.click('.redo [data-choice="' + m.right.option + '"]');
+  await shot(page, '36-student-redo', false);
+  await page.click('#redo-check');
+  await page.waitForSelector('.redo-result.good');
+  assert.match(await page.textContent('.redo-result'), /Fixed once/);
+  await shot(page, '37-student-redo-right', false);
+  await page.click('#redo-check');
+  await page.waitForSelector('.mistake');
+  assert.equal(await page.locator('.mistake').count(), open - 1, 'it leaves the To fix list');
+  assert.equal(store.students.get(master.id).mistakes[m.key].status, 'fixed');
+  await page.context().close();
+  // On a phone, the dashboard is remembered.
+  const phone = await newPage({ width: 390, height: 844 });
+  await phone.goto(BASE + '?s=' + master.id);
+  await phone.fill('#stu-pin', master.pin);
+  await phone.click('#stu-go');
+  await phone.waitForSelector('.student-hero');
+  await phone.waitForTimeout(900);
+  await shot(phone, '38-student-phone-tests');
+  await phone.click('[data-stab="mistakes"]');
+  await phone.waitForSelector('.mistake');
+  await phone.waitForTimeout(900);
+  await shot(phone, '39-student-phone-mistakes');
+  await phone.reload();
+  await phone.waitForSelector('.student-hero');
+  await phone.click('#stu-out');
+  await phone.waitForSelector('#code-form');
+  await phone.context().close();
+});
+
+await check('👥 the teacher sees the student\'s progress', async () => {
+  const page = await newPage({ width: 1240, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="students"]');
+  await page.waitForSelector('[data-sid="' + master.id + '"]');
+  await shot(page, '40-students-list', false);
+  await page.click('[data-sid="' + master.id + '"]');
+  await page.waitForSelector('.score-chart');
+  await page.waitForTimeout(1500);
+  const text = await page.textContent('#app');
+  assert.match(text, /Mistake bank/);
+  assert.match(text, /emailed to admin@polymathlc.com.sg/);
+  await shot(page, '41-student-detail');
+  page.on('dialog', d => d.accept());
+  await page.click('#st-pin');
+  await page.waitForSelector('.login-card');
+  assert.notEqual((await page.textContent('#pc-pin')).trim(), master.pin);
+  await page.context().close();
+});
+
+await check('📸 many photos in a row with the live camera, reordered and removed in the tray', async () => {
+  const page = await newPage({ width: 390, height: 844 });
+  await page.context().grantPermissions(['camera'], { origin: BASE.replace(/\/test\/$/, '') });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="scan"]');
+  await page.click('#any-tray');
+  await page.waitForSelector('.tray-empty');
+  await page.click('#tray-cam');
+  await page.waitForSelector('.cam');
+  await page.waitForFunction(() => document.getElementById('cam-video').videoWidth > 0);
+  for (let i = 0; i < 3; i++) { await page.click('#cam-shot'); await page.waitForFunction(n => /\d+ pages? so far/.test(document.getElementById('cam-count').textContent) && document.getElementById('cam-last').textContent === String(n), i + 1); }
+  assert.match(await page.textContent('#cam-count'), /3 pages so far/);
+  await shot(page, '26-live-camera-phone', false);
+  await page.click('#cam-done');
+  await page.waitForSelector('.cam', { state: 'detached' });
+  assert.equal(await page.locator('.tray-page').count(), 3);
+  // Plus two from the gallery, one moved earlier and one removed.
+  const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==', 'base64');
+  await page.setInputFiles('#tray-gallery', [{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: jpeg }, { name: 'b.jpg', mimeType: 'image/jpeg', buffer: jpeg }]);
+  await page.waitForFunction(() => document.querySelectorAll('.tray-page').length === 5);
+  await page.click('.tray-page[data-i="4"] [data-move="-1"]');
+  await page.click('.tray-page[data-i="0"] [data-del]');
+  assert.equal(await page.locator('.tray-page').count(), 4);
+  assert.match(await page.textContent('#tray-count'), /4 photos ready/);
+  await page.waitForTimeout(400);
+  await shot(page, '27-tray-phone', false);
+  page.on('dialog', d => d.accept());
+  await page.click('#tray-cancel');
+  await page.waitForSelector('.tray', { state: 'detached' });
+  await page.context().close();
 });
 
 await check('a wrong code says so in words', async () => {

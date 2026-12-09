@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.2.0';
+  const TEST_PAGE_VERSION = 'v1.3.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -118,7 +118,15 @@
     'too-many-tests': 'That is the most tests for one day. Please try again tomorrow.',
     'too-large': 'That answer is too big to save. Try rubbing out some of the drawing.',
     'origin-not-allowed': 'This page must be opened at polymathlc.com.sg/test.',
-    'temporarily-unavailable': 'The test service is busy. Please try again in a moment.'
+    'temporarily-unavailable': 'The test service is busy. Please try again in a moment.',
+    'student-login-failed': 'That login ID and PIN do not match. Check them with your teacher and try again.',
+    'signed-out': 'Please sign in again.',
+    'too-many-tries': 'That is a lot of tries for today. Come back tomorrow for more.',
+    'student-not-found': 'That student account was not found.',
+    'invalid-student': 'That login ID does not look right.',
+    'too-many-students': 'That is the most new accounts for one day. Please try again tomorrow.',
+    'invalid-answer': 'Choose an option or write an answer first.',
+    'invalid-level': 'Choose a level.'
   };
   function errorText(error) {
     const code = error && error.code;
@@ -256,8 +264,12 @@
       + '<button class="btn primary big" style="width:100%" type="submit" id="code-go">Open my test</button>'
       + (message ? '<p class="small" style="color:var(--bad);margin-top:var(--space-sm)">' + esc(message) + '</p>' : '')
       + '</form></div>'
+      + (savedStudent()
+        ? '<div class="card center tight mc-card"><p><b>🎓 Signed in as ' + esc(savedStudent().name || savedStudent().id) + '</b></p><button class="btn small" type="button" id="mc-go" style="margin-top:6px">← My dashboard</button></div>'
+        : '<div class="card center tight mc-card"><p><b>🎓 Master Class student?</b> Sign in to see your tests, your progress and your mistake bank.</p><button class="btn small" type="button" id="mc-go" style="margin-top:6px">Sign in with my login ID</button></div>')
       + '<p class="center small muted">Teachers: <a href="#admin">sign in here</a> to set up a test.</p>'
       + '</div>';
+    $('mc-go').addEventListener('click', () => { if (history.replaceState) history.replaceState(null, '', location.pathname + '?me'); if (savedStudent()) studentDashboard('tests'); else studentSignIn(); });
     const input = $('code-in');
     input.addEventListener('input', () => {
       const raw = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -667,7 +679,8 @@
       + '</div>'
       + '<section class="card"><h2>📝 Question by question</h2>' + qs + '</section>'
       + (admin ? '' : '<div class="card center no-print"><p>Want help with the topics to work on? Polymath classes go topic by topic.</p><div class="row" style="justify-content:center;margin-top:var(--space-sm)">'
-        + '<a class="btn primary" href="../schedule/">See classes</a><a class="btn ghost" href="' + WHATSAPP + '" target="_blank" rel="noopener">WhatsApp us</a><button class="btn ghost" type="button" onclick="window.print()">🖨 Print</button></div></div>')
+        + (savedStudent() ? '<a class="btn primary" href="./?me">← My dashboard</a>' : '')
+        + '<a class="btn ' + (savedStudent() ? 'ghost' : 'primary') + '" href="../schedule/">See classes</a><a class="btn ghost" href="' + WHATSAPP + '" target="_blank" rel="noopener">WhatsApp us</a><button class="btn ghost" type="button" onclick="window.print()">🖨 Print</button></div></div>')
       + '</div>';
   }
   function animateReport() {
@@ -768,15 +781,16 @@
       + '<button class="btn ghost small" id="sign-out">Sign out</button></div>'
       + '<div class="tabs" role="tablist"><button data-tab="new" class="' + (state.adminTab === 'new' ? 'on' : '') + '">＋ New test</button>'
       + '<button data-tab="scan" class="' + (state.adminTab === 'scan' ? 'on' : '') + '">📷 Scan any work</button>'
-      + '<button data-tab="tests" class="' + (state.adminTab === 'tests' ? 'on' : '') + '">📋 Tests (' + A.tests.length + (live ? ', ' + live + ' in progress' : '') + ')</button></div>'
+      + '<button data-tab="tests" class="' + (state.adminTab === 'tests' ? 'on' : '') + '">📋 Tests (' + A.tests.length + (live ? ', ' + live + ' in progress' : '') + ')</button>'
+      + '<button data-tab="students" class="' + (state.adminTab === 'students' ? 'on' : '') + '">👥 Students (' + (A.students || []).filter(x => x.active !== false).length + ')</button></div>'
       + '<div id="admin-body"></div>';
     app.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { state.adminTab = b.getAttribute('data-tab'); drawAdmin(); }));
     $('sign-out').addEventListener('click', () => { auth.signOut(); location.hash = ''; location.reload(); });
-    if (state.adminTab === 'tests') drawTestList(); else if (state.adminTab === 'scan') drawScanAny(); else drawNewTest();
+    if (state.adminTab === 'tests') drawTestList(); else if (state.adminTab === 'scan') drawScanAny(); else if (state.adminTab === 'students') drawStudents(); else drawNewTest();
   }
 
   // ─── New test ───
-  const form = { name: '', subject: 'math', level: 'P5', count: 15, minutes: 0, earlier: false, showReport: true, parentEmail: '', bookingCode: '', school: '' };
+  const form = { name: '', subject: 'math', level: 'P5', count: 15, minutes: 0, earlier: false, showReport: true, parentEmail: '', bookingCode: '', school: '', studentId: '' };
   function drawNewTest() {
     const A = state.admin;
     const levels = A.levels[form.subject];
@@ -785,6 +799,7 @@
       + esc(b.child + ' · ' + b.level + ' ' + b.subject + (b.date ? ' · ' + b.date : '') + (b.sent ? ' · report sent' : '')) + '</option>').join('');
     $('admin-body').innerHTML = '<div class="two-col" style="align-items:start">'
       + '<form class="card" id="new-form"><h2>Set up a test</h2>'
+      + ((A.students || []).length ? '<label class="field"><span>👥 Master Class student (optional)</span><select id="f-student">' + studentOptions(form.studentId, { none: 'Not one of my students' }) + '</select><small>Picking a student fills in the name and level, puts the test on their record and emails the result to admin@.</small></label>' : '')
       + '<label class="field"><span>/diagnostic booking (optional)</span><select id="f-booking">' + bookingOptions + '</select><small>Picking a booking fills in the student, subject, level and parent\'s email, and lets the marks fill that booking\'s 📝 Results.</small></label>'
       + '<label class="field"><span>Student\'s name</span><input id="f-name" type="text" maxlength="60" required value="' + esc(form.name) + '" placeholder="e.g. Ryan Tan"></label>'
       + '<div class="field"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Subject</span><div class="seg" id="f-subject">'
@@ -808,6 +823,18 @@
     body.querySelectorAll('#f-subject [data-v]').forEach(b => b.addEventListener('click', () => { readForm(); form.subject = b.getAttribute('data-v'); drawNewTest(); }));
     body.querySelectorAll('#f-level [data-v]').forEach(b => b.addEventListener('click', () => { readForm(); form.level = b.getAttribute('data-v'); drawNewTest(); }));
     $('f-earlier').addEventListener('change', () => { readForm(); loadPool(); });
+    const pickStudent = $('f-student');
+    if (pickStudent) pickStudent.addEventListener('change', () => {
+      readForm();
+      form.studentId = pickStudent.value;
+      const s = findStudent(form.studentId);
+      if (s) {
+        form.name = s.name; form.parentEmail = s.parentEmail || form.parentEmail; form.school = s.school || '';
+        if (s.subjects && s.subjects.length === 1) form.subject = s.subjects[0];
+        if ((A.levels[form.subject] || []).includes(s.level)) form.level = s.level;
+      }
+      drawNewTest();
+    });
     $('f-booking').addEventListener('change', () => {
       readForm();
       const b = A.bookings.find(x => x.code === form.bookingCode);
@@ -829,8 +856,8 @@
       go.disabled = true; go.innerHTML = '<span class="spinner"></span> Picking questions…';
       try {
         const data = await adminCall('create', { name: form.name, subject: form.subject, level: form.level, count: form.count, minutes: form.minutes,
-          earlier: form.earlier, showReport: form.showReport, parentEmail: form.parentEmail, bookingCode: form.bookingCode });
-        form.name = ''; form.parentEmail = ''; form.bookingCode = '';
+          earlier: form.earlier, showReport: form.showReport, parentEmail: form.parentEmail, bookingCode: form.bookingCode, studentId: form.studentId });
+        form.name = ''; form.parentEmail = ''; form.bookingCode = ''; form.studentId = ''; studentRows = null;
         state.admin.tests.unshift(data.test);
         openAdminTest(data);
       } catch (error) {
@@ -902,6 +929,7 @@
       + (t.status !== 'cancelled' && t.mode !== 'scan' ? '<button class="btn small" id="print-paper">🖨 Print as a worksheet</button>' : '')
       + (t.reportLink && t.status === 'done' ? '<button class="btn ghost small" id="copy-report">📋 Copy the parent\'s report link</button>' : '')
       + '</div>'
+      + studentLinkHtml(t)
       + (t.status === 'ready' ? '<p class="small muted" style="margin-top:10px">The student goes to <b>polymathlc.com.sg/test</b> and types <b>' + esc(showCode) + '</b>, or does it on paper: 🖨 print it as a worksheet, then scan it below to mark it. '
         + 'You can change the questions below until they press Start: 🔁 swap one at random, 📚 choose from the bank, move or remove.</p>' : '')
       + (t.status === 'started' ? '<p class="small" style="margin-top:10px">⏳ In progress: ' + saved + ' of ' + t.count + ' answered so far. <button class="btn small ghost" id="mark-now">Hand in &amp; mark now</button></p>' : '')
@@ -953,6 +981,7 @@
     const cl = $('copy-link');
     if (cl) cl.addEventListener('click', () => copy(t.link, 'Student link copied.'));
     $('edit-student').addEventListener('click', () => openStudentEditor(t));
+    wireStudentLink(t);
     if ($('any-card')) wireScanAnyCard(t);
     const pp = $('print-paper');
     if (pp) pp.addEventListener('click', () => openPrintDialog(t, rep));
@@ -1658,7 +1687,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + (marked ? '<p class="small" style="color:var(--good)">✓ Marked from the scan ' + esc(fmtMoment(p.markedAtMs)) + '.</p>' : '')
       + '<div class="row" style="margin-top:10px">'
       + '<label class="btn primary small"' + (!p.upToDate ? ' style="pointer-events:none;opacity:.5"' : '') + '>📄 Choose the scan (PDF or photos)<input type="file" id="scan-files" accept="application/pdf,image/*" multiple hidden></label>'
-      + '<label class="btn ghost small"' + (!p.upToDate ? ' style="pointer-events:none;opacity:.5"' : '') + '>📸 Take photos<input type="file" id="scan-camera" accept="image/*" capture="environment" multiple hidden></label>'
+      + '<button class="btn small" type="button" id="scan-tray"' + (!p.upToDate ? ' disabled' : '') + '>📸 Photos: camera or gallery</button>'
       + (scans.length && p.upToDate ? '<button class="btn small" type="button" id="scan-mark">✨ ' + (marked ? 'Mark again from the scan' : 'Mark from the scan') + '</button>' : '')
       + (scans.length ? '<button class="btn ghost small" type="button" id="scan-clear">🗑 Clear the scans</button>' : '')
       + '</div>'
@@ -1669,9 +1698,10 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '</section>';
   }
   function wireScanCard(t) {
-    const files = $('scan-files'), camera = $('scan-camera');
-    const take = input => input && input.addEventListener('change', () => { const list = [...input.files]; input.value = ''; if (list.length) uploadScan(t, list); });
-    take(files); take(camera);
+    const files = $('scan-files');
+    if (files) files.addEventListener('change', () => { const list = [...files.files]; files.value = ''; if (list.length) uploadScan(t, list); });
+    const tray = $('scan-tray');
+    if (tray) tray.addEventListener('click', () => openPageTray({ title: '📸 Scan the worksheet', action: 'Upload and mark', onDone: list => uploadScan(t, list) }));
     const mark = $('scan-mark');
     if (mark) mark.addEventListener('click', () => markFromScan(t));
     const clear = $('scan-clear');
@@ -1844,7 +1874,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   // the cover, every question with the pupil's answer), works out and marks every
   // question, and the report is written. Name and level are filled in from the scan
   // unless the teacher typed them.
-  const scanForm = { subject: 'auto', name: '', level: '', parentEmail: '', bookingCode: '' };
+  const scanForm = { subject: 'auto', name: '', level: '', parentEmail: '', bookingCode: '', studentId: '' };
   function drawScanAny() {
     const A = state.admin;
     const bookingOptions = '<option value="">No booking</option>' + A.bookings.map(b => '<option value="' + esc(b.code) + '"' + (scanForm.bookingCode === b.code ? ' selected' : '') + '>'
@@ -1855,12 +1885,13 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + 'Chung GPT reads the name and level off the cover, finds every question, works it out, marks the working and writes the report by topic and learning objective.</p>'
       + '<div class="field"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Subject</span><div class="seg" id="any-subject">'
       + [['auto', '✨ Read from the scan'], ['math', '➗ Maths'], ['science', '🔬 Science']].map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (scanForm.subject === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>'
+      + ((A.students || []).length ? '<label class="field" style="margin-top:var(--space-md)"><span>👥 Master Class student (optional)</span><select id="any-student">' + studentOptions(scanForm.studentId, { none: 'Not one of my students' }) + '</select></label>' : '')
       + '<div class="grid2" style="margin-top:var(--space-md)"><label class="field"><span>Student\'s name</span><input id="any-name" type="text" maxlength="60" value="' + esc(scanForm.name) + '" placeholder="Blank: read from the cover"></label>'
       + '<label class="field"><span>Level</span><select id="any-level"><option value="">✨ Read from the scan</option>' + ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'].map(l => '<option' + (scanForm.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>'
       + '<label class="field"><span>/diagnostic booking (optional)</span><select id="any-booking">' + bookingOptions + '</select></label>'
       + '<label class="field"><span>Parent\'s email (optional)</span><input id="any-email" type="email" maxlength="120" value="' + esc(scanForm.parentEmail) + '" placeholder="For emailing the report"></label>'
       + '<div class="row"><label class="btn primary big grow">📄 Choose the scan (PDF or photos)<input type="file" id="any-files" accept="application/pdf,image/*" multiple hidden></label>'
-      + '<label class="btn ghost big">📸 Take photos<input type="file" id="any-camera" accept="image/*" capture="environment" multiple hidden></label></div>'
+      + '<button class="btn big" type="button" id="any-tray">📸 Photos: camera or gallery</button></div>'
       + '<p class="small muted" style="margin-top:8px">Pages are read in the order chosen. Photos: one page per photo, flat and in good light.</p></section>'
       + '<section class="card" id="any-live"><h2>What happens</h2><ol class="any-steps">'
       + '<li data-step="1"><b>Upload</b><span>Each page is shrunk to a sharp JPEG and sent up.</span></li>'
@@ -1883,8 +1914,20 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       }
       drawScanAny();
     });
+    const anyStudent = $('any-student');
+    if (anyStudent) anyStudent.addEventListener('change', () => {
+      read();
+      scanForm.studentId = anyStudent.value;
+      const s = findStudent(scanForm.studentId);
+      if (s) {
+        scanForm.name = s.name; scanForm.level = s.level || ''; scanForm.parentEmail = s.parentEmail || scanForm.parentEmail;
+        if (s.subjects && s.subjects.length === 1) scanForm.subject = s.subjects[0];
+      }
+      drawScanAny();
+    });
     const take = input => input.addEventListener('change', () => { const list = [...input.files]; input.value = ''; if (list.length) { read(); runScanAny(list); } });
-    take($('any-files')); take($('any-camera'));
+    take($('any-files'));
+    $('any-tray').addEventListener('click', () => openPageTray({ title: '📸 Scan the pages', action: 'Read, mark and analyse', onDone: list => { read(); runScanAny(list); } }));
   }
   function anyStep(n, state2) {
     document.querySelectorAll('.any-steps li').forEach(li => {
@@ -1916,8 +1959,9 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       const images = await filesToPages(list, s => anyStatus(s, 4));
       if (!images.length) throw new Error('no pages');
       if (!t) {
-        const made = await adminCall('scanNew', { subject: scanForm.subject, name: scanForm.name, level: scanForm.level, parentEmail: scanForm.parentEmail, bookingCode: scanForm.bookingCode });
+        const made = await adminCall('scanNew', { subject: scanForm.subject, name: scanForm.name, level: scanForm.level, parentEmail: scanForm.parentEmail, bookingCode: scanForm.bookingCode, studentId: scanForm.studentId });
         t = made.test;
+        scanForm.studentId = ''; studentRows = null;
         state.admin.tests.unshift(made.test);
       }
       const start = existing ? (existing.pagesRead || 0) + 1 : 1;
@@ -1973,12 +2017,15 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     return '<section class="card no-print" id="any-card"><h2>📷 Scanned work</h2>'
       + '<p class="small">' + plural(t.pagesRead || 0, 'page') + ' read · ' + plural(t.count, 'question') + ' found' + (t.school ? ' · ' + esc(t.school) : '') + (t.className ? ' · ' + esc(t.className) : '') + '.</p>'
       + '<div class="row" style="margin-top:8px"><label class="btn ghost small">📄 Add more pages<input type="file" id="any-more" accept="application/pdf,image/*" multiple hidden></label>'
+      + '<button class="btn ghost small" type="button" id="any-more-tray">📸 Add photos</button>'
       + (t.count ? '<button class="btn primary small" type="button" id="any-mark">✨ Mark and analyse</button>' : '') + '</div>'
       + '<div id="any-pages" class="any-pages"></div><div id="any-progress" class="hidden"><div class="bar"><i id="any-bar" style="width:0%"></i></div><p class="small" id="any-status" aria-live="polite" style="margin-top:6px"></p></div></section>';
   }
   function wireScanAnyCard(t) {
     const more = $('any-more');
     if (more) more.addEventListener('change', () => { const list = [...more.files]; more.value = ''; if (list.length) runScanAny(list, t); });
+    const moreTray = $('any-more-tray');
+    if (moreTray) moreTray.addEventListener('click', () => openPageTray({ title: '📸 Add more pages', action: 'Read these pages', onDone: list => runScanAny(list, t) }));
     const mark = $('any-mark');
     if (mark) mark.addEventListener('click', async () => {
       mark.disabled = true;
@@ -2017,6 +2064,791 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   }
 
   // ═══════════════════════════════════════════════════════════
+  // 📸 The page tray: many photos in a row, or many from the gallery
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 9 Dec 2026: "the scan should allow me to take many pictures or choose
+  // multiple pictures from my gallery." A phone's file picker with capture takes ONE
+  // photo per tap, so the tray collects pages: 📸 a live camera in the page with a
+  // shutter for page after page (falls back to the phone's camera, one shot per tap,
+  // where the browser has no camera access), 🖼 many photos from the gallery at once,
+  // 📄 PDFs. Pages can be reordered and removed, then all go to be marked together.
+  const TRAY_MAX = 40;
+  function openPageTray({ title = 'Scan the pages', action = 'Mark these pages', start = null, onDone }) {
+    const pages = [];   // { file, url }
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg tray-bg';
+    bg.innerHTML = '<div class="modal wide tray" role="dialog" aria-modal="true" aria-labelledby="tray-title">'
+      + '<div class="row" style="align-items:center"><h2 class="grow" id="tray-title" style="margin:0">' + esc(title) + '</h2><button class="icon-btn" type="button" id="tray-x" aria-label="Close">✕</button></div>'
+      + '<p class="small muted" style="margin:4px 0 var(--space-md)">Add the pages in order (cover first if there is one). Take them one after another, pick many from the gallery, or add a PDF. Use the arrows to fix the order.</p>'
+      + '<div class="tray-add">'
+      + '<button class="btn primary" type="button" id="tray-cam">📸 Take photos</button>'
+      + '<label class="btn">🖼 Choose from gallery<input type="file" id="tray-gallery" accept="image/*" multiple hidden></label>'
+      + '<label class="btn ghost">📄 PDF or files<input type="file" id="tray-files" accept="application/pdf,image/*" multiple hidden></label>'
+      + '<label class="hidden"><input type="file" id="tray-snap" accept="image/*" capture="environment"></label></div>'
+      + '<div id="tray-grid" class="tray-grid" aria-live="polite"></div>'
+      + '<div class="row tray-foot"><span class="small muted grow" id="tray-count"></span><button class="btn ghost" type="button" id="tray-cancel">Cancel</button>'
+      + '<button class="btn primary big" type="button" id="tray-go" disabled>✨ ' + esc(action) + '</button></div></div>';
+    document.body.appendChild(bg);
+    document.body.classList.add('tray-open');
+    const grid = $('tray-grid');
+    const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+    const draw = () => {
+      grid.innerHTML = pages.length ? pages.map((p, i) => '<figure class="tray-page" data-i="' + i + '">'
+        + (isPdf(p.file) ? '<div class="tray-pdf">📄<span>' + esc((p.file.name || 'PDF').slice(0, 24)) + '</span></div>' : '<img src="' + p.url + '" alt="Page ' + (i + 1) + '">')
+        + '<figcaption><b>' + (isPdf(p.file) ? 'PDF' : 'Page ' + (i + 1)) + '</b></figcaption>'
+        + '<div class="tray-tools"><button type="button" data-move="-1" aria-label="Move earlier"' + (i === 0 ? ' disabled' : '') + '>◀</button>'
+        + '<button type="button" data-del aria-label="Remove">✕</button>'
+        + '<button type="button" data-move="1" aria-label="Move later"' + (i === pages.length - 1 ? ' disabled' : '') + '>▶</button></div></figure>').join('')
+        : '<div class="tray-empty">No pages yet. Tap <b>📸 Take photos</b> to snap page after page, or choose several from the gallery.</div>';
+      const photos = pages.filter(p => !isPdf(p.file)).length, pdfs = pages.length - photos;
+      $('tray-count').textContent = pages.length ? [photos ? plural(photos, 'photo') : '', pdfs ? plural(pdfs, 'PDF') : ''].filter(Boolean).join(' + ') + ' ready' : '';
+      $('tray-go').disabled = !pages.length;
+      grid.querySelectorAll('[data-i]').forEach(fig => {
+        const i = Number(fig.getAttribute('data-i'));
+        fig.querySelector('[data-del]').addEventListener('click', () => { URL.revokeObjectURL(pages[i].url); pages.splice(i, 1); draw(); });
+        fig.querySelectorAll('[data-move]').forEach(b => b.addEventListener('click', () => {
+          const j = i + Number(b.getAttribute('data-move'));
+          if (j < 0 || j >= pages.length) return;
+          [pages[i], pages[j]] = [pages[j], pages[i]];
+          draw();
+        }));
+      });
+    };
+    const add = files => {
+      let skipped = 0;
+      for (const file of files) {
+        if (!file) continue;
+        if (pages.length >= TRAY_MAX) { skipped++; continue; }
+        if (!isPdf(file) && !/^image\//.test(file.type || 'image/')) { skipped++; continue; }
+        pages.push({ file, url: URL.createObjectURL(file) });
+      }
+      if (skipped) toast(skipped + ' file' + (skipped === 1 ? ' was' : 's were') + ' left out (pictures and PDFs only, ' + TRAY_MAX + ' at most).', true);
+      draw();
+      grid.lastElementChild && grid.lastElementChild.scrollIntoView && grid.lastElementChild.scrollIntoView({ block: 'nearest' });
+    };
+    const pick = input => input.addEventListener('change', () => { const list = [...input.files]; input.value = ''; add(list); });
+    pick($('tray-gallery')); pick($('tray-files'));
+    // The phone's own camera, one shot per tap: the tray comes back after each page.
+    const snap = $('tray-snap');
+    snap.addEventListener('change', () => { const list = [...snap.files]; snap.value = ''; add(list); if (list.length) toast('Page ' + pages.length + ' added. Tap 📸 again for the next page.'); });
+    $('tray-cam').addEventListener('click', () => {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext !== false) openLiveCamera({ count: () => pages.length, add: f => add([f]), fallback: () => snap.click() });
+      else snap.click();
+    });
+    const close = () => {
+      pages.forEach(p => URL.revokeObjectURL(p.url));
+      bg.remove();
+      document.body.classList.remove('tray-open');
+    };
+    $('tray-x').addEventListener('click', close);
+    $('tray-cancel').addEventListener('click', () => { if (pages.length && !confirm('Leave without these ' + plural(pages.length, 'page') + '?')) return; close(); });
+    $('tray-go').addEventListener('click', () => {
+      const files = pages.map(p => p.file);
+      close();
+      onDone(files);
+    });
+    if (start) add(start);
+    else draw();
+    return { add, close };
+  }
+  // A live camera inside the page: tap the shutter for each page, as fast as you like.
+  async function openLiveCamera({ count, add, fallback }) {
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } } });
+    } catch (error) {
+      if (error && error.name === 'NotAllowedError') toast('Camera not allowed, so the phone\'s camera opens instead (one page per tap).', true);
+      return fallback();
+    }
+    const box = document.createElement('div');
+    box.className = 'cam';
+    box.innerHTML = '<video id="cam-video" playsinline muted autoplay></video><div class="cam-frame" aria-hidden="true"></div><div class="cam-flash" id="cam-flash"></div>'
+      + '<div class="cam-top"><span id="cam-count" class="cam-pill"></span><span class="cam-tip">Fill the frame with one page, flat and in good light</span></div>'
+      + '<div class="cam-bar"><button type="button" class="cam-side" id="cam-done">✓ Done</button>'
+      + '<button type="button" class="cam-shutter" id="cam-shot" aria-label="Take this page"><i></i></button>'
+      + '<div class="cam-side cam-last" id="cam-last" aria-hidden="true"></div></div>';
+    document.body.appendChild(box);
+    const video = $('cam-video');
+    video.srcObject = stream;
+    try { await video.play(); } catch (e) { /* autoplay with muted is allowed */ }
+    const showCount = () => { const n = count(); $('cam-count').textContent = n ? plural(n, 'page') + ' so far' : 'Page 1'; };
+    showCount();
+    let busy = false;
+    const shoot = async () => {
+      if (busy || !video.videoWidth) return;
+      busy = true;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const flash = $('cam-flash');
+      flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on');
+      if (navigator.vibrate) navigator.vibrate(30);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.9));
+      if (blob) {
+        const n = count() + 1;
+        add(new File([blob], 'page-' + n + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+        const last = $('cam-last');
+        last.style.backgroundImage = 'url(' + canvas.toDataURL('image/jpeg', 0.4) + ')';
+        last.textContent = String(count());
+      }
+      showCount();
+      busy = false;
+    };
+    const stop = () => {
+      stream.getTracks().forEach(tr => tr.stop());
+      box.remove();
+      document.removeEventListener('keydown', keys);
+    };
+    const keys = e => { if (e.key === 'Escape') stop(); else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); shoot(); } };
+    document.addEventListener('keydown', keys);
+    $('cam-shot').addEventListener('click', shoot);
+    $('cam-done').addEventListener('click', stop);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 👥 Master Class students
+  // ═══════════════════════════════════════════════════════════
+  // The teacher makes each Master Class student an account (👥 Students): a login ID
+  // like ava482 and a 6-digit PIN. The student signs in at /test and sees their tests,
+  // their progress by topic and learning objective over every test, and a mistake bank
+  // to try again (open → fixed → mastered, like the tutor app). Every marked result of a
+  // student goes to admin@polymathlc.com.sg (the server sends it).
+  const STUDENT_KEY = 'polymath-test-student-v1';
+  const STUDENT_LEVELS = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
+  const SUBJECT_WORD = { math: 'Maths', science: 'Science' };
+  const MISTAKE_INFO = {
+    open: { icon: '📕', label: 'To fix', tip: 'Not right yet. Try it again.' },
+    fixed: { icon: '🔧', label: 'Fixed once', tip: 'Right once. Get it right again on another day to master it.' },
+    mastered: { icon: '🏆', label: 'Mastered', tip: 'Right twice. This mistake will not happen again.' }
+  };
+  const ERROR_WORDS = { concept: 'Concept', method: 'Method', careless: 'Careless slip', incomplete: 'Not finished', misread: 'Misread the question', blank: 'Left blank', other: 'Other' };
+  const student = { me: null, home: null, tab: 'tests', filter: { status: 'open', subject: '', topic: '' }, open: '' };
+
+  function savedStudent() {
+    try {
+      const v = JSON.parse(localStorage.getItem(STUDENT_KEY) || 'null');
+      return v && typeof v.id === 'string' && typeof v.session === 'string' ? v : null;
+    } catch (e) { return null; }
+  }
+  function keepStudent(v) {
+    try { if (v) localStorage.setItem(STUDENT_KEY, JSON.stringify(v)); else localStorage.removeItem(STUDENT_KEY); } catch (e) { /* private mode */ }
+  }
+  function levelWord(l) { return /^P\d$/.test(l || '') ? 'Primary ' + l.slice(1) : (l || ''); }
+  function pctOf(v) { return v === null || v === undefined ? '–' : v + '%'; }
+  function bandOfPct(p) { return p === null || p === undefined ? '' : p >= 75 ? 'strong' : p >= 50 ? 'developing' : 'needs'; }
+  function changeChip(n, unit) {
+    if (n === null || n === undefined) return '<span class="change none">first try</span>';
+    const cls = n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+    return '<span class="change ' + cls + '">' + (n > 0 ? '▲ +' + n : n < 0 ? '▼ ' + Math.abs(n) : '＝ 0') + (unit || '') + '</span>';
+  }
+  function spinnerCard(textValue) {
+    return '<div class="card center" style="margin-top:var(--space-xl)"><span class="spinner" style="display:inline-block;width:28px;height:28px;border:3px solid var(--deep);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite"></span>'
+      + (textValue ? '<p class="muted" style="margin-top:10px">' + esc(textValue) + '</p>' : '') + '</div>';
+  }
+
+  // ─── Charts (plain SVG, no library) ───
+  // The score line: one dot per marked test, 0 to 100%, coloured by band.
+  function scoreChart(timeline, { height = 220 } = {}) {
+    const pts = (timeline || []).filter(t => t.pct !== null && t.pct !== undefined);
+    if (!pts.length) return '<p class="muted small">The score line starts after the first marked test.</p>';
+    const W = 640, H = height, L = 40, R = 16, T = 16, B = 46;
+    const x = i => pts.length === 1 ? (L + (W - R)) / 2 : L + i * ((W - L - R) / (pts.length - 1));
+    const y = p => T + (100 - p) * ((H - T - B) / 100);
+    const grid = [0, 25, 50, 75, 100].map(g => '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '" class="grid' + (g === 75 || g === 50 ? ' band-line' : '') + '"/>'
+      + '<text x="' + (L - 8) + '" y="' + (y(g) + 4) + '" text-anchor="end">' + g + '%</text>').join('');
+    const bands = '<rect x="' + L + '" y="' + y(100) + '" width="' + (W - L - R) + '" height="' + (y(75) - y(100)) + '" class="zone strong"/>'
+      + '<rect x="' + L + '" y="' + y(75) + '" width="' + (W - L - R) + '" height="' + (y(50) - y(75)) + '" class="zone developing"/>'
+      + '<rect x="' + L + '" y="' + y(50) + '" width="' + (W - L - R) + '" height="' + (y(0) - y(50)) + '" class="zone needs"/>';
+    const line = pts.length > 1 ? '<polyline class="score-line" points="' + pts.map((p, i) => x(i).toFixed(1) + ',' + y(p.pct).toFixed(1)).join(' ') + '"/>' : '';
+    const every = Math.max(1, Math.ceil(pts.length / 8));
+    const anchor = i => pts.length > 1 && i === 0 ? 'start' : pts.length > 1 && i === pts.length - 1 ? 'end' : 'middle';
+    const dots = pts.map((p, i) => '<g class="pt"><circle cx="' + x(i).toFixed(1) + '" cy="' + y(p.pct).toFixed(1) + '" r="6" class="dot-' + (p.band || bandOfPct(p.pct)) + '"/>'
+      + '<text x="' + x(i).toFixed(1) + '" y="' + (y(p.pct) - 11).toFixed(1) + '" text-anchor="middle" class="val">' + p.pct + '%</text>'
+      + (i % every === 0 || i === pts.length - 1 ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - B + 18) + '" text-anchor="' + anchor(i) + '">' + esc(new Date(p.dateMs || 0).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' })) + '</text>'
+        + '<text x="' + x(i).toFixed(1) + '" y="' + (H - B + 34) + '" text-anchor="' + anchor(i) + '" class="sub">' + esc((SUBJECT_WORD[p.subject] || '') + ' ' + (p.level || '')) + '</text>' : '')
+      + '<title>' + esc(fmtDate(p.dateMs) + ' · ' + (SUBJECT_WORD[p.subject] || '') + ' ' + (p.level || '') + ' · ' + fmtMark(p.got) + '/' + fmtMark(p.total) + ' (' + p.pct + '%)') + '</title></g>').join('');
+    return '<svg class="score-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Score in each test">' + bands + grid + line + dots + '</svg>';
+  }
+  // A tiny trend line for a table row.
+  function sparkline(history) {
+    const pts = (history || []).filter(h => h.pct !== null && h.pct !== undefined);
+    if (pts.length < 2) return '';
+    const W = 72, H = 22;
+    const xy = pts.map((h, i) => (i * (W - 4) / (pts.length - 1) + 2).toFixed(1) + ',' + (H - 2 - h.pct * (H - 4) / 100).toFixed(1));
+    const last = pts[pts.length - 1];
+    return '<svg class="spark" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><polyline points="' + xy.join(' ') + '"/>'
+      + '<circle cx="' + xy[xy.length - 1].split(',')[0] + '" cy="' + xy[xy.length - 1].split(',')[1] + '" r="2.6" class="dot-' + bandOfPct(last.pct) + '"/></svg>';
+  }
+
+  // ─── Progress (the same view for the student and the teacher) ───
+  function progressHtml(p, { who = 'you', counts = null } = {}) {
+    if (!p || !p.tests) {
+      return '<section class="card center"><div class="hero-mark" style="background:var(--line-soft)">📈</div><h2>No marked tests yet</h2>'
+        + '<p class="muted">' + (who === 'you' ? 'Your progress shows here after your first test is marked.' : 'Progress shows here once a test linked to this student is marked.') + '</p></section>';
+    }
+    const subjects = [...new Set(p.topics.map(t => t.subject))];
+    const tiles = '<div class="stat-tiles">'
+      + '<div class="stat-tile"><b>' + p.tests + '</b><span>' + (p.tests === 1 ? 'test marked' : 'tests marked') + '</span></div>'
+      + '<div class="stat-tile ' + bandOfPct(p.average) + '"><b>' + pctOf(p.average) + '</b><span>average over all tests</span></div>'
+      + '<div class="stat-tile ' + bandOfPct(p.latest) + '"><b>' + pctOf(p.latest) + '</b><span>latest test ' + (p.change === null || p.change === undefined ? '' : changeChip(p.change, ' pts since the first')) + '</span></div>'
+      + '<div class="stat-tile strong"><b>' + p.secure + '<small> / ' + p.objectives.length + '</small></b><span>learning objectives secure</span></div>'
+      + (counts ? '<div class="stat-tile"><b>' + counts.mastered + '<small> / ' + counts.total + '</small></b><span>mistakes mastered</span></div>' : '')
+      + '</div>';
+    const weak = p.weakest && p.weakest.length ? '<p class="small" style="margin-top:var(--space-sm)">🎯 <b>Work on next:</b> ' + p.weakest.map(esc).join(' · ') + '</p>' : '<p class="small" style="margin-top:var(--space-sm)">🌟 Every topic tested is strong in the latest test.</p>';
+    const topicTable = subj => {
+      const rows = p.topics.filter(t => t.subject === subj);
+      return '<div class="table-scroll"><table class="marks progress-table"><thead><tr><th>' + esc(SUBJECT_WORD[subj] || subj) + ' topic</th><th class="num">Tests</th><th class="num">Latest</th><th class="num">Best</th><th class="num">All tests</th><th>Change</th><th>Trend</th><th>Now</th></tr></thead><tbody>'
+        + rows.map(t => '<tr><td><b>' + esc(t.topic) + '</b>' + meter({ pct: t.latest, band: t.band }) + '</td><td class="num">' + t.tests + '</td><td class="num">' + pctOf(t.latest) + '</td><td class="num">' + pctOf(t.best) + '</td>'
+          + '<td class="num">' + fmtMark(t.got) + ' / ' + fmtMark(t.total) + '</td><td>' + (t.tests > 1 ? changeChip(t.change, '') : '<span class="change none">once</span>') + '</td><td>' + sparkline(t.history) + '</td><td>' + bandChip(t.band) + '</td></tr>').join('')
+        + '</tbody></table></div>';
+    };
+    const objectiveTable = subj => {
+      const rows = p.objectives.filter(o => o.subject === subj);
+      if (!rows.length) return '';
+      const groups = new Map();
+      for (const o of rows) { if (!groups.has(o.topic)) groups.set(o.topic, []); groups.get(o.topic).push(o); }
+      return '<details class="lo-details"' + (rows.length <= 12 ? ' open' : '') + '><summary>🎯 ' + esc(SUBJECT_WORD[subj] || subj) + ' learning objectives (' + rows.length + ', ' + rows.filter(o => o.band === 'strong').length + ' secure)</summary>'
+        + '<div class="table-scroll"><table class="marks progress-table"><thead><tr><th>Learning objective</th><th class="num">Tests</th><th class="num">Latest</th><th class="num">Best</th><th>Change</th><th>Now</th></tr></thead><tbody>'
+        + [...groups.entries()].map(([topic, list]) => '<tr class="group-row"><td colspan="6">' + esc(topic) + '</td></tr>'
+          + list.map(o => '<tr><td>' + esc(o.text.charAt(0).toUpperCase() + o.text.slice(1)) + (/^(P\d|[a-z]+-)/.test(o.id) ? '<span class="obj-topic">' + esc(o.id) + '</span>' : '') + '</td>'
+            + '<td class="num">' + o.tests + '</td><td class="num">' + pctOf(o.latest) + '</td><td class="num">' + pctOf(o.best) + '</td><td>' + (o.tests > 1 ? changeChip(o.change, '') : '<span class="change none">once</span>') + '</td><td>' + bandChip(o.band) + '</td></tr>').join('')).join('')
+        + '</tbody></table></div></details>';
+    };
+    return '<section class="card"><h2>📈 Progress over every test</h2>' + tiles + scoreChart(p.timeline) + weak + '</section>'
+      + subjects.map(s => '<section class="card"><h2>' + (s === 'math' ? '➗' : '🔬') + ' ' + esc(SUBJECT_WORD[s] || s) + ' by topic and learning objective</h2>' + topicTable(s) + objectiveTable(s)
+        + '<p class="small muted" style="margin-top:8px">Latest = the most recent test with that topic. Strong: 75% and above · Developing: 50% to 74% · Needs work: below 50%</p></section>').join('');
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // The student's side: sign in, dashboard, mistake bank
+  // ═══════════════════════════════════════════════════════════
+  async function studentCall(action, body = {}) {
+    const me = student.me || savedStudent();
+    if (!me) throw Object.assign(new Error('signed-out'), { code: 'signed-out' });
+    try {
+      return await api(action, Object.assign({ id: me.id, session: me.session }, body));
+    } catch (error) {
+      if (error.code === 'signed-out') { keepStudent(null); student.me = null; }
+      throw error;
+    }
+  }
+  function studentSignIn(message, prefill) {
+    stopClock();
+    setSubject('');
+    document.body.classList.remove('is-admin');
+    $('header-sub').textContent = 'Master Class';
+    $('print-btn').classList.add('hidden');
+    app.className = '';
+    const last = savedStudent();
+    app.innerHTML = '<div class="fade-in"><form class="card center" id="stu-in" style="margin-top:var(--space-xl)">'
+      + '<div class="hero-mark" style="background:var(--accent)">🎓</div><h1>Master Class sign in</h1>'
+      + '<p class="lead">Your teacher gave you a login ID and a 6-digit PIN.</p>'
+      + '<div style="max-width:340px;margin:var(--space-lg) auto 0;text-align:left">'
+      + '<label class="field"><span>Login ID</span><input id="stu-id" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="15" placeholder="e.g. ava482" value="' + esc(prefill || (last && last.id) || '') + '"></label>'
+      + '<label class="field"><span>PIN</span><input id="stu-pin" class="pin-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••••"></label>'
+      + '<button class="btn primary big" style="width:100%" type="submit" id="stu-go">Sign in</button>'
+      + (message ? '<p class="small" style="color:var(--bad);margin-top:var(--space-sm)">' + esc(message) + '</p>' : '')
+      + '</div></form>'
+      + '<p class="center small muted">Forgot your PIN? Ask your teacher for a new one. · Have a test code? <a href="./" id="to-code">Type it here</a></p></div>';
+    $('to-code').addEventListener('click', e => { e.preventDefault(); if (history.replaceState) history.replaceState(null, '', location.pathname); home(); });
+    const pin = $('stu-pin');
+    pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
+    $('stu-in').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = $('stu-id').value.trim().toLowerCase().replace(/\s+/g, '');
+      if (!/^[a-z]{1,12}\d{3}$/.test(id)) { toast('A login ID is letters then 3 numbers, like ava482.', true); return; }
+      if (!/^\d{6}$/.test(pin.value)) { toast('The PIN has 6 numbers.', true); return; }
+      const go = $('stu-go');
+      go.disabled = true; go.innerHTML = '<span class="spinner"></span> Signing in…';
+      try {
+        const data = await api('login', { id, pin: pin.value });
+        student.me = { id: data.id, session: data.session, name: data.student.name };
+        keepStudent(student.me);
+        if (history.replaceState) history.replaceState(null, '', location.pathname + '?me');
+        studentDashboard('tests');
+      } catch (error) {
+        go.disabled = false; go.textContent = 'Sign in';
+        pin.value = '';
+        toast(errorText(error), true);
+      }
+    });
+    (prefill || (last && last.id) ? pin : $('stu-id')).focus();
+  }
+  async function studentDashboard(tab, { quiet = false } = {}) {
+    if (tab) student.tab = tab;
+    student.me = student.me || savedStudent();
+    if (!student.me) return studentSignIn();
+    stopClock();
+    document.body.classList.remove('is-admin');
+    $('print-btn').classList.add('hidden');
+    app.className = 'wide';
+    if (!quiet || !student.home) app.innerHTML = spinnerCard('Opening your dashboard…');
+    try {
+      student.home = await studentCall('home');
+    } catch (error) {
+      if (error.code === 'signed-out') return studentSignIn('Please sign in again.');
+      app.innerHTML = '<div class="card center"><p>' + esc(errorText(error)) + '</p><button class="btn" id="retry">Try again</button></div>';
+      $('retry').addEventListener('click', () => studentDashboard());
+      return;
+    }
+    drawStudentDashboard();
+  }
+  function drawStudentDashboard() {
+    const H = student.home, s = H.student;
+    setSubject('');
+    $('header-sub').textContent = s.name + ' · ' + (s.group || 'Master Class');
+    const toDo = H.tests.filter(t => t.canSit).length;
+    const first = s.name.split(' ')[0];
+    app.innerHTML = '<div class="card student-hero"><div class="row" style="align-items:center">'
+      + '<div class="avatar">' + esc(first.charAt(0).toUpperCase()) + '</div>'
+      + '<div class="grow"><div class="small muted">' + esc(s.group || 'Master Class') + ' · ' + esc(levelWord(s.level)) + '</div><h1 style="margin:0">Hi ' + esc(first) + '!</h1>'
+      + '<div class="small">' + (toDo ? '📝 ' + plural(toDo, 'test') + ' to do · ' : '') + '📕 ' + plural(H.counts.open, 'mistake') + ' to fix · 🏆 ' + H.counts.mastered + ' mastered</div></div>'
+      + '<button class="btn ghost small" id="stu-code">Type a test code</button><button class="btn ghost small" id="stu-out">Sign out</button></div></div>'
+      + '<div class="tabs" role="tablist">'
+      + '<button data-stab="tests" class="' + (student.tab === 'tests' ? 'on' : '') + '">📝 My tests' + (toDo ? ' <span class="count-pill">' + toDo + '</span>' : '') + '</button>'
+      + '<button data-stab="progress" class="' + (student.tab === 'progress' ? 'on' : '') + '">📈 Progress</button>'
+      + '<button data-stab="mistakes" class="' + (student.tab === 'mistakes' ? 'on' : '') + '">📕 Mistake bank' + (H.counts.open ? ' <span class="count-pill bad">' + H.counts.open + '</span>' : '') + '</button></div>'
+      + '<div id="stu-body"></div>';
+    app.querySelectorAll('[data-stab]').forEach(b => b.addEventListener('click', () => { student.tab = b.getAttribute('data-stab'); drawStudentDashboard(); }));
+    $('stu-out').addEventListener('click', async () => {
+      try { await studentCall('logout'); } catch (e) { /* signed out anyway */ }
+      keepStudent(null); student.me = null; student.home = null;
+      if (history.replaceState) history.replaceState(null, '', location.pathname);
+      home();
+    });
+    $('stu-code').addEventListener('click', () => { if (history.replaceState) history.replaceState(null, '', location.pathname); home(); });
+    if (student.tab === 'progress') $('stu-body').innerHTML = '<div class="fade-in">' + progressHtml(H.progress, { who: 'you', counts: H.counts }) + '</div>';
+    else if (student.tab === 'mistakes') drawMistakeBank();
+    else drawStudentTests();
+  }
+  function studentTestRow(t) {
+    const what = esc((SUBJECT_WORD[t.subject] || '') + ' · ' + levelWord(t.level)) + (t.title ? ' · ' + esc(t.title) : '');
+    let right = '';
+    if (t.canSit) right = '<a class="btn primary small" href="./?c=' + esc(t.show) + '">' + (t.status === 'started' ? '▶ Carry on' : '▶ Start') + '</a>';
+    else if (t.status === 'done' && t.reportKey) right = '<a class="btn small" href="./?r=' + esc(t.code + '.' + t.reportKey) + '">📊 See the report</a>';
+    else if (t.status === 'done') right = '<span class="small muted">Your teacher will go through it with you</span>';
+    else if (t.mode === 'paper' && t.status === 'ready') right = '<span class="chip">📝 On paper</span>';
+    else if (t.status === 'marking' || t.status === 'scanning') right = '<span class="chip">⏳ Being marked</span>';
+    return '<div class="stu-test' + (t.canSit ? ' todo' : '') + '"><div class="stu-test-icon ' + esc(t.subject) + '">' + (t.subject === 'math' ? '➗' : '🔬') + '</div>'
+      + '<div class="grow"><b>' + what + '</b><div class="small muted">' + esc(fmtDate(t.dateMs || t.createdAtMs)) + ' · ' + plural(t.count, 'question') + (t.minutes ? ' · ' + t.minutes + ' min' : '')
+      + (t.mode === 'paper' ? ' · on paper' : t.mode === 'scan' ? ' · scanned work' : '') + '</div>'
+      + (t.headline ? '<div class="small" style="margin-top:2px">' + esc(t.headline) + '</div>' : '') + '</div>'
+      + (t.status === 'done' && t.pct !== null ? '<div class="stu-score ' + esc(t.band || '') + '"><b>' + t.pct + '%</b><span>' + fmtMark(t.got) + '/' + fmtMark(t.total) + '</span></div>' : '')
+      + '<div class="stu-test-go">' + right + '</div></div>';
+  }
+  function drawStudentTests() {
+    const H = student.home;
+    const todo = H.tests.filter(t => t.canSit), rest = H.tests.filter(t => !t.canSit);
+    $('stu-body').innerHTML = '<div class="fade-in">'
+      + (todo.length ? '<section class="card"><h2>📝 To do</h2>' + todo.map(studentTestRow).join('') + '</section>' : '')
+      + '<section class="card"><h2>' + (todo.length ? '🗂 Done' : '📝 My tests') + '</h2>'
+      + (rest.length ? rest.map(studentTestRow).join('') : '<p class="muted">' + (todo.length ? 'Nothing finished yet.' : 'No tests yet. Your teacher will set one for you.') + '</p>') + '</section>'
+      + (H.counts.open ? '<div class="card center nudge"><p><b>📕 ' + plural(H.counts.open, 'mistake') + ' waiting in your mistake bank.</b> Fix them so they never happen again.</p>'
+        + '<button class="btn primary" id="go-mistakes" style="margin-top:8px">Fix my mistakes</button></div>' : '')
+      + '</div>';
+    const go = $('go-mistakes');
+    if (go) go.addEventListener('click', () => { student.tab = 'mistakes'; student.filter.status = 'open'; drawStudentDashboard(); });
+  }
+
+  // ─── 📕 The mistake bank ───
+  function mistakeMatches(m) {
+    const f = student.filter;
+    return (!f.status || m.status === f.status) && (!f.subject || m.subject === f.subject) && (!f.topic || m.topic === f.topic);
+  }
+  function drawMistakeBank() {
+    const H = student.home, c = H.counts, f = student.filter;
+    const list = H.mistakes.filter(mistakeMatches);
+    const subjects = [...new Set(H.mistakes.map(m => m.subject))];
+    const topics = [...new Set(H.mistakes.filter(m => !f.subject || m.subject === f.subject).map(m => m.topic))].sort();
+    if (f.topic && !topics.includes(f.topic)) f.topic = '';
+    const done = c.total ? Math.round(100 * c.mastered / c.total) : 0;
+    $('stu-body').innerHTML = '<div class="fade-in">'
+      + '<section class="card"><div class="row" style="align-items:center"><div class="grow"><h2 style="margin:0">📕 My mistake bank</h2>'
+      + '<p class="small muted" style="margin:4px 0 0">Every question that was not fully right in a marked test. Get it right once to fix it, and again on another day to master it.</p></div>'
+      + '<div class="mastery-ring" style="--p:' + done + '"><b>' + done + '%</b><span>mastered</span></div></div>'
+      + '<div class="seg" id="mb-status" style="margin-top:var(--space-md)">'
+      + [['open', '📕 To fix', c.open], ['fixed', '🔧 Fixed once', c.fixed], ['mastered', '🏆 Mastered', c.mastered], ['', 'All', c.total]].map(([v, l, n]) => '<button type="button" data-v="' + v + '" class="' + (f.status === v ? 'on' : '') + '">' + l + ' <small>' + n + '</small></button>').join('') + '</div>'
+      + '<div class="row" style="margin-top:var(--space-sm)">'
+      + (subjects.length > 1 ? '<select id="mb-subject" aria-label="Subject"><option value="">All subjects</option>' + subjects.map(s => '<option value="' + s + '"' + (f.subject === s ? ' selected' : '') + '>' + esc(SUBJECT_WORD[s] || s) + '</option>').join('') + '</select>' : '')
+      + (topics.length > 1 ? '<select id="mb-topic" aria-label="Topic"><option value="">All topics</option>' + topics.map(t => '<option' + (f.topic === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' : '')
+      + '</div></section>'
+      + (H.topics.length ? '<section class="card tight"><div class="table-scroll"><table class="marks mb-topics"><thead><tr><th>Topic</th><th class="num">📕 To fix</th><th class="num">🔧 Fixed</th><th class="num">🏆 Mastered</th></tr></thead><tbody>'
+        + H.topics.map(t => '<tr data-topic="' + esc(t.topic) + '" class="' + (f.topic === t.topic ? 'on' : '') + '"><td><b>' + esc(t.topic) + '</b></td><td class="num">' + (t.open || '–') + '</td><td class="num">' + (t.fixed || '–') + '</td><td class="num">' + (t.mastered || '–') + '</td></tr>').join('')
+        + '</tbody></table></div></section>' : '')
+      + '<div id="mb-list">' + (list.length ? list.map(mistakeCardHtml).join('') : '<div class="card center"><p class="muted">' + (c.total ? (f.status === 'open' ? '🎉 Nothing left to fix here. Well done!' : 'Nothing here yet.') : 'No mistakes yet. Mistakes from your marked tests show up here.') + '</p></div>') + '</div>'
+      + '</div>';
+    $('stu-body').querySelectorAll('#mb-status [data-v]').forEach(b => b.addEventListener('click', () => { f.status = b.getAttribute('data-v'); drawMistakeBank(); }));
+    const sel = $('mb-subject'); if (sel) sel.addEventListener('change', () => { f.subject = sel.value; drawMistakeBank(); });
+    const top = $('mb-topic'); if (top) top.addEventListener('change', () => { f.topic = top.value; drawMistakeBank(); });
+    $('stu-body').querySelectorAll('[data-topic]').forEach(r => r.addEventListener('click', () => { const t = r.getAttribute('data-topic'); f.topic = f.topic === t ? '' : t; f.status = ''; drawMistakeBank(); }));
+    $('stu-body').querySelectorAll('[data-redo]').forEach(b => b.addEventListener('click', () => openRedo(b.getAttribute('data-redo'))));
+  }
+  function mistakeCardHtml(m) {
+    const info = MISTAKE_INFO[m.status] || MISTAKE_INFO.open;
+    const words = (m.view.blocks || []).filter(b => b.t === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
+    return '<article class="card mistake ' + esc(m.status) + '" id="mk-' + esc(m.key) + '">'
+      + '<div class="row" style="align-items:center"><span class="mk-status ' + esc(m.status) + '">' + info.icon + ' ' + info.label + '</span>'
+      + '<span class="chip">' + esc(m.topic) + '</span><span class="small muted grow">' + esc((SUBJECT_WORD[m.subject] || '') + ' ' + (m.level || '') + ' · ' + fmtDate(m.dateMs) + ' · Q' + m.n) + '</span>'
+      + '<span class="small muted">' + (m.tries ? plural(m.tries, 'try', 'tries').replace('trys', 'tries') : 'not tried yet') + '</span></div>'
+      + '<p class="mk-snippet">' + esc(words.length > 220 ? words.slice(0, 217) + '…' : words || '(a question with a picture)') + '</p>'
+      + '<div class="small"><span class="mk-first">First time: ' + fmtMark(m.first.score) + ' / ' + fmtMark(m.first.outOf) + '</span>'
+      + (m.first.error && m.first.error !== 'none' ? ' · ' + (ERROR_ICONS[m.first.error] || '') + ' ' + esc(ERROR_WORDS[m.first.error] || m.first.error) : '') + '</div>'
+      + (m.first.feedback && m.kind !== 'mcq' ? '<p class="small" style="margin-top:6px">💬 ' + esc(m.first.feedback) + '</p>' : '')
+      + (m.los && m.los.length ? '<p class="small muted" style="margin-top:4px">🎯 ' + m.los.map(o => esc(o.text)).join(' · ') + '</p>' : '')
+      + '<div class="row" style="margin-top:var(--space-sm)"><button class="btn ' + (m.status === 'mastered' ? 'ghost' : 'primary') + ' small" data-redo="' + esc(m.key) + '">'
+      + (m.status === 'open' ? '✍️ Try it again' : m.status === 'fixed' ? '🔁 Try again to master it' : '🔁 Practise again') + '</button></div></article>';
+  }
+  // One mistake, tried again: the question, then an option or a typed answer.
+  function openRedo(key) {
+    const m = student.home.mistakes.find(x => x.key === key);
+    if (!m) return;
+    setSubject(m.subject);
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    let choice = null;
+    const options = m.kind === 'mcq' ? '<div class="options" role="radiogroup" aria-label="Options">' + (m.view.options || []).map((o, i) =>
+      '<button type="button" class="option" data-choice="' + (i + 1) + '" role="radio" aria-checked="false"><b>' + OPTION_LABELS[i] + '</b><span>' + esc(o.text)
+      + (o.image ? '<br><img src="' + esc(o.image) + '" alt="Option ' + (i + 1) + '">' : '') + '</span></button>').join('') + '</div>' : '';
+    const typed = m.kind === 'mcq' ? '' : '<label class="answer-box"><span>Your answer' + (m.marks ? ' <small>[' + plural(m.marks, 'mark') + ']</small>' : '') + '</span>'
+      + '<textarea id="redo-text" rows="4" maxlength="1500" placeholder="Write your answer and the main steps…"></textarea></label>';
+    bg.innerHTML = '<div class="modal wide redo" role="dialog" aria-modal="true" aria-labelledby="redo-title">'
+      + '<div class="row" style="align-items:center;margin-bottom:var(--space-sm)"><h2 class="grow" id="redo-title" style="margin:0">✍️ Try it again</h2><span class="chip">' + esc(m.topic) + '</span>'
+      + '<button class="icon-btn" type="button" id="redo-close" aria-label="Close">✕</button></div>'
+      + '<div class="q-body">' + blocksHtml(m.view) + options + '</div>' + typed
+      + '<div id="redo-result" aria-live="polite"></div>'
+      + '<details id="redo-sol"><summary>👀 Show the solution (it still counts if you try after reading)</summary><div class="sol">'
+      + (m.right ? esc(m.right.option ? (/^option/i.test(m.right.text || '') ? m.right.text : 'Option ' + m.right.option + (m.view.options && m.view.options[m.right.option - 1] ? ': ' + m.view.options[m.right.option - 1].text : '') + (m.right.text && m.right.text !== String(m.right.option) ? '\n' + m.right.text : '')) : m.right.text || 'Ask your teacher.') : '') + '</div>'
+      + (m.first.read ? '<p class="small muted" style="margin-top:6px">What you wrote the first time: ' + esc(m.first.read) + '</p>' : '') + '</details>'
+      + '<div class="row" style="margin-top:var(--space-md)"><button class="btn ghost" type="button" id="redo-cancel">Close</button><span class="grow"></span>'
+      + '<button class="btn primary" type="button" id="redo-check">Check my answer</button></div></div>';
+    document.body.appendChild(bg);
+    const close = () => { bg.remove(); setSubject(''); document.removeEventListener('keydown', esc2); };
+    const esc2 = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc2);
+    $('redo-close').addEventListener('click', close);
+    $('redo-cancel').addEventListener('click', close);
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    bg.querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => {
+      choice = Number(b.getAttribute('data-choice'));
+      bg.querySelectorAll('[data-choice]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+    }));
+    $('redo-check').addEventListener('click', async () => {
+      const textValue = m.kind === 'mcq' ? '' : $('redo-text').value.trim();
+      if (m.kind === 'mcq' && !choice) { toast('Choose an option first.', true); return; }
+      if (m.kind !== 'mcq' && !textValue) { toast('Write your answer first.', true); return; }
+      const go = $('redo-check');
+      go.disabled = true; go.innerHTML = '<span class="spinner"></span> Checking…';
+      try {
+        const r = await studentCall('redo', { key: m.key, choice: choice || 0, text: textValue });
+        const before = m.status;
+        m.status = r.status; m.tries = r.tries; m.lastRight = r.right;
+        const counts = student.home.counts;
+        if (before !== r.status) { counts[before]--; counts[r.status]++; }
+        const topicRow = student.home.topics.find(t => t.topic === m.topic);
+        if (topicRow && before !== r.status) { topicRow[before]--; topicRow[r.status]++; }
+        const info = MISTAKE_INFO[r.status];
+        $('redo-result').innerHTML = '<div class="redo-result ' + (r.right ? 'good' : 'bad') + '"><b>' + (r.right ? '✓ ' : '✗ ') + esc(r.feedback) + '</b>'
+          + '<div class="small" style="margin-top:4px">' + fmtMark(r.score) + ' / ' + fmtMark(r.outOf) + ' · now ' + info.icon + ' ' + esc(info.label) + ' — ' + esc(info.tip) + '</div></div>';
+        if (r.status === 'mastered' && before !== 'mastered') celebrate();
+        $('redo-sol').open = true;
+        go.textContent = 'Done';
+        go.disabled = false;
+        go.replaceWith(go.cloneNode(true));
+        $('redo-check').addEventListener('click', () => { close(); drawStudentDashboard(); });
+      } catch (error) {
+        go.disabled = false; go.textContent = 'Check my answer';
+        if (error.code === 'signed-out') { close(); return studentSignIn('Please sign in again.'); }
+        toast(errorText(error), true);
+      }
+    });
+  }
+  function celebrate() {
+    const box = document.createElement('div');
+    box.className = 'confetti';
+    box.setAttribute('aria-hidden', 'true');
+    const colours = ['#22c55e', '#f59e0b', '#3b82f6', '#ec4899', '#14b8a6'];
+    for (let i = 0; i < 40; i++) {
+      const p = document.createElement('i');
+      p.style.left = Math.random() * 100 + '%';
+      p.style.background = colours[i % colours.length];
+      p.style.animationDelay = (Math.random() * 0.4) + 's';
+      p.style.transform = 'rotate(' + Math.round(Math.random() * 360) + 'deg)';
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 2400);
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 👥 Students (the teacher's tab)
+  // ═══════════════════════════════════════════════════════════
+  const newStudent = { name: '', level: 'P5', subjects: ['math', 'science'], parentEmail: '', school: '', group: 'Master Class' };
+  let studentRows = null;
+  function studentOptions(selected, { none = 'No student record' } = {}) {
+    const list = (state.admin && state.admin.students) || [];
+    return '<option value="">' + esc(none) + '</option>' + list.filter(s => s.active !== false || s.id === selected).map(s => '<option value="' + esc(s.id) + '"' + (selected === s.id ? ' selected' : '') + '>'
+      + esc(s.name + ' · ' + s.level + ' · ' + s.id) + '</option>').join('');
+  }
+  function findStudent(id) { return ((state.admin && state.admin.students) || []).find(s => s.id === id) || null; }
+  async function drawStudents() {
+    const body = $('admin-body');
+    body.innerHTML = '<div class="two-col" style="align-items:start">'
+      + '<form class="card" id="ns-form"><h2>＋ New student account</h2>'
+      + '<p class="small muted" style="margin-bottom:var(--space-md)">The student gets a login ID and a 6-digit PIN for polymathlc.com.sg/test. No email or Google account needed. Every marked test of theirs is emailed to admin@polymathlc.com.sg.</p>'
+      + '<label class="field"><span>Name</span><input id="ns-name" type="text" maxlength="60" required placeholder="e.g. Ava Lim" value="' + esc(newStudent.name) + '"></label>'
+      + '<div class="grid2"><label class="field"><span>Level</span><select id="ns-level">' + STUDENT_LEVELS.map(l => '<option' + (newStudent.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
+      + '<label class="field"><span>Group</span><input id="ns-group" type="text" maxlength="40" value="' + esc(newStudent.group) + '"></label></div>'
+      + '<div class="field"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Subjects</span><div class="row">'
+      + ['math', 'science'].map(s => '<label class="check" style="margin:0 var(--space-md) 0 0"><input type="checkbox" data-subj="' + s + '"' + (newStudent.subjects.includes(s) ? ' checked' : '') + '><span>' + (s === 'math' ? '➗ Maths' : '🔬 Science') + '</span></label>').join('') + '</div></div>'
+      + '<label class="field"><span>Parent\'s email (optional)</span><input id="ns-email" type="email" maxlength="120" value="' + esc(newStudent.parentEmail) + '"></label>'
+      + '<label class="field"><span>School (optional)</span><input id="ns-school" type="text" maxlength="80" value="' + esc(newStudent.school) + '"></label>'
+      + '<button class="btn primary big" type="submit" id="ns-go" style="width:100%">Make the account</button></form>'
+      + '<section class="card" id="st-list"><h2>👥 Students</h2><p class="muted small">Loading…</p></section></div>';
+    const read = () => {
+      newStudent.name = $('ns-name').value.trim(); newStudent.level = $('ns-level').value; newStudent.group = $('ns-group').value.trim() || 'Master Class';
+      newStudent.parentEmail = $('ns-email').value.trim(); newStudent.school = $('ns-school').value.trim();
+      newStudent.subjects = [...body.querySelectorAll('[data-subj]')].filter(x => x.checked).map(x => x.getAttribute('data-subj'));
+    };
+    $('ns-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      read();
+      if (!newStudent.name) { toast('Type the student\'s name.', true); return; }
+      if (!newStudent.subjects.length) { toast('Tick at least one subject.', true); return; }
+      const go = $('ns-go');
+      go.disabled = true; go.innerHTML = '<span class="spinner"></span> Making the account…';
+      try {
+        const data = await adminCall('studentCreate', Object.assign({}, newStudent));
+        state.admin.students = (state.admin.students || []).concat([data.student]).sort((a, b) => a.name.localeCompare(b.name));
+        newStudent.name = ''; newStudent.parentEmail = ''; newStudent.school = '';
+        studentRows = null;
+        showPinCard(data.student, data.pin, data.loginUrl, true);
+        drawStudents();
+      } catch (error) {
+        toast(errorText(error), true);
+        go.disabled = false; go.textContent = 'Make the account';
+      }
+    });
+    try {
+      if (!studentRows) studentRows = (await adminCall('studentList')).students;
+    } catch (error) {
+      const card = $('st-list');
+      if (card) card.innerHTML = '<h2>👥 Students</h2><p class="small" style="color:var(--bad)">' + esc(errorText(error)) + '</p>';
+      return;
+    }
+    drawStudentRows();
+  }
+  function drawStudentRows() {
+    const card = $('st-list');
+    if (!card) return;
+    const rows = studentRows || [];
+    const active = rows.filter(s => s.active !== false);
+    card.innerHTML = '<div class="row" style="align-items:center;margin-bottom:var(--space-sm)"><h2 class="grow" style="margin:0">👥 Students (' + active.length + ')</h2>'
+      + '<input id="st-find" type="search" placeholder="Find a student" style="max-width:200px" aria-label="Find a student"></div>'
+      + (rows.length ? '<div class="table-scroll"><table class="marks st-table"><thead><tr><th>Student</th><th class="num">Tests</th><th class="num">Average</th><th class="num">Latest</th><th class="num">📕 To fix</th><th>Last test</th></tr></thead><tbody>'
+        + rows.map(s => '<tr data-sid="' + esc(s.id) + '" tabindex="0" class="' + (s.active === false ? 'off' : '') + '" data-find="' + esc((s.name + ' ' + s.id + ' ' + s.level + ' ' + s.school).toLowerCase()) + '">'
+          + '<td><b>' + esc(s.name) + '</b>' + (s.active === false ? ' <span class="chip">paused</span>' : '') + '<div class="small muted mono">' + esc(s.id) + ' · ' + esc(s.level) + ' · ' + esc((s.subjects || []).map(x => SUBJECT_WORD[x]).join(' + ')) + '</div></td>'
+          + '<td class="num">' + s.done + (s.tests > s.done ? '<small class="muted"> +' + (s.tests - s.done) + '</small>' : '') + '</td>'
+          + '<td class="num">' + (s.average === null ? '–' : '<span class="pct ' + bandOfPct(s.average) + '">' + s.average + '%</span>') + '</td>'
+          + '<td class="num">' + (s.latest === null ? '–' : s.latest + '% ' + (s.change === null ? '' : changeChip(s.change, ''))) + '</td>'
+          + '<td class="num">' + (s.mistakesOpen || '–') + '</td><td class="small">' + (s.lastTestMs ? esc(fmtDate(s.lastTestMs)) : '–') + '</td></tr>').join('')
+        + '</tbody></table></div>' : '<p class="muted center">No students yet. Make the first account on the left.</p>');
+    card.querySelectorAll('[data-sid]').forEach(r => {
+      const open = () => openStudentAdmin(r.getAttribute('data-sid'));
+      r.addEventListener('click', open);
+      r.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
+    });
+    const find = $('st-find');
+    if (find) find.addEventListener('input', () => {
+      const q = find.value.trim().toLowerCase();
+      card.querySelectorAll('[data-find]').forEach(r => { r.style.display = !q || r.getAttribute('data-find').includes(q) ? '' : 'none'; });
+    });
+  }
+  // The login ID and PIN, shown once, with a printable card.
+  function showPinCard(s, pin, loginUrl, isNew) {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><h2>' + (isNew ? '🎉 Account made for ' : '🔑 New PIN for ') + esc(s.name) + '</h2>'
+      + '<p class="small muted">Write the PIN down or print the card now: it is shown only this once. You can always make a new PIN.</p>'
+      + '<div class="login-card"><div><small>Website</small><b>polymathlc.com.sg/test</b></div><div><small>Login ID</small><b class="mono" id="pc-id">' + esc(s.id) + '</b></div><div><small>PIN</small><b class="mono" id="pc-pin">' + esc(pin) + '</b></div></div>'
+      + '<div class="row" style="margin-top:var(--space-md)"><button class="btn ghost small" id="pc-copy">📋 Copy</button><button class="btn small" id="pc-print">🖨 Print the login card</button><span class="grow"></span><button class="btn primary" id="pc-done">Done</button></div></div>';
+    document.body.appendChild(bg);
+    $('pc-done').addEventListener('click', () => bg.remove());
+    $('pc-copy').addEventListener('click', () => copy('Polymath Master Class\nSign in at ' + loginUrl + '\nLogin ID: ' + s.id + '\nPIN: ' + pin, 'Copied.'));
+    $('pc-print').addEventListener('click', () => printLoginCard(s, pin, loginUrl));
+  }
+  async function printLoginCard(s, pin, loginUrl) {
+    const qr = (await loadQrLib()) ? qrDataUrl(loginUrl) : '';
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0';
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(s.name) + ' · Master Class login</title><style>'
+      + '@page{size:A4;margin:14mm}body{font-family:Inter,Arial,sans-serif;color:#1a1a1a}'
+      + '.card{border:2px dashed #9ca3af;border-radius:6mm;padding:8mm 10mm;width:150mm;margin:0 auto;display:flex;gap:8mm;align-items:center}'
+      + '.logo{width:16mm;height:16mm;border-radius:4mm}.head{display:flex;gap:4mm;align-items:center;margin-bottom:5mm}.head b{font-size:15pt;display:block}.head span{font-size:10pt;color:#555}'
+      + '.f{margin:2.5mm 0}.f small{display:block;font-size:8.5pt;color:#666;text-transform:uppercase;letter-spacing:.08em}.f b{font-size:16pt}.mono{font-family:Menlo,Consolas,monospace;letter-spacing:.12em}'
+      + '.qr img{width:36mm;height:36mm}.qr p{font-size:8pt;text-align:center;color:#555;margin:1mm 0 0}.tip{font-size:9pt;color:#555;margin-top:4mm}'
+      + '</style></head><body><div class="card"><div class="grow" style="flex:1"><div class="head"><img class="logo" src="' + esc(LOGO) + '" alt=""><div><b>' + esc(s.group || 'Master Class') + '</b><span>Polymath Learning Centre</span></div></div>'
+      + '<div class="f"><small>Name</small><b>' + esc(s.name) + '</b></div>'
+      + '<div class="f"><small>Website</small><b>polymathlc.com.sg/test</b></div>'
+      + '<div class="f"><small>Login ID</small><b class="mono">' + esc(s.id) + '</b></div>'
+      + '<div class="f"><small>PIN</small><b class="mono">' + esc(pin) + '</b></div>'
+      + '<div class="tip">Your tests, your progress and your mistake bank. Keep your PIN secret.</div></div>'
+      + (qr ? '<div class="qr"><img src="' + qr + '" alt=""><p>Scan to sign in</p></div>' : '') + '</div></body></html>');
+    doc.close();
+    await waitImages(doc, 5000);
+    const win = frame.contentWindow;
+    win.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 1500), { once: true });
+    setTimeout(() => { if (document.body.contains(frame)) frame.remove(); }, 10 * 60000);
+    win.focus();
+    if (!window.__polymathNoPrint) win.print(); else window.__polymathLastCard = doc.documentElement.outerHTML;
+  }
+  async function openStudentAdmin(id, data) {
+    setSubject('');
+    app.className = 'wide';
+    if (!data) {
+      app.innerHTML = spinnerCard('Opening the student…');
+      try { data = await adminCall('studentGet', { id }); } catch (error) { toast(errorText(error), true); return adminHome('students'); }
+    }
+    const s = data.student, p = data.progress, c = data.mistakes;
+    state.adminStudent = data;
+    app.innerHTML = '<div class="row no-print" style="margin-bottom:var(--space-md)"><button class="btn ghost small" id="st-back">← All students</button><span class="grow"></span>'
+      + '<button class="btn ghost small" id="st-refresh">↻ Refresh</button></div>'
+      + '<div class="card"><div class="row" style="align-items:flex-start"><div class="avatar big">' + esc(s.name.charAt(0).toUpperCase()) + '</div>'
+      + '<div class="grow"><div class="small muted">' + esc(s.group) + (s.active ? '' : ' · ⏸ paused') + '</div><h1 style="margin:0">' + esc(s.name) + '</h1>'
+      + '<div class="row small" style="margin-top:4px"><span class="chip mono">🔑 ' + esc(s.id) + '</span><span class="chip">' + esc(levelWord(s.level)) + '</span>'
+      + '<span class="chip">' + esc(s.subjects.map(x => SUBJECT_WORD[x]).join(' + ')) + '</span>' + (s.school ? '<span class="chip">🏫 ' + esc(s.school) + '</span>' : '')
+      + (s.parentEmail ? '<span class="chip">✉️ ' + esc(s.parentEmail) + '</span>' : '') + '</div>'
+      + '<div class="small muted" style="margin-top:4px">Account made ' + esc(fmtDate(s.createdAtMs)) + ' · ' + (s.lastLoginMs ? 'last signed in ' + esc(fmtMoment(s.lastLoginMs)) : 'not signed in yet') + '</div></div></div>'
+      + '<div class="row admin-tools" style="margin-top:var(--space-md)">'
+      + '<button class="btn primary small" id="st-new">＋ New test for ' + esc(s.name.split(' ')[0]) + '</button>'
+      + '<button class="btn small" id="st-scan">📷 Scan their work</button>'
+      + '<button class="btn ghost small" id="st-edit">✏️ Edit</button>'
+      + '<button class="btn ghost small" id="st-pin">🔑 New PIN</button>'
+      + '<button class="btn ghost small" id="st-link">📋 Copy sign-in link</button>'
+      + '<button class="btn ghost small" id="st-active">' + (s.active ? '⏸ Pause account' : '▶ Turn account back on') + '</button>'
+      + '<button class="btn danger small" id="st-delete">🗑 Delete</button></div>'
+      + '<p class="small muted" style="margin-top:8px">✉️ Every marked test linked to ' + esc(s.name.split(' ')[0]) + ' is emailed to admin@polymathlc.com.sg.</p></div>'
+      + progressHtml(p, { who: 'teacher', counts: c })
+      + '<section class="card"><h2>📕 Mistake bank</h2>'
+      + '<div class="stat-tiles"><div class="stat-tile needs"><b>' + c.open + '</b><span>to fix</span></div><div class="stat-tile developing"><b>' + c.fixed + '</b><span>fixed once</span></div>'
+      + '<div class="stat-tile strong"><b>' + c.mastered + '</b><span>mastered</span></div><div class="stat-tile"><b>' + c.total + '</b><span>mistakes in all</span></div></div>'
+      + (data.mistakeTopics.length ? '<div class="table-scroll"><table class="marks"><thead><tr><th>Topic</th><th class="num">📕 To fix</th><th class="num">🔧 Fixed</th><th class="num">🏆 Mastered</th></tr></thead><tbody>'
+        + data.mistakeTopics.map(t => '<tr><td>' + esc(t.topic) + '</td><td class="num">' + (t.open || '–') + '</td><td class="num">' + (t.fixed || '–') + '</td><td class="num">' + (t.mastered || '–') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted small">No mistakes yet.</p>')
+      + '</section>'
+      + '<section class="card"><h2>📝 Tests (' + data.tests.length + ')</h2>'
+      + (data.tests.length ? data.tests.map(t => '<div class="test-row" data-code="' + esc(t.code) + '" role="button" tabindex="0"><span class="mono"><b>' + esc(t.show) + '</b></span>'
+        + '<div><b>' + esc((SUBJECT_WORD[t.subject] || '') + ' ' + (t.level || '')) + '</b> <span class="small muted">' + esc(plural(t.count, 'question') + ' · ' + fmtMoment(t.createdAtMs)) + '</span>'
+        + (t.mode === 'scan' ? ' <span class="chip">📷 scanned work</span>' : t.mode === 'paper' ? ' <span class="chip">📝 paper</span>' : '')
+        + (t.status === 'done' && t.pct !== null ? '<div class="small">' + fmtMark(t.got) + ' / ' + fmtMark(t.total) + ' (' + t.pct + '%)' + (t.headline ? ' · ' + esc(t.headline) : '') + '</div>' : '') + '</div>'
+        + statusChip(t.status) + '</div>').join('') : '<p class="muted">No tests yet. Use ＋ New test or 📷 Scan their work.</p>')
+      + '</section>';
+    animateReport();
+    const reload = async (action, body, okText) => {
+      try { const d = await adminCall(action, Object.assign({ id: s.id }, body || {})); studentRows = null; syncStudent(d.student); openStudentAdmin(s.id, d); if (okText) toast(okText); return d; }
+      catch (error) { toast(errorText(error), true); return null; }
+    };
+    $('st-back').addEventListener('click', () => { state.adminTab = 'students'; drawAdmin(); });
+    $('st-refresh').addEventListener('click', () => openStudentAdmin(s.id));
+    $('st-new').addEventListener('click', () => {
+      Object.assign(form, { studentId: s.id, name: s.name, parentEmail: s.parentEmail, school: s.school, bookingCode: '' });
+      if (s.subjects.length === 1) form.subject = s.subjects[0];
+      const levels = state.admin.levels[form.subject] || [];
+      if (levels.includes(s.level)) form.level = s.level;
+      state.adminTab = 'new'; drawAdmin();
+    });
+    $('st-scan').addEventListener('click', () => {
+      Object.assign(scanForm, { studentId: s.id, name: s.name, level: s.level, parentEmail: s.parentEmail, bookingCode: '' });
+      if (s.subjects.length === 1) scanForm.subject = s.subjects[0];
+      state.adminTab = 'scan'; drawAdmin();
+    });
+    $('st-edit').addEventListener('click', () => openStudentForm(s, d => { syncStudent(d.student); studentRows = null; openStudentAdmin(s.id, d); toast('Saved.'); }));
+    $('st-pin').addEventListener('click', async () => {
+      if (!confirm('Make a new PIN for ' + s.name + '? The old PIN stops working and they are signed out everywhere.')) return;
+      const d = await reload('studentPin');
+      if (d && d.pin) showPinCard(d.student, d.pin, d.loginUrl, false);
+    });
+    $('st-link').addEventListener('click', () => copy(data.loginUrl, 'Sign-in link copied (it fills in the login ID).'));
+    $('st-active').addEventListener('click', () => reload('studentUpdate', { active: !s.active }, s.active ? 'Account paused: they cannot sign in.' : 'Account back on.'));
+    $('st-delete').addEventListener('click', async () => {
+      if (!confirm('Delete ' + s.name + '\'s account? Their tests and reports stay, but are no longer linked to a student, and the mistake bank is lost.')) return;
+      try {
+        await adminCall('studentDelete', { id: s.id });
+        state.admin.students = (state.admin.students || []).filter(x => x.id !== s.id);
+        studentRows = null;
+        toast('Account deleted.');
+        state.adminTab = 'students'; drawAdmin();
+      } catch (error) { toast(errorText(error), true); }
+    });
+    app.querySelectorAll('[data-code]').forEach(row => {
+      const open = async () => {
+        row.style.opacity = '.5';
+        try { openAdminTest(await adminCall('get', { code: row.getAttribute('data-code') })); } catch (error) { row.style.opacity = ''; toast(errorText(error), true); }
+      };
+      row.addEventListener('click', open);
+      row.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
+    });
+    window.scrollTo({ top: 0 });
+  }
+  function syncStudent(card) {
+    if (!card || !state.admin) return;
+    const list = state.admin.students || (state.admin.students = []);
+    const i = list.findIndex(x => x.id === card.id);
+    if (i >= 0) list[i] = card; else list.push(card);
+  }
+  function openStudentForm(s, done) {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<form class="modal" id="se-form"><h2>✏️ ' + esc(s.name) + '</h2>'
+      + '<label class="field"><span>Name</span><input id="se-name" type="text" maxlength="60" required value="' + esc(s.name) + '"></label>'
+      + '<div class="grid2"><label class="field"><span>Level</span><select id="se-level">' + STUDENT_LEVELS.map(l => '<option' + (s.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
+      + '<label class="field"><span>Group</span><input id="se-group" type="text" maxlength="40" value="' + esc(s.group) + '"></label></div>'
+      + '<div class="field"><div class="row">' + ['math', 'science'].map(x => '<label class="check" style="margin:0 var(--space-md) 0 0"><input type="checkbox" data-se="' + x + '"' + (s.subjects.includes(x) ? ' checked' : '') + '><span>' + (x === 'math' ? '➗ Maths' : '🔬 Science') + '</span></label>').join('') + '</div></div>'
+      + '<label class="field"><span>Parent\'s email</span><input id="se-email" type="email" maxlength="120" value="' + esc(s.parentEmail) + '"></label>'
+      + '<label class="field"><span>School</span><input id="se-school" type="text" maxlength="80" value="' + esc(s.school) + '"></label>'
+      + '<div class="row"><button class="btn ghost" type="button" id="se-cancel">Cancel</button><span class="grow"></span><button class="btn primary" type="submit">Save</button></div></form>';
+    document.body.appendChild(bg);
+    $('se-cancel').addEventListener('click', () => bg.remove());
+    $('se-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const subjects = [...bg.querySelectorAll('[data-se]')].filter(x => x.checked).map(x => x.getAttribute('data-se'));
+      if (!subjects.length) { toast('Tick at least one subject.', true); return; }
+      try {
+        const d = await adminCall('studentUpdate', { id: s.id, name: $('se-name').value.trim(), level: $('se-level').value, group: $('se-group').value.trim(),
+          subjects, parentEmail: $('se-email').value.trim(), school: $('se-school').value.trim() });
+        bg.remove(); done(d);
+      } catch (error) { toast(errorText(error), true); }
+    });
+  }
+  // On a test's page: which student it belongs to (or none), and the admin@ email.
+  function studentLinkHtml(t) {
+    if (!state.admin) return '';
+    const s = findStudent(t.studentId);
+    return '<div class="student-link no-print"><label class="row" style="gap:8px"><span class="small"><b>👥 Student record</b></span>'
+      + '<select id="t-student" aria-label="Student record">' + studentOptions(t.studentId || '') + '</select></label>'
+      + (s ? '<button class="btn ghost small" id="t-student-open">Open ' + esc(s.name.split(' ')[0]) + '\'s progress</button>' : '')
+      + (t.studentId ? '<span class="small muted">' + (t.adminMailedAtMs ? '✉️ Result sent to admin@ ' + esc(fmtMoment(t.adminMailedAtMs)) : '✉️ The result goes to admin@ when it is marked') + '</span>' : '')
+      + '</div>';
+  }
+  function wireStudentLink(t) {
+    const sel = $('t-student');
+    if (!sel) return;
+    sel.addEventListener('change', async () => {
+      sel.disabled = true;
+      try {
+        const data = await adminCall('studentLink', { code: t.code, id: sel.value });
+        studentRows = null;
+        openAdminTest(data);
+        toast(sel.value ? 'Linked to ' + ((findStudent(sel.value) || {}).name || 'the student') + (t.status === 'done' ? '. The result was sent to admin@.' : '.') : 'No longer linked to a student.');
+      } catch (error) { sel.disabled = false; toast(errorText(error), true); }
+    });
+    const open = $('t-student-open');
+    if (open) open.addEventListener('click', () => openStudentAdmin(t.studentId));
+  }
+
+  // ═══════════════════════════════════════════════════════════
   // Start
   // ═══════════════════════════════════════════════════════════
   function route() {
@@ -2027,6 +2859,13 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     document.body.classList.remove('is-admin');
     if (params.get('r')) return parentReport(params.get('r'));
     if (params.get('c')) return openCode(params.get('c'));
+    const me = savedStudent();
+    if (params.has('s')) {
+      const id = String(params.get('s') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return me && me.id === id ? studentDashboard('tests') : studentSignIn('', id);
+    }
+    if (params.has('me')) return me ? studentDashboard('tests') : studentSignIn();
+    if (me) return studentDashboard('tests');
     return home();
   }
   window.addEventListener('hashchange', () => { if (location.hash === '#admin' || /^#scan=/.test(location.hash) || state.adminTab) route(); });
