@@ -114,7 +114,7 @@ const LIMITS = Object.freeze({
   videos: 300, links: 20, introLength: 600,
   // Study Buddy sheets (every exported PDF)
   sheetsPerDay: 40, sheetPages: 60, sheetQuestions: 80, sheetBytes: 15 * 1024 * 1024, sheetList: 30,
-  sheetTitleLength: 120, askLength: 1000, workingLength: 2000, askHistory: 6, askHistoryText: 2000, askImageChars: 1800000
+  sheetTitleLength: 120, askKeyRows: 40, askLength: 1000, workingLength: 2000, askHistory: 6, askHistoryText: 2000, askImageChars: 1800000
 });
 // Signed-in requests touch lastSeenAt at most this often.
 const SEEN_EVERY_MS = HOUR;
@@ -406,6 +406,114 @@ function bankView(bank) {
   return out;
 }
 
+// ─── CER's printed format (v1.3.0) ───
+// Zhi Kai: "i want the exact format of the cer psle papers for exported questions and
+// answer key". CER prints a past paper with buildWorksheetHtml (app.js); the portal
+// cannot read the bank, so this is the same question cut down to exactly what that
+// printer draws: each block in order with its part label, the number of answer lines
+// CER would rule (printAnswerLines, from the model answer's length, never the answer
+// itself), and the answer key's sections as _pushBlockAnswerKey builds them (Answer,
+// Claim / Evidence / Reasoning, Fill in the blanks, Explanation), part by part.
+const PRINT_ANSWER_LINES = 2, PRINT_LINE_CHARS = 52, PRINT_HAND_ALLOWANCE = 1.15, PRINT_SHORT_CHARS = 20, PRINT_LINES_MAX = 12, PRINT_LINES_MANUAL_MAX = 30;
+const PRINT_IMG = { sm: 'print-img-sm', lg: 'print-img-lg', full: 'print-img-full' };
+function printAnswerLines(block, model) {
+  const override = parseInt(block && block.printLines, 10);
+  if (Number.isFinite(override) && override > 0) return Math.min(PRINT_LINES_MANUAL_MAX, override);
+  const t = oneLine(model, 4000);
+  if (!t) return PRINT_ANSWER_LINES;
+  const words = t.split(' ').filter(Boolean).length;
+  if (words <= 4 && t.length <= PRINT_SHORT_CHARS) return 1;
+  return Math.max(PRINT_ANSWER_LINES, Math.min(PRINT_LINES_MAX, Math.ceil((t.length * PRINT_HAND_ALLOWANCE) / PRINT_LINE_CHARS)));
+}
+// → { blocks: [...], key: [{ label, text, part, kind? }] } for one bank question.
+function printView(bank) {
+  const out = { blocks: [], key: [] };
+  if (!bank || !Array.isArray(bank.blocks)) return out;
+  const all = bank.blocks.slice(0, 120).filter(b => b && typeof b === 'object');
+  // Big pictures: a question whose only picture carries the options prints it tall (imgQuestionNeedsBig).
+  const pictures = all.filter(b => b.type === 'image' && b.url);
+  const mcqs = all.filter(b => b.type === 'mcq');
+  const bigAuto = pictures.length === 1 && mcqs.some(b => (b.options || []).every(o => !oneLine(o && typeof o === 'object' ? o.text : o, 40) || /^\(?[1-4A-D]\)?\.?$/.test(oneLine(o && typeof o === 'object' ? o.text : o, 40))));
+  let part = '';
+  const key = (label, value, p, kind) => { const t = plain(value, 2500); if (t) out.key.push(Object.assign({ label, text: t, part: p }, kind ? { kind } : {})); };
+  for (const b of all) {
+    const label = partLabel(b);
+    if (label) part = label;
+    const opens = label && !out.blocks.some(x => x.part === label && x.opens) ? label : '';
+    switch (b.type) {
+      case 'text': case 'part': {
+        const t = plain(b.content || b.text || '', 3000);
+        if (t || opens) out.blocks.push({ t: 'text', part: opens, opens: !!opens, text: t });
+        break;
+      }
+      case 'image': {
+        const url = String(b.url || '').trim();
+        if (!/^https:\/\/[^\s"<>]{8,2000}$/.test(url)) break;
+        const choice = String(b.printImg || 'auto');
+        const cls = choice !== 'auto' ? PRINT_IMG[choice] || '' : bigAuto ? PRINT_IMG.lg : '';
+        const scale = Number(b.scale) > 0 ? Math.max(10, Math.min(100, Math.round(Number(b.scale) * 100))) : 0;
+        out.blocks.push({ t: 'image', url, cls, scale });
+        break;
+      }
+      case 'table': {
+        const rows = tableRows(b).slice(0, 30).map(r => (Array.isArray(r) ? r : []).slice(0, 10)
+          .map(c => oneLine(c && typeof c === 'object' ? c.text || c.v : c, 300)));
+        if (rows.length) out.blocks.push({ t: 'table', rows, head: b.header !== false && b.hasHeader !== false });
+        break;
+      }
+      case 'mcq': {
+        const options = (Array.isArray(b.options) ? b.options : []).slice(0, 6);
+        const shown = options.map(o => ({ text: oneLine(o && typeof o === 'object' ? o.text : o, 400),
+          image: o && typeof o === 'object' && /^https:\/\//.test(String(o.image || o.imageUrl || '')) ? String(o.image || o.imageUrl) : '' }));
+        if (shown.length < 2) break;
+        out.blocks.push({ t: 'mcq', part: label || part, options: shown });
+        const right = options.findIndex(o => o && b.correctId && o.id === b.correctId);
+        if (right >= 0) key('Answer', (right + 1) + '. ' + shown[right].text, label || part);
+        break;
+      }
+      case 'fillblank': {
+        const found = [];
+        const t = plain(String(b.text || '').replace(/\[\[([\s\S]+?)\]\]/g, (m, a) => { found.push(oneLine(a, 120)); return '__________'; }), 2000);
+        if (t) out.blocks.push({ t: 'text', part: opens, opens: !!opens, text: t });
+        if (found.length) key('Fill in the blanks', found.map((w, i) => (i + 1) + '. ' + w).join('   '), label || part);
+        break;
+      }
+      case 'answer': {
+        out.blocks.push({ t: 'cer', lines: { claim: printAnswerLines(b, b.claim), evidence: printAnswerLines(b, b.evidence), reasoning: printAnswerLines(b, b.reasoning) } });
+        key('Claim', b.claim, label || part); key('Evidence', b.evidence, label || part); key('Reasoning', b.reasoning, label || part);
+        break;
+      }
+      case 'plainanswer': {
+        out.blocks.push({ t: 'lines', n: printAnswerLines(b, b.content) });
+        key(null, b.content, label || part);
+        break;
+      }
+      case 'answerLine': {
+        out.blocks.push({ t: 'answerLine', label: oneLine(b.label, 80) });
+        key(oneLine(b.label, 80) || 'Answer', b.answer || b.content, label || part);
+        break;
+      }
+      case 'openLines': case 'workingSpace': {
+        const n = Math.max(1, Math.min(14, Math.floor(Number(b.lines) || (b.type === 'openLines' ? 4 : 6))));
+        out.blocks.push({ t: b.type === 'openLines' ? 'space' : 'working', n });
+        break;
+      }
+      case 'explanation': {
+        const t = plain(b.content, 2500);
+        if (t) out.key.push({ label: 'Explanation', text: t, part: label || '', kind: 'explanation' });
+        break;
+      }
+      case 'widget': {
+        const url = publishedAppUrl(b);
+        if (url) out.blocks.push({ t: 'app', url, title: oneLine(b.title || 'Explore this question', 120) });
+        break;
+      }
+      default: break;
+    }
+  }
+  return out;
+}
+
 // ─── The admin's content: videos and app / download links ───
 function cleanVideos(list) {
   if (!Array.isArray(list) || list.length > LIMITS.videos) fail('too-many-videos');
@@ -686,6 +794,39 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
     const { q, view } = await questionWithBank(body.id, at);
     return { ok: true, answer: answerOf(q, view) };
   }
+  // 🖨️ Every question of a print in CER's format, in one call (v1.3.0: the export used
+  // to fetch each question, then each year's key, one request at a time).
+  async function printSet(body, at) {
+    checkKeys(body, ['action', 'code', 'key', 'ids']);
+    await buyerFrom(body, at);
+    if (!Array.isArray(body.ids) || !body.ids.length || body.ids.length > LIMITS.sheetQuestions) fail();
+    const ids = [...new Set(body.ids)];
+    const p = await papers(at);
+    if (ids.some(id => typeof id !== 'string' || !QUESTION_ID.test(id) || !p.byId.has(id))) fail('question-not-found');
+    const bankIds = ids.map(id => p.map[id]).filter(Boolean).map(String);
+    let banks = new Map();
+    if (bankIds.length) {
+      try {
+        banks = store.loadBankMany ? await store.loadBankMany(bankIds)
+          : new Map(await Promise.all(bankIds.map(async b => [b, await store.loadBankQuestion(b)])));
+      } catch { report('psle-print-bank-failed'); }
+    }
+    return { ok: true, items: ids.map(id => {
+      const q = p.byId.get(id);
+      const bank = p.map[id] ? banks.get(String(p.map[id])) : null;
+      const view = printView(bank);
+      // No bank question, or one with no answer on it: the paper's own key, as CER's fallback does.
+      if (!view.key.some(k => k.kind !== 'explanation')) {
+        const option = keyOption(q.ans);
+        if (q.ans) view.key.unshift({ label: 'Answer', text: plain(q.ans, 2000), part: '' });
+        if (q.detail) view.key.push({ label: 'Marking notes', text: plain(q.detail, 2000), part: '', kind: 'explanation' });
+        if (option && !q.ans) view.key.unshift({ label: 'Answer', text: String(option), part: '' });
+      }
+      return { id, year: q.year, n: q.n, bk: q.bk, marks: q.marks, topic: q.topic, title: q.title, kind: q.bk === 'A' ? 'mcq' : 'open',
+        linked: !!bank, blocks: view.blocks, key: view.key };
+    }) };
+  }
+
   // The whole answer key of one year's paper, for reading or printing.
   async function yearKey(body, at) {
     checkKeys(body, ['action', 'code', 'key', 'year']);
@@ -776,40 +917,70 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
     if (out.some(n => !(n >= 1 && n <= pages))) fail();
     return out.sort((a, b) => a - b);
   }
-  // { title, year?, ids, pages, keyPages } → { sheet } (pending until its PDF arrives).
+  // Which questions are on which page: [[ids on page 1], [ids on page 2], …], each
+  // stored as one comma-joined string (Firestore keeps no arrays inside arrays).
+  // Study Buddy then teaches a page from the key of the questions ON that page only.
+  function cleanPageIds(list, pages, ids) {
+    if (list === undefined || list === null) return null;
+    if (!Array.isArray(list) || list.length !== pages) fail();
+    const known = new Set(ids);
+    return list.map(row => {
+      if (!Array.isArray(row) || row.length > 20) fail();
+      const set = [...new Set(row)];
+      if (set.some(id => typeof id !== 'string' || !known.has(id))) fail();
+      return set.join(',');
+    });
+  }
+  // { title, year?, ids, pages?, keyPages?, pageIds? } → { sheet } (pending until its PDF
+  // arrives). Since v1.3.0 the portal asks for the sheet FIRST and lays the pages out
+  // once, so the page count, the key pages and pageIds come with the upload.
   async function sheetNew(body, at) {
-    checkKeys(body, ['action', 'code', 'key', 'title', 'year', 'ids', 'pages', 'keyPages']);
+    checkKeys(body, ['action', 'code', 'key', 'title', 'year', 'ids', 'pages', 'keyPages', 'pageIds']);
     const record = await buyerFrom(body, at);
     const title = text(body.title, LIMITS.sheetTitleLength, { min: 1 });
     const year = body.year === undefined || body.year === '' ? '' : String(body.year);
     if (year && !YEAR.test(year)) fail();
-    const pages = Math.floor(Number(body.pages));
-    if (!(pages >= 1 && pages <= LIMITS.sheetPages)) fail('sheet-too-long');
+    const later = body.pages === undefined || body.pages === null;
+    const pages = later ? 0 : Math.floor(Number(body.pages));
+    if (!later && !(pages >= 1 && pages <= LIMITS.sheetPages)) fail('sheet-too-long');
     if (!Array.isArray(body.ids) || !body.ids.length || body.ids.length > LIMITS.sheetQuestions) fail();
     const p = await papers(at);
     const ids = [...new Set(body.ids)];
     if (ids.some(id => typeof id !== 'string' || !QUESTION_ID.test(id) || !p.byId.has(id))) fail('question-not-found');
-    const keyPages = cleanPageList(body.keyPages, pages);
-    if (keyPages.length >= pages) fail();
+    const keyPages = later ? [] : cleanPageList(body.keyPages, pages);
+    if (!later && keyPages.length >= pages) fail();
+    const pageIds = later ? null : cleanPageIds(body.pageIds, pages, ids);
     await store.countAttempts([{ id: 'psle-sheet-' + record.code + '-' + sgDayKey(at), maximum: LIMITS.sheetsPerDay, expiresAt: at + 2 * DAY }], 'sheet-limit');
     const sheet = { id: newSheetId(), code: record.code, title, year, ids, pages, keyPages, level: 'P6', status: 'pending', createdAt: at };
+    if (pageIds) sheet.pageIds = pageIds;
     await store.createSheet(sheet);
     return { ok: true, sheet: sheetView(sheet) };
   }
-  // { sheet, pdf: base64 } → stored; the sheet is ready for Study Buddy.
+  // { sheet, pdf: base64, pages?, keyPages?, pageIds? } → stored; the sheet is ready for
+  // Study Buddy. pages is required here when sheetNew did not have it.
   async function sheetUpload(body, at) {
-    checkKeys(body, ['action', 'code', 'key', 'sheet', 'pdf']);
+    checkKeys(body, ['action', 'code', 'key', 'sheet', 'pdf', 'pages', 'keyPages', 'pageIds']);
     const record = await buyerFrom(body, at);
     if (typeof body.sheet !== 'string' || !SHEET_ID.test(body.sheet)) fail();
     if (typeof body.pdf !== 'string' || body.pdf.length > Math.ceil(LIMITS.sheetBytes * 4 / 3) + 8 || !/^[A-Za-z0-9+/]+=*$/.test(body.pdf)) fail('sheet-too-big');
     const sheet = await store.getSheet(body.sheet);
     if (!sheet || sheet.code !== record.code) throw new ShopError(404, 'sheet-not-found');
     if (sheet.status === 'ready') return { ok: true, sheet: sheetView(sheet) };
+    const layout = {};
+    if (body.pages !== undefined && body.pages !== null) {
+      const pages = Math.floor(Number(body.pages));
+      if (!(pages >= 1 && pages <= LIMITS.sheetPages)) fail('sheet-too-long');
+      layout.pages = pages;
+      layout.keyPages = cleanPageList(body.keyPages, pages);
+      if (layout.keyPages.length >= pages) fail();
+      const pageIds = cleanPageIds(body.pageIds, pages, sheet.ids || []);
+      if (pageIds) layout.pageIds = pageIds;
+    } else if (!(sheet.pages >= 1)) fail('sheet-too-long');
     const bytes = Buffer.from(body.pdf, 'base64');
     if (bytes.length < 64 || bytes.length > LIMITS.sheetBytes || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') fail('sheet-not-pdf');
     await store.saveSheetPdf(SHEET_DIR + '/' + sheet.id + '.pdf', bytes);
-    await store.updateSheet(sheet.id, { status: 'ready', bytes: bytes.length, readyAt: at });
-    return { ok: true, sheet: sheetView(Object.assign({}, sheet, { status: 'ready' })) };
+    await store.updateSheet(sheet.id, Object.assign({ status: 'ready', bytes: bytes.length, readyAt: at }, layout));
+    return { ok: true, sheet: sheetView(Object.assign({}, sheet, layout, { status: 'ready' })) };
   }
   // Any signed-in buyer may open a sheet (it is PSLE papers they all bought): a QR code
   // on a printed sheet opens on whichever device scans it.
@@ -835,9 +1006,13 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
     const list = await store.listSheets(record.code, LIMITS.sheetList);
     return { ok: true, sheets: list.filter(s => s.status === 'ready').map(sheetView) };
   }
-  // The PSLE key for the questions on a sheet, in Study Buddy's keyRows shape.
-  function sheetKeyRows(sheet, p) {
-    return (sheet.ids || []).map(id => p.byId.get(id)).filter(Boolean).map(q => ({
+  // The PSLE key for the questions on ONE page of a sheet, in Study Buddy's keyRows
+  // shape. A 43-page topic sheet used to send the key to every question on it with
+  // every page, which made each answer slow enough to time out ("Study Buddy is busy").
+  function sheetKeyRows(sheet, p, page) {
+    const onPage = Array.isArray(sheet.pageIds) && typeof sheet.pageIds[page - 1] === 'string' ? sheet.pageIds[page - 1].split(',').filter(Boolean) : null;
+    const ids = onPage && onPage.length ? onPage : (sheet.ids || []).slice(0, LIMITS.askKeyRows);
+    return ids.map(id => p.byId.get(id)).filter(Boolean).map(q => ({
       question: 'PSLE ' + q.year + ' Booklet ' + q.bk + ' Question ' + q.n, marks: q.marks,
       answer: plain(q.ans + (q.detail ? ' (' + q.detail + ')' : ''), 600)
     }));
@@ -863,16 +1038,25 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
     if (!ai) throw new ShopError(503, 'ai-unavailable');
     const p = await papers(at);
     await aiQuota(record, 'buddy', at);
-    let reply;
-    try {
-      const input = teach.inputData({ page, level: sheet.level || 'P6', keyRows: sheetKeyRows(sheet, p), working, history, message });
-      reply = teach.cleanReply(await ai.ask(JSON.stringify(input), { system: teach.teachingInstructions(sheet.level || 'P6'),
-        images: [{ mimeType: 'image/jpeg', data: body.image.slice(body.image.indexOf(',') + 1) }], effort: 'low', maxTokens: 2200, timeoutMs: 55000, detail: 'high' }));
-    } catch (error) {
-      report('psle-sheet-ask-failed ' + (error && error.code || ''));
-      throw new ShopError(503, 'ai-busy');
+    const input = JSON.stringify(teach.inputData({ page, level: sheet.level || 'P6', keyRows: sheetKeyRows(sheet, p, page), working, history, message }));
+    const image = [{ mimeType: 'image/jpeg', data: body.image.slice(body.image.indexOf(',') + 1) }];
+    // A reasoning model can spend a small token budget thinking and return nothing
+    // ('too-long'), or take too long on a dense page. One more try, with room to
+    // answer and the page read at normal detail, before the child is told it is busy.
+    const tries = [{ maxTokens: 6000, timeoutMs: 45000, detail: 'high' }, { maxTokens: 9000, timeoutMs: 45000, detail: 'low' }];
+    let reply = '', reason = '';
+    for (const t of tries) {
+      try {
+        reply = teach.cleanReply(await ai.ask(input, Object.assign({ system: teach.teachingInstructions(sheet.level || 'P6'), images: image, effort: 'low' }, t)));
+        if (reply) break;
+        reason = 'empty';
+      } catch (error) {
+        reason = String(error && error.code || 'failed').slice(0, 30);
+        report('psle-sheet-ask-failed ' + reason);
+        if (['bad-key', 'not-configured'].includes(reason)) break;
+      }
     }
-    if (!reply) throw new ShopError(503, 'ai-busy');
+    if (!reply) throw new ShopError(503, 'ai-busy', [reason || 'empty']);
     if (!history.length) store.updateCode(record.code, { chats: (Number(record.chats) || 0) + 1 }).catch(() => {});
     return { ok: true, text: reply };
   }
@@ -898,7 +1082,7 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
         answer: () => answer(body, at), yearKey: () => yearKey(body, at), check: () => check(body, at), mark: () => mark(body, at),
         buddy: () => buddy(body, at), signOut: () => signOut(body, at),
         sheetNew: () => sheetNew(body, at), sheetUpload: () => sheetUpload(body, at), sheetOpen: () => sheetOpen(body, at),
-        sheetList: () => sheetList(body, at), sheetAsk: () => sheetAsk(body, at) };
+        sheetList: () => sheetList(body, at), sheetAsk: () => sheetAsk(body, at), printSet: () => printSet(body, at) };
       if (!Object.prototype.hasOwnProperty.call(handlers, action)) fail('unknown-action');
       return res.status(action === 'enter' ? 201 : 200).json(await handlers[action]());
     } catch (error) {
@@ -988,7 +1172,7 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
 module.exports = {
   PSLE_ROOT, CODES, SHEETS, SHEET_DIR, SHEET_ID, PAGE_URL, MAIL_PREFIX, LIMITS, STATUSES, TRIAL_ADMINS, ACCESS_CODE_PATTERN, SESSION_KEY,
   newAccessCode, normalAccessCode, showAccessCode, newSessionKey, sha256, accessLink, adminCode,
-  mergePapers, mergeConcepts, publishedAppUrl, appSourceHash, cleanPaperQuestion, keyOption, listItem, bankView, youtubeId, cleanVideos, cleanLinks, readContent, videoFor,
+  mergePapers, mergeConcepts, printView, printAnswerLines, publishedAppUrl, appSourceHash, cleanPaperQuestion, keyOption, listItem, bankView, youtubeId, cleanVideos, cleanLinks, readContent, videoFor,
   MARK_SYSTEM, BUDDY_SYSTEM, questionContext, answerKeyText, markPrompt, cleanMark, buddyPrompt, cleanMessages,
   codeMail, welcomeMail, plain, sgDayKey, fmtMoment,
   createPsleService

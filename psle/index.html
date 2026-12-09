@@ -18,6 +18,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#056C76">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Space+Mono:wght@700&display=swap">
 <link rel="icon" href="../assets/branding/polymath-learning-centre.png">
 <link rel="apple-touch-icon" href="../assets/app-icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -332,43 +333,62 @@
 
   /* ─── v1.1.0: the A4 pages (PDF, print and Study Buddy are the same pages) ─── */
   .a4-stage { position: fixed; left: 0; top: 0; width: 794px; z-index: -1; pointer-events: none; opacity: 1; }
-  .a4 { width: 794px; height: 1123px; background: #fff; color: #000; position: relative; overflow: hidden; font-family: var(--font); font-size: 14.5px; line-height: 1.45; box-sizing: border-box; }
-  .a4.a4-pool { height: auto; }
-  .a4-body { position: absolute; left: 57px; right: 57px; top: 44px; height: 1019px; overflow: hidden; }
-  .a4-pool .a4-body { position: static; margin: 0 57px; }
-  .a4-block { width: 100%; }
-  .a4-foot { position: absolute; left: 57px; right: 57px; bottom: 22px; display: flex; justify-content: space-between; font-size: 10.5px; color: #666; border-top: 1px solid #ddd; padding-top: 6px; }
-  .a4-front { text-align: center; padding-top: 70px; }
-  .a4-front .a4-logo { height: 96px; }
-  .a4-front h1 { font-size: 34px; margin: 20px 0 6px; letter-spacing: -0.4px; }
-  .a4-front .a4-sub { font-size: 16px; color: #333; }
-  .a4-qr-big { width: 200px; margin: 60px auto 10px; }
-  .a4-qr-big svg, .a4-qr svg { width: 100%; height: auto; display: block; }
-  .a4-qr-cap { font-size: 14px; color: #222; max-width: 470px; margin: 0 auto; }
-  .a4-fields { margin: 60px auto 0; text-align: left; width: 460px; font-size: 16px; }
-  .a4-fields div { border-bottom: 1px solid #000; padding: 26px 0 4px; }
-  .a4-booklet { font-size: 19px; margin: 4px 0 6px; padding-bottom: 4px; border-bottom: 2px solid #056C76; color: #056C76; }
-  .a4-q { padding: 8px 0 12px; border-bottom: 1px solid #ccc; overflow: hidden; }
-  .a4-q h3 { font-size: 16px; margin: 0 0 6px; }
-  .a4-q h3 small { font-weight: 400; color: #444; font-size: 12.5px; }
-  .a4-q p { margin: 0 0 6px; white-space: pre-line; }
-  .a4-q img { max-width: 470px; max-height: 330px; display: block; margin: 6px 0; }
-  .a4-q img.a4-optimg { max-width: 160px; max-height: 110px; display: inline-block; vertical-align: middle; margin: 2px 6px; }
-  .a4-cap { font-size: 12px; color: #555; margin: -2px 0 6px; }
-  .a4-q table { border-collapse: collapse; margin: 6px 0; } .a4-q td { border: 1px solid #555; padding: 3px 7px; font-size: 13px; }
-  .a4-opts div { margin: 0 0 3px; }
-  .a4-qr { float: right; width: 92px; margin: 0 0 6px 14px; text-align: center; font-size: 9.5px; line-height: 1.15; color: #444; }
-  .a4-ref { font-size: 13px; color: #555; font-style: italic; }
-  .a4-app { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; font-size: 12px; color: #333; }
-  .a4-app svg { width: 72px; height: auto; flex: none; }
-  .a4-lines { margin-top: 6px; }
-  .a4-lines div { border-bottom: 1px solid #888; height: 30px; font-size: 12.5px; color: #555; padding-top: 10px; box-sizing: border-box; }
-  .a4-mcq { margin-top: 6px; }
-  .a4-key { background: #f3f7f7; border-left: 3px solid #056C76; padding: 6px 10px; margin-top: 6px; font-size: 13px; }
-  .a4-keytitle { font-size: 20px; margin: 0 0 10px; }
-  .a4-keyrow { padding: 6px 0; border-bottom: 1px solid #ddd; font-size: 13.5px; }
-  .a4-keymarks { color: #555; }
-  .a4-keynote { color: #444; font-size: 12px; margin-top: 2px; }
+  /* ─── v1.3.0: CER's printed PSLE paper (app.js buildWorksheetHtml + index.html print CSS),
+     scoped to .cer-sheet. Each sheet is a whole A4 page with CER's margins inside it,
+     so the printout, the PDF and Study Buddy are the same page. ─── */
+  .cer-pool { width: 178mm; background: #fff; font-family: 'DM Sans', 'Segoe UI', sans-serif; font-size: 11pt; line-height: 1.5; color: #000; }
+  .cer-sheet { width: 210mm; height: 297mm; box-sizing: border-box; padding: 18mm 16mm 20mm 16mm; background: #fff; color: #000; overflow: hidden; position: relative;
+    font-family: 'DM Sans', 'Segoe UI', sans-serif; font-size: 11pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cer-sheet.cer-cover { padding: 0; }
+  .cer-sheet .print-cover-page.wc-cover.print-cover-bleed { width: 210mm; min-height: 296.5mm; height: 296.5mm; margin: 0; padding: 12.7mm 14.8mm 10.58mm; }
+  .cer-plain-cover { text-align: center; padding-top: 60mm; } .cer-plain-cover img { height: 40mm; } .cer-plain-cover h1 { font-size: 26pt; }
+  .cer-sheet .print-question-page { display: flex; flex-direction: column; height: 258mm; }
+  .cer-sheet .print-page-content { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .cer-sheet .print-page-footer { flex: none; padding-top: 8pt; border-top: .75pt solid #bbb; display: flex; align-items: center; gap: 8pt; }
+  .cer-sheet .print-page-footer img { width: 22pt; height: 22pt; object-fit: contain; flex-shrink: 0; }
+  .cer-sheet .print-page-footer .print-footer-text { font-size: 5.5pt; color: #888; line-height: 1.3; font-style: italic; }
+  .cer-sheet .print-page-number { flex: none; margin-top: 5pt; text-align: center; font-size: 8pt; letter-spacing: .14em; color: #777; }
+  .cer-pool .print-q-header, .cer-sheet .print-q-header { border-bottom: 2pt solid #000; padding-bottom: 8pt; margin-bottom: 16pt; display: flex; justify-content: space-between; align-items: flex-end; }
+  .cer-pool .print-q-header h2, .cer-sheet .print-q-header h2 { font-size: 14pt; font-weight: 700; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .cer-pool .print-student-info, .cer-sheet .print-student-info { border: 1pt solid #ccc; padding: 8pt 12pt; margin-bottom: 16pt; display: flex; gap: 24pt; font-size: 10pt; }
+  .cer-pool .print-student-info span, .cer-sheet .print-student-info span { flex: 1; min-width: 0; padding-bottom: 2pt; }
+  .cer-sb-strip { display: flex; gap: 12pt; align-items: center; border: 1pt solid #cfe5e7; background: #f3fafa; border-radius: 6pt; padding: 6pt 10pt; margin: -6pt 0 14pt; font-size: 9pt; line-height: 1.4; color: #17323a; }
+  .cer-sb-strip svg { width: 62pt; height: 62pt; flex: none; }
+  .cer-pool .print-text-block, .cer-sheet .print-text-block { margin-bottom: 10pt; font-size: 11pt; line-height: 1.6; overflow-wrap: break-word; }
+  .cer-pool .print-text-block img, .cer-sheet .print-text-block img { display: block; margin: 6pt 0; max-width: 100%; max-height: 92mm; object-fit: contain; }
+  .cer-pool img.print-img-sm, .cer-sheet img.print-img-sm { max-height: 60mm; }
+  .cer-pool img.print-img-lg, .cer-sheet img.print-img-lg { max-height: 140mm; }
+  .cer-pool img.print-img-full, .cer-sheet img.print-img-full { max-height: 170mm; }
+  .cer-pool .print-text-block.print-has-part, .cer-sheet .print-text-block.print-has-part { position: relative; min-height: 17.6pt; }
+  .cer-pool .print-part-label, .cer-sheet .print-part-label { position: absolute; left: 0; top: 0; box-sizing: border-box; padding-right: 6pt; font-weight: 700; font-size: 11pt; line-height: 1.6; }
+  .cer-pool .print-table, .cer-sheet .print-table { width: 100%; border-collapse: collapse; margin: 10pt 0; font-size: 10pt; }
+  .cer-pool .print-table th, .cer-pool .print-table td, .cer-sheet .print-table th, .cer-sheet .print-table td { border: 1pt solid #999; padding: 6pt 8pt; text-align: left; overflow-wrap: break-word; }
+  .cer-pool .print-table th, .cer-sheet .print-table th { background: #f0f0f0; font-weight: 600; }
+  .cer-pool .mcq-block label, .cer-sheet .mcq-block label { font-size: 11pt; line-height: 1.5; }
+  .cer-radio { flex: none; width: 13px; height: 13px; border: 1.5px solid #777; border-radius: 50%; margin-top: 4px; box-sizing: border-box; }
+  .cer-optimg { display: block; max-width: 160px; max-height: 110px; margin-top: 4px; }
+  .cer-pool .print-mcq-answer, .cer-sheet .print-mcq-answer { display: flex; align-items: center; justify-content: flex-end; gap: 8pt; margin: 6pt 0 8pt; }
+  .cer-pool .print-mcq-answer-label, .cer-sheet .print-mcq-answer-label { font-family: 'Space Mono', ui-monospace, monospace; font-size: 9pt; letter-spacing: .04em; font-weight: 700; color: #555; }
+  .cer-pool .print-mcq-answer-slot, .cer-sheet .print-mcq-answer-slot { display: inline-block; width: 52pt; height: 24pt; border: 1.5pt solid #999; border-radius: 4pt; }
+  .cer-pool .print-open-cer-section, .cer-sheet .print-open-cer-section { border: 1pt solid #ccc; border-radius: 4pt; margin: 10pt 0; }
+  .cer-pool .print-open-cer-label, .cer-sheet .print-open-cer-label { font-family: 'Space Mono', ui-monospace, monospace; font-size: 8pt; text-transform: uppercase; letter-spacing: .08em; padding: 4pt 10pt; font-weight: 700; border-bottom: 1pt solid #ccc; background: #f5f5f5; }
+  .cer-pool .print-open-cer-box, .cer-sheet .print-open-cer-box { padding: 6pt 10pt; min-height: 32pt; }
+  .cer-pool .print-open-line, .cer-sheet .print-open-line { border-bottom: 1pt dotted #ccc; height: 20pt; width: 100%; }
+  .cer-pool .print-open-answer-box, .cer-sheet .print-open-answer-box { border: 1.5pt solid #999; border-radius: 4pt; min-height: 32pt; margin: 4pt 0 6pt; padding: 6pt; }
+  .cer-answer-line { display: inline-block; width: 60mm; border-bottom: 1px solid #555; height: 1em; }
+  .cer-pool .print-question-separator, .cer-sheet .print-question-separator { border-top: 1pt solid #ccc; margin: 10pt 0; }
+  .cer-ak-title { font-size: 14pt; font-weight: 700; border-bottom: 2pt solid #000; padding-bottom: 8pt; margin: 0 0 16pt; }
+  .cer-pool .print-ak-question, .cer-sheet .print-ak-question { margin-bottom: 14pt; }
+  .cer-pool .print-ak-question h4, .cer-sheet .print-ak-question h4 { font-size: 11pt; font-weight: 700; margin: 0 0 4pt; }
+  .cer-pool .print-ak-fulltext, .cer-sheet .print-ak-fulltext { font-size: 10pt; line-height: 1.6; padding-left: 12pt; margin-bottom: 4pt; overflow-wrap: break-word; }
+  .cer-pool .ak-part, .cer-sheet .ak-part { font-weight: 700; font-size: 10.5pt; margin-top: 6pt; color: #222; }
+  .cer-pool .ak-part:first-child, .cer-sheet .ak-part:first-child { margin-top: 0; }
+  .cer-pool .ak-parted.ak-fullcontent, .cer-sheet .ak-parted.ak-fullcontent { padding-left: 16pt; }
+  .cer-pool .ak-sublabel.ak-parted, .cer-sheet .ak-sublabel.ak-parted { margin-left: 16pt; }
+  .cer-pool .ak-sublabel, .cer-sheet .ak-sublabel { font-family: 'Space Mono', ui-monospace, monospace; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .06em; color: #777; font-weight: 700; margin-top: 8pt; }
+  .cer-pool .print-ak-fulltext > .ak-sublabel:first-child, .cer-sheet .print-ak-fulltext > .ak-sublabel:first-child { margin-top: 0; }
+  .cer-pool .ak-sublabel.ak-expl, .cer-sheet .ak-sublabel.ak-expl { margin-top: 10pt; padding-top: 6pt; border-top: .5pt solid #ddd; }
+  .cer-pool .ak-fullcontent.ak-expl, .cer-sheet .ak-fullcontent.ak-expl { color: #333; }
   .progress-wrap { margin: 14px 0 4px; }
   .progress-wrap .note { margin-top: 6px; }
   .sb-card { display: flex; gap: 12px; align-items: flex-start; background: var(--soft, #eef6f5); border-radius: 14px; padding: 14px; margin: 12px 0; }
@@ -389,10 +409,11 @@
   #print-root { display: none; }
   @page { size: A4; margin: 0; }
   @media print {
-    #print-root.a4-print .a4 { height: 1122px; page-break-after: always; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-    #print-root.a4-print .a4:last-child { page-break-after: auto; break-after: auto; }
-    #print-root:not(.a4-print) > .onb { padding: 14mm 16mm 0; height: 296mm; box-sizing: border-box; }
-    #print-root:not(.a4-print) > div:not(.onb) { padding: 12mm; }
+    #print-root.cer-print .cer-sheet { height: 296.5mm; page-break-after: always; break-after: page; }
+    #print-root.cer-print .cer-sheet:last-child { page-break-after: auto; break-after: auto; }
+    #print-root.cer-print { font-size: 11pt; line-height: 1.5; }
+    #print-root:not(.cer-print) > .onb { padding: 14mm 16mm 0; height: 296mm; box-sizing: border-box; }
+    #print-root:not(.cer-print) > div:not(.onb) { padding: 12mm; }
     body { background: #fff; }
     body > *:not(#print-root) { display: none !important; }
     #print-root { display: block !important; color: #000; font-family: var(--font); font-size: 11pt; line-height: 1.45; }
@@ -527,10 +548,12 @@
 <div id="print-root" aria-hidden="true"></div>
 
 <script src="../vendor/qrcode-generator.js"></script>
+<!-- CER's own cover (the 🎓 PSLE Papers print uses this file): v1.3.0 -->
+<script src="../worksheet-cover.js?v=psle-1.3.0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
 <script>
-const PSLE_PAGE_VERSION = 'v1.2.0';
+const PSLE_PAGE_VERSION = 'v1.3.0';
 const API = 'https://us-central1-mathgen--app.cloudfunctions.net/';
 const PORTAL_URL = API + 'pslePortal';
 const ADMIN_URL = API + 'psleAdmin';
@@ -952,7 +975,7 @@ function renderYear(year) {
   if (browse !== 'years') { browse = 'years'; local('browse', browse); }
   renderSet({ title: 'PSLE Science ' + year, sub: countLine(qs), qs, back: 'All years', grouped: 'booklet',
     actions: '<button class="btn ghost small" type="button" id="year-key" data-year="' + year + '">🔑 Answer key</button>',
-    exportSet: () => ({ title: 'PSLE Science ' + year, short: 'PSLE ' + year, qs, year }) });
+    exportSet: () => ({ title: 'PSLE Science ' + year, cover: 'PSLE ' + year + ' Science Paper', short: 'PSLE ' + year, qs, year }) });
 }
 function renderTopic(topic, year) {
   const all = topicQs(topic);
@@ -960,7 +983,7 @@ function renderTopic(topic, year) {
   if (browse !== 'topics') { browse = 'topics'; local('browse', browse); }
   const years = [...new Set(all.map(q => q.year))];
   renderSet({ title: topic, sub: 'Every PSLE year · ' + countLine(all), qs: all, back: 'All topics',
-    exportSet: () => ({ title: topic + ' · PSLE Science past-paper questions', short: topic, qs: all, years }) });
+    exportSet: () => ({ title: topic + ' · PSLE Science past-paper questions', cover: topic, short: topic, qs: all, years }) });
 }
 function renderConcept(id) {
   const c = (home.concepts || []).find(x => x.id === id);
@@ -969,7 +992,7 @@ function renderConcept(id) {
   const qs = conceptQs(c);
   renderSet({ title: c.concept, sub: (c.topic ? c.topic + ' · ' : '') + countLine(qs), qs, back: 'All concepts', withYear: true,
     note: c.note ? '🔁 ' + escapeHtml(c.note) : '',
-    exportSet: () => ({ title: c.concept, short: 'Concept: ' + c.concept, qs }) });
+    exportSet: () => ({ title: c.concept, cover: c.concept, short: 'Concept: ' + c.concept, qs }) });
 }
 
 // ─── One question ───
@@ -1186,32 +1209,40 @@ function renderApp() {
 }
 
 // ═══════════════════════════════════════════════════════════
-// 🖨️ Export PDF / Print, with options (remembered on this device)
+// 🖨️ Print · PDF, in CER's own PSLE paper format (v1.3.0)
 //
-// v1.1.0 (Zhi Kai: "Study buddy is refer to technology from /tutor repository.
-// Which you are supposed to channel any pdf exported to the system where they can
-// do."). EVERY EXPORT IS A REAL PDF AND GOES TO STUDY BUDDY:
-//   1. sheetNew: the server gives the sheet an id first, so the front-page QR code
-//      can point at it (#sb=ID opens it in Study Buddy).
-//   2. The paper is laid out as A4 pages here (layoutPages), the same pages for
-//      the PDF, for printing, and for Study Buddy.
-//   3. Each page is photographed (html2canvas) into a PDF (pdf-lib), the libraries
-//      Study Buddy's own send uses in CER (app.js TSEND_LIBS), loaded on demand.
-//   4. sheetUpload: the PDF goes to Study Buddy; the buyer downloads or prints it.
-// The answer-key pages are listed as keyPages: they print, but Study Buddy's
-// player never shows them and never teaches from them.
+// Zhi Kai: "i want the exact format of the cer psle papers for exported questions
+// and answer key, which way neater, and my nice cover page. and my export is so
+// much faster." So the export is built the way CER's 🎓 PSLE Papers print is
+// (app.js ppDoPrint → buildWorksheetHtml → doScaleAndPrint):
+//   • CER's cover: worksheet-cover.js, the same file CER draws it with
+//     (_ppCoverHtml: subheader "Primary Science", footer "Past Year Paper").
+//   • "Question N — PSLE 2023 Q38" headings (plainNumbers + _ppPrintSource), part
+//     labels hung in the margin, CER's Claim / Evidence / Reasoning boxes ruled to
+//     the length of the model answer, CER's MCQ options and "Answer:" box, the app
+//     QR box (QuestionApps.printBlock), the copyright footer and "– N –".
+//   • CER's answer key: "Answer Key", a heading per question, its parts, and
+//     Answer / Claim / Evidence / Reasoning / Explanation under each.
+// CER's class names and print rules are copied into this page's CSS (.cer-sheet).
+//
+// FAST, like CER: one request brings every question (printSet), the pages are laid
+// out once, and Print opens straight away. The Study Buddy copy of the same pages
+// (a PDF, so the child can write on it) is made in the background while the parent
+// prints; its button comes alive when it is saved.
 // ═══════════════════════════════════════════════════════════
-const EXPORT_DEFAULTS = { booklets: 'all', content: true, qrEach: true, qrFront: true, key: 'end', lines: true, nameBox: true };
-function exportPrefs() { return Object.assign({}, EXPORT_DEFAULTS, localJson('export', {})); }
-const QR_QUICK = [['both', 'Both', true, true], ['front', 'Front page only', false, true], ['each', 'Each question only', true, false], ['none', 'No QR codes', false, false]];
+const EXPORT_DEFAULTS = { booklets: 'all', key: 'end', qrFront: true, qrApps: true, nameBox: true };
+function exportPrefs() { const p = Object.assign({}, EXPORT_DEFAULTS, localJson('export2', {})); return p; }
 const TUTOR_PLAYER = 'https://polymathlc.github.io/tutor/psle.html';
 const BRAND_LOGO_SRC = '../assets/branding/polymath-learning-centre.png';
 const PDF_LIBS = {
   html2canvas: ['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
   PDFLib: ['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js']
 };
-const A4 = { w: 794, h: 1123, top: 44, bottom: 60, side: 57, scale: 1.75, jpeg: 0.84 };
+// An A4 sheet at 96 px to the inch; CER's margins (18 / 16 / 20 / 16 mm).
+const MM = 96 / 25.4;
+const SHEET = { w: 794, h: 1123, scale: 1.4, jpeg: 0.82 };
 const MAX_PDF_BYTES = 15 * 1024 * 1024;
+const COPYRIGHT = '© Polymath Learning Centre LLP. No parts of the intellectual property of Polymath Learning Centre can be reproduced in any form without permission from Polymath Learning Centre LLP.';
 
 function loadLib(name) {
   if (window[name]) return Promise.resolve(window[name]);
@@ -1248,127 +1279,285 @@ function openExport(set) {
   const hasA = set.qs.some(q => q.bk === 'A'), hasB = set.qs.some(q => q.bk === 'B');
   const radio = (name, value, label, help) => '<label class="check"><input type="radio" name="' + name + '" value="' + value + '"' + (p[name] === value ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
   const box = (name, label, help) => '<label class="check"><input type="checkbox" name="' + name + '"' + (p[name] ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
-  modal('<h2>🖨️ Print · ' + escapeHtml(set.short || set.title) + '</h2><p class="sub">' + set.qs.length + ' question' + (set.qs.length === 1 ? '' : 's') + '. Choose what goes into your PDF; your choices are remembered on this device. The whole PDF also opens in 🤖 Study Buddy, where your child writes on it and gets hints.</p>'
+  modal('<h2>🖨️ Print · ' + escapeHtml(set.short || set.title) + '</h2><p class="sub">' + set.qs.length + ' question' + (set.qs.length === 1 ? '' : 's') + ', printed the way Polymath prints its PSLE papers: cover, questions, then the answer key. The same pages open in 🤖 Study Buddy for your child to write on.</p>'
     + '<div class="opt-group"><h3>Questions</h3>' + radio('booklets', 'all', set.year ? 'The whole paper' : 'All of them')
     + (hasA ? radio('booklets', 'A', 'Multiple choice only (Booklet A)') : '') + (hasB ? radio('booklets', 'B', 'Open-ended only (Booklet B)') : '')
     + (setYears.length > 1 ? '<label class="field" style="margin-top:8px">Years <select name="years"><option value="">Every year (' + setYears.length + ')</option>'
-      + setYears.map(y => '<option value="' + y + '">PSLE ' + y + ' only (' + set.qs.filter(q => q.year === y).length + ')</option>').join('') + '</select></label>' : '')
-    + box('content', 'Print the question wording and pictures', 'Where the portal has the question. Otherwise a line points to your printed paper.')
-    + box('lines', 'CER answer lines for open-ended questions', 'Claim, Evidence and Reasoning lines to write on.') + '</div>'
-    + '<div class="opt-group"><h3>📱 App QR codes</h3><div class="quick" id="qr-quick">' + QR_QUICK.map(q => '<button type="button" data-qq="' + q[0] + '">' + q[1] + '</button>').join('') + '</div>'
-    + box('qrFront', 'One QR code on the front page', 'Opens this very PDF in Study Buddy: write on it, get hints, check working.') + box('qrEach', 'A QR code beside each question', 'Opens that question in the portal: video, answer key and CER practice.') + '</div>'
-    + '<div class="opt-group"><h3>🔑 Answer key</h3>' + radio('key', 'end', 'At the end', 'On its own pages, so you can take them out. Study Buddy keeps them hidden.') + radio('key', 'each', 'Under each question') + radio('key', 'none', 'Leave it out') + '</div>'
-    + '<div class="opt-group"><h3>Front page</h3>' + box('nameBox', 'Name, date and score lines') + '</div>'
+      + setYears.map(y => '<option value="' + y + '">PSLE ' + y + ' only (' + set.qs.filter(q => q.year === y).length + ')</option>').join('') + '</select></label>' : '') + '</div>'
+    + '<div class="opt-group"><h3>🔑 Answer key</h3>' + radio('key', 'end', 'At the end', 'On its own pages, so you can take them out. Study Buddy keeps them hidden.') + radio('key', 'none', 'Leave it out') + '</div>'
+    + '<div class="opt-group"><h3>📱 QR codes</h3>' + box('qrFront', 'Study Buddy code on the first page', 'Scan it to do these pages in Study Buddy.')
+    + box('qrApps', 'App codes under questions that have an app', 'Scan to open the question\'s app. No sign-in needed.') + '</div>'
+    + '<div class="opt-group"><h3>Cover</h3>' + box('nameBox', 'Name, date and score on the cover') + '</div>'
     + '<div class="progress-wrap hidden" id="export-progress"><div class="progress"><i></i></div><p class="note" id="export-step"></p></div>'
-    + '<div class="modal-foot"><span class="note">Saved on this device</span><button class="btn ghost" type="button" id="export-cancel">Cancel</button><button class="btn deep" type="button" id="export-go">📄 Make my PDF</button></div>');
+    + '<div class="modal-foot"><span class="note">Saved on this device</span><button class="btn ghost" type="button" id="export-cancel">Cancel</button><button class="btn deep" type="button" id="export-go">🖨️ Make it</button></div>');
   const m = document.querySelector('.modal');
-  const syncQuick = () => {
-    const each = m.querySelector('[name=qrEach]').checked, front = m.querySelector('[name=qrFront]').checked;
-    m.querySelectorAll('[data-qq]').forEach(b => { const q = QR_QUICK.find(x => x[0] === b.dataset.qq); b.classList.toggle('on', q[2] === each && q[3] === front); });
-  };
-  m.addEventListener('change', syncQuick);
-  m.querySelector('#qr-quick').addEventListener('click', e => {
-    const b = e.target.closest('[data-qq]'); if (!b) return;
-    const q = QR_QUICK.find(x => x[0] === b.dataset.qq);
-    m.querySelector('[name=qrEach]').checked = q[2]; m.querySelector('[name=qrFront]').checked = q[3]; syncQuick();
-  });
-  syncQuick();
   let cancelled = false;
   $('export-cancel').onclick = () => { cancelled = true; closeModal(); };
   $('export-go').onclick = async () => {
     const next = {
       booklets: (m.querySelector('[name=booklets]:checked') || {}).value || 'all', key: (m.querySelector('[name=key]:checked') || {}).value || 'end',
-      content: m.querySelector('[name=content]').checked, lines: m.querySelector('[name=lines]').checked, qrEach: m.querySelector('[name=qrEach]').checked,
-      qrFront: m.querySelector('[name=qrFront]').checked, nameBox: m.querySelector('[name=nameBox]').checked
+      qrFront: m.querySelector('[name=qrFront]').checked, qrApps: m.querySelector('[name=qrApps]').checked, nameBox: m.querySelector('[name=nameBox]').checked
     };
-    local('export', JSON.stringify(next));
+    local('export2', JSON.stringify(next));
+    const pickYear = (m.querySelector('[name=years]') || {}).value || '';
+    let qs = set.qs.slice();
+    if (next.booklets !== 'all') qs = qs.filter(q => q.bk === next.booklets);
+    if (pickYear) qs = qs.filter(q => q.year === pickYear);
+    if (!qs.length) { toast('No question matches those choices.', true); return; }
+    if (qs.length > 80) { toast('That is ' + qs.length + ' questions. Please print 80 or fewer at a time: choose one year or one booklet.', true); return; }
     busy($('export-go'), true, 'Making…');
-    m.querySelectorAll('input, #qr-quick button').forEach(x => { x.disabled = true; });
+    m.querySelectorAll('input, select').forEach(x => { x.disabled = true; });
     const progress = (frac, step) => {
       const wrap = $('export-progress'); if (!wrap) return;
       wrap.classList.remove('hidden'); wrap.querySelector('i').style.width = Math.round(frac * 100) + '%';
       if (step) $('export-step').textContent = step;
     };
-    const pickYear = (m.querySelector('[name=years]') || {}).value || '';
-    let qs = set.qs.slice();
-    if (next.booklets !== 'all') qs = qs.filter(q => q.bk === next.booklets);
-    if (pickYear) qs = qs.filter(q => q.year === pickYear);
-    if (!qs.length) { busy($('export-go'), false); m.querySelectorAll('input, #qr-quick button').forEach(x => { x.disabled = false; }); toast('No question matches those choices.', true); return; }
     const title = set.title + (pickYear ? ' · PSLE ' + pickYear : '') + (next.booklets === 'all' ? '' : next.booklets === 'A' ? ' · multiple choice' : ' · open-ended');
-    const r = await makeSheet({ title, year: set.year || pickYear || (setYears.length === 1 ? setYears[0] : ''), qs, opts: next, progress, isCancelled: () => cancelled });
+    const r = await makeExport({ title, coverTitle: set.cover || title, year: set.year || pickYear || (setYears.length === 1 ? setYears[0] : ''), qs, opts: next, progress, isCancelled: () => cancelled });
     if (cancelled) return;
-    if (!r.ok) { busy($('export-go'), false); m.querySelectorAll('input, #qr-quick button').forEach(x => { x.disabled = false; }); toast(r.message, true); return; }
-    showSheetReady(r);
+    if (!r.ok) { busy($('export-go'), false); m.querySelectorAll('input, select').forEach(x => { x.disabled = false; }); toast(r.message, true); return; }
+    showExportReady(r);
   };
 }
 
-// The questions, their wording and the key, then the A4 pages, then the PDF.
-async function makeSheet({ title, year, qs, opts, progress, isCancelled = () => false }) {
+// 1. one request for every question and a Study Buddy sheet id, at the same time;
+// 2. CER's pages, laid out once; 3. ready to print. The PDF follows in the background.
+async function makeExport({ title, coverTitle, year, qs, opts, progress, isCancelled = () => false }) {
   try {
-    progress(0.02, 'Getting the questions…');
+    progress(0.05, 'Getting the questions…');
     const ids = qs.map(q => q.id);
-    // The key, one year's paper at a time (a topic or concept spans several years).
-    const answers = {};
-    if (opts.key !== 'none') {
-      const want = new Set(ids);
-      for (const y of [...new Set(qs.map(q => q.year))]) {
-        const key = await call({ action: 'yearKey', year: y });
-        if (key && key.ok) key.answers.forEach(a => { if (want.has(a.id)) answers[a.id] = a; });
-      }
-    }
-    const content = {};
-    if (opts.content) {
-      const linked = qs.filter(q => q.linked);
-      let doneN = 0;
-      for (let i = 0; i < linked.length; i += 4) {
-        if (isCancelled()) return { ok: false };
-        await Promise.all(linked.slice(i, i + 4).map(async q => {
-          const r = await call({ action: 'question', id: q.id });
-          if (r.ok) content[q.id] = r.question;
-          progress(0.02 + 0.2 * (++doneN / Math.max(1, linked.length)));
-        }));
-      }
-    }
-    progress(0.24, 'Loading the PDF maker…');
-    await Promise.all([loadLib('html2canvas'), loadLib('PDFLib')]);
-    // A first layout, to count pages (the QR code's address is the same length, so the second layout matches).
-    const draft = blocksFor({ title, qs, content, answers, opts, sheetId: 'x'.repeat(22) });
+    const [set, made] = await Promise.all([
+      call({ action: 'printSet', ids }),
+      call({ action: 'sheetNew', title: title.slice(0, 120), year: year || '', ids })
+    ]);
+    if (!set.ok) return { ok: false, message: say(set.error) };
+    if (isCancelled()) return { ok: false };
+    const items = set.items;
+    const sheetId = made.ok ? made.sheet.id : '';
+    progress(0.3, 'Laying out the pages…');
     const stage = makeStage();
-    let pages = await layoutPages(draft, stage);
-    const keyPages = pages.map((pg, i) => (pg.key ? i + 1 : 0)).filter(Boolean);
-    if (pages.length > 60) { stage.remove(); return { ok: false, message: 'This PDF would be over 60 pages. Choose one booklet or one year at a time.' }; }
-    progress(0.3, 'Saving to Study Buddy…');
-    const made = await call({ action: 'sheetNew', title: title.slice(0, 120), year: year || '', ids, pages: pages.length, keyPages });
-    if (!made.ok) { stage.remove(); return { ok: false, message: say(made.error) }; }
-    const sheet = made.sheet;
-    pages = await layoutPages(blocksFor({ title, qs, content, answers, opts, sheetId: sheet.id }), stage);
-    if (pages.length !== sheet.pages) { stage.remove(); return { ok: false, message: 'The pages moved while the PDF was being made. Please try again.' }; }
-    const doc = await PDFLib.PDFDocument.create();
-    doc.setTitle(title); doc.setAuthor('Polymath Learning Centre'); doc.setCreator('Polymath PSLE portal');
-    const nodes = [...stage.querySelectorAll('.a4')];
-    for (let i = 0; i < nodes.length; i++) {
-      if (isCancelled()) { stage.remove(); return { ok: false }; }
-      progress(0.32 + 0.58 * (i / nodes.length), 'Making page ' + (i + 1) + ' of ' + nodes.length + '…');
-      const canvas = await html2canvas(nodes[i], { scale: A4.scale, useCORS: true, backgroundColor: '#ffffff', logging: false, width: A4.w, height: A4.h, windowWidth: A4.w + 40, scrollX: 0, scrollY: 0 });
-      const jpg = await new Promise(res => canvas.toBlob(b => res(b), 'image/jpeg', A4.jpeg));
-      const img = await doc.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
-      doc.addPage([595.28, 841.89]).drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
-    }
-    const bytes = await doc.save();
-    const printHtml = pages.map(pg => pg.html).join('');
-    stage.remove();
-    if (bytes.length > MAX_PDF_BYTES) return { ok: false, message: 'This PDF is too big to save. Choose one booklet or one year at a time.' };
-    const blob = new Blob([bytes], { type: 'application/pdf' });
-    progress(0.92, 'Sending it to Study Buddy…');
-    const up = await call({ action: 'sheetUpload', sheet: sheet.id, pdf: await blobBase64(blob) });
-    progress(1, up.ok ? 'Done' : 'Your PDF is ready, but Study Buddy could not save it.');
-    const fileName = title.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf';
-    if (up.ok) rememberSheet(up.sheet);
-    return { ok: true, sheet: up.ok ? up.sheet : null, uploadError: up.ok ? '' : say(up.error), blob, fileName, printHtml, title, pages: pages.length, keyPages };
+    const sheets = await layoutCerSheets({ title, coverTitle, items, opts, sheetId, stage, progress });
+    if (isCancelled()) { stage.remove(); return { ok: false }; }
+    if (sheets.length > 60) { stage.remove(); return { ok: false, message: 'This would be over 60 pages. Choose one booklet or one year at a time.' }; }
+    progress(1, 'Ready');
+    return { ok: true, title, sheets, stage, sheetId, sheetError: made.ok ? '' : say(made.error), items };
   } catch (e) {
     console.warn('psle export', e);
     document.querySelectorAll('.a4-stage').forEach(x => x.remove());
-    return { ok: false, message: e && e.message === 'lib-blocked' ? 'The PDF maker could not load. Check your connection, or turn off any content blocker, and try again.' : 'The PDF could not be made. Please try again.' };
+    return { ok: false, message: 'The pages could not be made. Please try again.' };
+  }
+}
+
+// ─── CER's pages ───
+function makeStage() {
+  document.querySelectorAll('.a4-stage').forEach(x => x.remove());
+  const stage = document.createElement('div');
+  stage.className = 'a4-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(stage);
+  return stage;
+}
+const keepLines = t => escapeHtml(t).replace(/\n/g, '<br>');
+// printPartBlockHtml / printPartPadPt (app.js): the label hangs in a gutter as wide as it needs.
+function partPad(lab) { const n = String(lab || '').length; return n ? Math.min(96, Math.max(26, Math.ceil(n * 5.9) + 8)) : 0; }
+function partBlock(lab, inner) {
+  if (!lab) return '<div class="print-text-block">' + (inner || '') + '</div>';
+  const pad = partPad(lab);
+  return '<div class="print-text-block print-has-part" style="padding-left:' + pad + 'pt;"><span class="print-part-label" style="width:' + pad + 'pt;">' + escapeHtml(lab) + '</span>' + (inner || '') + '</div>';
+}
+const lines = n => Array.from({ length: Math.max(1, n) }, () => '<div class="print-open-line"></div>').join('');
+function appPrintBox(a) {
+  const svg = qrSvg(a.url, 'Scan to explore this question').replace('<svg ', '<svg width="128" height="128" style="width:128px;height:128px;min-width:128px;flex:none" ');
+  return '<div class="question-app-print" style="break-inside:avoid;page-break-inside:avoid;display:flex;align-items:center;gap:14px;border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:10px 0;color:#17283e;background:white">'
+    + svg + '<div><strong>' + escapeHtml(a.title) + '</strong><div style="font-size:11px;margin:4px 0">After finishing the question, scan to explore the app.</div><span style="font-size:12px;color:#124d96;text-decoration:underline">Explore this question</span></div></div>';
+}
+// One question, as buildWorksheetHtml draws it with plainNumbers.
+function cerQuestionHtml(it, index, opts) {
+  const source = 'PSLE ' + it.year + ' Q' + it.n;
+  let h = '<div class="print-q-header print-q-header-plain"><h2>' + escapeHtml('Question ' + (index + 1) + ' — ' + source) + '</h2></div>';
+  if (!it.blocks.length) {
+    h += partBlock('', '<i>' + escapeHtml(it.title || 'Question ' + it.n) + ': see PSLE ' + escapeHtml(it.year) + ' Booklet ' + it.bk + ' Question ' + it.n + ' in your printed paper.</i>');
+    h += it.kind === 'mcq' ? '<div class="print-mcq-answer"><span class="print-mcq-answer-label">Answer:</span><span class="print-mcq-answer-slot"></span></div>'
+      : '<div class="print-open-answer-box"><div class="print-open-lines">' + lines(4) + '</div></div>';
+    return h;
+  }
+  for (const b of it.blocks) {
+    if (b.t === 'text') h += partBlock(b.opens ? b.part : '', keepLines(b.text));
+    else if (b.t === 'image') h += '<div class="print-text-block"><img' + (b.cls ? ' class="' + b.cls + '"' : '') + ' src="' + escapeHtml(b.url) + '" crossorigin="anonymous" alt="Image" style="' + (b.scale ? 'width:' + b.scale + '%;height:auto;max-width:100%' : 'height:auto;max-width:70%') + '"></div>';
+    else if (b.t === 'table') h += '<table class="print-table">' + b.rows.map((r, i) => '<tr>' + r.map(c => (i === 0 && b.head ? '<th>' : '<td>') + escapeHtml(c) + (i === 0 && b.head ? '</th>' : '</td>')).join('') + '</tr>').join('') + '</table>';
+    else if (b.t === 'mcq') {
+      h += '<div class="mcq-block" style="margin:10px 0;">' + b.options.map((o, i) => '<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border:1px solid #e2e2dc;border-radius:8px;margin-bottom:6px;"><span class="cer-radio"></span><span><b>' + (i + 1) + '.</b> '
+        + escapeHtml(o.text) + (o.image ? '<img class="cer-optimg" src="' + escapeHtml(o.image) + '" crossorigin="anonymous" alt="">' : '') + '</span></label>').join('') + '</div>';
+      h += '<div class="print-mcq-answer"><span class="print-mcq-answer-label">Answer' + (b.part ? ' ' + escapeHtml(b.part) : '') + ':</span><span class="print-mcq-answer-slot"></span></div>';
+    } else if (b.t === 'cer') {
+      h += '<div class="print-open-cer-section">' + ['claim', 'evidence', 'reasoning'].map(k => '<div class="print-open-cer-label">' + k[0].toUpperCase() + k.slice(1) + '</div><div class="print-open-cer-box">' + lines(b.lines[k]) + '</div>').join('') + '</div>';
+    } else if (b.t === 'lines') h += '<div class="print-open-answer-box"><div class="print-open-lines">' + lines(b.n) + '</div></div>';
+    else if (b.t === 'answerLine') h += '<div style="margin:10px 0;">' + (b.label ? '<span style="font-weight:600;">' + escapeHtml(b.label) + ' </span>' : '') + '<span class="cer-answer-line"></span></div>';
+    else if (b.t === 'space') h += '<div class="ws-open-lines" style="margin:10px 0;height:' + b.n * 26 + 'px;"></div>';
+    else if (b.t === 'working') h += '<div class="ws-working" style="margin:10px 0;border:1px dashed #c4c4c4;border-radius:8px;height:' + b.n * 26 + 'px;"></div>';
+    else if (b.t === 'app' && opts.qrApps) h += appPrintBox(b);
+  }
+  return h;
+}
+// The answer key row for one question (_akSectionsHtml).
+function cerKeyHtml(it, index) {
+  let h = '<h4>' + escapeHtml('Question ' + (index + 1) + ' — PSLE ' + it.year + ' Q' + it.n) + '</h4><div class="print-ak-fulltext">';
+  let shown = null;
+  const secs = it.key.length ? it.key : [{ label: '', text: 'No answer recorded.', part: '' }];
+  for (const s of secs) {
+    const p = s.part || '';
+    if (p && p !== shown) { h += '<div class="ak-part">' + escapeHtml(p) + '</div>'; shown = p; }
+    if (!p) shown = null;
+    const ex = s.kind === 'explanation' ? ' ak-expl' : '';
+    if (s.label) h += '<div class="ak-sublabel' + (p ? ' ak-parted' : '') + ex + '">' + escapeHtml(s.label) + '</div>';
+    h += '<div class="ak-fullcontent' + (p ? ' ak-parted' : '') + ex + '">' + keepLines(s.text) + '</div>';
+  }
+  return h + '</div>';
+}
+function coverHtml(coverTitle, opts) {
+  if (!window.WorksheetCover) return '<div class="cer-plain-cover"><img src="' + BRAND_LOGO_SRC + '" alt="Polymath Learning Centre"><h1>' + escapeHtml(coverTitle) + '</h1><p>Primary Science · Past Year Paper</p></div>';
+  return window.WorksheetCover.render({ subject: 'science', header: 'Polymath Learning Centre', title: coverTitle, subheader: 'Primary Science', footer: 'Past Year Paper',
+    fields: !!opts.nameBox, nameLabel: 'Name', dateLabel: 'Date', score: !!opts.nameBox, className: 'print-front-page print-cover-page print-cover-bleed' });
+}
+function newSheet(stage, kind) {
+  const el = document.createElement('div');
+  el.className = 'cer-sheet' + (kind === 'cover' ? ' cer-cover' : '');
+  if (kind !== 'cover') el.innerHTML = '<div class="print-question-page"><div class="print-page-content"></div></div>';
+  stage.appendChild(el);
+  return el;
+}
+function waitImages(root, progress) {
+  const imgs = [...root.querySelectorAll('img')].filter(img => !(img.complete && img.naturalWidth));
+  let done = 0;
+  return Promise.all(imgs.map(img => new Promise(ok => {
+    let retried = false;
+    const fin = () => { done++; if (progress) progress(0.3 + 0.55 * done / imgs.length, 'Loading pictures ' + done + '/' + imgs.length + '…'); ok(); };
+    img.addEventListener('load', fin, { once: true });
+    img.addEventListener('error', () => { if (!retried) { retried = true; img.removeAttribute('crossorigin'); img.src = img.src; } else { img.remove(); fin(); } });
+    setTimeout(fin, 9000);
+  })));
+}
+// CER's packer: questions follow one another on a sheet, divided by a rule, and a
+// question that does not fit starts the next sheet; the key flows row by row.
+async function layoutCerSheets({ title, coverTitle, items, opts, sheetId, stage, progress }) {
+  // Every chunk is laid out once in a measuring column (178 mm), so pictures load first.
+  const chunks = [];
+  items.forEach((it, i) => chunks.push({ html: cerQuestionHtml(it, i, opts), ids: [it.id], first: i === 0 }));
+  if (opts.key === 'end') {
+    chunks.push({ html: '<h2 class="cer-ak-title">Answer Key</h2>', key: true, head: true });
+    items.forEach((it, i) => chunks.push({ html: cerKeyHtml(it, i), key: true, ids: [] }));
+  }
+  const pool = document.createElement('div');
+  pool.className = 'cer-pool';
+  pool.innerHTML = chunks.map((c, i) => '<div class="' + (c.key ? 'print-ak-question' : 'print-question-chunk') + '" data-i="' + i + '">' + c.html + '</div>').join('');
+  stage.appendChild(pool);
+  await waitImages(pool, progress);
+  const sheets = [];
+  // The cover.
+  const cover = newSheet(stage, 'cover');
+  cover.innerHTML = coverHtml(coverTitle, opts);
+  sheets.push({ el: cover, key: false, ids: [], cover: true });
+  let sheet = null, content = null;
+  // The content box is a flex child of a fixed 258 mm page: it overflows (scrollHeight > clientHeight) when a chunk does not fit.
+  const over = () => content.scrollHeight - content.clientHeight;
+  const fresh = key => {
+    sheet = newSheet(stage);
+    content = sheet.querySelector('.print-page-content');
+    if (key) { const page = sheet.querySelector('.print-question-page'); page.classList.add('print-answer-key-page'); }
+    sheet.querySelector('.print-question-page').insertAdjacentHTML('beforeend', '<div class="print-page-footer"><img src="' + BRAND_LOGO_SRC + '" alt="Polymath"><span class="print-footer-text">' + escapeHtml(COPYRIGHT) + '</span></div><div class="print-page-number"></div>');
+    sheets.push({ el: sheet, key: !!key, ids: [] });
+  };
+  // Page 1's strip: Name / Date (CER's _wsHeaderHtml under a cover) and the Study Buddy code.
+  const strip = (opts.nameBox ? '<div class="print-student-info"><span>Name: ___________________________</span><span>Date: _______________</span></div>' : '')
+    + (opts.qrFront && sheetId ? '<div class="cer-sb-strip">' + qrSvg(SITE + '#sb=' + sheetId, 'Scan to do these pages in Study Buddy') + '<div><b>🤖 Do these pages in Study Buddy</b><br>Scan with a phone or tablet to write on these pages and get hints, one step at a time.</div></div>' : '');
+  const nodes = [...pool.children];
+  nodes.forEach((node, i) => {
+    const c = chunks[i];
+    const needNew = !sheet || (c.key && !sheets[sheets.length - 1].key);
+    if (needNew) fresh(c.key);
+    if (c.first && strip) node.insertAdjacentHTML('afterbegin', strip);
+    const sep = content.children.length && !c.head ? (() => { if (c.key) return null; const s = document.createElement('div'); s.className = 'print-question-separator'; return s; })() : null;
+    if (sep) content.appendChild(sep);
+    content.appendChild(node);
+    if (over() > 1 && content.children.length > (sep ? 2 : 1)) {
+      if (sep) sep.remove();
+      node.remove();
+      fresh(c.key);
+      if (c.key) content.insertAdjacentHTML('beforeend', '<h2 class="cer-ak-title cer-ak-cont">Answer Key (continued)</h2>');
+      content.appendChild(node);
+    }
+    // Taller than a whole sheet on its own: shrunk to fit, never cut.
+    if (over() > 1) {
+      const extra = over(), h = node.offsetHeight, f = Math.max(0.45, (h - extra - 2) / h);
+      node.style.cssText = 'transform:scale(' + f + ');transform-origin:top left;width:' + (100 / f) + '%;margin-bottom:' + (-(1 - f) * h) + 'px';
+    }
+    sheets[sheets.length - 1].ids.push(...(c.ids || []));
+  });
+  pool.remove();
+  // "– 1 –": the cover carries no number; the first page of questions is 1.
+  let n = 0;
+  sheets.forEach(s => { const num = s.el.querySelector('.print-page-number'); if (num) num.textContent = '– ' + (++n) + ' –'; });
+  return sheets;
+}
+
+// Ready: Print at once (as CER's print does); Study Buddy and Download when the PDF is saved.
+function showExportReady(r) {
+  const state = { pdfUrl: '', sheet: null, failed: '' };
+  modal('<h2>✅ Ready to print</h2><p class="sub">' + escapeHtml(r.title) + ' · ' + r.sheets.length + ' page' + (r.sheets.length === 1 ? '' : 's') + ' with the cover' + (r.sheets.some(s => s.key) ? ', answer key at the end' : '') + '</p>'
+    + '<div class="ready-actions"><button class="btn deep" type="button" id="ready-print">🖨️ Print or save as PDF</button>'
+    + '<button class="btn ghost" type="button" id="ready-sb" disabled>🤖 Study Buddy: getting it ready…</button>'
+    + '<a class="btn ghost hidden" id="ready-dl">⬇️ Download PDF</a></div>'
+    + '<div class="sb-card"><span class="sb-face">🤖</span><div><b>Study Buddy</b><p class="note" id="ready-sb-note">Saving these pages to Study Buddy so your child can write on them and get hints. You can print in the meantime.</p>'
+    + '<div class="progress" style="margin-top:6px"><i id="ready-sb-bar" style="width:3%"></i></div></div></div>'
+    + '<div class="modal-foot"><button class="btn ghost" type="button" id="ready-close">Close</button></div>');
+  $('ready-close').onclick = () => { closeModal(); if (state.pdfUrl) setTimeout(() => URL.revokeObjectURL(state.pdfUrl), 60000); };
+  $('ready-print').onclick = () => {
+    $('print-root').innerHTML = r.sheets.map(s => s.el.outerHTML).join('');
+    $('print-root').classList.add('cer-print');
+    setTimeout(() => window.print(), 200);
+  };
+  const setNote = (text, frac) => { const n = $('ready-sb-note'), b = $('ready-sb-bar'); if (n) n.textContent = text; if (b && frac != null) b.style.width = Math.round(frac * 100) + '%'; };
+  if (!r.sheetId) { setNote((r.sheetError || 'Study Buddy could not take this one.') + ' You can still print it.', 0); const b = $('ready-sb'); if (b) b.textContent = '🤖 Study Buddy unavailable'; return; }
+  makeStudyBuddyPdf(r, (frac, text) => setNote(text, frac)).then(out => {
+    if (!out.ok) { state.failed = out.message; setNote(out.message + ' You can still print it.', 0); const b = $('ready-sb'); if (b) b.textContent = '🤖 Study Buddy could not save it'; return; }
+    state.sheet = out.sheet;
+    state.pdfUrl = URL.createObjectURL(out.blob);
+    setNote('Saved. Your child can write on these pages in Study Buddy and ask for a hint or a check of their working.', 1);
+    const b = $('ready-sb');
+    if (b) { b.disabled = false; b.textContent = '🤖 Open in Study Buddy'; b.classList.replace('ghost', 'deep'); b.onclick = () => openStudyBuddy(out.sheet.id); }
+    const d = $('ready-dl');
+    if (d) { d.href = state.pdfUrl; d.download = r.title.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf'; d.classList.remove('hidden'); }
+    if (portalTab === 'papers' && !location.hash.startsWith('#q=')) renderSheetsStrip();
+  });
+}
+// The same sheets, photographed into a PDF for Study Buddy (in the background).
+async function makeStudyBuddyPdf(r, progress) {
+  try {
+    progress(0.05, 'Loading the PDF maker…');
+    await Promise.all([loadLib('html2canvas'), loadLib('PDFLib')]);
+    const doc = await PDFLib.PDFDocument.create();
+    doc.setTitle(r.title); doc.setAuthor('Polymath Learning Centre'); doc.setCreator('Polymath PSLE portal');
+    for (let i = 0; i < r.sheets.length; i++) {
+      progress(0.08 + 0.82 * (i / r.sheets.length), 'Saving page ' + (i + 1) + ' of ' + r.sheets.length + ' to Study Buddy…');
+      const canvas = await html2canvas(r.sheets[i].el, { scale: SHEET.scale, useCORS: true, backgroundColor: '#ffffff', logging: false, width: SHEET.w, height: SHEET.h, windowWidth: SHEET.w + 40, scrollX: 0, scrollY: 0 });
+      const jpg = await new Promise(res => canvas.toBlob(b => res(b), 'image/jpeg', SHEET.jpeg));
+      const img = await doc.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+      doc.addPage([595.28, 841.89]).drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
+      await new Promise(res => setTimeout(res, 0));   // let the page breathe (Print stays clickable)
+    }
+    const bytes = await doc.save();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    if (bytes.length > MAX_PDF_BYTES) return { ok: false, message: 'These pages are too many for Study Buddy. Choose one booklet or one year at a time.' };
+    progress(0.93, 'Sending it to Study Buddy…');
+    const keyPages = r.sheets.map((s, i) => (s.key ? i + 1 : 0)).filter(Boolean);
+    const up = await call({ action: 'sheetUpload', sheet: r.sheetId, pdf: await blobBase64(blob), pages: r.sheets.length, keyPages, pageIds: r.sheets.map(s => [...new Set(s.ids)].slice(0, 20)) });
+    r.stage.remove();
+    if (!up.ok) return { ok: false, message: say(up.error) };
+    rememberSheet(up.sheet);
+    return { ok: true, sheet: up.sheet, blob };
+  } catch (e) {
+    console.warn('psle study buddy pdf', e);
+    return { ok: false, message: e && e.message === 'lib-blocked' ? 'The PDF maker could not load (check your connection or content blocker).' : 'Study Buddy could not save these pages.' };
   }
 }
 function blobBase64(blob) {
@@ -1378,137 +1567,6 @@ function blobBase64(blob) {
     fr.onerror = reject;
     fr.readAsDataURL(blob);
   });
-}
-function showSheetReady(r) {
-  const url = URL.createObjectURL(r.blob);
-  modal('<h2>✅ Your PDF is ready</h2><p class="sub">' + escapeHtml(r.title) + ' · ' + r.pages + ' page' + (r.pages === 1 ? '' : 's') + (r.keyPages.length ? ' (answer key on the last ' + (r.keyPages.length === 1 ? 'page' : r.keyPages.length + ' pages') + ')' : '') + '</p>'
-    + (r.sheet ? '<div class="sb-card"><span class="sb-face">🤖</span><div><b>It is in Study Buddy too</b><p class="note">Your child can write on these pages on a tablet or computer and ask Study Buddy for a hint or a check of their working. The front-page QR code opens it there as well.</p></div></div>'
-      : '<p class="note" style="color:var(--warn)">' + escapeHtml(r.uploadError) + ' You can still download and print it.</p>')
-    + '<div class="ready-actions">'
-    + (r.sheet ? '<button class="btn deep" type="button" id="ready-sb">🤖 Open in Study Buddy</button>' : '')
-    + '<a class="btn ' + (r.sheet ? 'ghost' : 'deep') + '" id="ready-dl" href="' + url + '" download="' + escapeHtml(r.fileName) + '">⬇️ Download PDF</a>'
-    + '<button class="btn ghost" type="button" id="ready-print">🖨️ Print</button></div>'
-    + '<div class="modal-foot"><button class="btn ghost" type="button" id="ready-close">Close</button></div>');
-  $('ready-close').onclick = () => { closeModal(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
-  if ($('ready-sb')) $('ready-sb').onclick = () => openStudyBuddy(r.sheet.id);
-  $('ready-print').onclick = () => {
-    $('print-root').innerHTML = r.printHtml;
-    $('print-root').classList.add('a4-print');
-    setTimeout(() => window.print(), 250);
-  };
-  if (portalTab === 'papers' && !location.hash.startsWith('#q=')) renderSheetsStrip();
-}
-
-// ─── The pages ───
-function makeStage() {
-  document.querySelectorAll('.a4-stage').forEach(x => x.remove());
-  const stage = document.createElement('div');
-  stage.className = 'a4-stage';
-  stage.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(stage);
-  return stage;
-}
-const imgTag = (src, cls, alt) => '<img src="' + escapeHtml(src) + '" crossorigin="anonymous"' + (cls ? ' class="' + cls + '"' : '') + ' alt="' + escapeHtml(alt || '') + '">';
-function sheetBlocks(blocks) {
-  return blocks.map(b => {
-    const part = b.part ? '<b>' + escapeHtml(b.part) + '</b> ' : '';
-    if (b.t === 'text') return '<p>' + part + escapeHtml(b.text) + '</p>';
-    if (b.t === 'image') return (part ? '<p>' + part + '</p>' : '') + imgTag(b.url) + (b.caption ? '<div class="a4-cap">' + escapeHtml(b.caption) + '</div>' : '');
-    if (b.t === 'table') return '<table>' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + escapeHtml(c) + '</td>').join('') + '</tr>').join('') + '</table>';
-    if (b.t === 'mcq') return '<div class="a4-opts">' + b.options.map((o, i) => '<div>(' + (i + 1) + ') ' + escapeHtml(o.text) + (o.image ? imgTag(o.image, 'a4-optimg') : '') + '</div>').join('') + '</div>';
-    if (b.t === 'answer') return '<div class="a4-lines">' + (part ? '<p>' + part + (b.marks ? ' <small>[' + b.marks + ']</small>' : '') + '</p>' : '') + ['Claim', 'Evidence', 'Reasoning'].map(x => '<div>' + x + ':</div>').join('') + '</div>';
-    return '';
-  }).join('');
-}
-// [{ html, alone, key, newPage }]: what goes on the pages, in order.
-function blocksFor({ title, qs, content, answers, opts, sheetId }) {
-  const blocks = [];
-  const total = qs.reduce((s, q) => s + q.marks, 0);
-  // A topic or a concept spans years: every question then says which paper it is from.
-  const multi = new Set(qs.map(q => q.year)).size > 1;
-  const name = q => (multi ? 'PSLE ' + q.year + ' · ' : '') + q.bk + ' Q' + q.n;
-  const keyHtml = a => !a ? '' : (a.option ? '<b>(' + a.option + ')</b> ' : '') + escapeHtml(a.ans) + (a.detail ? '<div class="a4-keynote">' + escapeHtml(a.detail) + '</div>' : '');
-  const sbLink = SITE + '#sb=' + sheetId;
-  blocks.push({ alone: true, html: '<div class="a4-front">' + imgTag(BRAND_LOGO_SRC, 'a4-logo', 'Polymath Learning Centre') + '<h1>' + escapeHtml(title) + '</h1>'
-    + '<div class="a4-sub">' + qs.length + ' question' + (qs.length === 1 ? '' : 's') + ' · ' + total + ' marks · Polymath Learning Centre</div>'
-    + (opts.qrFront ? '<div class="a4-qr-big">' + qrSvg(sbLink, 'Scan to do this paper in Study Buddy') + '</div><div class="a4-qr-cap"><b>🤖 Scan to do this whole PDF in Study Buddy.</b> Write on these pages on a phone, tablet or computer, and get hints and checks one step at a time.</div>' : '')
-    + (opts.nameBox ? '<div class="a4-fields"><div>Name:</div><div>Date:</div><div>Score: ______ / ' + total + '</div></div>' : '') + '</div>' });
-  let lastHead = '';
-  for (const q of qs) {
-    let head = '';
-    const group = (multi ? q.year : '') + q.bk;
-    if (group !== lastHead) {
-      lastHead = group;
-      head = '<h2 class="a4-booklet">' + (multi ? 'PSLE ' + q.year + ' · ' : '') + 'Booklet ' + q.bk + (q.bk === 'A' ? ' · multiple choice' : ' · open-ended') + '</h2>';
-    }
-    const c = content[q.id];
-    const hasCer = c && c.blocks.some(b => b.t === 'answer');
-    // A question app prints its own QR code, straight to the app (no sign-in), as CER's printBlock does.
-    const apps = opts.qrEach ? ((c && c.apps) || q.apps || []).map(a => safeAppUrl(a.url)).filter(Boolean).slice(0, 2) : [];
-    blocks.push({ html: head + '<div class="a4-q">' + (opts.qrEach ? '<div class="a4-qr">' + qrSvg(SITE + '#q=' + q.id, 'Scan to open question ' + q.n) + '<span>Video, answer<br>and practice</span></div>' : '')
-      + '<h3>' + (multi ? escapeHtml(q.year) + ' · ' : '') + 'Question ' + q.n + ' <small>(' + marksText(q.marks) + (q.topic ? ' · ' + escapeHtml(q.topic) : '') + ')</small></h3>'
-      + (c && c.blocks.length ? sheetBlocks(c.blocks) : '<p class="a4-ref">' + escapeHtml(q.title) + ': see ' + escapeHtml(q.year) + ' Booklet ' + q.bk + ' Q' + q.n + ' in your printed paper.</p>')
-      + (q.kind === 'open' && opts.lines && !hasCer ? '<div class="a4-lines"><div>Claim:</div><div>Evidence:</div><div>Reasoning:</div><div></div></div>' : '')
-      + (q.kind === 'mcq' ? '<p class="a4-mcq">Answer:&nbsp;&nbsp; ( 1 ) &nbsp; ( 2 ) &nbsp; ( 3 ) &nbsp; ( 4 )</p>' : '')
-      + apps.map(u => '<div class="a4-app">' + qrSvg(u, 'Scan to open the app') + '<span><b>🧩 Explore this question</b><br>Scan to open the app. No sign-in needed.</span></div>').join('')
-      + (opts.key === 'each' && answers[q.id] ? '<div class="a4-key"><b>Answer:</b> ' + keyHtml(answers[q.id]) + '</div>' : '')
-      + '</div>' });
-  }
-  if (opts.key === 'end' && Object.keys(answers).length) {
-    blocks.push({ key: true, newPage: true, html: '<h2 class="a4-keytitle">🔑 Answer key · ' + escapeHtml(title) + '</h2>' });
-    qs.forEach(q => blocks.push({ key: true, html: '<div class="a4-keyrow"><b>' + escapeHtml(name(q)) + '</b> <span class="a4-keymarks">(' + marksText(q.marks) + ')</span> ' + keyHtml(answers[q.id]) + '</div>' }));
-  }
-  return blocks;
-}
-// Greedy A4 planner: a block that does not fit goes to the next page; a block taller
-// than a whole page is shrunk to fit (CSS transform, which html2canvas honours).
-async function layoutPages(blocks, stage) {
-  stage.innerHTML = '';
-  const inner = A4.h - A4.top - A4.bottom;
-  // Every block is first laid out once, so its pictures load and its height is known.
-  const pool = document.createElement('div'); pool.className = 'a4 a4-pool';
-  pool.innerHTML = '<div class="a4-body" style="height:auto">' + blocks.map((b, i) => '<div class="a4-block" data-i="' + i + '">' + b.html + '</div>').join('') + '</div>';
-  stage.appendChild(pool);
-  await Promise.all([...pool.querySelectorAll('img')].map(img => img.complete && img.naturalWidth ? null : new Promise(done => {
-    let retried = false;
-    img.onload = done;
-    img.onerror = () => { if (!retried) { retried = true; img.removeAttribute('crossorigin'); img.src = img.src; } else { img.remove(); done(); } };
-    setTimeout(done, 9000);
-  })));
-  const items = [...pool.querySelectorAll('.a4-block')];
-  const pages = [];
-  let page = null;
-  const newPage = key => {
-    const el = document.createElement('div'); el.className = 'a4';
-    el.innerHTML = '<div class="a4-body"></div>';
-    stage.appendChild(el);
-    page = { el, body: el.firstChild, key: !!key, count: 0 };
-    pages.push(page);
-  };
-  items.forEach((node, i) => {
-    const b = blocks[i];
-    if (!page || b.alone || b.newPage || (page.alone) || page.key !== !!b.key) newPage(b.key);
-    page.body.appendChild(node);
-    page.count++;
-    if (page.body.scrollHeight > inner + 1 && page.count > 1) {
-      page.body.removeChild(node); page.count--;
-      newPage(b.key);
-      page.body.appendChild(node); page.count++;
-    }
-    if (page.body.scrollHeight > inner + 1) {
-      const h = node.scrollHeight, f = Math.max(0.4, (inner - 2) / h);
-      node.style.cssText = 'transform:scale(' + f + ');transform-origin:top left;width:' + (100 / f) + '%;';
-      const wrap = document.createElement('div'); wrap.style.cssText = 'height:' + Math.floor(h * f) + 'px;overflow:hidden';
-      page.body.insertBefore(wrap, node); wrap.appendChild(node);
-    }
-    if (b.alone) page.alone = true;
-  });
-  pool.remove();
-  const title = (blocks.length && document.title) || '';
-  pages.forEach((pg, i) => {
-    pg.el.insertAdjacentHTML('beforeend', '<div class="a4-foot"><span>© Polymath Learning Centre · polymathlc.com.sg/psle</span><span>' + (i + 1) + ' / ' + pages.length + '</span></div>');
-  });
-  return pages.map(pg => ({ key: pg.key, html: pg.el.outerHTML }));
 }
 
 // ─── Study Buddy sheets this buyer made (this device remembers the newest) ───
@@ -1532,7 +1590,7 @@ function renderSheetsStrip() {
   box.onclick = e => { const b = e.target.closest('[data-sb]'); if (b) openStudyBuddy(b.dataset.sb); };
 }
 
-window.addEventListener('afterprint', () => { $('print-root').innerHTML = ''; $('print-root').classList.remove('a4-print'); });
+window.addEventListener('afterprint', () => { $('print-root').innerHTML = ''; $('print-root').classList.remove('cer-print'); });
 
 // ─── Modal ───
 function modal(html, wide) {
