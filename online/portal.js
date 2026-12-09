@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.24.0';  // v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.25.0';  // v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -2307,10 +2307,15 @@
     if (!resp.ok) throw new Error('the answer key could not be read (HTTP ' + resp.status + ')');
     return resp.text();
   }
-  async function copyWorksheet(fromId, courseId, course, seq, bring) {
-    // Duplicate class copies the answer key alone; 📂 Browse Ans Key says
-    // what comes along (answer key, videos), and files the copy under the
-    // class's own day and session so Ans Key shows it in that lesson.
+  async function copyWorksheet(fromId, courseId, course, seq, bring, dup) {
+    // Duplicate class (v1.25.0) copies a CLEAN worksheet unless the teacher
+    // ticks "Start from this class's writing" (dup.withAnswers): a copy that
+    // carries Monday's writing gives Wednesday Monday's answer key, its
+    // "done" pages and its progress, which is exactly what "why is the wed
+    // worksheet synced with monday" was. Recordings never come along.
+    // 📂 Browse Ans Key says what comes along (answer key, videos), and files
+    // the copy under the class's own day and session so Ans Key shows it in
+    // that lesson.
     var b = bring || { answers: true, videos: false };
     var snap = await db.collection(WORKSHEETS).doc(fromId).get();
     if (!snap.exists) throw new Error('it is no longer in Ans Key');
@@ -2324,7 +2329,8 @@
     var payload = Core.worksheetCopy(d, { id: ref.id, storageDir: STORAGE_DIR, courseId: courseId, seq: seq, fromId: fromId,
       level: course.level, subject: course.subject, by: state.user.email, teacherEmail: TEACHER_EMAIL });
     await storage.ref(payload.storagePath).put(pdf, { contentType: 'application/pdf' });
-    var answers = bring ? Core.pickAnnotations(await readAnnotationsText(d), b) : Core.stripLessonRecordings(await readAnnotationsText(d));
+    var answers = bring ? Core.pickAnnotations(await readAnnotationsText(d), b)
+      : (dup && dup.withAnswers ? Core.stripLessonRecordings(await readAnnotationsText(d)) : Core.pickAnnotations('[]', {}));
     if (bring) {
       payload.wsDay = course.day || '';
       payload.wsSlot = (course.slot === 0 || course.slot === 1 || course.slot === 2) ? course.slot : null;
@@ -2349,17 +2355,21 @@
   function duplicateCourse(course) {
     if (!course) return;
     var ids = Core.courseIds(course);
-    var job = { phase: 'ask', done: 0, failed: [], total: ids.length };
+    var job = { phase: 'ask', done: 0, failed: [], total: ids.length, withAnswers: false };
     var modal = openModal(function () {
       var head = '<div class="modal-head"><div><div class="eyebrow">Duplicate class</div><h2>' + h(Core.courseTitle(course)) + '</h2></div>' +
         (job.phase === 'copying' ? '' : '<button class="btn btn-ghost btn-icon" type="button" data-modal-close aria-label="Close">✕</button>') + '</div>';
       if (job.phase === 'ask') {
         return head + '<p>The copy keeps the level (' + h(course.level) + '), the subject (' + h(Core.subjectLabel(course.subject)) + ') and ' +
-          (ids.length ? 'all ' + ids.length + ' worksheet' + (ids.length === 1 ? '' : 's') + ' in the same order, with their answer keys.' : 'no worksheets yet.') + '</p>' +
+          (ids.length ? 'all ' + ids.length + ' worksheet' + (ids.length === 1 ? '' : 's') + ' in the same order, as new copies of its own.' : 'no worksheets yet.') + '</p>' +
           '<ul class="small muted" style="margin:10px 0 0 18px;line-height:1.7">' +
             '<li>It has no day or time yet. You choose the time slot next.</li>' +
             '<li>It starts not started, with nothing released to students.</li>' +
-            '<li>Lesson recordings stay with this class.</li></ul>' +
+            '<li>Its answer keys, lesson recordings and live classes are its own: nothing written or recorded in one class shows in the other.</li>' +
+            '<li>Lesson recordings and answer key PDFs stay with this class.</li></ul>' +
+          (ids.length ? '<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin-top:14px;line-height:1.5">' +
+            '<input type="checkbox" data-m="answers"' + (job.withAnswers ? ' checked' : '') + ' style="margin-top:3px">' +
+            '<span>Start from this class\'s writing (the copies get a copy of it, which is then the new class\'s own). Leave it off for clean worksheets.</span></label>' : '') +
           '<div class="modal-foot"><button class="btn btn-ghost" type="button" data-modal-close>Cancel</button>' +
           '<button class="btn btn-primary" type="button" data-m="go">Duplicate</button></div>';
       }
@@ -2368,6 +2378,8 @@
         '<div class="progress" style="margin-top:10px"><div class="done" style="width:' + pct + '%"></div></div>' +
         '<p class="small muted" style="margin-top:8px">Keep this page open until it finishes.</p>';
     }, function (e, rerender, close) {
+      var box = e.target.closest('[data-m="answers"]');
+      if (box && job.phase === 'ask') { job.withAnswers = !!box.checked; return; }
       var t = e.target.closest('[data-m="go"]');
       if (!t || job.phase !== 'ask') return;
       job.phase = 'copying'; rerender();
@@ -2383,7 +2395,7 @@
       async function worker() {
         while (next < ids.length) {
           var i = next++;
-          try { made[i] = await copyWorksheet(ids[i], ref.id, course, i); job.done++; }
+          try { made[i] = await copyWorksheet(ids[i], ref.id, course, i, null, { withAnswers: job.withAnswers }); job.done++; }
           catch (err) { job.failed.push((docName(ids[i]) || 'A worksheet') + ': ' + ((err && err.message) || err)); console.error('Copy failed', ids[i], err); }
           rerender();
         }
@@ -2994,7 +3006,7 @@
         var c = itemById(picks[i]);
         try {
           if (!c) throw new Error('it is no longer in Ans Key');
-          if (Core.libraryNeedsCopy(c.data, bring, course.id)) {
+          if (Core.libraryNeedsCopy(c.data, bring, course.id, course)) {
             made[i] = await copyWorksheet(c.id, course.id, course, Core.courseIds(course).length + i, bring);
           } else {
             made[i] = c.id;

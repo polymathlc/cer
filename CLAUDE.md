@@ -1230,7 +1230,8 @@ Run `node --test tools/consult-bridge-tests.mjs` after touching any of it.
   - It creates the course from `Core.duplicateCourseData`: `day: ''`, `slot: null`, nothing released, `copiedFrom`.
   - It then copies each worksheet, 3 at a time, with `copyWorksheet`:
     - The PDF is re-uploaded to `pdf-annotator/<newId>.pdf`. Ans Key saves `storagePath` from the doc id and deletes it with the doc, so it can never be shared.
-    - The annotations are copied with `Core.stripLessonRecordings` applied. Anything over 600 KB goes to `<newId>.annotations.json`.
+    - **Since v1.25.0 the copies start CLEAN** (`Core.pickAnnotations('[]', {})`); only the window's "Start from this class's writing" box (`job.withAnswers`, off by default) copies the writing, with `Core.stripLessonRecordings` applied. Zhi Kai: "why is the wed worksheet synced with monday. i duplicated for convenience only." A copy carrying Monday's writing gives Wednesday Monday's answer key, done pages and progress. Never turn the default back on. Anything over 600 KB goes to `<newId>.annotations.json`.
+    - 📂 Browse Ans Key copies (never joins) a worksheet with anything on it that Ans Key filed under ANOTHER lesson time (`Core.otherLessonTime(doc, course)`, the fourth argument of `libraryNeedsCopy`). Ans Key v1.235.0's 🔀 Separate classes splits worksheets that were already shared or copied.
     - `onlineCopiedFrom` is set on the copy.
   - It saves the order with `saveOrder`, then opens `courseForm` on the copy. Setting the day/slot runs `syncDocsDaySlot` on every copied worksheet.
 

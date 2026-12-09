@@ -515,7 +515,8 @@ for (const width of [1280, 390]) {
   await page.click('[data-action="duplicate-course"]');
   await page.waitForSelector('.modal [data-m="go"]');
   const ask = await page.textContent('.modal');
-  check('duplicate: the window says what is kept and what is not', /all 10 worksheets/.test(ask) && /no day or time/.test(ask) && /nothing released/.test(ask) && /recordings stay/.test(ask));
+  check('duplicate: the window says what is kept and what is not', /all 10 worksheets/.test(ask) && /no day or time/.test(ask) && /nothing released/.test(ask) && /recordings and answer key PDFs stay/.test(ask) && /are its own/.test(ask));
+  check('duplicate: bringing this class\'s writing is offered, and off', (await page.locator('.modal [data-m="answers"]').count()) === 1 && !(await page.isChecked('.modal [data-m="answers"]')));
   await page.screenshot({ path: path.join(shots, '10-duplicate-ask.png') });
   await page.click('.modal [data-m="go"]');
   await page.waitForSelector('.modal #courseTitle', { timeout: 20000 });
@@ -536,7 +537,7 @@ for (const width of [1280, 390]) {
   check('duplicate: each copy has its own PDF file', copy.worksheetIds.every((id) => after['pdfAnnotator/' + id].storagePath === 'pdf-annotator/' + id + '.pdf') &&
     await page.evaluate((ids) => ids.every((id) => !!window.__fake.files['pdf-annotator/' + id + '.pdf']), copy.worksheetIds));
   const copiedKey = JSON.parse(copies[0].annotations);
-  check('duplicate: the answer key is copied, the lesson recording is not', copiedKey.length === 1 && copiedKey[0].id === 'ink-1');
+  check('duplicate: the copies start clean: no writing, no recording (their own answer key from the first lesson)', copiedKey.length === 0 && !copies[0].answerKeys);
   check('duplicate: the copies have no day or time yet', copies.every((d) => d.wsDay === '' && d.wsSlot === null && d.hidden === false));
   // Choosing the time slot names the class and refiles every copied worksheet.
   await page.click('.modal [data-m="day"][data-v="Thursday"]');
@@ -638,8 +639,9 @@ for (const width of [1280, 390]) {
     'pdfAnnotator/c2': ws('c2', 'Term 4 · WS 2', { onlineCourseId: 'tue', onlineSeq: 1, wsDay: 'Tuesday', wsSlot: 1 }),
     'pdfAnnotator/c3': ws('c3', 'Term 4 · WS 3', { onlineCourseId: 'tue', onlineSeq: 2, wsDay: 'Tuesday', wsSlot: 1, annotations: JSON.stringify([pen('mine'), lesson('own')]) }),
     'pdfAnnotator/c4': ws('c4', 'Term 4 · WS 4', { onlineCourseId: 'tue', onlineSeq: 3, wsDay: 'Tuesday', wsSlot: 1 }),
-    // The Ans Key library: a taught worksheet with answers, two lessons and a key PDF…
-    'pdfAnnotator/L1': ws('L1', 'Ratio warm-up', { wsDay: 'Monday', wsDate: '2026-10-05', annotations: JSON.stringify([pen('a1'), pen('a2'), lesson('v1'), lesson('v2')]),
+    // The Ans Key library: a worksheet taught in THIS lesson time with answers, two lessons and a key PDF
+    // (one taught in another lesson time is copied instead, since v1.25.0: online-portal-tests)…
+    'pdfAnnotator/L1': ws('L1', 'Ratio warm-up', { wsDay: 'Tuesday', wsSlot: 1, wsDate: '2026-10-05', annotations: JSON.stringify([pen('a1'), pen('a2'), lesson('v1'), lesson('v2')]),
       answerKeys: { '2026-10-05': { url: keyUrl('L1', '2026-10-05'), pages: 2 } } }),
     // …one already in another class (so it is copied, never moved)…
     'onlineCourses/mon': { title: 'P5 Mathematics · Monday 3:00pm', level: 'P5', subject: 'math', day: 'Monday', slot: 0, worksheetIds: ['L2'], currentIndex: 0, releasedThrough: 0 },

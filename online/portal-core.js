@@ -1711,11 +1711,30 @@
   }
   // Can a picked worksheet join the class as it is, or must it be copied?
   // Only one in no class, with everything it carries wanted, joins as it is.
-  function libraryNeedsCopy(doc, bring, courseId) {
+  // A worksheet already TAUGHT in another lesson time (Ans Key filed it under
+  // another day or session) with anything on it is that lesson's, so it is
+  // copied too: joined as it is, the two classes would share one answer key,
+  // one set of recordings and one live class page (v1.25.0, "why is the wed
+  // worksheet synced with monday").
+  function otherLessonTime(doc, course) {
+    var d = doc || {}, c = course;
+    if (!c || typeof c !== 'object') return false;
+    var day = String(d.wsDay || ''), slot = d.wsSlot;
+    var hasSlot = slot === 0 || slot === 1 || slot === 2;
+    if (!day && !hasSlot) return false;
+    var cDay = String(c.day || ''), cSlot = c.slot;
+    var cHasSlot = cSlot === 0 || cSlot === 1 || cSlot === 2;
+    if (!cDay && !cHasSlot) return false;
+    if (day && cDay && day !== cDay) return true;
+    if (hasSlot && cHasSlot && slot !== cSlot) return true;
+    return false;
+  }
+  function libraryNeedsCopy(doc, bring, courseId, course) {
     var d = doc || {}, b = bring || {};
     if (d.onlineCourseId && d.onlineCourseId !== courseId) return true;
     if (d.onlineCourseId === courseId) return false;
     var info = libraryInfo(d);
+    if ((info.answers || info.videos || info.keys) && otherLessonTime(d, course)) return true;
     if (info.answers && !b.answers) return true;
     if (info.videos && !b.videos) return true;
     if (info.keys && !b.answers) return true;
@@ -1914,7 +1933,7 @@
     watchLink: watchLink, VIDEO_PAGE: VIDEO_PAGE, videoPackCode: videoPackCode, videoPlaylistOf: videoPlaylistOf, videoPageLink: videoPageLink,
     videoPlaylistCurrent: videoPlaylistCurrent, lessonDayKey: lessonDayKey, recordingDays: recordingDays,
     answerKeyUrlOk: answerKeyUrlOk, answerKeysOf: answerKeysOf, classDays: classDays,
-    libraryInfo: libraryInfo, libraryMatches: libraryMatches, libraryOrder: libraryOrder, libraryNeedsCopy: libraryNeedsCopy,
+    libraryInfo: libraryInfo, libraryMatches: libraryMatches, libraryOrder: libraryOrder, libraryNeedsCopy: libraryNeedsCopy, otherLessonTime: otherLessonTime,
     placeWorksheets: placeWorksheets, mergeAnnotations: mergeAnnotations, pickAnnotations: pickAnnotations,
     mergeAnswerKeyMaps: mergeAnswerKeyMaps, libraryBringLabel: libraryBringLabel,
     courseIds: courseIds, currentIndex: currentIndex, releasedThrough: releasedThrough, releasedCount: releasedCount, lockedCount: lockedCount,
