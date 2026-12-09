@@ -97,6 +97,8 @@ function memoryStore() {
     async sendMail(id, message, code, fields) { mail.set(id, message); Object.assign(tests.get(code), fields); },
     async saveScan(code, page, data) { const m = scans.get(code) || {}; m[String(page)] = { page, image: data.image, at: data.at }; scans.set(code, m); },
     async getScans(code, only = null) { const m = clone(scans.get(code) || {}); if (!only) return m; const o = {}; for (const p of only) if (m[p]) o[p] = m[p]; return o; },
+    images: new Map(),
+    async saveImage(path, bytes) { this.images.set(path, bytes); return 'data:image/jpeg;base64,' + bytes.toString('base64'); },
     async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
     async clearScans(code) { scans.delete(code); },
     async getStudent(id) { const x = students.get(id); return x ? clone(Object.assign({ id }, x)) : null; },
@@ -135,7 +137,7 @@ const ai = {
       return { kind: 'questions', subject: 'math', questions: [
         { label: 'Q4(a)', text: 'The ratio of boys to girls is 4 : 5. There are 36 girls. How many boys are there?', marks: 2, answer: '28', working: '36 ÷ 5 … 7 × 4 = 28', topic: 'Ratio' },
         { label: 'Q4(b)', text: 'What fraction of the pupils are boys?', marks: 1, answer: '4/9', topic: 'Ratio' },
-        { label: 'Q5', text: 'Find the area of the shaded triangle. [Triangle with base 10 cm and height 6 cm in a rectangle]', marks: 2, answer: '', topic: 'Area and Volume', hasFigure: true }] };
+        { label: 'Q5', text: 'Find the area of the shaded triangle. [Triangle with base 10 cm and height 6 cm in a rectangle]', marks: 2, answer: '', topic: 'Area and Volume', hasFigure: true, box: [430, 60, 900, 960], figure: [520, 200, 860, 800] }] };
     }
     if (options.system === D.SCAN_ANY_SYSTEM) {
       const marks = Number(/Marks available: (\d+)/.exec(prompt)[1]);
@@ -611,7 +613,31 @@ await check('📷 any scanned work: the cover gives the name and level, then mar
   assert.match(text, /Where the marks went/);
   assert.match(text, /Study plan/);
   assert.match(text, /Q4\(a\) on the paper/);
+  // ✂️ Q5's diagram was cut out of page 3 and is the question's picture.
+  assert.equal(store.images.size, 1);
+  const q6 = store.tests.get(t.code).questions.find(q => q.label === 'Q5');
+  assert.ok(q6.view.blocks.some(b => b.t === 'image' && b.crop));
   await shot(page, '24-scan-any-report-desktop');
+  const n6 = store.tests.get(t.code).questions.indexOf(q6) + 1;
+  await page.click('[data-crop="' + n6 + '"]');
+  await page.waitForSelector('#crop-box');
+  await page.waitForTimeout(300);
+  const box = await page.locator('#crop-box').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 30, box.y + box.height / 2 - 20, { steps: 4 });
+  await page.mouse.up();
+  const h = await page.locator('.crop-h.se').boundingBox();
+  await page.mouse.move(h.x + 10, h.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 60, h.y + 40, { steps: 4 });
+  await page.mouse.up();
+  await shot(page, '24b-crop-editor', false);
+  await page.click('#crop-save');
+  await page.waitForFunction(() => /Picture saved/.test(document.querySelector('.toast') ? document.querySelector('.toast').textContent : ''));
+  assert.equal(store.images.size, 2);
+  const box2 = store.tests.get(t.code).crops[q6.id].box;
+  assert.ok(box2[0] < 520 && box2[2] > 860, 'moved up and made taller: ' + box2);
   // The teacher fixes the name.
   await page.click('#edit-student');
   await page.fill('#stu-name', 'Ethan Koh Jun Wei');
@@ -756,6 +782,34 @@ await check('👥 the student signs in and sees tests, progress and the mistake 
   await page.waitForSelector('.mistake');
   assert.equal(await page.locator('.mistake').count(), open - 1, 'it leaves the To fix list');
   assert.equal(store.students.get(master.id).mistakes[m.key].status, 'fixed');
+  // 📝 A practice sheet from the mistakes, printed with its cover.
+  await page.click('#mb-practice');
+  await page.waitForSelector('#pm-go');
+  await page.selectOption('#pm-count', '8');
+  await page.waitForTimeout(500);
+  await shot(page, '42-practice-maker', false);
+  await page.click('#pm-go');
+  await page.waitForSelector('#pr-print');
+  await page.waitForTimeout(500);
+  await shot(page, '43-practice-ready', false);
+  const sheet = [...store.tests.values()].find(x => x.practice);
+  assert.equal(sheet.questions.length, 8);
+  await page.click('#pr-print');
+  await page.waitForFunction(() => window.__polymathLastPaper && /Mistake practice/.test(window.__polymathLastPaper.html), null, { timeout: 30000 });
+  assert.ok(store.tests.get(sheet.code).paper, 'the layout is kept for scanning');
+  if (SHOTS) {
+    const html = await page.evaluate(() => window.__polymathLastPaper.html);
+    const paper = await browser.newPage({ viewport: { width: 900, height: 1270 } });
+    await paper.setContent(html, { waitUntil: 'load' });
+    await paper.waitForTimeout(600);
+    await paper.screenshot({ path: join(SHOTS, '45-practice-paper.png'), fullPage: false });
+    await paper.evaluate(() => { const s = document.querySelectorAll('.sheet'); if (s[1]) s[1].scrollIntoView(); });
+    await paper.screenshot({ path: join(SHOTS, '46-practice-paper-p2.png'), fullPage: false });
+    await paper.close();
+  }
+  await page.waitForSelector('.stu-test');
+  await page.waitForTimeout(800);
+  await shot(page, '44-practice-in-my-tests');
   await page.context().close();
   // On a phone, the dashboard is remembered.
   const phone = await newPage({ width: 390, height: 844 });
