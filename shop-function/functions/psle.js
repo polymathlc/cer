@@ -80,6 +80,7 @@ const { ShopError } = require('./service');
 const { SENDER_EMAIL, SENDER_NAME, escapeHtml, validEmail } = require('./receipt');
 const { TRIAL_ADMINS, trialAdminFrom } = require('./trial');
 const teach = require('./study-buddy-teach');
+const marking = require('./study-buddy-mark');
 
 const PSLE_ROOT = Object.freeze(['trialSettings', 'pslePortal']);
 const CODES = 'codes';
@@ -1061,6 +1062,41 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
     return { ok: true, text: reply };
   }
 
+  // ✅ Mark this page (v1.5.0): Study Buddy's own ✅ Mark my work (study-buddy-mark.js) on
+  // the page in view. { sheet, page, image, working? } → { questions, score }. Counts as one
+  // of the day's markings (LIMITS.markPerDay), like CER marking on a question.
+  async function sheetMark(body, at) {
+    checkKeys(body, ['action', 'code', 'key', 'sheet', 'page', 'image', 'working']);
+    const working = text(body.working || '', LIMITS.workingLength, { lines: true });
+    if (typeof body.image !== 'string' || body.image.length > LIMITS.askImageChars || !JPEG_DATA_URL.test(body.image)) fail('invalid-page');
+    const { record, sheet } = await readySheet(body, at);
+    const page = Math.floor(Number(body.page));
+    if (!(page >= 1 && page <= sheet.pages) || (sheet.keyPages || []).includes(page)) fail('invalid-page');
+    if (!ai) throw new ShopError(503, 'ai-unavailable');
+    const p = await papers(at);
+    await aiQuota(record, 'mark', at);
+    const level = sheet.level || 'P6';
+    const input = JSON.stringify(marking.inputData({ page, level, keyRows: sheetKeyRows(sheet, p, page), working }));
+    const image = [{ mimeType: 'image/jpeg', data: body.image.slice(body.image.indexOf(',') + 1) }];
+    // As sheetAsk: a second try with more room and the page at normal detail.
+    const tries = [{ maxTokens: 8000, timeoutMs: 50000, detail: 'high' }, { maxTokens: 12000, timeoutMs: 50000, detail: 'low' }];
+    let questions = null, reason = '';
+    for (const t of tries) {
+      try {
+        questions = marking.cleanMarking(await ai.ask(input, Object.assign({ system: marking.markInstructions(level), images: image, json: true, effort: 'low' }, t)));
+        if (questions) break;
+        reason = 'unreadable';
+      } catch (error) {
+        reason = String(error && error.code || 'failed').slice(0, 30);
+        report('psle-sheet-mark-failed ' + reason);
+        if (['bad-key', 'not-configured'].includes(reason)) break;
+      }
+    }
+    if (!questions) throw new ShopError(503, 'ai-busy', [reason || 'empty']);
+    store.updateCode(record.code, { marks: (Number(record.marks) || 0) + 1 }).catch(() => {});
+    return { ok: true, page, questions, score: marking.scoreOf(questions) };
+  }
+
   async function signOut(body, at) {
     checkKeys(body, ['action', 'code', 'key']);
     const record = await buyerFrom(body, at).catch(() => null);
@@ -1069,7 +1105,7 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
   }
 
   // POST /pslePortal { action: enter | home | question | answer | yearKey | check | mark | buddy | signOut
-  //                   | sheetNew | sheetUpload | sheetOpen | sheetList | sheetAsk }
+  //                   | sheetNew | sheetUpload | sheetOpen | sheetList | sheetAsk | sheetMark }
   async function pslePortal(req, res) {
     // A Study Buddy PDF (sheetUpload, at most 15 MB as base64) and a page photo (sheetAsk)
     // are bigger than the shop's 16 KB requests; every action still checks its own fields.
@@ -1082,7 +1118,7 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], concepts
         answer: () => answer(body, at), yearKey: () => yearKey(body, at), check: () => check(body, at), mark: () => mark(body, at),
         buddy: () => buddy(body, at), signOut: () => signOut(body, at),
         sheetNew: () => sheetNew(body, at), sheetUpload: () => sheetUpload(body, at), sheetOpen: () => sheetOpen(body, at),
-        sheetList: () => sheetList(body, at), sheetAsk: () => sheetAsk(body, at), printSet: () => printSet(body, at) };
+        sheetList: () => sheetList(body, at), sheetAsk: () => sheetAsk(body, at), sheetMark: () => sheetMark(body, at), printSet: () => printSet(body, at) };
       if (!Object.prototype.hasOwnProperty.call(handlers, action)) fail('unknown-action');
       return res.status(action === 'enter' ? 201 : 200).json(await handlers[action]());
     } catch (error) {
