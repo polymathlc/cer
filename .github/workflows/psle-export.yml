@@ -1,0 +1,36 @@
+name: PSLE export choices (Booklets / Questions / Order) and the /psle portal
+on:
+  pull_request:
+    paths: ['psle-export.js', 'export-options.js', 'app.js', 'index.html', 'psle/**', 'tools/psle-export-*.mjs', 'tools/psle-portal-browser.mjs', '.github/workflows/psle-export.yml']
+  push:
+    branches: [main]
+    paths: ['psle-export.js', 'export-options.js', 'app.js', 'index.html', 'psle/**', 'tools/psle-export-*.mjs', 'tools/psle-portal-browser.mjs', '.github/workflows/psle-export.yml']
+permissions:
+  contents: read
+jobs:
+  psle-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The rules, CER's topic levels and the wiring
+        run: node --test tools/psle-export-tests.mjs tools/past-paper-source-tests.mjs tools/paper-halves-tests.mjs tools/answer-key-pagination-tests.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: CER's printer, preview and Export options pop-up with the PSLE choices
+        run: node tools/psle-export-browser.mjs
+        env:
+          PSLE_EXPORT_SCREENSHOTS: artifacts/psle-export/cer
+      - name: polymathlc.com.sg/psle looks like cer/#psle and exports the booklets
+        run: node tools/psle-portal-browser.mjs
+        env:
+          PSLE_PORTAL_SCREENSHOTS: artifacts/psle-export/portal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psle-export-previews
+          path: artifacts/psle-export
+          if-no-files-found: ignore

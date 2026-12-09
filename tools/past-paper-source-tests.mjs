@@ -108,9 +108,12 @@ test('a question reused across papers prints once with every source, without cha
   assert.match(h.output.innerHTML, /Question 1 — PSLE 2013 Q22 \/ PSLE 2014 Q18/);
   assert.equal(JSON.stringify(q), before);
   h.preview(items, missing, 'Forces');
+  // v1.492.0: both booklets by default, so the answer booklet's own cover is
+  // anchored right before the key (data-front-before="__answer_key__").
   assert.equal(h.output.innerHTML, h.build(h.previewState().selected, 'Forces', {
     plainNumbers: true, answerKeyExtras: true,
-    frontHtml: '<div class="print-front-page print-cover-page"></div>',
+    frontHtml: '<div class="print-front-page print-cover-page"></div>'
+      + '<div data-front-before="__answer_key__" data-front-restart="1" class="print-front-page print-cover-page"></div>',
   }));
 });
 

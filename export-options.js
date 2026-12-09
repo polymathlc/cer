@@ -23,6 +23,12 @@
  *   exactly what the app printed before (app QR under each question, the apps
  *   strip on page 1, no Polymath codes), so an old bookmark prints the same sheet.
  * • window.PolymathExportOptions = { get, set, open, DEFAULTS }.
+ * • 🎓 PSLE exports (v1.492.0): when the app's ppPsleExportContext(onclick) says the
+ *   button is a PSLE export, the pop-up opens with psle-export.js's three rows on
+ *   top — 📚 Booklets (Question / Answer), ❓ Questions (All / MCQ only / Open-ended
+ *   only) and ↕️ Order (only when the sheet spans more than one year) — remembered
+ *   by PsleExport under its own key. With "Ask me every time" off the last choices
+ *   are used.
  */
 (function (root) {
   'use strict';
@@ -87,8 +93,20 @@
     var box = function (k, title, help) {
       return '<label class="xo-opt"><input type="checkbox" data-xo="' + k + '"' + (p[k] ? ' checked' : '') + '><span>' + title + '<small>' + help + '</small></span></label>';
     };
+    // 🎓 A PSLE export (v1.492.0): Booklets / Questions / Order first, from the
+    // shared rules in psle-export.js. opts.psle is the app's ppPsleExportContext.
+    var PE = root.PsleExport;
+    var psle = opts.psle && PE ? opts.psle : null;
+    var psleOpts = psle ? { answerAllowed: psle.answerAllowed !== false } : null;
+    var psleHtml = '';
+    if (psle) {
+      psleHtml = PE.sectionHtml(PE.get(psleOpts), { multiYear: !!psle.multiYear, answerAllowed: psle.answerAllowed !== false, counts: psle.counts || null }, { group: 'xo-group', opt: 'xo-opt' });
+      // A button that already chose its half (▶ the MCQ / ✍️ the open-ended) keeps it.
+      if (psle.hideKinds) psleHtml = psleHtml.replace(/<div class="xo-group pe-group" data-pe-group="kinds">[\s\S]*?<\/div>/, '');
+    }
     bg.innerHTML = '<div class="xo-card">'
-      + '<h2 id="xo-title">🖨️ Export options</h2><p class="xo-sub">Choose what goes on this ' + (opts.what || 'worksheet') + '. Your choices are remembered on this device for next time.</p>'
+      + '<h2 id="xo-title">🖨️ Export options</h2><p class="xo-sub">Choose what goes on this ' + (opts.what || (psle ? 'PSLE paper' : 'worksheet')) + '. Your choices are remembered on this device for next time.</p>'
+      + psleHtml
       + '<div class="xo-group"><h3>🧩 App QR codes</h3><div class="xo-quick">' + QUICK.map(function (q) { return '<button type="button" data-quick="' + q.id + '">' + q.label + '</button>'; }).join('') + '</div>'
       + box('appFront', 'One QR code on the front page', 'Opens the apps of every question on one page.')
       + box('appEach', 'A QR code under each question', 'Each question that has an app gets its own code.')
@@ -101,6 +119,7 @@
       + '<div class="xo-foot"><span class="xo-note">Saved on this device</span><button type="button" class="xo-btn ghost" data-xo-cancel>Cancel</button><button type="button" class="xo-btn go" data-xo-go>' + (opts.go || 'Export') + '</button></div>'
       + '</div>';
     document.body.appendChild(bg);
+    if (psle) PE.wire(bg, psleOpts);
     var inputs = function () { return Array.prototype.slice.call(bg.querySelectorAll('[data-xo]')); };
     var sync = function () {
       var v = {}; inputs().forEach(function (i) { v[i.getAttribute('data-xo')] = i.checked; });
@@ -119,7 +138,10 @@
         sync(); return;
       }
       if (e.target === bg || e.target.closest('[data-xo-cancel]')) { close(); return; }
-      if (e.target.closest('[data-xo-go]')) { write(sync()); close(); if (onGo) onGo(get()); }
+      if (e.target.closest('[data-xo-go]')) {
+        if (psle) PE.set(PE.read(bg, psleOpts));
+        write(sync()); close(); if (onGo) onGo(get());
+      }
     });
     var key = function (e) { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', key);
@@ -137,10 +159,13 @@
     if (!EXPORT_BUTTONS.test(handler)) return;
     if (!get().ask) return;
     e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+    // 🎓 A PSLE export also gets the Booklets / Questions / Order rows.
+    var psle = null;
+    try { psle = typeof root.ppPsleExportContext === 'function' ? root.ppPsleExportContext(handler) : null; } catch (err) { psle = null; }
     open(function () {
       bypass = true;
       try { el.click(); } finally { bypass = false; }
-    });
+    }, psle ? { psle: psle } : null);
   }
   if (typeof document !== 'undefined') {
     document.addEventListener('click', onClick, true);

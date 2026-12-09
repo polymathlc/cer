@@ -585,9 +585,17 @@ test('the per-question Study Buddy chat is gone from the page; Study Buddy is fo
   const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../psle/index.html'), 'utf8');
   assert.ok(!/questionToStudyBuddy/.test(page));
   assert.ok(!/data-mode="buddy"/.test(page));
-  // Print by year, by topic and by concept, as CER's PSLE papers do.
-  assert.ok(page.includes(`id="tab-' + b[0] + '"`));
-  for (const [id, label] of [['years', 'By year'], ['topics', 'By topic'], ['concepts', 'By concept']]) assert.ok(page.includes("['" + id + "', '") && page.includes(label), id);
+  // v1.4.0: the home page is CER's 🎓 Science PSLE (#psle): year buttons, topic buttons
+  // grouped by level, and the sheet with Practice / Study Buddy / Export PDF.
+  for (const bit of ['psle-pick psle-pick-year', 'psle-pick psle-pick-topic', 'psle-group-head', '📅 By year', '🧪 By topic',
+    'data-action="practice"', 'data-action="tutor"', 'data-action="pdf"', 'Practice in Study Buddy', 'Export PDF']) assert.ok(page.includes(bit), bit);
+  // Concepts and search are still there, from the footnote.
+  assert.ok(page.includes('data-browse="concepts"') && page.includes('data-browse="search"'));
+  // The export options are CER's own (psle-export.js): Booklets / Questions / Order.
+  assert.ok(page.includes('../psle-export.js'));
+  assert.ok(/PE\.sectionHtml\(/.test(page) && /PE\.plan\(/.test(page));
+  // Still behind the buyer's email and access code (Zhi Kai chose to keep it, 2026-12-09).
+  assert.ok(page.includes('id="signin-form"') && page.includes('id="in-code"'));
   // Videos and apps open where no sign-in is asked for.
   assert.ok(page.includes('https://polymathlc.github.io/cer/question-app.html'));
   assert.ok(!/student\/access-gate\.js/.test(page), 'the portal never loads the student access gate');

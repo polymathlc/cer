@@ -2,6 +2,38 @@
 
 Guidance for Claude when working in this repo.
 
+## 🎓 PSLE export: Booklets, Questions, Order; polymathlc.com.sg/psle looks like #psle (v1.492.0, /psle v1.4.0)
+
+Owner asked (2026-12-09), for the 🎓 PSLE Papers page AND the 🎓 Science PSLE simple view (#psle, the /student tile):
+Booklets (tick Question booklet, Answer booklet or both, each with its own cover), Questions (All / MCQ only /
+Open-ended only), Order (MCQ first then open-ended, or year by year with MCQs first inside each year; shown only when
+the sheet has more than one year). And polymathlc.com.sg/psle "should look exactly like cer/#psle but without the
+usual register and log in" — he chose to KEEP the buyers' email + access code (the papers are sold).
+- **Rules: `psle-export.js`** (`window.PsleExport`, also `module.exports`): `clean(choice, {answerAllowed})` is the
+  one door (both booklets off → question booklet back), `plan(entries, choice, {kindOf, yearOf})` (filter, MCQ first,
+  'year' groups in first-appearance order, 'year' with one year = 'kind'; IDEMPOTENT), `titleSuffix`, `describe`,
+  `coverFoot(booklet, 'teacher'|'parent')`, `sectionHtml` / `read` / `wire` (the three rows for any pop-up),
+  `TOPIC_LEVEL` / `LEVEL_COLOR` (= app.js `topicLevelMap` P3–P6 and `--accent-*`; a test holds both). Stored under
+  `polymath-psle-export-v1`. Loaded by index.html before export-options.js and by psle/index.html (`../psle-export.js`).
+- **CER (app.js, block `🎓 PSLE EXPORT CHOICES` above `ppDoPrint`)**: `ppPsleApply(items, title, opts)` is the ONE place
+  a choice is applied; `ppDoPrint` and `ppPreview` call it, so every PSLE door (year, every year, topic, concept,
+  ticked concepts, the halves, #psle's 📄 Export PDF) gets it. Half = `ppKindOf` (bank blocks); year = item `year`
+  (`ppCollectPrintable` now records it). Covers: the paper's cover + "Question booklet"; year covers via
+  `paper.pageHtmlById`; the answer cover ("Answer booklet · Teacher's copy") carries
+  `data-front-before="__answer_key__"` + `data-front-restart` and `doScaleAndPrint` / `_wsPreviewPack` put it right
+  before the key (an answer-only sheet with no chunks is still planned). `ppPsleTrim` drops the booklet not asked for
+  (in a `<template>`). A half chosen by the button (`ppPrintYear(y, go, 'mcq')`) wins (`psleChoice` override). The
+  🖨️ Export options pop-up shows the rows when `ppPsleExportContext(onclick)` says the button is a PSLE export
+  (`hideKinds` for the half buttons, none for ✏️ Edit). The answer booklet stays available to everyone who had the
+  key before (`ppPsleAnswerAllowed` is the one place to tighten it). Study Buddy (📖) is never shaped by the choices.
+- **/psle portal (psle/index.html v1.4.0)**: home = CER's #psle (`homeHtml`: 📅 By year, 🧪 By topic grouped by level;
+  `.psle-*` CSS copied with CER's palette scoped); `openHomeSheet` / `drawHomeSheet` (year chips, ▶ Practice → the
+  question list, 📖 `sendToStudyBuddy`, 📄 `openExport`). Search and 🔁 concepts are in the footnote. `openExport` uses
+  `PE.sectionHtml`; `layoutCerSheets` takes `plan`: question cover, year covers, the answer cover ("Parent's copy",
+  a key sheet so Study Buddy hides it, numbering restarts); an answer booklet alone makes no Study Buddy sheet.
+- Tests: `node --test tools/psle-export-tests.mjs`, browser `tools/psle-export-browser.mjs` (shipped printer/preview/
+  pop-up) and `tools/psle-portal-browser.mjs` (fake pslePortal); CI `.github/workflows/psle-export.yml`.
+
 ## 📚 Every app, every topic: polymathlc.com.sg/apps is one permanent page (v1.489.0)
 
 Owner asked (2026-12-09): an overall page where all apps can be found for all topics, on a permanent link they can
