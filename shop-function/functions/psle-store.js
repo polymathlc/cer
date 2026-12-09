@@ -78,12 +78,14 @@ function createPsleStore(db, Timestamp, { uidForEmail = async () => null, bucket
     },
     async loadPapers() {
       const uids = await adminUids();
-      let saved = null;
+      let saved = null, recurring = null;
       const map = {};
       if (uids[0]) {
         const s = await db.collection('users').doc(uids[0]).collection('settings').doc('paperData').get();
         const d = s.exists ? s.data() || {} : {};
         if (Array.isArray(d.questions) && d.questions.length) saved = d.questions;
+        // The 🔁 recurring concepts the CER page's "print by concept" uses.
+        if (Array.isArray(d.recurring) && d.recurring.length) recurring = d.recurring;
       }
       // Every admin's links, the bank owner's winning (as on the CER page for students).
       for (const uid of uids) {
@@ -96,7 +98,24 @@ function createPsleStore(db, Timestamp, { uidForEmail = async () => null, bucket
           }
         } catch { /* one admin's map */ }
       }
-      return { saved, map };
+      return { saved, map, recurring };
+    },
+    // Many bank questions at once (the paper list's 🎬 / 🧩 marks): id → data, the bank
+    // owner's copy winning, read with getAll in chunks so a few hundred links cost a
+    // handful of round trips per cache period.
+    async loadBankMany(ids) {
+      const want = [...new Set((ids || []).filter(id => /^[A-Za-z0-9_-]{1,128}$/.test(String(id))))];
+      const found = new Map();
+      for (const uid of await adminUids()) {
+        const left = want.filter(id => !found.has(id));
+        for (let i = 0; i < left.length; i += 100) {
+          const refs = left.slice(i, i + 100).map(id => db.collection('users').doc(uid).collection('questions').doc(id));
+          if (!refs.length) continue;
+          const snaps = await db.getAll(...refs, { fieldMask: ['blocks', 'topic'] });
+          for (const s of snaps) if (s.exists && !found.has(s.id)) found.set(s.id, s.data());
+        }
+      }
+      return found;
     },
     async loadBankQuestion(id) {
       if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null;
