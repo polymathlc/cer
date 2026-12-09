@@ -29,7 +29,7 @@ function parseJson(text) {
 }
 
 // createChungGpt({ apiKey, model, fetchImpl }) → ask(prompt, { system, images, json, effort, maxTokens, timeoutMs })
-// images: [{ mimeType, data }] with base64 data (no data: prefix).
+// images: [{ mimeType, data }] with base64 data (no data: prefix), or [{ url }] for an https picture.
 function createChungGpt({ apiKey, model = DEFAULT_MODEL, fetchImpl = globalThis.fetch, now = Date.now } = {}) {
   const keyOf = typeof apiKey === 'function' ? apiKey : () => apiKey;
   const usage = { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, ms: 0 };
@@ -39,6 +39,11 @@ function createChungGpt({ apiKey, model = DEFAULT_MODEL, fetchImpl = globalThis.
     if (!key) throw new AiError('not-configured', 'Chung GPT has no key');
     const content = [{ type: 'text', text: String(prompt) }];
     for (const img of images || []) {
+      // A picture already online (the PSLE portal's bank pictures) is passed by its https address.
+      if (img && !img.data && typeof img.url === 'string' && /^https:\/\//.test(img.url)) {
+        content.push({ type: 'image_url', image_url: { url: img.url, detail } });
+        continue;
+      }
       if (!img || !img.data) continue;
       content.push({ type: 'image_url', image_url: { url: 'data:' + (img.mimeType || 'image/jpeg') + ';base64,' + img.data, detail } });
     }

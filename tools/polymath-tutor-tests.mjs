@@ -334,7 +334,7 @@ test('the switches are per surface and start off', () => {
   const M = loadTqr();
   assert.equal(M.tqrOpts('paper', true), null);
   M.tqrToggle('paper', true);
-  assert.deepEqual(M.tqrOpts('paper', true), { publish: true });
+  assert.deepEqual(M.tqrOpts('paper', true), { publish: true, each: true, paper: true });
   assert.equal(M.tqrOpts('builder', true), null, 'a tick on one surface is not a tick on another');
   M.tqrToggle('nonsense', true);
   assert.equal(M.tqrPrintOn('nonsense'), false);
