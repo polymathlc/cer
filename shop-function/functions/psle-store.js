@@ -4,6 +4,9 @@
 //   trialSettings/pslePortal              { videos, links, intro }  the admin's content
 //   trialSettings/pslePortal/codes/{CODE} one access code: label, status, the buyer's
 //                                          email and name, session hashes (never keys)
+//   trialSettings/pslePortal/sheets/{id}  one exported PDF sent to Study Buddy: its code,
+//                                          title, question ids, pages, answer-key pages
+//   Storage psle-sheets/{id}.pdf           that PDF (read and written only by these functions)
 //
 // trialSettings/** is closed to every browser by the /trial rules, so none of this
 // needs a Firestore rule of its own.
@@ -15,7 +18,7 @@
 //   users/{admin}/questions/{id}           ONE bank question, when a buyer opens it
 const { ShopError } = require('./service');
 const { MAIL_COLLECTION } = require('./receipt');
-const { PSLE_ROOT, CODES } = require('./psle');
+const { PSLE_ROOT, CODES, SHEETS } = require('./psle');
 
 const LIMIT_COLLECTION = 'shop_checkout_limits';
 // The CER app's admins (app.js ADMIN_EMAILS): their paper maps and banks.
@@ -23,10 +26,11 @@ const CER_ADMIN_EMAILS = Object.freeze(['chungzhikai@gmail.com', 'abigail.yew@st
 const CODE_ATTEMPTS = 8;
 const UID_CACHE_MS = 30 * 60000;
 
-function createPsleStore(db, Timestamp, { uidForEmail = async () => null } = {}) {
+function createPsleStore(db, Timestamp, { uidForEmail = async () => null, bucket = null } = {}) {
   const timestamp = ms => Timestamp.fromMillis(ms);
   const root = () => db.collection(PSLE_ROOT[0]).doc(PSLE_ROOT[1]);
   const codes = () => root().collection(CODES);
+  const sheets = () => root().collection(SHEETS);
   const limits = () => db.collection(LIMIT_COLLECTION);
   const mail = () => db.collection(MAIL_COLLECTION);
   const countOf = snapshot => (snapshot.exists ? Number(snapshot.data().count) || 0 : 0);
@@ -54,6 +58,24 @@ function createPsleStore(db, Timestamp, { uidForEmail = async () => null } = {})
   }
 
   return {
+    // ─── Study Buddy sheets ───
+    async createSheet(sheet) { await sheets().doc(sheet.id).create(stamp(sheet)); },
+    async getSheet(id) { const snap = await sheets().doc(id).get(); return snap.exists ? Object.assign({ id: snap.id }, snap.data()) : null; },
+    async updateSheet(id, data) { await sheets().doc(id).update(stamp(data)); },
+    // Newest first. One equality filter only, so no composite index is needed.
+    async listSheets(code, max) {
+      const snap = await sheets().where('code', '==', code).limit(200).get();
+      const ms = v => (v && typeof v.toMillis === 'function' ? v.toMillis() : Number(v) || 0);
+      return snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, max);
+    },
+    async saveSheetPdf(path, bytes) {
+      if (!bucket) throw new ShopError(503, 'storage-unavailable');
+      await bucket.file(path).save(bytes, { contentType: 'application/pdf', resumable: false, metadata: { cacheControl: 'private, max-age=0' } });
+    },
+    async readSheetPdf(path) {
+      if (!bucket) return null;
+      try { const [data] = await bucket.file(path).download(); return data; } catch (error) { if (error && error.code === 404) return null; throw error; }
+    },
     async loadPapers() {
       const uids = await adminUids();
       let saved = null;
