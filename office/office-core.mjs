@@ -40,7 +40,7 @@
         payment, last PayNow screenshot the parent sent).
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const OFFICE_CORE_VERSION = '1.17.0';
+export const OFFICE_CORE_VERSION = '1.18.0';
 // The centre's logo for emails: a small copy of assets/branding/polymath-learning-centre.png,
 // served from the website so Gmail and other mail apps can show it (v1.13.0).
 export const EMAIL_LOGO_URL = 'https://polymathlc.com.sg/assets/branding/polymath-logo-email.png';
@@ -580,7 +580,7 @@ export function normalizeFamily(raw) {
     id: '', code: '', parentName: '', email: '', email2: '', whatsapp: '', address: '', signUpDate: '', notes: '',
     status: 'active', payerNames: [], credit: 0, discount: null, students: [], preferWhatsapp: false,
     paidMonths: [], screenshots: [],
-    hardcopy: false, paymentType: 'monthly', packageStart: '', packageEnd: '', withdrawn: false, lastMonth: '',
+    hardcopy: false, paymentType: 'monthly', packageStart: '', packageEnd: '', packagePerk: '', withdrawn: false, lastMonth: '',
     pauseFrom: '', pauseUntil: '',
     referralCode: '', rewards: [], referredBy: null
   }, raw || {});
@@ -600,6 +600,8 @@ export function normalizeFamily(raw) {
   f.paymentType = PAYMENT_TYPE_KEYS.includes(f.paymentType) ? f.paymentType : 'monthly';
   f.packageStart = isDayKey(f.packageStart) ? f.packageStart : (parseDateLoose(f.packageStart) || '');
   f.packageEnd = isDayKey(f.packageEnd) ? f.packageEnd : (parseDateLoose(f.packageEnd) || '');
+  // What the package comes with (v1.18.0): free printed PSLE papers, or 8% off.
+  f.packagePerk = PACKAGE_PERK_KEYS.includes(f.packagePerk) ? f.packagePerk : '';
   const monthOf = v => isPeriod(v) ? v : (isDayKey(v) ? v.slice(0, 7) : '');
   f.lastMonth = monthOf(f.lastMonth);
   f.pauseFrom = monthOf(f.pauseFrom);
@@ -977,7 +979,7 @@ export function publicInvoiceDoc(inv, settings) {
     title: inv.custom || String(inv.title || '').trim() ? invoiceTitle(inv, st) : '', custom: !!inv.custom, qrMode: invoiceQrMode(inv),
     parentName: inv.parentName,
     // The child's full name: the parent knows it, and a first word is often a surname.
-    lines: (inv.lines || []).map(l => ({ studentName: String(l.studentName || ''), desc: l.desc, detail: l.detail || '', amount: round2(l.amount) })),
+    lines: (inv.lines || []).map(l => ({ studentName: String(l.studentName || ''), desc: l.desc, detail: l.detail || '', amount: round2(l.amount), kind: l.kind === 'perk' ? 'perk' : '' })),
     total: round2(inv.total), paid: round2(inv.paid), outstanding: invoiceOutstanding(inv),
     reference: inv.reference, uen: st.uen, merchant: st.merchant,
     dueDate: inv.dueDate, issueDate: inv.issueDate,
@@ -2063,7 +2065,7 @@ function linesTableHtml(inv) {
     + (l.studentName ? '<b>' + escapeHtml(l.studentName) + '</b><br>' : '')
     + escapeHtml(l.desc) + (l.detail ? '<br><span style="color:#6b7f85;font-size:12px;">' + escapeHtml(l.detail) + '</span>' : '')
     + '</td><td style="padding:10px 12px;border-bottom:1px solid #e7eef0;text-align:right;white-space:nowrap;font-size:14px;color:' + (l.amount < 0 ? '#16a34a' : '#10303a') + ';">'
-    + money(l.amount) + '</td></tr>';
+    + lineAmountText(l) + '</td></tr>';
   return '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:8px 0 4px;">'
     + (inv.lines || []).map(row).join('')
     + '<tr><td style="padding:12px;font-weight:700;font-size:15px;color:#10303a;">Total</td>'
@@ -2116,7 +2118,7 @@ export function emailShell(title, inner, s) {
     + '</div></div>';
 }
 function plainLines(inv) {
-  return (inv.lines || []).map(l => '  ' + (l.studentName ? l.studentName + ' — ' : '') + l.desc + (l.detail ? ' (' + l.detail + ')' : '') + ': ' + money(l.amount)).join('\n');
+  return (inv.lines || []).map(l => '  ' + (l.studentName ? l.studentName + ' — ' : '') + l.desc + (l.detail ? ' (' + l.detail + ')' : '') + ': ' + lineAmountText(l)).join('\n');
 }
 // The PayNow lines of a plain-text email or a WhatsApp message, by QR choice.
 function payTextLines(inv, s, owe, payUrl, short) {
@@ -2970,7 +2972,7 @@ export function familyRecordRows(families, ctx) {
         screenshotDaysAgo: rec.screenshotDaysAgo, paymentDaysAgo: rec.paymentDaysAgo,
         notes: [f.notes, st && st.notes].map(x => String(x || '').trim()).filter(Boolean).join(' · '),
         hardcopy: f.hardcopy, address: f.address,
-        paymentType: f.paymentType, paymentTypeLabel: paymentTypeLabel(f.paymentType), packageStart: f.packageStart, packageEnd: f.packageEnd,
+        paymentType: f.paymentType, paymentTypeLabel: paymentTypeLabel(f.paymentType), packageStart: f.packageStart, packageEnd: f.packageEnd, packagePerk: f.packagePerk, packagePerkText: packagePerkText(f),
         withdrawn: f.withdrawn, lastMonth: f.lastMonth, pauseFrom: f.pauseFrom, pauseUntil: f.pauseUntil,
         statusText: familyStatusText(f)
       });
@@ -2980,14 +2982,14 @@ export function familyRecordRows(families, ctx) {
 }
 export const FAMILY_RECORD_HEADERS = Object.freeze([
   'Status', 'Email (account ID)', 'Student name', 'Parent name', 'WhatsApp', 'Primary school', 'Level', 'With us since',
-  'Slots (physical / online / master class)', 'Payment type', 'Package start', 'Package end', 'Months paid', 'Months unpaid', 'Last payment', 'Last payment amount', 'Last screenshot',
+  'Slots (physical / online / master class)', 'Payment type', 'Package start', 'Package end', 'Package comes with', 'Months paid', 'Months unpaid', 'Last payment', 'Last payment amount', 'Last screenshot',
   'Hardcopy subscription', 'Postal address', 'Withdrawal', 'Last month with us', 'Paused from', 'Paused until', 'Reference', 'Notes'
 ]);
 export function familyRecordCsv(rows) {
   return toCsv([FAMILY_RECORD_HEADERS.slice(), ...(rows || []).map(r => [
     r.statusLabel, r.email, r.studentName, r.parentName, displayPhone(r.whatsapp), r.school, levelLabel(r.level), r.since,
     [...r.slots.map(s => s.label + ' (' + s.modeLabel + ')'), ...r.otherClasses].join('; '),
-    r.paymentTypeLabel, r.paymentType === 'package' ? r.packageStart : '', r.paymentType === 'package' ? r.packageEnd : '', r.paidText, r.unpaidText || '',
+    r.paymentTypeLabel, r.paymentType === 'package' ? r.packageStart : '', r.paymentType === 'package' ? r.packageEnd : '', r.paymentType === 'package' ? packagePerkMeta(r.packagePerk).label.replace('Nothing extra', '') : '', r.paidText, r.unpaidText || '',
     r.lastPayment ? r.lastPayment.date : '', r.lastPayment && r.lastPayment.amount ? moneyPlain(r.lastPayment.amount) : '',
     r.lastScreenshot ? r.lastScreenshot.date : '',
     r.hardcopy ? 'Yes' : 'No', r.hardcopy ? r.address : '', r.withdrawn ? 'Yes' : 'No', r.withdrawn && r.lastMonth ? periodLabel(r.lastMonth) : '',
@@ -3020,6 +3022,125 @@ export function packageText(f) {
   if (!f || f.paymentType !== 'package') return '';
   if (!f.packageStart && !f.packageEnd) return 'Package (dates not set)';
   return 'Package ' + (f.packageStart ? prettyDate(f.packageStart) : '?') + ' – ' + (f.packageEnd ? prettyDate(f.packageEnd) : '?');
+}
+/* ── Package invoices (v1.18.0) ──
+   A family that pays for a package up front gets ONE invoice for every month
+   the package covers: each class at its monthly fee times the number of billed
+   months (a combined month such as November – December 2026 counts once, as it
+   does on monthly invoices), hardcopy printing when it is charged, the family's
+   standing discount, and what the package comes with — either free printed
+   PSLE papers (a FREE line, nothing off) or 8% off the tuition fees. The lines
+   are ordinary editable invoice lines marked `prefill` and `pkg`, so staff can
+   change any of them before the invoice is created. */
+export const PACKAGE_DISCOUNT_PERCENT = 8;
+export const PACKAGE_PERKS = Object.freeze([
+  Object.freeze({ key: '', label: 'Nothing extra', short: '', icon: '' }),
+  Object.freeze({ key: 'papers', label: 'Free printed PSLE papers', short: 'Free PSLE papers', icon: '📚' }),
+  Object.freeze({ key: 'discount', label: PACKAGE_DISCOUNT_PERCENT + '% discount', short: PACKAGE_DISCOUNT_PERCENT + '% off', icon: '🏷' })
+]);
+export const PACKAGE_PERK_KEYS = Object.freeze(PACKAGE_PERKS.map(p => p.key));
+export function packagePerkMeta(key) { return PACKAGE_PERKS.find(p => p.key === key) || PACKAGE_PERKS[0]; }
+// "📦 Package · 8% off", for pills and lists.
+export function packagePerkText(f) {
+  if (!f || f.paymentType !== 'package') return '';
+  const m = packagePerkMeta(f.packagePerk);
+  return m.key ? m.icon + ' ' + m.short : '';
+}
+// The months a package covers, one per invoice month: a combined month's
+// second month is left out (it is paid with the month before).
+export function packageMonths(family, settings) {
+  const f = normalizeFamily(family);
+  const st = normalizeSettings(settings);
+  const start = isDayKey(f.packageStart) ? f.packageStart.slice(0, 7) : '';
+  const end = isDayKey(f.packageEnd) ? f.packageEnd.slice(0, 7) : '';
+  if (!start || !end || end < start) return [];
+  const out = [];
+  for (let p = start, guard = 0; p <= end && guard < 60; p = addMonths(p, 1), guard++) {
+    if (isCoveredMonth(p, st) && p !== start) continue;
+    const lead = billingPeriodOf(p, st);
+    if (!out.includes(lead)) out.push(lead);
+  }
+  return out;
+}
+// "January – June 2027 (6 months)" / "November – December 2026 (1 month)".
+export function packageRangeLabel(family, settings) {
+  const f = normalizeFamily(family);
+  const start = isDayKey(f.packageStart) ? f.packageStart.slice(0, 7) : '';
+  const end = isDayKey(f.packageEnd) ? f.packageEnd.slice(0, 7) : '';
+  if (!start || !end) return '';
+  const n = packageMonths(f, settings).length;
+  return periodRangeLabel(start, end) + ' (' + plural(n, 'month') + ')';
+}
+// The package perk as an invoice line (or null): FREE papers, or 8% off the tuition.
+export function packagePerkLine(perk, tuition) {
+  if (perk === 'papers') {
+    return { studentId: '', studentName: '', desc: 'Printed PSLE papers', detail: 'Free with the package', amount: 0, kind: 'perk', perk: 'papers', prefill: true, pkg: true };
+  }
+  if (perk === 'discount' && tuition > 0) {
+    const off = round2(tuition * PACKAGE_DISCOUNT_PERCENT / 100);
+    return { studentId: '', studentName: '', desc: 'Package discount', detail: PACKAGE_DISCOUNT_PERCENT + '% off the tuition fees of ' + money(tuition), amount: -off, kind: 'discount', perk: 'discount', prefill: true, pkg: true };
+  }
+  return null;
+}
+// Every line of a package invoice, the reasons it cannot be priced, and a title.
+export function packageInvoiceLines(family, ctx) {
+  const c = ctx || {};
+  const st = normalizeSettings(c.settings);
+  const f = normalizeFamily(family);
+  const months = packageMonths(f, st);
+  const n = months.length;
+  const issues = [];
+  if (f.paymentType !== 'package') issues.push('This family pays monthly, not by package.');
+  if (!n) issues.push('Set the package start and end dates on the family first.');
+  const range = packageRangeLabel(f, st);
+  const shortRange = isDayKey(f.packageStart) && isDayKey(f.packageEnd) ? periodRangeShort(f.packageStart.slice(0, 7), f.packageEnd.slice(0, 7)) : '';
+  const lines = [];
+  if (n) {
+    const built = buildInvoiceLines(f, c.schedule || {}, {});
+    built.issues.forEach(x => issues.push(x));
+    built.lines.forEach(l => {
+      const each = Number(l.amount) || 0;
+      lines.push(Object.assign({}, l, {
+        desc: l.kind === 'class' ? l.desc + ' tuition' : l.desc,
+        detail: [l.detail, plural(n, 'month') + ' × ' + money(each), shortRange].filter(Boolean).join(' · '),
+        amount: round2(each * n), monthly: each, months: n, prefill: true, pkg: true
+      }));
+    });
+  }
+  const tuition = round2(lines.reduce((t, l) => t + (Number(l.amount) || 0), 0));
+  let running = tuition;
+  const d = discountLine(f, tuition);
+  if (d) { lines.push(Object.assign(d, { prefill: true, pkg: true })); running = round2(running + d.amount); }
+  const perkLine = packagePerkLine(f.packagePerk, running);
+  if (perkLine) lines.push(perkLine);
+  if (f.hardcopy && n && activeStudents(f).length) {
+    const hc = feeNum(st.hardcopyFee);
+    if (hc) lines.push(Object.assign(hardcopyLine(round2(hc * n), plural(n, 'month') + ' × ' + money(hc) + (shortRange ? ' · ' + shortRange : '')), { prefill: true, pkg: true }));
+  }
+  const perk = packagePerkMeta(f.packagePerk);
+  const total = Math.max(0, round2(lines.reduce((t, l) => t + (Number(l.amount) || 0), 0)));
+  return {
+    lines, issues, months, count: n, range, tuition, total, perk: perk.key,
+    title: 'Package' + (range ? ': ' + range : ''),
+    note: perk.key === 'papers' ? 'Your package comes with a free set of printed PSLE papers.'
+      : perk.key === 'discount' ? 'Your package comes with ' + PACKAGE_DISCOUNT_PERCENT + '% off the tuition fees.' : ''
+  };
+}
+// A custom invoice for the whole package, ready for the editor.
+export function packageInvoiceDraft(family, ctx) {
+  const c = ctx || {};
+  const fresh = blankCustomInvoice(Object.assign({}, c, { family, prefill: false }));
+  const pk = packageInvoiceLines(family, c);
+  if (pk.lines.length) fresh.lines = pk.lines;
+  fresh.title = pk.title;
+  fresh.note = pk.note;
+  fresh.packageInvoice = true;
+  return { draft: fresh, info: pk };
+}
+// How a line's amount reads to a parent: a free package item says FREE, not $0.00.
+export function lineAmountText(l) {
+  if (l && l.kind === 'perk' && !(Number(l.amount) > 0)) return 'FREE';
+  return money(l ? l.amount : 0);
 }
 export function withdrawalText(f) {
   if (!f || !f.withdrawn) return '';
