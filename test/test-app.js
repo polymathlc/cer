@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.3.0';
+  const TEST_PAGE_VERSION = 'v1.4.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -126,7 +126,10 @@
     'invalid-student': 'That login ID does not look right.',
     'too-many-students': 'That is the most new accounts for one day. Please try again tomorrow.',
     'invalid-answer': 'Choose an option or write an answer first.',
-    'invalid-level': 'Choose a level.'
+    'invalid-level': 'Choose a level.',
+    'no-mistakes': 'There are no mistakes left to practise. Well done!',
+    'mixed-subjects': 'A practice sheet is one subject: Maths or Science.',
+    'storage-unavailable': 'Pictures cannot be saved right now. Please try again later.'
   };
   function errorText(error) {
     const code = error && error.code;
@@ -896,6 +899,7 @@
       + '<span class="mono"><b>' + esc(t.show) + '</b></span>'
       + '<div><b>' + esc(t.student.name || '(name from the scan)') + '</b> <span class="small muted">' + esc((t.level || '') + ' ' + (t.subject === 'math' ? 'Maths' : 'Science') + ' · ' + t.count + ' questions · ' + fmtMoment(t.createdAtMs)) + '</span>'
       + (t.mode === 'scan' ? ' <span class="chip">📷 scanned work</span>' : t.mode === 'paper' ? ' <span class="chip">📝 paper</span>' : '')
+      + (t.practice ? ' <span class="chip">📕 mistake practice</span>' : '')
       + (t.status === 'done' ? '<div class="small">' + fmtMark(t.got) + ' / ' + fmtMark(t.total) + ' (' + t.pct + '%)' + (t.pending ? ' · ' + t.pending + ' to mark' : '') + (t.emailedAtMs ? ' · emailed' : '') + '</div>' : '') + '</div>'
       + statusChip(t.status) + '</div>').join('') : '<p class="muted center">No tests yet. Set one up in ＋ New test.</p>') + '</div>';
     $('admin-body').querySelectorAll('[data-code]').forEach(row => {
@@ -1025,6 +1029,7 @@
     return '<div class="mark-edit admin-tools" data-q="' + q.n + '">'
       + ((q.answer.inks || []).length ? '<button class="btn ghost small" data-ink="' + q.n + '">✏️ See the handwriting</button>' : '')
       + (q.answer.pages || []).map(p => '<button class="btn ghost small" data-scan-page="' + p + '" data-q="' + q.n + '">📄 See page ' + p + ' of the scan</button>').join('')
+      + (q.crop ? '<button class="btn ghost small" data-crop="' + q.n + '">✂️ ' + (q.crop.url ? 'Change the picture' : 'Cut out a picture') + '</button>' : '')
       + '<label class="small">Mark <input type="number" min="0" max="' + q.marks + '" step="0.5" value="' + (typeof r.score === 'number' ? r.score : '') + '" data-score="' + q.n + '"> / ' + q.marks + '</label>'
       + '<input type="text" maxlength="300" placeholder="Feedback (optional)" value="' + esc(r.feedback || '') + '" data-feedback="' + q.n + '">'
       + '<button class="btn small" data-set="' + q.n + '">Save mark</button>'
@@ -1072,6 +1077,10 @@
       }
       run(e.currentTarget, 'remark', {}, 'Marked again.', { timeoutMs: 300000 });
     });
+    app.querySelectorAll('[data-crop]').forEach(b => b.addEventListener('click', () => {
+      const q = state.adminTest.report.questions[Number(b.getAttribute('data-crop')) - 1];
+      if (q) openCropEditor(t, q);
+    }));
     app.querySelectorAll('[data-scan-page]').forEach(b => b.addEventListener('click', async () => {
       const page = Number(b.getAttribute('data-scan-page')), n = b.getAttribute('data-q');
       b.disabled = true;
@@ -1268,10 +1277,11 @@
   function savedCoverStyle() {
     try { return JSON.parse(localStorage.getItem(COVER_KEY) || 'null') || {}; } catch (e) { return {}; }
   }
+  function isPractice(t) { return !!(t && (t.practice || (t.student && t.student.title === 'Mistake practice'))); }
   function coverOptions(t) {
     const subjectWord = t.subject === 'math' ? 'Mathematics' : 'Science';
     const base = {
-      subject: t.subject, level: t.level, subheader: 'Diagnostic test', title: (t.level ? t.level.replace(/^P/, 'Primary ') + ' ' : '') + subjectWord,
+      subject: t.subject, level: t.level, subheader: isPractice(t) ? 'Mistake practice' : 'Diagnostic test', title: (t.level ? t.level.replace(/^P/, 'Primary ') + ' ' : '') + subjectWord,
       subtitle: (paperOpts.name && t.student && t.student.name ? 'For ' + t.student.name + ' · ' : '') + plural(t.count, 'question') + ' · ' + plural(t.totalMarks || 0, 'mark') + (t.minutes ? ' · ' + t.minutes + ' minutes' : ''),
       footer: 'Test code ' + t.show, header: 'Polymath Learning Centre', fields: true, score: true, nameLabel: 'Name', dateLabel: 'Date', scoreLabel: 'Score'
     };
@@ -1482,7 +1492,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   function paperHeadHtml(t, page, pages, qr) {
     return '<div class="marks-corner mc-tl"></div><div class="marks-corner mc-tr"></div><div class="marks-corner mc-bl"></div><div class="marks-corner mc-br"></div>'
       + '<div class="page-head"><img class="ph-logo" src="' + esc(LOGO) + '" alt="">'
-      + '<div class="ph-title"><b>' + esc(t.level + ' ' + (t.subject === 'math' ? 'Mathematics' : 'Science')) + ' · Diagnostic test</b>Polymath Learning Centre</div>'
+      + '<div class="ph-title"><b>' + esc(t.level + ' ' + (t.subject === 'math' ? 'Mathematics' : 'Science')) + ' · ' + (isPractice(t) ? 'Mistake practice' : 'Diagnostic test') + '</b>Polymath Learning Centre</div>'
       + '<div class="ph-name">Name<span>' + (paperOpts.name ? '&nbsp;' + esc(t.student.name) : '') + '</span></div>'
       + '<div class="ph-code"><div>' + esc(t.show) + '<br>Page ' + page + ' of ' + pages + '</div>' + (qr ? '<img src="' + qr + '" alt="">' : '') + '</div></div>';
   }
@@ -1495,7 +1505,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     ]);
   }
   // Lays the worksheet out in a hidden frame, saves the layout, and prints the frame.
-  async function printWorksheet(t, rep, status) {
+  async function printWorksheet(t, rep, status, saveLayout = null) {
     const questions = rep.questions;
     status('Getting the pictures ready…');
     const wantQr = paperOpts.qr && await loadQrLib();
@@ -1547,7 +1557,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const total = pages.length + (cover ? 1 : 0);
     const layout = (cover ? [[]] : []).concat(pages.map(p => p.ns));
     status('Saving the page layout…');
-    const saved = await adminCall('paper', { code: t.code, pages: layout, cover, named: !!paperOpts.name });
+    const saved = saveLayout ? await saveLayout(layout, cover) : await adminCall('paper', { code: t.code, pages: layout, cover, named: !!paperOpts.name });
     const qrFor = page => (wantQr ? qrDataUrl(PAGE_URL + '#scan=' + t.show + '&p=' + page) : '');
     const sheets = [];
     if (cover) {
@@ -1975,18 +1985,23 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       }
       anyStep(2);
       let info = null;
+      const boxesByPage = new Map();
       for (let i = 0; i < images.length; i++) {
         const p = start + i;
         anyStatus('Chung GPT is reading page ' + (i + 1) + ' of ' + images.length + '…', 20 + 25 * (i / images.length));
         caption(p, '<span class="small">reading…</span>');
         try {
           info = await adminCall('scanRead', { code: t.code, page: p }, { timeoutMs: 180000 });
+          if (info.boxes) boxesByPage.set(p, info.boxes);
           const r = info.reading;
           caption(p, r.kind === 'cover' ? '<span class="small">📘 cover' + (r.student.name ? ': ' + esc(r.student.name) : '') + '</span>'
             : '<span class="small">' + plural(r.questions, 'question') + (r.student.name && r.kind === 'both' ? ' · ' + esc(r.student.name) : '') + '</span>');
         } catch (error) { caption(p, '<span class="small" style="color:var(--bad)">not read</span>'); if (error.code === 'ai-limit' || error.code === 'ai-unavailable') throw error; }
       }
       if (!info || !info.test.count) throw Object.assign(new Error('nothing'), { code: 'nothing-read' });
+      // ✂️ Every diagram cut out of its page, before marking (the marker sees it too).
+      const cut = await cropPages(t.code, boxesByPage, page => images[page - start] || '', (text, f) => anyStatus(text, 44 + 2 * f));
+      if (cut) toast('✂️ ' + plural(cut, 'picture') + ' cut out of the pages.');
       const who = info.test;
       anyStatus('Found ' + plural(who.count, 'question') + (who.student.name ? ' for ' + who.student.name : '') + ' · ' + (who.level || 'level not found') + ' ' + (who.subject === 'math' ? 'Maths' : 'Science') + '.', 46);
       toast((who.student.name ? who.student.name : 'The student') + ' · ' + (who.level || '?') + ' ' + (who.subject === 'math' ? 'Maths' : 'Science') + ': ' + plural(who.count, 'question') + ' found.');
@@ -2206,6 +2221,244 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   }
 
   // ═══════════════════════════════════════════════════════════
+  // ✂️ Cutting each scanned question's picture out of the page
+  // ═══════════════════════════════════════════════════════════
+  // Like CER's ⚡ Rapid add: Chung GPT gives a rectangle round each question's diagram
+  // ([ymin, xmin, ymax, xmax] out of 1000), the page cuts it out, grows it out of any
+  // ink it would slice through, and the JPEG becomes the question's picture. The
+  // teacher can move or resize the rectangle afterwards (✂️ Picture).
+  function loadImg(src) {
+    return new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('image')); i.src = src; });
+  }
+  function boxToRect(box, W, H, margin) {
+    const [y0, x0, y1, x1] = box;
+    const mx = W * margin, my = H * margin;
+    const x = Math.max(0, x0 / 1000 * W - mx), y = Math.max(0, y0 / 1000 * H - my);
+    return { x, y, w: Math.min(W - x, (x1 - x0) / 1000 * W + 2 * mx), h: Math.min(H - y, (y1 - y0) / 1000 * H + 2 * my) };
+  }
+  // Grows the rectangle while its edge still runs through ink (a clipped label or line).
+  function growOutOfInk(ctx, r, W, H) {
+    const dark = (x, y, w, h) => {
+      if (w < 1 || h < 1) return false;
+      const d = ctx.getImageData(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < 120) n++;
+      return n > Math.max(2, (d.length / 4) * 0.004);
+    };
+    const step = Math.max(3, Math.round(Math.min(W, H) * 0.004));
+    const maxX = W * 0.06, maxY = H * 0.04;
+    let gl = 0, gr = 0, gt = 0, gb = 0;
+    for (let round = 0; round < 40; round++) {
+      let moved = false;
+      if (gt < maxY && r.y > 0 && dark(r.x, r.y, r.w, 2)) { r.y = Math.max(0, r.y - step); r.h += step; gt += step; moved = true; }
+      if (gb < maxY && r.y + r.h < H && dark(r.x, r.y + r.h - 2, r.w, 2)) { r.h = Math.min(H - r.y, r.h + step); gb += step; moved = true; }
+      if (gl < maxX && r.x > 0 && dark(r.x, r.y, 2, r.h)) { r.x = Math.max(0, r.x - step); r.w += step; gl += step; moved = true; }
+      if (gr < maxX && r.x + r.w < W && dark(r.x + r.w - 2, r.y, 2, r.h)) { r.w = Math.min(W - r.x, r.w + step); gr += step; moved = true; }
+      if (!moved) break;
+    }
+    return r;
+  }
+  // The cut picture as a JPEG data URL (white frame round it), or '' when it cannot be cut.
+  async function cutBox(pageSrc, box, { grow = true, margin = 0.012 } = {}) {
+    if (!Array.isArray(box) || box.length !== 4) return '';
+    const img = await loadImg(pageSrc);
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (!W || !H) return '';
+    const full = document.createElement('canvas');
+    full.width = W; full.height = H;
+    const ctx = full.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    let r = boxToRect(box, W, H, margin);
+    if (r.w < 20 || r.h < 20) return '';
+    if (grow) r = growOutOfInk(ctx, r, W, H);
+    const scale = Math.min(1, 1400 / Math.max(r.w, r.h));
+    const pad = 14;
+    const out = document.createElement('canvas');
+    out.width = Math.round(r.w * scale) + 2 * pad; out.height = Math.round(r.h * scale) + 2 * pad;
+    const o = out.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
+    o.drawImage(full, r.x, r.y, r.w, r.h, pad, pad, Math.round(r.w * scale), Math.round(r.h * scale));
+    return out.toDataURL('image/jpeg', 0.86);
+  }
+  async function uploadCrop(code, id, dataUrl, box) {
+    return adminCall('scanCrop', { code, id, image: dataUrl ? dataUrl.replace(/^data:image\/jpeg;base64,/, '') : '', box: box || null }, { timeoutMs: 60000 });
+  }
+  // After reading: every question with a diagram gets its picture cut from its page.
+  async function cropPages(code, boxesByPage, imageOf, status) {
+    const jobs = [];
+    for (const [page, list] of boxesByPage) for (const b of list) if (b.figure) jobs.push({ page, b });
+    let done = 0;
+    for (const job of jobs) {
+      status('✂️ Cutting out picture ' + (done + 1) + ' of ' + jobs.length + ' (Q' + (job.b.label || job.b.n) + ')…', done / Math.max(1, jobs.length));
+      try {
+        const src = imageOf(job.page);
+        const cut = src ? await cutBox(src, job.b.figure) : '';
+        if (cut) await uploadCrop(code, job.b.id, cut, job.b.figure);
+      } catch (error) { if (error && (error.code === 'too-many-scans')) break; /* a picture that will not cut stays as text */ }
+      done++;
+    }
+    return jobs.length;
+  }
+
+  // The teacher's ✂️ Picture: the page, a rectangle to move and resize, Save.
+  async function openCropEditor(t, q) {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal wide crop-modal" role="dialog" aria-modal="true"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">✂️ Picture for question ' + q.n + (q.label ? ' (' + esc(q.label) + ')' : '') + '</h2>'
+      + '<button class="icon-btn" type="button" id="crop-x" aria-label="Close">✕</button></div>'
+      + '<p class="small muted" style="margin:4px 0 10px">Drag the box over the diagram (or the whole question); drag a corner to resize. The picture is what students see in the report, the mistake bank and practice sheets.</p>'
+      + '<div class="crop-stage" id="crop-stage"><div class="center muted" style="padding:40px"><span class="spinner"></span> Loading page ' + q.crop.page + '…</div></div>'
+      + '<div class="row" style="margin-top:var(--space-md)">'
+      + (q.crop.box ? '<button class="btn ghost small" type="button" id="crop-whole">▭ Whole question</button>' : '')
+      + (q.crop.figure ? '<button class="btn ghost small" type="button" id="crop-fig">🖼 Diagram only</button>' : '')
+      + (q.crop.url ? '<button class="btn danger small" type="button" id="crop-del">🗑 No picture</button>' : '')
+      + '<span class="grow"></span><button class="btn primary" type="button" id="crop-save" disabled>Save picture</button></div></div>';
+    document.body.appendChild(bg);
+    const close = () => bg.remove();
+    $('crop-x').addEventListener('click', close);
+    let page = '';
+    try { page = 'data:image/jpeg;base64,' + (await adminCall('scanImage', { code: t.code, page: q.crop.page })).image; }
+    catch (error) { toast(errorText(error), true); close(); return; }
+    const stage = $('crop-stage');
+    stage.innerHTML = '<img id="crop-img" alt="Scanned page ' + q.crop.page + '" src="' + page + '"><div class="crop-box" id="crop-box">'
+      + ['nw', 'ne', 'sw', 'se'].map(c => '<i class="crop-h ' + c + '" data-h="' + c + '"></i>').join('') + '</div>';
+    await loadImg(page);
+    const boxEl = $('crop-box'), imgEl = $('crop-img');
+    let b = (q.crop.figure || q.crop.box || [300, 200, 600, 800]).slice();
+    const draw = () => {
+      boxEl.style.top = (b[0] / 10) + '%'; boxEl.style.left = (b[1] / 10) + '%';
+      boxEl.style.height = ((b[2] - b[0]) / 10) + '%'; boxEl.style.width = ((b[3] - b[1]) / 10) + '%';
+    };
+    draw();
+    $('crop-save').disabled = false;
+    let drag = null;
+    const toUnits = e => { const r = imgEl.getBoundingClientRect(); return [(e.clientY - r.top) / r.height * 1000, (e.clientX - r.left) / r.width * 1000]; };
+    boxEl.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      boxEl.setPointerCapture(e.pointerId);
+      drag = { h: e.target.getAttribute('data-h') || 'move', at: toUnits(e), start: b.slice() };
+    });
+    boxEl.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const [y, x] = toUnits(e);
+      const dy = y - drag.at[0], dx = x - drag.at[1], s = drag.start, clamp = v => Math.max(0, Math.min(1000, v));
+      if (drag.h === 'move') {
+        const h = s[2] - s[0], w = s[3] - s[1];
+        const top = Math.max(0, Math.min(1000 - h, s[0] + dy)), left = Math.max(0, Math.min(1000 - w, s[1] + dx));
+        b = [top, left, top + h, left + w];
+      } else {
+        const nb = s.slice();
+        if (drag.h.includes('n')) nb[0] = Math.min(clamp(s[0] + dy), s[2] - 20);
+        if (drag.h.includes('s')) nb[2] = Math.max(clamp(s[2] + dy), s[0] + 20);
+        if (drag.h.includes('w')) nb[1] = Math.min(clamp(s[1] + dx), s[3] - 20);
+        if (drag.h.includes('e')) nb[3] = Math.max(clamp(s[3] + dx), s[1] + 20);
+        b = nb;
+      }
+      draw();
+    });
+    const end = () => { drag = null; };
+    boxEl.addEventListener('pointerup', end);
+    boxEl.addEventListener('pointercancel', end);
+    const whole = $('crop-whole'); if (whole) whole.addEventListener('click', () => { b = q.crop.box.slice(); draw(); });
+    const fig = $('crop-fig'); if (fig) fig.addEventListener('click', () => { b = q.crop.figure.slice(); draw(); });
+    const done = async (dataUrl, okText) => {
+      try {
+        await uploadCrop(t.code, q.id, dataUrl, dataUrl ? b.map(Math.round) : null);
+        close();
+        openAdminTest(await adminCall('get', { code: t.code }));
+        toast(okText);
+      } catch (error) { toast(errorText(error), true); $('crop-save').disabled = false; }
+    };
+    const del = $('crop-del'); if (del) del.addEventListener('click', () => done('', 'Picture removed.'));
+    $('crop-save').addEventListener('click', async () => {
+      $('crop-save').disabled = true; $('crop-save').innerHTML = '<span class="spinner"></span> Saving…';
+      const cut = await cutBox(page, b.map(Math.round), { grow: false, margin: 0 });
+      if (!cut) { toast('That box is too small.', true); $('crop-save').disabled = false; $('crop-save').textContent = 'Save picture'; return; }
+      done(cut, 'Picture saved.');
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // 📝 Practice sheets from the mistake bank
+  // ═══════════════════════════════════════════════════════════
+  // The student (or the teacher) picks mistakes; they become a new test on the
+  // student's record: done on the screen with the pen, or printed as an A4 worksheet
+  // with the cover and scanned. When it is marked, each one moves on: fixed, mastered.
+  function practiceCandidates(subject, topic) {
+    const H = student.home;
+    return H.mistakes.filter(m => m.status !== 'mastered' && (!subject || m.subject === subject) && (!topic || m.topic === topic))
+      .sort((a, b) => (a.status === b.status ? 0 : a.status === 'open' ? -1 : 1));
+  }
+  function openPracticeMaker() {
+    const H = student.home, f = student.filter;
+    const subjects = [...new Set(H.mistakes.filter(m => m.status !== 'mastered').map(m => m.subject))];
+    if (!subjects.length) { toast('Nothing to practise: every mistake is mastered. 🎉'); return; }
+    const pick = { subject: f.subject && subjects.includes(f.subject) ? f.subject : subjects[0], topic: f.topic || '', count: 10 };
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    const draw = () => {
+      const topics = [...new Set(practiceCandidates(pick.subject, '').map(m => m.topic))].sort();
+      if (pick.topic && !topics.includes(pick.topic)) pick.topic = '';
+      const list = practiceCandidates(pick.subject, pick.topic);
+      const n = Math.min(pick.count, list.length);
+      bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">📝 Make a practice sheet</h2><button class="icon-btn" type="button" id="pm-x" aria-label="Close">✕</button></div>'
+        + '<p class="small muted" style="margin:6px 0 12px">Your mistakes become a new worksheet. Do it here with the pen, or print it with the cover. When it is marked, the ones you get right move on to 🔧 fixed and 🏆 mastered.</p>'
+        + (subjects.length > 1 ? '<div class="seg" id="pm-subject" style="margin-bottom:10px">' + subjects.map(s => '<button type="button" data-v="' + s + '" class="' + (pick.subject === s ? 'on' : '') + '">' + (s === 'math' ? '➗ Maths' : '🔬 Science') + '</button>').join('') + '</div>' : '')
+        + '<div class="grid2"><label class="field"><span>Topic</span><select id="pm-topic"><option value="">All topics</option>' + topics.map(t => '<option' + (pick.topic === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label>'
+        + '<label class="field"><span>Questions</span><select id="pm-count">' + [5, 8, 10, 12, 15, 20].map(c => '<option' + (c === pick.count ? ' selected' : '') + '>' + c + '</option>').join('') + '</select></label></div>'
+        + '<p class="small">' + (n ? '<b>' + plural(n, 'question') + '</b>: ' + list.slice(0, n).filter(m => m.status === 'open').length + ' to fix, ' + list.slice(0, n).filter(m => m.status === 'fixed').length + ' to master.' : 'No mistakes left on this topic.') + '</p>'
+        + '<div class="row" style="margin-top:var(--space-md)"><button class="btn ghost" type="button" id="pm-cancel">Cancel</button><span class="grow"></span><button class="btn primary" type="button" id="pm-go"' + (n ? '' : ' disabled') + '>Make the sheet</button></div></div>';
+      $('pm-x').addEventListener('click', () => bg.remove());
+      $('pm-cancel').addEventListener('click', () => bg.remove());
+      bg.querySelectorAll('#pm-subject [data-v]').forEach(b => b.addEventListener('click', () => { pick.subject = b.getAttribute('data-v'); pick.topic = ''; draw(); }));
+      $('pm-topic').addEventListener('change', () => { pick.topic = $('pm-topic').value; draw(); });
+      $('pm-count').addEventListener('change', () => { pick.count = Number($('pm-count').value); draw(); });
+      $('pm-go').addEventListener('click', async () => {
+        const go = $('pm-go');
+        go.disabled = true; go.innerHTML = '<span class="spinner"></span> Making it…';
+        try {
+          const data = await studentCall('practice', { keys: list.slice(0, n).map(m => m.key) });
+          bg.remove();
+          practiceReady(data.code, n);
+          studentDashboard('tests', { quiet: true }).catch(() => {});
+        } catch (error) { toast(errorText(error), true); go.disabled = false; go.textContent = 'Make the sheet'; }
+      });
+    };
+    document.body.appendChild(bg);
+    draw();
+  }
+  function practiceReady(code, n) {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal center" role="dialog" aria-modal="true"><div class="hero-mark" style="background:var(--good-bg)">📝</div><h2>Your practice sheet is ready</h2>'
+      + '<p class="muted">' + plural(n, 'question') + ' from your mistake bank · code <b class="mono">' + esc(code) + '</b></p>'
+      + '<div class="row" style="justify-content:center;margin-top:var(--space-md)"><a class="btn primary" href="./?c=' + esc(code) + '">✏️ Do it here with the pen</a>'
+      + '<button class="btn" type="button" id="pr-print">🖨 Print / PDF worksheet</button></div>'
+      + '<p class="small muted" style="margin-top:10px">Printed? Hand it to your teacher to scan, and it is marked the same way.</p>'
+      + '<button class="btn ghost small" type="button" id="pr-close" style="margin-top:8px">Later</button></div>';
+    document.body.appendChild(bg);
+    $('pr-close').addEventListener('click', () => bg.remove());
+    $('pr-print').addEventListener('click', async e => { e.currentTarget.disabled = true; await printPractice(code); bg.remove(); });
+  }
+  // The student prints a practice sheet: the same A4 worksheet, the cover, the QR codes
+  // (so the teacher can scan it), no answer key.
+  async function printPractice(code) {
+    try {
+      const data = await api('open', { code: code.replace(/-/g, '') });
+      const t = Object.assign({}, data.test, { code: code.replace(/-/g, ''), show: data.test.code, totalMarks: data.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0) });
+      const saved = Object.assign({}, paperOpts);
+      Object.assign(paperOpts, { cover: true, name: true, qr: true, key: false, coverEdit: null });
+      toast('Laying out the worksheet…');
+      try {
+        const me = student.me || savedStudent();
+        const result = await printWorksheet(t, { questions: data.questions }, () => {},
+          (pages, cover) => api('practicePrint', { id: me.id, session: me.session, code: t.code, pages, cover }));
+        toast('Worksheet ready: ' + plural(result.pages, 'page') + '. Choose Save as PDF to keep it.');
+      } finally { Object.assign(paperOpts, saved); }
+    } catch (error) { toast(error && error.code ? errorText(error) : 'The worksheet could not be laid out.', true); }
+  }
+
+  // ═══════════════════════════════════════════════════════════
   // 👥 Master Class students
   // ═══════════════════════════════════════════════════════════
   // The teacher makes each Master Class student an account (👥 Students): a login ID
@@ -2422,9 +2675,10 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     else drawStudentTests();
   }
   function studentTestRow(t) {
-    const what = esc((SUBJECT_WORD[t.subject] || '') + ' · ' + levelWord(t.level)) + (t.title ? ' · ' + esc(t.title) : '');
+    const what = (t.practice ? '📝 ' : '') + esc((SUBJECT_WORD[t.subject] || '') + ' · ' + levelWord(t.level)) + (t.title ? ' · ' + esc(t.title) : '');
     let right = '';
-    if (t.canSit) right = '<a class="btn primary small" href="./?c=' + esc(t.show) + '">' + (t.status === 'started' ? '▶ Carry on' : '▶ Start') + '</a>';
+    if (t.canSit) right = '<a class="btn primary small" href="./?c=' + esc(t.show) + '">' + (t.status === 'started' ? '▶ Carry on' : '▶ Start') + '</a>'
+      + (t.practice && t.status === 'ready' ? ' <button class="btn ghost small" type="button" data-print-practice="' + esc(t.show) + '">🖨 Print</button>' : '');
     else if (t.status === 'done' && t.reportKey) right = '<a class="btn small" href="./?r=' + esc(t.code + '.' + t.reportKey) + '">📊 See the report</a>';
     else if (t.status === 'done') right = '<span class="small muted">Your teacher will go through it with you</span>';
     else if (t.mode === 'paper' && t.status === 'ready') right = '<span class="chip">📝 On paper</span>';
@@ -2432,7 +2686,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     return '<div class="stu-test' + (t.canSit ? ' todo' : '') + '"><div class="stu-test-icon ' + esc(t.subject) + '">' + (t.subject === 'math' ? '➗' : '🔬') + '</div>'
       + '<div class="grow"><b>' + what + '</b><div class="small muted">' + esc(fmtDate(t.dateMs || t.createdAtMs)) + ' · ' + plural(t.count, 'question') + (t.minutes ? ' · ' + t.minutes + ' min' : '')
       + (t.mode === 'paper' ? ' · on paper' : t.mode === 'scan' ? ' · scanned work' : '') + '</div>'
-      + (t.headline ? '<div class="small" style="margin-top:2px">' + esc(t.headline) + '</div>' : '') + '</div>'
+      + (t.practice && t.practice.applied ? '<div class="small" style="margin-top:2px">📕 ' + (t.practice.fixed ? '🔧 ' + t.practice.fixed + ' fixed ' : '') + (t.practice.mastered ? '🏆 ' + t.practice.mastered + ' mastered' : '') + (t.practice.fixed || t.practice.mastered ? '' : 'Keep going: try these again') + '</div>' : '')
+      + (t.headline && !t.practice ? '<div class="small" style="margin-top:2px">' + esc(t.headline) + '</div>' : '') + '</div>'
       + (t.status === 'done' && t.pct !== null ? '<div class="stu-score ' + esc(t.band || '') + '"><b>' + t.pct + '%</b><span>' + fmtMark(t.got) + '/' + fmtMark(t.total) + '</span></div>' : '')
       + '<div class="stu-test-go">' + right + '</div></div>';
   }
@@ -2444,10 +2699,12 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<section class="card"><h2>' + (todo.length ? '🗂 Done' : '📝 My tests') + '</h2>'
       + (rest.length ? rest.map(studentTestRow).join('') : '<p class="muted">' + (todo.length ? 'Nothing finished yet.' : 'No tests yet. Your teacher will set one for you.') + '</p>') + '</section>'
       + (H.counts.open ? '<div class="card center nudge"><p><b>📕 ' + plural(H.counts.open, 'mistake') + ' waiting in your mistake bank.</b> Fix them so they never happen again.</p>'
-        + '<button class="btn primary" id="go-mistakes" style="margin-top:8px">Fix my mistakes</button></div>' : '')
+        + '<div class="row" style="justify-content:center;margin-top:8px"><button class="btn primary" id="go-mistakes">Fix my mistakes</button><button class="btn" id="go-practice">📝 Make a practice sheet</button></div></div>' : '')
       + '</div>';
     const go = $('go-mistakes');
     if (go) go.addEventListener('click', () => { student.tab = 'mistakes'; student.filter.status = 'open'; drawStudentDashboard(); });
+    const gp = $('go-practice'); if (gp) gp.addEventListener('click', openPracticeMaker);
+    $('stu-body').querySelectorAll('[data-print-practice]').forEach(b => b.addEventListener('click', async () => { b.disabled = true; await printPractice(b.getAttribute('data-print-practice')); b.disabled = false; }));
   }
 
   // ─── 📕 The mistake bank ───
@@ -2466,6 +2723,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<section class="card"><div class="row" style="align-items:center"><div class="grow"><h2 style="margin:0">📕 My mistake bank</h2>'
       + '<p class="small muted" style="margin:4px 0 0">Every question that was not fully right in a marked test. Get it right once to fix it, and again on another day to master it.</p></div>'
       + '<div class="mastery-ring" style="--p:' + done + '"><b>' + done + '%</b><span>mastered</span></div></div>'
+      + (c.open + c.fixed ? '<div class="row" style="margin-top:var(--space-sm)"><button class="btn primary" type="button" id="mb-practice">📝 Make a practice sheet</button><span class="small muted">On the screen with the pen, or printed with a cover.</span></div>' : '')
       + '<div class="seg" id="mb-status" style="margin-top:var(--space-md)">'
       + [['open', '📕 To fix', c.open], ['fixed', '🔧 Fixed once', c.fixed], ['mastered', '🏆 Mastered', c.mastered], ['', 'All', c.total]].map(([v, l, n]) => '<button type="button" data-v="' + v + '" class="' + (f.status === v ? 'on' : '') + '">' + l + ' <small>' + n + '</small></button>').join('') + '</div>'
       + '<div class="row" style="margin-top:var(--space-sm)">'
@@ -2482,6 +2740,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const top = $('mb-topic'); if (top) top.addEventListener('change', () => { f.topic = top.value; drawMistakeBank(); });
     $('stu-body').querySelectorAll('[data-topic]').forEach(r => r.addEventListener('click', () => { const t = r.getAttribute('data-topic'); f.topic = f.topic === t ? '' : t; f.status = ''; drawMistakeBank(); }));
     $('stu-body').querySelectorAll('[data-redo]').forEach(b => b.addEventListener('click', () => openRedo(b.getAttribute('data-redo'))));
+    const mp = $('mb-practice'); if (mp) mp.addEventListener('click', openPracticeMaker);
   }
   function mistakeCardHtml(m) {
     const info = MISTAKE_INFO[m.status] || MISTAKE_INFO.open;
@@ -2725,6 +2984,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<div class="row admin-tools" style="margin-top:var(--space-md)">'
       + '<button class="btn primary small" id="st-new">＋ New test for ' + esc(s.name.split(' ')[0]) + '</button>'
       + '<button class="btn small" id="st-scan">📷 Scan their work</button>'
+      + (c.open + c.fixed ? '<button class="btn small" id="st-practice">📝 Practice sheet from mistakes</button>' : '')
       + '<button class="btn ghost small" id="st-edit">✏️ Edit</button>'
       + '<button class="btn ghost small" id="st-pin">🔑 New PIN</button>'
       + '<button class="btn ghost small" id="st-link">📋 Copy sign-in link</button>'
@@ -2763,6 +3023,12 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       Object.assign(scanForm, { studentId: s.id, name: s.name, level: s.level, parentEmail: s.parentEmail, bookingCode: '' });
       if (s.subjects.length === 1) scanForm.subject = s.subjects[0];
       state.adminTab = 'scan'; drawAdmin();
+    });
+    const sp = $('st-practice');
+    if (sp) sp.addEventListener('click', async () => {
+      sp.disabled = true; sp.innerHTML = '<span class="spinner"></span> Making it…';
+      try { const d = await adminCall('studentPractice', { id: s.id, count: 12 }); studentRows = null; openAdminTest(d); toast('Practice sheet made: print it or let ' + s.name.split(' ')[0] + ' do it on the screen.'); }
+      catch (error) { toast(errorText(error), true); sp.disabled = false; sp.textContent = '📝 Practice sheet from mistakes'; }
     });
     $('st-edit').addEventListener('click', () => openStudentForm(s, d => { syncStudent(d.student); studentRows = null; openStudentAdmin(s.id, d); toast('Saved.'); }));
     $('st-pin').addEventListener('click', async () => {

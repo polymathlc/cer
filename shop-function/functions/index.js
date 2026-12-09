@@ -99,7 +99,8 @@ const psle = createPsleService({
 // way Study Buddy does, and the report goes by topic and learning objective (see
 // diagnostic-test.js).
 const diagnosticTests = createDiagnosticTestService({
-  store: createDiagnosticTestStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid }),
+  store: createDiagnosticTestStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid,
+    bucket: getStorage().bucket('mathgen--app.firebasestorage.app') }),
   http: createHttp(report), hashIp: hash, verifyIdToken: token => getAuth().verifyIdToken(token), report,
   ai: chungGpt()
 });

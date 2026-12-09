@@ -8,6 +8,7 @@
 //                                                          with their handwriting
 //   trialSettings/diagnosticTests/students/{id}            a 👥 Master Class student account (PIN
 //                                                          hash, session hashes, mistake bank state)
+//   Storage diagnostic-tests/{CODE}/{id}-{at}.jpg          ✂️ a question's picture cut from a scan
 //   trialSettings/diagnosticTests/tests/{CODE}/scans/{p}   page p of the printed worksheet, as
 //                                                          scanned by the teacher (base64 JPEG)
 //
@@ -38,7 +39,7 @@ const CER_ADMIN_EMAILS = Object.freeze(['chungzhikai@gmail.com', 'abigail.yew@st
 const CODE_ATTEMPTS = 8;
 const UID_CACHE_MS = 30 * 60000;
 
-function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => null } = {}) {
+function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => null, bucket = null } = {}) {
   const timestamp = ms => Timestamp.fromMillis(ms);
   const root = () => db.collection(TEST_ROOT[0]).doc(TEST_ROOT[1]);
   const tests = () => root().collection(TESTS);
@@ -185,6 +186,14 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
     async saveAnswer(code, n, data) { await answers(code).doc(String(n)).set(stamp(data)); },
 
     // The scanned pages of the printed worksheet.
+    // ✂️ A picture cut out of a scanned page: kept in Storage with a download token, so
+    // an <img> (and Chung GPT) can open it like any bank picture.
+    async saveImage(path, bytes) {
+      if (!bucket) throw new ShopError(503, 'storage-unavailable');
+      const token = require('crypto').randomUUID();
+      await bucket.file(path).save(bytes, { resumable: false, metadata: { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000', metadata: { firebaseStorageDownloadTokens: token } } });
+      return 'https://firebasestorage.googleapis.com/v0/b/' + bucket.name + '/o/' + encodeURIComponent(path) + '?alt=media&token=' + token;
+    },
     async saveScan(code, page, data) { await scans(code).doc(String(page)).set({ page, image: data.image, at: timestamp(data.at) }); },
     async getScans(code, only = null) {
       const out = {};

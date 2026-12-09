@@ -87,6 +87,8 @@ function fakeStore() {
     async sendMail(id, message, code, fields) { mail.set(id, message); Object.assign(tests.get(code), fields); },
     async saveScan(code, page, data) { const m = scans.get(code) || {}; m[String(page)] = { page, image: data.image, at: data.at }; scans.set(code, m); },
     async getScans(code, only = null) { const m = clone(scans.get(code) || {}); if (!only) return m; const o = {}; for (const p of only) if (m[p]) o[p] = m[p]; return o; },
+    images: new Map(),
+    async saveImage(path, bytes) { this.images.set(path, bytes); return 'https://firebasestorage.googleapis.com/v0/b/test/o/' + encodeURIComponent(path) + '?alt=media&token=t'; },
     async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
     async clearScans(code) { scans.delete(code); },
     async getStudent(id) { const x = students.get(id); return x ? clone(Object.assign({ id }, x)) : null; },
@@ -124,7 +126,7 @@ function fakeAi({ failOn = null } = {}) {
         if (page === 'COVER') return { kind: 'cover', subject: 'math', level: '', student: { name: 'Name: Ava Lim', school: 'Rosyth School', className: '5E2', title: 'SA2 Mathematics Paper 1', score: '' }, questions: [] };
         if (page === 'PAGE2') return { kind: 'questions', subject: 'math', level: '', student: {}, questions: [
           { label: 'Q1', text: 'What is 3/4 of 20?', options: ['5', '10', '15', '20'], marks: 1, choice: 3, answer: '15', topic: 'Fractions' },
-          { label: 'Q2', text: 'Find 12.5% of 80.', marks: 2, answer: '8', working: '80 / 8 = 10, wrote 8', topic: 'percentage' },
+          { label: 'Q2', text: 'Find 12.5% of 80.', marks: 2, answer: '8', working: '80 / 8 = 10, wrote 8', topic: 'percentage', box: [120, 40, 420, 960], figure: [200, 300, 400, 700] },
           { label: '', text: '', marks: 2 }] };
         if (page === 'PAGE3') return { kind: 'questions', subject: 'math', questions: [
           { label: 'Q3(a)', text: 'Ali and Ben share $60 in the ratio 2 : 3. How much does Ben get?', marks: 2, answer: '$36', working: '5 units = 60', teacherMark: 2, topic: 'Ratio' },
@@ -952,4 +954,109 @@ test('👥 wrong PINs are limited per student', async () => {
   assert.equal(last.body.error, 'too-many-attempts');
   h.advance(2 * 3600000);
   assert.equal((await h.call({ action: 'login', id: made.student.id, pin: made.pin }, { ip: '198.51.100.99' })).statusCode, 200);
+});
+
+
+test('✂️ boxes on a scanned page are kept, cleaned and turned into pictures', async () => {
+  assert.deepEqual(D.cleanBox([10, 20, 300, 400.4]), [10, 20, 300, 400]);
+  assert.equal(D.cleanBox([0, 0, 1000, 1000]), null, 'the whole page is no crop');
+  assert.equal(D.cleanBox([300, 20, 10, 400]), null, 'back to front');
+  assert.equal(D.cleanBox([10, 20, 20, 400]), null, 'too thin');
+  assert.equal(D.cleanBox([10, 20, 300, 1400]), null);
+  assert.equal(D.cleanBox('x'), null);
+  const page = D.cleanPage({ questions: [{ label: 'Q1', text: 'What is shown?', box: [1, 2, 300, 900], figure: [50, 100, 250, 600] }, { label: 'Q2', text: 'No picture here', box: 'nope' }] }, 1);
+  assert.deepEqual(page.questions[0].figure, [50, 100, 250, 600]);
+  assert.equal(page.questions[0].hasFigure, true);
+  assert.equal(page.questions[1].box, null);
+
+  const h = harness();
+  const b64 = t => Buffer.from(t).toString('base64');
+  let r = await h.admin({ action: 'scanNew', subject: 'math', name: 'Ava Lim', level: 'P5', parentEmail: '' });
+  const code = r.body.test.show, raw = D.normalCode(code);
+  await h.admin({ action: 'scanPage', code, page: 1, image: b64('PAGE2') });
+  r = await h.admin({ action: 'scanRead', code, page: 1 });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.boxes.map(b => [b.id, !!b.figure]), [['p1-1', false], ['p1-2', true]], 'where each question and its diagram are');
+  assert.ok(h.ai.calls.find(c => c.options.system === D.PAGE_SYSTEM).options.system.includes('[ymin,xmin,ymax,xmax]'));
+  // The page cuts the diagram out and sends it.
+  const jpeg = Buffer.from('fake jpeg bytes').toString('base64');
+  r = await h.admin({ action: 'scanCrop', code, id: 'p1-2', image: jpeg, box: [200, 300, 400, 700] });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.match(r.body.url, /diagnostic-tests%2F/);
+  let item = h.store.tests.get(raw).questions[1];
+  assert.deepEqual(item.view.blocks.map(b => b.t), ['text', 'image']);
+  assert.ok(!/There is a diagram/.test(item.view.blocks[0].text), 'the note gives way to the picture');
+  assert.equal(h.store.images.size, 1);
+  // Reading the page again keeps the picture.
+  await h.admin({ action: 'scanRead', code, page: 1 });
+  item = h.store.tests.get(raw).questions[1];
+  assert.equal(item.view.blocks[1].url, r.body.url);
+  // The marker sees it, and the teacher's report has the crop tools.
+  await h.admin({ action: 'scanMark', code, ns: [1, 2] });
+  const call = h.ai.calls.filter(c => c.options.system === D.SCAN_ANY_SYSTEM).find(c => /Q2 on/.test(c.prompt));
+  assert.ok(call.options.images.some(i => i.url === r.body.url));
+  const got = await h.admin({ action: 'get', code });
+  assert.deepEqual(got.body.report.questions[1].crop, { page: 1, box: [120, 40, 420, 960], figure: [200, 300, 400, 700], url: r.body.url });
+  // Bad pictures and other tests are refused; the picture can be taken off.
+  assert.equal((await h.admin({ action: 'scanCrop', code, id: 'p1-2', image: 'not base64!', box: null })).body.error, 'invalid-scan');
+  assert.equal((await h.admin({ action: 'scanCrop', code, id: 'p9-9', image: jpeg, box: null })).body.error, 'invalid-question');
+  const other = await newTest(h);
+  assert.equal((await h.admin({ action: 'scanCrop', code: other.test.code, id: 'm1', image: jpeg, box: null })).body.error, 'not-scan');
+  r = await h.admin({ action: 'scanCrop', code, id: 'p1-2', image: '', box: null });
+  assert.equal(r.body.url, '');
+  assert.deepEqual(h.store.tests.get(raw).questions[1].view.blocks.map(b => b.t), ['text']);
+});
+
+test('📝 practice sheets from the mistake bank move mistakes on when marked', async () => {
+  const h = harness();
+  const made = (await h.admin({ action: 'studentCreate', name: 'Dan Ho', level: 'P5', subjects: ['math'] })).body;
+  const me = { id: made.student.id, session: (await h.call({ action: 'login', id: made.student.id, pin: made.pin })).body.session };
+  assert.equal((await h.call(Object.assign({ action: 'practice' }, me))).body.error, 'no-mistakes');
+  const t1 = await newTest(h, { studentId: me.id, name: 'Dan Ho', bookingCode: '' });
+  await sitAndSubmit(h, t1.test.show);
+  let home = (await h.call(Object.assign({ action: 'home' }, me))).body;
+  const bank = home.mistakes;
+  const pick = bank.slice(0, 3).map(m => m.key);
+  assert.equal((await h.call(Object.assign({ action: 'practice', keys: ['ZZZZZZ_1'] }, me))).body.error, 'question-not-found');
+  let r = await h.call(Object.assign({ action: 'practice', keys: pick }, me));
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  const code = r.body.code, raw = D.normalCode(code);
+  const sheet = h.store.tests.get(raw);
+  assert.deepEqual(sheet.questions.map(q => q.from), pick);
+  assert.deepEqual(sheet.practice.keys, pick);
+  assert.equal(sheet.studentId, me.id);
+  assert.equal(sheet.student.title, 'Mistake practice');
+  home = (await h.call(Object.assign({ action: 'home' }, me))).body;
+  const line = home.tests.find(x => x.code === raw);
+  assert.ok(line.canSit && line.practice && line.practice.count === 3);
+  // The student prints it: the layout is kept, so the teacher can scan it.
+  r = await h.call(Object.assign({ action: 'practicePrint', code, pages: [[], [1, 2], [3]], cover: true }, me));
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(h.store.tests.get(raw).paper.printedBy, 'student:' + me.id);
+  assert.equal((await h.call(Object.assign({ action: 'practicePrint', code: t1.test.show, pages: [[1]], cover: false }, me))).body.error, 'test-not-found', 'only practice sheets');
+  // Done on the screen: all right.
+  await sitAndSubmit(h, code, { rightMcq: true });
+  const after = h.store.tests.get(raw);
+  assert.ok(after.practice.appliedAt);
+  const state = h.store.students.get(me.id).mistakes;
+  const results = after.results;
+  sheet.questions.forEach((q, i) => {
+    const right = results[i + 1].score >= results[i + 1].outOf;
+    assert.equal(state[q.from].status, right ? 'fixed' : 'open', q.from);
+  });
+  assert.ok(Object.values(state).some(x => x.status === 'fixed'));
+  home = (await h.call(Object.assign({ action: 'home' }, me))).body;
+  assert.equal(home.mistakes.length, bank.length, 'the sheet adds no new mistakes');
+  assert.equal(home.progress.tests, 1, 'the sheet is not a test in the progress line');
+  const doneLine = home.tests.find(x => x.code === raw);
+  assert.ok(doneLine.practice.applied);
+  // Marking again does not move them twice.
+  const before = JSON.stringify(h.store.students.get(me.id).mistakes);
+  await h.admin({ action: 'remark', code });
+  assert.equal(JSON.stringify(h.store.students.get(me.id).mistakes), before);
+  // The teacher makes one too: the open and fixed ones, one subject.
+  r = await h.admin({ action: 'studentPractice', id: me.id, count: 5 });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(r.body.test.practice.count, Math.min(5, bank.length));
+  assert.equal(r.body.test.studentId, me.id);
 });
