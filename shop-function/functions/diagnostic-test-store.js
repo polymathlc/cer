@@ -1,0 +1,187 @@
+'use strict';
+// Firestore (Admin SDK) side of the /test diagnostic test site (diagnostic-test.js).
+//
+//   trialSettings/diagnosticTests/tests/{CODE}            one test: the student, the questions
+//                                                          WITH their answer keys, the marks,
+//                                                          the report
+//   trialSettings/diagnosticTests/tests/{CODE}/answers/{n} the student's answer to question n,
+//                                                          with their handwriting
+//
+// trialSettings/** is closed to every browser by the /trial rules, so none of this
+// needs a Firestore rule of its own.
+//
+// READ ONLY (never written here):
+//   config/mathAdmin                       the /math bank owner's uid
+//   users/{owner}/mathQuestions            the /math question bank (no answers)
+//   users/{owner}/mathQuestionKeys         its private answers
+//   config/admin                           the /cer bank owner's uid
+//   users/{admin}/questions                the /cer question bank
+//   users/{admin}/settings/topics          the teacher's topic → level list
+//   users/{admin}/settings/learningObjectives  the 🎯 science objectives
+//   schedule_bookings (kind 'diagnostic')  the /diagnostic bookings a test can belong to
+//
+// WRITTEN outside trialSettings, only by the teacher's "Fill /diagnostic results":
+//   schedule_bookings/{code}.diagnosticReport (the 📝 Results draft /diagnostic/#admin edits)
+//   schedule_bookings/{code}.diagnosticTest   { code, at, pct } — which test filled it
+const { ShopError } = require('./service');
+const { MAIL_COLLECTION } = require('./receipt');
+const { TEST_ROOT, TESTS, ANSWERS } = require('./diagnostic-test');
+
+const LIMIT_COLLECTION = 'shop_checkout_limits';
+const BOOKINGS = 'schedule_bookings';
+// The CER app's admins (app.js ADMIN_EMAILS): the science bank is theirs.
+const CER_ADMIN_EMAILS = Object.freeze(['chungzhikai@gmail.com', 'abigail.yew@stanfordmanpower.com']);
+const CODE_ATTEMPTS = 8;
+const UID_CACHE_MS = 30 * 60000;
+
+function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => null } = {}) {
+  const timestamp = ms => Timestamp.fromMillis(ms);
+  const root = () => db.collection(TEST_ROOT[0]).doc(TEST_ROOT[1]);
+  const tests = () => root().collection(TESTS);
+  const answers = code => tests().doc(code).collection(ANSWERS);
+  const limits = () => db.collection(LIMIT_COLLECTION);
+  const mail = () => db.collection(MAIL_COLLECTION);
+  const countOf = snapshot => (snapshot.exists ? Number(snapshot.data().count) || 0 : 0);
+  const stamp = data => {
+    const out = {};
+    for (const [k, v] of Object.entries(data)) out[k] = typeof v === 'number' && /At$|^deadline$/.test(k) ? timestamp(v) : v;
+    return out;
+  };
+
+  let owners = null;
+  async function cerAdminUids() {
+    if (owners && Date.now() - owners.at < UID_CACHE_MS) return owners.list;
+    const list = [];
+    try {
+      const s = await db.collection('config').doc('admin').get();
+      const uid = s.exists ? s.data().uid : '';
+      if (typeof uid === 'string' && uid) list.push(uid);
+    } catch { /* the other admins still count */ }
+    for (const email of CER_ADMIN_EMAILS) {
+      try { const uid = await uidForEmail(email); if (uid && !list.includes(uid)) list.push(uid); } catch { /* no account */ }
+    }
+    owners = { at: Date.now(), list };
+    return list;
+  }
+
+  return {
+    async loadMathBank() {
+      const cfg = await db.collection('config').doc('mathAdmin').get();
+      const owner = cfg.exists ? String((cfg.data() || {}).uid || '') : '';
+      if (!owner) return { questions: [], keys: {} };
+      const [qs, ks] = await Promise.all([
+        db.collection('users').doc(owner).collection('mathQuestions').get(),
+        db.collection('users').doc(owner).collection('mathQuestionKeys').get().catch(() => ({ docs: [] }))
+      ]);
+      const keys = {};
+      for (const d of ks.docs) keys[d.id] = d.data() || {};
+      return { questions: qs.docs.map(d => Object.assign({}, d.data() || {}, { id: d.id })), keys };
+    },
+    async loadCerBank() {
+      const uids = await cerAdminUids();
+      const questions = [], seen = new Set();
+      let topicLevels = {}, objectives = null;
+      for (const [i, uid] of uids.entries()) {
+        const user = db.collection('users').doc(uid);
+        if (i === 0) {
+          try {
+            const t = await user.collection('settings').doc('topics').get();
+            const data = t.exists ? t.data() || {} : {};
+            if (data.custom && typeof data.custom === 'object') topicLevels = Object.assign({}, data.custom);
+          } catch { /* the default topic list */ }
+          try {
+            const lo = await user.collection('settings').doc('learningObjectives').get();
+            if (lo.exists) objectives = lo.data() || null;
+          } catch { /* the seed list */ }
+        }
+        const snap = await user.collection('questions').get();
+        snap.forEach(d => {
+          if (seen.has(d.id)) return;
+          seen.add(d.id);
+          questions.push(Object.assign({}, d.data() || {}, { id: d.id }));
+        });
+      }
+      return { questions, topicLevels, objectives };
+    },
+
+    async getTest(code) { const s = await tests().doc(code).get(); return s.exists ? Object.assign({ code }, s.data()) : null; },
+    async updateTest(code, data) { await tests().doc(code).update(stamp(data)); },
+    async listTests() {
+      const snap = await tests().orderBy('createdAt', 'desc').limit(300).get();
+      return snap.docs.map(d => Object.assign({ code: d.id }, d.data()));
+    },
+    async createTest(generate, build) {
+      for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+        const code = generate();
+        const record = build(code);
+        const made = await db.runTransaction(async transaction => {
+          const ref = tests().doc(code);
+          if ((await transaction.get(ref)).exists) return false;
+          transaction.set(ref, stamp(record));
+          return true;
+        });
+        if (made) return record;
+      }
+      throw new ShopError(503, 'code-clash');
+    },
+    async deleteTest(code) {
+      const snap = await answers(code).get();
+      const batch = db.batch();
+      snap.docs.forEach(d => batch.delete(d.ref));
+      batch.delete(tests().doc(code));
+      await batch.commit();
+    },
+    // Only one marking run at a time: the first Finish claims it; a run that died
+    // (no word for `staleMs`) can be claimed again.
+    async claimMarking(code, at, staleMs) {
+      return db.runTransaction(async transaction => {
+        const ref = tests().doc(code);
+        const s = await transaction.get(ref);
+        if (!s.exists) return false;
+        const d = s.data();
+        const markingAt = d.markingAt && typeof d.markingAt.toMillis === 'function' ? d.markingAt.toMillis() : 0;
+        if (d.status === 'marking' && at - markingAt < staleMs) return false;
+        if (d.status !== 'started' && d.status !== 'marking') return false;
+        transaction.update(ref, { status: 'marking', markingAt: timestamp(at), submittedAt: timestamp(at) });
+        return true;
+      });
+    },
+    async getAnswers(code) {
+      const snap = await answers(code).get();
+      const out = {};
+      snap.docs.forEach(d => { out[d.id] = d.data(); });
+      return out;
+    },
+    async saveAnswer(code, n, data) { await answers(code).doc(String(n)).set(stamp(data)); },
+
+    async sendMail(id, message, code, fields) {
+      if (!message) throw new ShopError(400, 'invalid-email');
+      const batch = db.batch();
+      batch.set(mail().doc(id), message);
+      batch.update(tests().doc(code), stamp(fields));
+      await batch.commit();
+    },
+
+    async listDiagnosticBookings() {
+      const snap = await db.collection(BOOKINGS).where('kind', '==', 'diagnostic').limit(400).get();
+      return snap.docs.map(d => Object.assign({ code: d.id }, d.data()));
+    },
+    async getBooking(code) { const s = await db.collection(BOOKINGS).doc(code).get(); return s.exists ? s.data() : null; },
+    async saveBookingDraft(code, draft, link) {
+      await db.collection(BOOKINGS).doc(code).update({ diagnosticReport: draft, diagnosticTest: { code: link.code, at: timestamp(link.at), pct: link.pct },
+        reportUpdatedAt: timestamp(link.at) });
+    },
+
+    async countAttempts(quotas, errorCode) {
+      const refs = quotas.map(quota => limits().doc(quota.id));
+      await db.runTransaction(async transaction => {
+        const snapshots = await transaction.getAll(...refs);
+        const counts = snapshots.map(countOf);
+        if (counts.some((count, index) => count >= quotas[index].maximum)) throw new ShopError(429, errorCode);
+        quotas.forEach((quota, index) => transaction.set(refs[index], { count: counts[index] + 1, expiresAt: timestamp(quota.expiresAt) }));
+      });
+    }
+  };
+}
+
+module.exports = { createDiagnosticTestStore, CER_ADMIN_EMAILS, LIMIT_COLLECTION };
