@@ -1,0 +1,22 @@
+name: Printed worksheets show the footer logo
+on:
+  pull_request:
+    paths: ['app.js', 'index.html', 'tools/print-footer-logo-browser.mjs', '.github/workflows/print-footer-logo.yml']
+  push:
+    branches: [main]
+    paths: ['app.js', 'index.html', 'tools/print-footer-logo-browser.mjs', '.github/workflows/print-footer-logo.yml']
+permissions:
+  contents: read
+jobs:
+  print-footer-logo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1 pdfjs-dist@3.11.174
+      - run: npx playwright install --with-deps chromium
+      - name: Print three sheets to PDF with no network and Background graphics off, and find the logo on each
+        run: node tools/print-footer-logo-browser.mjs

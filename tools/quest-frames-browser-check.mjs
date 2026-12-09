@@ -67,9 +67,9 @@ const PRINT_PATH = ['doScaleAndPrint', '_printLearnImgDims', '_printStampImgDims
   '_printFontLinksHtml', '_wsAppCssForPreview', '_wsPreviewWhenReady', '_printPlanIn', '_printSplittableIdx', '_printMarkSplittable', '_printFlowSheetsIn', '_printPagePxFor', '_printSetContentZoom',
   '_printFooterHeightIn', '_printNumberHeightIn', '_printSeparatorHeightIn', '_classifyPrintChunks', 'packChunkIndices',
   '_printVerifiedZoom', '_printPlanAkPages', '_packAkRows', '_printAkPageEl', '_akPageTitle', '_printFrontPlacement', '_printFrontAnchor',
-  '_printFrontRestarts', '_createPrintPageFooter', '_printApplyZoom', '_printStampPlanHeight', '_printApplyPageNumbers',
+  '_printFrontRestarts', '_printLogoImg', '_createPrintPageFooter', '_printApplyZoom', '_printStampPlanHeight', '_printApplyPageNumbers',
   '_printPadTallPage', '_printWrapPageContent', '_wsWritePreview', '_wsPreviewPack'];
-const PRINT_CONSTS = ['_printImgNatural', 'PRINT_ZOOM_FLOOR', 'PRINT_FIT_SAFETY', 'PRINT_GENTLE_ZOOM', 'PRINT_PAGE_RESERVE', 'A4_CONTENT_PX', 'PRINT_PAGE_PX', 'WS_PREVIEW_CSS', 'PRINT_KEEP_WHOLE_SEL'];
+const PRINT_CONSTS = ['_printImgNatural', 'PRINT_LOGO_SRC', 'PRINT_LOGO_W', 'PRINT_LOGO_H', 'PRINT_ZOOM_FLOOR', 'PRINT_FIT_SAFETY', 'PRINT_GENTLE_ZOOM', 'PRINT_PAGE_RESERVE', 'A4_CONTENT_PX', 'PRINT_PAGE_PX', 'WS_PREVIEW_CSS', 'PRINT_KEEP_WHOLE_SEL'];
 const kitJs = [
   ...PRINT_CONSTS.map((n) => topConst(APP, n)),
   ...PRINT_PATH.map((n) => topFn(APP, n)),
