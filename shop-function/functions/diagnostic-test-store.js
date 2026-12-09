@@ -6,6 +6,8 @@
 //                                                          the report
 //   trialSettings/diagnosticTests/tests/{CODE}/answers/{n} the student's answer to question n,
 //                                                          with their handwriting
+//   trialSettings/diagnosticTests/students/{id}            a 👥 Master Class student account (PIN
+//                                                          hash, session hashes, mistake bank state)
 //   trialSettings/diagnosticTests/tests/{CODE}/scans/{p}   page p of the printed worksheet, as
 //                                                          scanned by the teacher (base64 JPEG)
 //
@@ -27,7 +29,7 @@
 //   schedule_bookings/{code}.diagnosticTest   { code, at, pct } — which test filled it
 const { ShopError } = require('./service');
 const { MAIL_COLLECTION } = require('./receipt');
-const { TEST_ROOT, TESTS, ANSWERS, SCANS } = require('./diagnostic-test');
+const { TEST_ROOT, TESTS, ANSWERS, SCANS, STUDENTS } = require('./diagnostic-test');
 
 const LIMIT_COLLECTION = 'shop_checkout_limits';
 const BOOKINGS = 'schedule_bookings';
@@ -42,6 +44,7 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
   const tests = () => root().collection(TESTS);
   const answers = code => tests().doc(code).collection(ANSWERS);
   const scans = code => tests().doc(code).collection(SCANS);
+  const students = () => root().collection(STUDENTS);
   const limits = () => db.collection(LIMIT_COLLECTION);
   const mail = () => db.collection(MAIL_COLLECTION);
   const countOf = snapshot => (snapshot.exists ? Number(snapshot.data().count) || 0 : 0);
@@ -149,6 +152,29 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
         transaction.update(ref, { status: 'marking', markingAt: timestamp(at), submittedAt: timestamp(at) });
         return true;
       });
+    },
+    // 👥 Students.
+    async getStudent(id) { const s = await students().doc(id).get(); return s.exists ? Object.assign({ id }, s.data()) : null; },
+    async updateStudent(id, data) { await students().doc(id).update(stamp(data)); },
+    async listStudents() { const snap = await students().limit(1000).get(); return snap.docs.map(d => Object.assign({ id: d.id }, d.data())); },
+    async deleteStudent(id) { await students().doc(id).delete(); },
+    async createStudent(generate, build) {
+      for (let attempt = 0; attempt < CODE_ATTEMPTS * 3; attempt++) {
+        const id = generate();
+        const record = build(id);
+        const made = await db.runTransaction(async transaction => {
+          const ref = students().doc(id);
+          if ((await transaction.get(ref)).exists) return false;
+          transaction.set(ref, stamp(record));
+          return true;
+        });
+        if (made) return Object.assign({ id }, record);
+      }
+      throw new ShopError(503, 'code-clash');
+    },
+    async listTestsByStudent(id) {
+      const snap = await tests().where('studentId', '==', id).limit(300).get();
+      return snap.docs.map(d => Object.assign({ code: d.id }, d.data()));
     },
     async getAnswers(code) {
       const snap = await answers(code).get();

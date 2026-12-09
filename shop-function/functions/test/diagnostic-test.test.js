@@ -60,10 +60,10 @@ const CER_QUESTIONS = [
 const BOOKINGS = { DG1234: { kind: 'diagnostic', childName: 'Ryan Tan', parentName: 'Mrs Tan', email: 'mum@example.com', subject: 'Math', level: 'Primary 5', diagnosticDate: '2026-12-12', sessionLabel: 'Sat 12 Dec', status: 'confirmed' } };
 
 function fakeStore() {
-  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), scans = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
+  const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), scans = new Map(), students = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
   const clone = v => JSON.parse(JSON.stringify(v));
   return {
-    tests, answers, limits, mail, scans, bookings, bankLoads: 0,
+    tests, answers, limits, mail, scans, students, bookings, bankLoads: 0,
     async loadMathBank() { this.bankLoads++; return { questions: clone(MATH_QUESTIONS), keys: clone(MATH_KEYS) }; },
     async loadCerBank() { this.bankLoads++; return { questions: clone(CER_QUESTIONS), topicLevels: {}, objectives: null }; },
     async getTest(code) { const t = tests.get(code); return t ? clone(t) : null; },
@@ -89,6 +89,16 @@ function fakeStore() {
     async getScans(code, only = null) { const m = clone(scans.get(code) || {}); if (!only) return m; const o = {}; for (const p of only) if (m[p]) o[p] = m[p]; return o; },
     async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
     async clearScans(code) { scans.delete(code); },
+    async getStudent(id) { const x = students.get(id); return x ? clone(Object.assign({ id }, x)) : null; },
+    async updateStudent(id, data) {
+      const x = students.get(id);
+      if (!x) throw new Error('missing');
+      for (const [k, v] of Object.entries(clone(data))) { if (k.includes('.')) { const [a, b] = k.split('.'); x[a] = Object.assign({}, x[a], { [b]: v }); } else x[k] = v; }
+    },
+    async listStudents() { return [...students.entries()].map(([id, x]) => clone(Object.assign({ id }, x))); },
+    async deleteStudent(id) { students.delete(id); },
+    async createStudent(generate, build) { for (let i = 0; i < 24; i++) { const id = generate(); if (students.has(id)) continue; const r = build(id); students.set(id, clone(r)); return Object.assign({ id }, r); } throw new ShopError(503, 'code-clash'); },
+    async listTestsByStudent(id) { return [...tests.values()].filter(t => t.studentId === id).map(clone); },
     async listDiagnosticBookings() { return Object.entries(bookings).map(([code, b]) => Object.assign({ code }, b)); },
     async getBooking(code) { return bookings[code] ? clone(bookings[code]) : null; },
     async saveBookingDraft(code, draft, link) { Object.assign(bookings[code], { diagnosticReport: clone(draft), diagnosticTest: link }); },
