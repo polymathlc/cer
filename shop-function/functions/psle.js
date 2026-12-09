@@ -24,8 +24,26 @@
 //     other app or download link the papers come with
 //   • CER practice: a typed Claim / Evidence / Reasoning answer marked by Chung GPT
 //     against the answer key, the way the CER app marks open-ended answers
-//   • Study Buddy practice: a step-by-step tutor chat about ONE paper question, which
-//     guides with questions and hints, like Study Buddy, but only about that question
+//   • Study Buddy practice: every PDF the buyer exports opens in Study Buddy's own PDF
+//     player (see STUDY BUDDY below), where they write on it and get hints and checks
+//     (the older one-question chat, action 'buddy', stays for pages still open)
+//
+// STUDY BUDDY (v1.1.0, Zhi Kai the same day: "Study buddy is refer to technology from
+// /tutor repository. Which you are supposed to channel any pdf exported to the system
+// where they can do."). EVERY PDF A BUYER EXPORTS GOES TO STUDY BUDDY:
+//   sheetNew     the portal says what it is about to export (title, question ids, page
+//                count, which pages are answer key) and gets a sheet id first, so the
+//                front-page QR code can already point at it
+//   sheetUpload  the finished PDF, the very file the buyer downloads or prints, goes
+//                to Storage at psle-sheets/{id}.pdf
+//   sheetOpen    Study Buddy's PDF player (polymathlc/tutor psle.html) fetches it
+//   sheetAsk     one page photographed with the buyer's own writing on it, their
+//                question → Study Buddy's teaching (study-buddy-teach.js, its own
+//                instructions), grounded on the PSLE key for the questions on THAT
+//                sheet, which the server reads from the ids it saved, never the browser
+//   sheetList    the buyer's recent sheets
+// Answer-key pages are listed in keyPages: the player never shows them and never
+// sends them to the tutor.
 //
 // WHY THIS CANNOT OPEN CER OR STUDY BUDDY. A buyer never gets a Firebase account: the
 // portal signs them in with its OWN session key (email + access code → a random key,
@@ -42,9 +60,15 @@ const { createHash, randomBytes, randomInt, timingSafeEqual } = require('node:cr
 const { ShopError } = require('./service');
 const { SENDER_EMAIL, SENDER_NAME, escapeHtml, validEmail } = require('./receipt');
 const { TRIAL_ADMINS, trialAdminFrom } = require('./trial');
+const teach = require('./study-buddy-teach');
 
 const PSLE_ROOT = Object.freeze(['trialSettings', 'pslePortal']);
 const CODES = 'codes';
+const SHEETS = 'sheets';
+const SHEET_ID = /^[A-Za-z0-9_-]{22}$/;
+const SHEET_DIR = 'psle-sheets';
+const PORTAL_MAX_BODY = 24 * 1024 * 1024;
+const JPEG_DATA_URL = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
 const PAGE_URL = 'https://polymathlc.com.sg/psle/';
 const MAIL_PREFIX = 'polymath-psle-';
 const LOGO_URL = 'https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj';
@@ -68,7 +92,10 @@ const LIMITS = Object.freeze({
   enterPerIpHour: 30, wrongPerIpHour: 15,
   markPerDay: 30, buddyPerDay: 80, aiPerDayAll: 2500,
   answerLength: 1500, buddyTurns: 14, buddyTextLength: 600,
-  videos: 300, links: 20, introLength: 600
+  videos: 300, links: 20, introLength: 600,
+  // Study Buddy sheets (every exported PDF)
+  sheetsPerDay: 40, sheetPages: 60, sheetQuestions: 80, sheetBytes: 15 * 1024 * 1024, sheetList: 30,
+  sheetTitleLength: 120, askLength: 1000, workingLength: 2000, askHistory: 6, askHistoryText: 2000, askImageChars: 1800000
 });
 // Signed-in requests touch lastSeenAt at most this often.
 const SEEN_EVERY_MS = HOUR;
@@ -633,6 +660,120 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], verifyId
     if (!messages.length) store.updateCode(record.code, { chats: (Number(record.chats) || 0) + 1 }).catch(() => {});
     return { ok: true, reply };
   }
+  // ─── Study Buddy sheets: every exported PDF ───
+  const newSheetId = () => randomBytes(16).toString('base64url');
+  function sheetView(sheet) {
+    return { id: sheet.id, title: sheet.title, year: sheet.year || '', pages: sheet.pages, keyPages: sheet.keyPages || [],
+      questions: (sheet.ids || []).length, ready: sheet.status === 'ready', createdAt: toMillis(sheet.createdAt) };
+  }
+  function cleanPageList(list, pages) {
+    if (list === undefined || list === null) return [];
+    if (!Array.isArray(list) || list.length > pages) fail();
+    const out = [...new Set(list.map(n => Math.floor(Number(n))))];
+    if (out.some(n => !(n >= 1 && n <= pages))) fail();
+    return out.sort((a, b) => a - b);
+  }
+  // { title, year?, ids, pages, keyPages } → { sheet } (pending until its PDF arrives).
+  async function sheetNew(body, at) {
+    checkKeys(body, ['action', 'code', 'key', 'title', 'year', 'ids', 'pages', 'keyPages']);
+    const record = await buyerFrom(body, at);
+    const title = text(body.title, LIMITS.sheetTitleLength, { min: 1 });
+    const year = body.year === undefined || body.year === '' ? '' : String(body.year);
+    if (year && !YEAR.test(year)) fail();
+    const pages = Math.floor(Number(body.pages));
+    if (!(pages >= 1 && pages <= LIMITS.sheetPages)) fail('sheet-too-long');
+    if (!Array.isArray(body.ids) || !body.ids.length || body.ids.length > LIMITS.sheetQuestions) fail();
+    const p = await papers(at);
+    const ids = [...new Set(body.ids)];
+    if (ids.some(id => typeof id !== 'string' || !QUESTION_ID.test(id) || !p.byId.has(id))) fail('question-not-found');
+    const keyPages = cleanPageList(body.keyPages, pages);
+    if (keyPages.length >= pages) fail();
+    await store.countAttempts([{ id: 'psle-sheet-' + record.code + '-' + sgDayKey(at), maximum: LIMITS.sheetsPerDay, expiresAt: at + 2 * DAY }], 'sheet-limit');
+    const sheet = { id: newSheetId(), code: record.code, title, year, ids, pages, keyPages, level: 'P6', status: 'pending', createdAt: at };
+    await store.createSheet(sheet);
+    return { ok: true, sheet: sheetView(sheet) };
+  }
+  // { sheet, pdf: base64 } → stored; the sheet is ready for Study Buddy.
+  async function sheetUpload(body, at) {
+    checkKeys(body, ['action', 'code', 'key', 'sheet', 'pdf']);
+    const record = await buyerFrom(body, at);
+    if (typeof body.sheet !== 'string' || !SHEET_ID.test(body.sheet)) fail();
+    if (typeof body.pdf !== 'string' || body.pdf.length > Math.ceil(LIMITS.sheetBytes * 4 / 3) + 8 || !/^[A-Za-z0-9+/]+=*$/.test(body.pdf)) fail('sheet-too-big');
+    const sheet = await store.getSheet(body.sheet);
+    if (!sheet || sheet.code !== record.code) throw new ShopError(404, 'sheet-not-found');
+    if (sheet.status === 'ready') return { ok: true, sheet: sheetView(sheet) };
+    const bytes = Buffer.from(body.pdf, 'base64');
+    if (bytes.length < 64 || bytes.length > LIMITS.sheetBytes || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') fail('sheet-not-pdf');
+    await store.saveSheetPdf(SHEET_DIR + '/' + sheet.id + '.pdf', bytes);
+    await store.updateSheet(sheet.id, { status: 'ready', bytes: bytes.length, readyAt: at });
+    return { ok: true, sheet: sheetView(Object.assign({}, sheet, { status: 'ready' })) };
+  }
+  // Any signed-in buyer may open a sheet (it is PSLE papers they all bought): a QR code
+  // on a printed sheet opens on whichever device scans it.
+  async function readySheet(body, at) {
+    if (typeof body.sheet !== 'string' || !SHEET_ID.test(body.sheet)) fail();
+    const record = await buyerFrom(body, at);
+    const sheet = await store.getSheet(body.sheet);
+    if (!sheet) throw new ShopError(404, 'sheet-not-found');
+    if (sheet.status !== 'ready') throw new ShopError(409, 'sheet-not-ready');
+    return { record, sheet };
+  }
+  async function sheetOpen(body, at) {
+    checkKeys(body, ['action', 'code', 'key', 'sheet']);
+    const { sheet } = await readySheet(body, at);
+    const pdf = await store.readSheetPdf(SHEET_DIR + '/' + sheet.id + '.pdf');
+    if (!pdf) throw new ShopError(404, 'sheet-not-found');
+    store.updateSheet(sheet.id, { opens: (Number(sheet.opens) || 0) + 1, openedAt: at }).catch(() => {});
+    return { ok: true, sheet: sheetView(sheet), pdf: Buffer.from(pdf).toString('base64') };
+  }
+  async function sheetList(body, at) {
+    checkKeys(body, ['action', 'code', 'key']);
+    const record = await buyerFrom(body, at);
+    const list = await store.listSheets(record.code, LIMITS.sheetList);
+    return { ok: true, sheets: list.filter(s => s.status === 'ready').map(sheetView) };
+  }
+  // The PSLE key for the questions on a sheet, in Study Buddy's keyRows shape.
+  function sheetKeyRows(sheet, p) {
+    return (sheet.ids || []).map(id => p.byId.get(id)).filter(Boolean).map(q => ({
+      question: 'PSLE ' + q.year + ' Booklet ' + q.bk + ' Question ' + q.n, marks: q.marks,
+      answer: plain(q.ans + (q.detail ? ' (' + q.detail + ')' : ''), 600)
+    }));
+  }
+  function cleanHistory(list) {
+    if (list === undefined || list === null) return [];
+    if (!Array.isArray(list) || list.length > LIMITS.askHistory) fail();
+    return list.map(item => {
+      if (!item || typeof item !== 'object' || !['student', 'buddy'].includes(item.role)) fail();
+      return { role: item.role, text: text(item.text, LIMITS.askHistoryText, { lines: true }) };
+    });
+  }
+  // { sheet, page, image (JPEG data URL of the page with the buyer's writing), message, working?, history? }
+  async function sheetAsk(body, at) {
+    checkKeys(body, ['action', 'code', 'key', 'sheet', 'page', 'image', 'message', 'working', 'history']);
+    const message = text(body.message, LIMITS.askLength, { min: 1, lines: true });
+    const working = text(body.working || '', LIMITS.workingLength, { lines: true });
+    const history = cleanHistory(body.history);
+    if (typeof body.image !== 'string' || body.image.length > LIMITS.askImageChars || !JPEG_DATA_URL.test(body.image)) fail('invalid-page');
+    const { record, sheet } = await readySheet(body, at);
+    const page = Math.floor(Number(body.page));
+    if (!(page >= 1 && page <= sheet.pages) || (sheet.keyPages || []).includes(page)) fail('invalid-page');
+    if (!ai) throw new ShopError(503, 'ai-unavailable');
+    const p = await papers(at);
+    await aiQuota(record, 'buddy', at);
+    let reply;
+    try {
+      const input = teach.inputData({ page, level: sheet.level || 'P6', keyRows: sheetKeyRows(sheet, p), working, history, message });
+      reply = teach.cleanReply(await ai.ask(JSON.stringify(input), { system: teach.teachingInstructions(sheet.level || 'P6'),
+        images: [{ mimeType: 'image/jpeg', data: body.image.slice(body.image.indexOf(',') + 1) }], effort: 'low', maxTokens: 2200, timeoutMs: 55000, detail: 'high' }));
+    } catch (error) {
+      report('psle-sheet-ask-failed ' + (error && error.code || ''));
+      throw new ShopError(503, 'ai-busy');
+    }
+    if (!reply) throw new ShopError(503, 'ai-busy');
+    if (!history.length) store.updateCode(record.code, { chats: (Number(record.chats) || 0) + 1 }).catch(() => {});
+    return { ok: true, text: reply };
+  }
+
   async function signOut(body, at) {
     checkKeys(body, ['action', 'code', 'key']);
     const record = await buyerFrom(body, at).catch(() => null);
@@ -640,16 +781,21 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], verifyId
     return { ok: true };
   }
 
-  // POST /pslePortal { action: enter | home | question | answer | yearKey | check | mark | buddy | signOut }
+  // POST /pslePortal { action: enter | home | question | answer | yearKey | check | mark | buddy | signOut
+  //                   | sheetNew | sheetUpload | sheetOpen | sheetList | sheetAsk }
   async function pslePortal(req, res) {
-    if (!http.cors(req, res)) return;
+    // A Study Buddy PDF (sheetUpload, at most 15 MB as base64) and a page photo (sheetAsk)
+    // are bigger than the shop's 16 KB requests; every action still checks its own fields.
+    if (!http.cors(req, res, { maxBytes: PORTAL_MAX_BODY })) return;
     try {
       const at = now();
       const body = req.body;
       const action = body && typeof body === 'object' && !Array.isArray(body) ? body.action : '';
       const handlers = { enter: () => enter(req, body, at), home: () => home(body, at), question: () => question(body, at),
         answer: () => answer(body, at), yearKey: () => yearKey(body, at), check: () => check(body, at), mark: () => mark(body, at),
-        buddy: () => buddy(body, at), signOut: () => signOut(body, at) };
+        buddy: () => buddy(body, at), signOut: () => signOut(body, at),
+        sheetNew: () => sheetNew(body, at), sheetUpload: () => sheetUpload(body, at), sheetOpen: () => sheetOpen(body, at),
+        sheetList: () => sheetList(body, at), sheetAsk: () => sheetAsk(body, at) };
       if (!Object.prototype.hasOwnProperty.call(handlers, action)) fail('unknown-action');
       return res.status(action === 'enter' ? 201 : 200).json(await handlers[action]());
     } catch (error) {
@@ -737,7 +883,7 @@ function createPsleService({ store, http, hashIp, ai = null, seed = [], verifyId
 }
 
 module.exports = {
-  PSLE_ROOT, CODES, PAGE_URL, MAIL_PREFIX, LIMITS, STATUSES, TRIAL_ADMINS, ACCESS_CODE_PATTERN, SESSION_KEY,
+  PSLE_ROOT, CODES, SHEETS, SHEET_DIR, SHEET_ID, PAGE_URL, MAIL_PREFIX, LIMITS, STATUSES, TRIAL_ADMINS, ACCESS_CODE_PATTERN, SESSION_KEY,
   newAccessCode, normalAccessCode, showAccessCode, newSessionKey, sha256, accessLink, adminCode,
   mergePapers, cleanPaperQuestion, keyOption, listItem, bankView, youtubeId, cleanVideos, cleanLinks, readContent, videoFor,
   MARK_SYSTEM, BUDDY_SYSTEM, questionContext, answerKeyText, markPrompt, cleanMark, buddyPrompt, cleanMessages,

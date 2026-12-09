@@ -292,14 +292,90 @@
   footer { text-align: center; font-size: 13px; color: var(--muted); padding: 0 16px var(--space-xl); }
   footer a { color: var(--muted); }
 
+  /* ─── v1.1.0: the A4 pages (PDF, print and Study Buddy are the same pages) ─── */
+  .a4-stage { position: fixed; left: 0; top: 0; width: 794px; z-index: -1; pointer-events: none; opacity: 1; }
+  .a4 { width: 794px; height: 1123px; background: #fff; color: #000; position: relative; overflow: hidden; font-family: var(--font); font-size: 14.5px; line-height: 1.45; box-sizing: border-box; }
+  .a4.a4-pool { height: auto; }
+  .a4-body { position: absolute; left: 57px; right: 57px; top: 44px; height: 1019px; overflow: hidden; }
+  .a4-pool .a4-body { position: static; margin: 0 57px; }
+  .a4-block { width: 100%; }
+  .a4-foot { position: absolute; left: 57px; right: 57px; bottom: 22px; display: flex; justify-content: space-between; font-size: 10.5px; color: #666; border-top: 1px solid #ddd; padding-top: 6px; }
+  .a4-front { text-align: center; padding-top: 70px; }
+  .a4-front .a4-logo { height: 96px; }
+  .a4-front h1 { font-size: 34px; margin: 20px 0 6px; letter-spacing: -0.4px; }
+  .a4-front .a4-sub { font-size: 16px; color: #333; }
+  .a4-qr-big { width: 200px; margin: 60px auto 10px; }
+  .a4-qr-big svg, .a4-qr svg { width: 100%; height: auto; display: block; }
+  .a4-qr-cap { font-size: 14px; color: #222; max-width: 470px; margin: 0 auto; }
+  .a4-fields { margin: 60px auto 0; text-align: left; width: 460px; font-size: 16px; }
+  .a4-fields div { border-bottom: 1px solid #000; padding: 26px 0 4px; }
+  .a4-booklet { font-size: 19px; margin: 4px 0 6px; padding-bottom: 4px; border-bottom: 2px solid #056C76; color: #056C76; }
+  .a4-q { padding: 8px 0 12px; border-bottom: 1px solid #ccc; overflow: hidden; }
+  .a4-q h3 { font-size: 16px; margin: 0 0 6px; }
+  .a4-q h3 small { font-weight: 400; color: #444; font-size: 12.5px; }
+  .a4-q p { margin: 0 0 6px; white-space: pre-line; }
+  .a4-q img { max-width: 470px; max-height: 330px; display: block; margin: 6px 0; }
+  .a4-q img.a4-optimg { max-width: 160px; max-height: 110px; display: inline-block; vertical-align: middle; margin: 2px 6px; }
+  .a4-cap { font-size: 12px; color: #555; margin: -2px 0 6px; }
+  .a4-q table { border-collapse: collapse; margin: 6px 0; } .a4-q td { border: 1px solid #555; padding: 3px 7px; font-size: 13px; }
+  .a4-opts div { margin: 0 0 3px; }
+  .a4-qr { float: right; width: 92px; margin: 0 0 6px 14px; text-align: center; font-size: 9.5px; line-height: 1.15; color: #444; }
+  .a4-ref { font-size: 13px; color: #555; font-style: italic; }
+  .a4-lines { margin-top: 6px; }
+  .a4-lines div { border-bottom: 1px solid #888; height: 30px; font-size: 12.5px; color: #555; padding-top: 10px; box-sizing: border-box; }
+  .a4-mcq { margin-top: 6px; }
+  .a4-key { background: #f3f7f7; border-left: 3px solid #056C76; padding: 6px 10px; margin-top: 6px; font-size: 13px; }
+  .a4-keytitle { font-size: 20px; margin: 0 0 10px; }
+  .a4-keyrow { padding: 6px 0; border-bottom: 1px solid #ddd; font-size: 13.5px; }
+  .a4-keymarks { color: #555; }
+  .a4-keynote { color: #444; font-size: 12px; margin-top: 2px; }
+  .progress-wrap { margin: 14px 0 4px; }
+  .progress-wrap .note { margin-top: 6px; }
+  .sb-card { display: flex; gap: 12px; align-items: flex-start; background: var(--soft, #eef6f5); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  .sb-face { font-size: 30px; line-height: 1; }
+  .ready-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+  #sheets-strip:empty { display: none; }
+  #sheets-strip { margin: 0 0 16px; }
+  .sheets-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+  .sheets-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .sheet-chip { flex: none; text-align: left; background: #fff; border: 1px solid var(--line, #e3e8ee); border-radius: 14px; padding: 10px 14px; cursor: pointer; font: inherit; max-width: 260px; }
+  .sheet-chip:hover { border-color: #056C76; }
+  .sheet-chip b { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet-chip span { font-size: 12px; color: var(--muted); }
+  .qsb { text-align: center; padding: 10px 4px; }
+  .qsb p { max-width: 460px; margin: 6px auto 12px; }
+
   /* ─── Print: the export (#print-root) only ─── */
   #print-root { display: none; }
-  @page { size: A4; margin: 14mm 16mm; }
+  @page { size: A4; margin: 0; }
   @media print {
+    #print-root.a4-print .a4 { height: 1122px; page-break-after: always; break-after: page; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    #print-root.a4-print .a4:last-child { page-break-after: auto; break-after: auto; }
+    #print-root:not(.a4-print) > .onb { padding: 14mm 16mm 0; height: 296mm; box-sizing: border-box; }
+    #print-root:not(.a4-print) > div:not(.onb) { padding: 12mm; }
     body { background: #fff; }
     body > *:not(#print-root) { display: none !important; }
     #print-root { display: block !important; color: #000; font-family: var(--font); font-size: 11pt; line-height: 1.45; }
     .pr-front { page-break-after: always; text-align: center; padding-top: 30mm; }
+    /* Onboarding sheet: one A4 per access code, packed with the printed papers */
+    .onb { page-break-after: always; break-after: page; text-align: center; padding: 6mm 10mm 0; min-height: 260mm; position: relative; }
+    .onb:last-child { page-break-after: auto; break-after: auto; }
+    .onb .onb-logo { height: 26mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .onb h1 { font-size: 24pt; margin: 6mm 0 1mm; letter-spacing: -0.3pt; }
+    .onb .onb-sub { font-size: 12pt; color: #333; }
+    .onb .onb-main { display: flex; align-items: center; justify-content: center; gap: 12mm; margin: 10mm 0 6mm; }
+    .onb .onb-qr { width: 58mm; }
+    .onb .onb-qr-cap { font-size: 9.5pt; color: #333; margin-top: 2mm; }
+    .onb .onb-code-box { border: 1.2pt solid #056C76; border-radius: 5mm; padding: 6mm 8mm; text-align: center; print-color-adjust: exact; -webkit-print-color-adjust: exact; background: #f1f9f9; }
+    .onb .onb-code-label { font-size: 10pt; color: #056C76; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2pt; }
+    .onb .onb-code { font-family: Consolas, Menlo, monospace; font-weight: 700; font-size: 30pt; letter-spacing: 3pt; margin: 2mm 0; color: #000; }
+    .onb .onb-url { font-size: 13pt; font-weight: 700; margin-top: 3mm; }
+    .onb .onb-steps { text-align: left; max-width: 160mm; margin: 4mm auto 0; font-size: 11.5pt; }
+    .onb .onb-steps h2 { font-size: 13pt; margin: 0 0 2mm; }
+    .onb .onb-steps ol { margin: 0 0 4mm 6mm; padding-left: 4mm; } .onb .onb-steps li { margin: 0 0 2mm; }
+    .onb .onb-inside { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm 8mm; font-size: 10.5pt; margin-bottom: 4mm; }
+    .onb .onb-help { font-size: 10pt; color: #333; border-top: 0.6pt solid #bbb; padding-top: 3mm; margin-top: 4mm; }
+    .onb .onb-ref { position: absolute; bottom: 10mm; right: 16mm; font-size: 7.5pt; color: #888; }
     .pr-front img.logo { height: 70px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     .pr-front h1 { font-size: 26pt; margin: 14pt 0 6pt; }
     .pr-front .sub { font-size: 12pt; color: #333; }
@@ -414,7 +490,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
 <script>
-const PSLE_PAGE_VERSION = 'v1.0.0';
+const PSLE_PAGE_VERSION = 'v1.1.0';
 const API = 'https://us-central1-mathgen--app.cloudfunctions.net/';
 const PORTAL_URL = API + 'pslePortal';
 const ADMIN_URL = API + 'psleAdmin';
@@ -452,6 +528,9 @@ async function post(url, body, token) {
   return Object.assign({ status: res.status }, data || { ok: false, error: 'temporarily-unavailable' });
 }
 const WORDS = {
+  'sheet-too-big': 'This PDF is too big for Study Buddy. Choose one booklet at a time.', 'checkout-too-large': 'This PDF is too big for Study Buddy. Choose one booklet at a time.',
+  'sheet-too-long': 'This PDF is over 60 pages. Choose one booklet at a time.', 'sheet-limit': 'You have made a lot of PDFs today. You can make more tomorrow.',
+  'sheet-not-found': 'This sheet could not be found. Export it again.', 'sheet-not-ready': 'This sheet is still being saved. Try again in a moment.',
   'offline': 'You seem to be offline. Please check your connection and try again.',
   'temporarily-unavailable': 'Something went wrong on our side. Please try again in a moment.',
   'invalid-email': 'Please check the email address.',
@@ -520,6 +599,7 @@ function renderSignIn() {
   const params = new URLSearchParams(location.search);
   if (params.get('code') && !$('in-code').value) $('in-code').value = params.get('code').toUpperCase();
   const last = local('lastEmail'); if (last && !$('in-email').value) $('in-email').value = last;
+  if (/^#sb=/.test(location.hash)) toast('Sign in, and your sheet opens in Study Buddy.');
 }
 $('in-code').addEventListener('input', e => {
   let v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -562,6 +642,7 @@ async function loadPortal() {
   $('video-badge').textContent = r.videos.length; $('video-badge').classList.toggle('hidden', !r.videos.length);
   renderAllowance();
   route();
+  refreshSheets();
 }
 function renderAllowance() {
   if (!home) return;
@@ -595,6 +676,12 @@ function route() {
     setTab('papers'); if (q) { renderYear(q.year); openQuestion(q.id); } else renderYears();
     return;
   }
+  if ((m = /^#sb=([A-Za-z0-9_-]{22})(?:&p=(\d{1,2}))?$/.exec(h))) {
+    // A QR code on an exported PDF: open that sheet in Study Buddy.
+    history.replaceState(null, '', location.pathname);
+    openStudyBuddy(m[1], m[2] ? Number(m[2]) : 0, true);
+    return;
+  }
   if (h === '#videos') { portalTab = 'videos'; return renderPortal(); }
   if (h === '#app') { portalTab = 'app'; return renderPortal(); }
   renderPortal();
@@ -613,6 +700,8 @@ function renderYears() {
   body.innerHTML = '<div class="search-row"><input type="search" id="q-search" placeholder="Search every paper: a topic or a word, e.g. magnets, food web" value="' + escapeHtml(paperFilter.text) + '">'
     + '<select id="q-topic" aria-label="Topic"><option value="">All topics</option>' + topics().map(x => '<option' + (x === paperFilter.topic ? ' selected' : '') + '>' + escapeHtml(x) + '</option>').join('') + '</select></div>'
     + '<div id="papers-out"></div>';
+  body.insertAdjacentHTML('afterbegin', '<div id="sheets-strip"></div>');
+  renderSheetsStrip();
   const draw = () => {
     const out = $('papers-out');
     if (paperFilter.text || paperFilter.topic) {
@@ -654,7 +743,7 @@ function renderYear(year) {
   const body = $('portal-body');
   body.innerHTML = '<div class="year-head"><button class="btn ghost small" type="button" id="back-years">‹ All years</button><h2>PSLE Science ' + year + '</h2>'
     + '<button class="btn ghost small" type="button" id="year-key">🔑 Answer key</button>'
-    + '<button class="btn deep small" type="button" id="year-pdf">🖨️ Export PDF / Print</button></div>'
+    + '<button class="btn deep small" type="button" id="year-pdf" title="Make a PDF to print, and open it in Study Buddy to write on">📄 Export PDF · Study Buddy</button></div>'
     + (a.length ? '<div class="booklet-title">Booklet A · multiple choice · ' + a.length + ' questions</div><div class="q-list">' + a.map(q => qRow(q)).join('') + '</div>' : '')
     + (b.length ? '<div class="booklet-title">Booklet B · open-ended · ' + b.length + ' questions</div><div class="q-list">' + b.map(q => qRow(q)).join('') + '</div>' : '');
   $('back-years').onclick = () => { history.replaceState(null, '', location.pathname); renderYears(); };
@@ -822,53 +911,17 @@ function renderCer(panel) {
     $('cer-show').onclick = () => { $('cer-key-out').innerHTML = answerHtml(current.answer); $('cer-show').remove(); };
   };
 }
+// 🤖 Study Buddy for one question: the question on its own A4 page, sent to Study
+// Buddy's PDF player (the same way as every export), where the child writes on it.
 function renderBuddy(panel) {
   if (!home.ai) { panel.innerHTML = '<div class="state" style="box-shadow:none">' + escapeHtml(say('ai-unavailable')) + '</div>'; return; }
-  if (!current.chat.length) {
-    panel.innerHTML = '<div class="buddy-start"><span class="buddy-face">🤖</span><b>Study Buddy</b><p class="note" style="max-width:420px;margin:4px auto 12px">Study Buddy helps you work out this question one step at a time, with questions and hints. It only talks about this question.</p>'
-      + '<button class="btn deep" type="button" id="buddy-go">Start with Study Buddy</button></div>';
-    $('buddy-go').onclick = () => buddySend(null);
-    return;
-  }
-  panel.innerHTML = '<div class="chat"><div class="chat-log" id="chat-log" aria-live="polite">' + current.chat.map(m => '<div class="bubble ' + m.role + '">' + escapeHtml(m.text) + '</div>').join('') + '</div>'
-    + '<div class="chat-quick">' + ['I\'m stuck. Give me a hint.', 'Is my answer right?', 'Show me the full answer.'].map(t => '<button type="button" data-say="' + escapeHtml(t) + '">' + escapeHtml(t) + '</button>').join('')
-    + '<button type="button" id="buddy-restart">↺ Start again</button></div>'
-    + '<form class="chat-input" id="chat-form"><label class="sr-only" for="chat-text">Your message</label><textarea id="chat-text" maxlength="600" placeholder="Type your answer or question…"></textarea><button class="btn deep" type="submit" id="chat-send">Send</button></form></div>'
-    + '<p class="note" style="margin-top:6px">' + home.left.buddy + ' Study Buddy messages left today.</p>';
-  const log = $('chat-log'); log.scrollTop = log.scrollHeight;
-  $('chat-form').onsubmit = e => { e.preventDefault(); const t = $('chat-text').value.trim(); if (t) buddySend(t); };
-  $('chat-text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chat-form').requestSubmit(); } });
-  panel.querySelectorAll('[data-say]').forEach(b => { b.onclick = () => buddySend(b.dataset.say); });
-  $('buddy-restart').onclick = () => { current.chat = []; renderBuddy(panel); };
-  setTimeout(() => { const t = $('chat-text'); if (t && window.innerWidth > 700) t.focus(); }, 50);
-}
-let buddyBusy = false;
-async function buddySend(textIn) {
-  if (buddyBusy || !current) return;
-  const id = current.item.id;
-  if (textIn) current.chat.push({ role: 'me', text: textIn.slice(0, 600) });
-  // Only the newest turns go to the server (it takes at most 14).
-  const history = current.chat.slice(-13);
-  renderBuddy($('mode-panel'));
-  const log = $('chat-log');
-  if (log) { log.insertAdjacentHTML('beforeend', '<div class="bubble buddy typing"><span>•</span><span>•</span><span>•</span></div>'); log.scrollTop = log.scrollHeight; }
-  else $('mode-panel').innerHTML = '<div class="state" style="box-shadow:none">Study Buddy is reading the question…</div>';
-  buddyBusy = true;
-  const r = await call({ action: 'buddy', id, messages: history });
-  buddyBusy = false;
-  if (!current || current.item.id !== id) return;
-  if (!r.ok) {
-    if (textIn) current.chat.pop();
-    toast(say(r.error), true);
-    if (r.error === 'buddy-limit') { home.left.buddy = 0; renderAllowance(); }
-    renderBuddy($('mode-panel'));
-    if (textIn && $('chat-text')) $('chat-text').value = textIn;
-    return;
-  }
-  home.left.buddy = Math.max(0, home.left.buddy - 1); renderAllowance();
-  markDone(id);
-  current.chat.push({ role: 'buddy', text: r.reply });
-  renderBuddy($('mode-panel'));
+  const ready = !!localJson('qsheets', {})[current.item.id];
+  panel.innerHTML = '<div class="qsb"><span class="buddy-face">🤖</span><b>Study Buddy</b>'
+    + '<p class="note">Study Buddy opens this question as a page to write on, with a pen and highlighter. Ask for a hint or a check of your working at any step. It helps one step at a time and never just gives the answer.</p>'
+    + '<button class="btn deep" type="button" id="qsb-go">' + (ready ? 'Open in Study Buddy again' : 'Open in Study Buddy') + '</button>'
+    + '<p class="note" id="qsb-step" style="margin-top:8px"></p>'
+    + '<p class="note">' + home.left.buddy + ' Study Buddy replies left today.</p></div>';
+  $('qsb-go').onclick = () => questionToStudyBuddy(panel);
 }
 
 // ─── A year's whole answer key ───
@@ -924,24 +977,74 @@ function renderApp() {
 
 // ═══════════════════════════════════════════════════════════
 // 🖨️ Export PDF / Print, with options (remembered on this device)
+//
+// v1.1.0 (Zhi Kai: "Study buddy is refer to technology from /tutor repository.
+// Which you are supposed to channel any pdf exported to the system where they can
+// do."). EVERY EXPORT IS A REAL PDF AND GOES TO STUDY BUDDY:
+//   1. sheetNew: the server gives the sheet an id first, so the front-page QR code
+//      can point at it (#sb=ID opens it in Study Buddy).
+//   2. The paper is laid out as A4 pages here (layoutPages), the same pages for
+//      the PDF, for printing, and for Study Buddy.
+//   3. Each page is photographed (html2canvas) into a PDF (pdf-lib), the libraries
+//      Study Buddy's own send uses in CER (app.js TSEND_LIBS), loaded on demand.
+//   4. sheetUpload: the PDF goes to Study Buddy; the buyer downloads or prints it.
+// The answer-key pages are listed as keyPages: they print, but Study Buddy's
+// player never shows them and never teaches from them.
 // ═══════════════════════════════════════════════════════════
 const EXPORT_DEFAULTS = { booklets: 'all', content: true, qrEach: true, qrFront: true, key: 'end', lines: true, nameBox: true };
 function exportPrefs() { return Object.assign({}, EXPORT_DEFAULTS, localJson('export', {})); }
 const QR_QUICK = [['both', 'Both', true, true], ['front', 'Front page only', false, true], ['each', 'Each question only', true, false], ['none', 'No QR codes', false, false]];
+const TUTOR_PLAYER = 'https://polymathlc.github.io/tutor/psle.html';
+const BRAND_LOGO_SRC = '../assets/branding/polymath-learning-centre.png';
+const PDF_LIBS = {
+  html2canvas: ['https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
+  PDFLib: ['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js']
+};
+const A4 = { w: 794, h: 1123, top: 44, bottom: 60, side: 57, scale: 1.75, jpeg: 0.84 };
+const MAX_PDF_BYTES = 15 * 1024 * 1024;
+
+function loadLib(name) {
+  if (window[name]) return Promise.resolve(window[name]);
+  const urls = PDF_LIBS[name].slice();
+  return new Promise((resolve, reject) => {
+    const next = () => {
+      const url = urls.shift();
+      if (!url) { reject(new Error('lib-blocked')); return; }
+      const el = document.createElement('script');
+      el.src = url; el.async = true; el.crossOrigin = 'anonymous';
+      el.onload = () => (window[name] ? resolve(window[name]) : next());
+      el.onerror = () => { el.remove(); next(); };
+      document.head.appendChild(el);
+    };
+    next();
+  });
+}
+function studyBuddyUrl(sheetId, page) {
+  return TUTOR_PLAYER + '#s=' + encodeURIComponent(session.code + '.' + session.key) + '&w=' + sheetId + (page ? '&p=' + page : '');
+}
+function openStudyBuddy(sheetId, page, sameTab) {
+  const url = studyBuddyUrl(sheetId, page);
+  if (sameTab) { location.href = url; return; }
+  // Not 'noopener' in the features: with it, window.open always returns null and a
+  // working pop-up would look blocked. The opener is cut by hand instead.
+  const w = window.open(url, '_blank');
+  if (w) { try { w.opener = null; } catch (e) { /* cross-origin already */ } } else location.href = url;
+}
+
 function openExport(year) {
   const p = exportPrefs();
   const radio = (name, value, label, help) => '<label class="check"><input type="radio" name="' + name + '" value="' + value + '"' + (p[name] === value ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
   const box = (name, label, help) => '<label class="check"><input type="checkbox" name="' + name + '"' + (p[name] ? ' checked' : '') + '><span>' + label + (help ? '<small>' + help + '</small>' : '') + '</span></label>';
-  modal('<h2>🖨️ Export PSLE ' + escapeHtml(year) + '</h2><p class="sub">Choose what goes into your PDF. Your choices are remembered on this device.</p>'
+  modal('<h2>🖨️ Export PSLE ' + escapeHtml(year) + '</h2><p class="sub">Choose what goes into your PDF. Your choices are remembered on this device. Every PDF also opens in 🤖 Study Buddy, where your child can write on it and get hints.</p>'
     + '<div class="opt-group"><h3>Questions</h3>' + radio('booklets', 'all', 'The whole paper') + radio('booklets', 'A', 'Booklet A only (multiple choice)') + radio('booklets', 'B', 'Booklet B only (open-ended)')
     + box('content', 'Print the question wording and pictures', 'Where the portal has the question. Otherwise a line points to your printed paper.')
     + box('lines', 'CER answer lines for open-ended questions', 'Claim, Evidence and Reasoning lines to write on.') + '</div>'
     + '<div class="opt-group"><h3>📱 App QR codes</h3><div class="quick" id="qr-quick">' + QR_QUICK.map(q => '<button type="button" data-qq="' + q[0] + '">' + q[1] + '</button>').join('') + '</div>'
-    + box('qrFront', 'One QR code on the front page', 'Opens this whole paper in the portal app.') + box('qrEach', 'A QR code beside each question', 'Opens that question: video, answer, CER practice and Study Buddy.') + '</div>'
-    + '<div class="opt-group"><h3>🔑 Answer key</h3>' + radio('key', 'end', 'At the end', 'On its own pages, so you can take them out.') + radio('key', 'each', 'Under each question') + radio('key', 'none', 'Leave it out') + '</div>'
+    + box('qrFront', 'One QR code on the front page', 'Opens this very PDF in Study Buddy: write on it, get hints, check working.') + box('qrEach', 'A QR code beside each question', 'Opens that question in the portal: video, answer key and CER practice.') + '</div>'
+    + '<div class="opt-group"><h3>🔑 Answer key</h3>' + radio('key', 'end', 'At the end', 'On its own pages, so you can take them out. Study Buddy keeps them hidden.') + radio('key', 'each', 'Under each question') + radio('key', 'none', 'Leave it out') + '</div>'
     + '<div class="opt-group"><h3>Front page</h3>' + box('nameBox', 'Name, date and score lines') + '</div>'
-    + '<div class="progress hidden" id="export-progress"><i></i></div>'
-    + '<div class="modal-foot"><span class="note">Saved on this device</span><button class="btn ghost" type="button" id="export-cancel">Cancel</button><button class="btn deep" type="button" id="export-go">🖨️ Export</button></div>');
+    + '<div class="progress-wrap hidden" id="export-progress"><div class="progress"><i></i></div><p class="note" id="export-step"></p></div>'
+    + '<div class="modal-foot"><span class="note">Saved on this device</span><button class="btn ghost" type="button" id="export-cancel">Cancel</button><button class="btn deep" type="button" id="export-go">📄 Make my PDF</button></div>');
   const m = document.querySelector('.modal');
   const syncQuick = () => {
     const each = m.querySelector('[name=qrEach]').checked, front = m.querySelector('[name=qrFront]').checked;
@@ -954,7 +1057,8 @@ function openExport(year) {
     m.querySelector('[name=qrEach]').checked = q[2]; m.querySelector('[name=qrFront]').checked = q[3]; syncQuick();
   });
   syncQuick();
-  $('export-cancel').onclick = closeModal;
+  let cancelled = false;
+  $('export-cancel').onclick = () => { cancelled = true; closeModal(); };
   $('export-go').onclick = async () => {
     const next = {
       booklets: (m.querySelector('[name=booklets]:checked') || {}).value || 'all', key: (m.querySelector('[name=key]:checked') || {}).value || 'end',
@@ -962,69 +1066,257 @@ function openExport(year) {
       qrFront: m.querySelector('[name=qrFront]').checked, nameBox: m.querySelector('[name=nameBox]').checked
     };
     local('export', JSON.stringify(next));
-    busy($('export-go'), true, 'Preparing…');
-    try { await buildPrint(year, next, frac => { const bar = $('export-progress'); if (!bar) return; bar.classList.remove('hidden'); bar.firstChild.style.width = Math.round(frac * 100) + '%'; }); }
-    catch (e) { busy($('export-go'), false); toast('The PDF could not be prepared. Please try again.', true); return; }
-    closeModal();
-    toast('Choose "Save as PDF" (or your printer) in the print window.');
-    setTimeout(() => window.print(), 250);
+    busy($('export-go'), true, 'Making…');
+    m.querySelectorAll('input, #qr-quick button').forEach(x => { x.disabled = true; });
+    const progress = (frac, step) => {
+      const wrap = $('export-progress'); if (!wrap) return;
+      wrap.classList.remove('hidden'); wrap.querySelector('i').style.width = Math.round(frac * 100) + '%';
+      if (step) $('export-step').textContent = step;
+    };
+    let qs = home.questions.filter(q => q.year === year);
+    if (next.booklets !== 'all') qs = qs.filter(q => q.bk === next.booklets);
+    const title = 'PSLE Science ' + year + (next.booklets === 'all' ? '' : ' · Booklet ' + next.booklets);
+    const r = await makeSheet({ title, year, qs, opts: next, progress, isCancelled: () => cancelled });
+    if (cancelled) return;
+    if (!r.ok) { busy($('export-go'), false); m.querySelectorAll('input, #qr-quick button').forEach(x => { x.disabled = false; }); toast(r.message, true); return; }
+    showSheetReady(r);
   };
 }
-async function buildPrint(year, p, progress) {
-  let qs = home.questions.filter(q => q.year === year);
-  if (p.booklets !== 'all') qs = qs.filter(q => q.bk === p.booklets);
-  const key = p.key === 'none' ? null : await call({ action: 'yearKey', year });
-  const answers = {}; if (key && key.ok) key.answers.forEach(a => { answers[a.id] = a; });
-  // The question wording, a few at a time.
-  const content = {};
-  if (p.content) {
-    const linked = qs.filter(q => q.linked);
-    let doneN = 0;
-    for (let i = 0; i < linked.length; i += 4) {
-      await Promise.all(linked.slice(i, i + 4).map(async q => {
-        const r = await call({ action: 'question', id: q.id });
-        if (r.ok) content[q.id] = r.question;
-        progress(++doneN / Math.max(1, linked.length));
-      }));
+
+// The questions, their wording and the key, then the A4 pages, then the PDF.
+async function makeSheet({ title, year, qs, opts, progress, isCancelled = () => false, single = false }) {
+  try {
+    progress(0.02, 'Getting the questions…');
+    const ids = qs.map(q => q.id);
+    const key = opts.key === 'none' ? null : await call({ action: 'yearKey', year });
+    const answers = {}; if (key && key.ok) key.answers.forEach(a => { answers[a.id] = a; });
+    const content = {};
+    if (opts.content) {
+      const linked = qs.filter(q => q.linked);
+      let doneN = 0;
+      for (let i = 0; i < linked.length; i += 4) {
+        if (isCancelled()) return { ok: false };
+        await Promise.all(linked.slice(i, i + 4).map(async q => {
+          const r = await call({ action: 'question', id: q.id });
+          if (r.ok) content[q.id] = r.question;
+          progress(0.02 + 0.2 * (++doneN / Math.max(1, linked.length)));
+        }));
+      }
     }
+    progress(0.24, 'Loading the PDF maker…');
+    await Promise.all([loadLib('html2canvas'), loadLib('PDFLib')]);
+    // A first layout, to count pages (the QR code's address is the same length, so the second layout matches).
+    const draft = blocksFor({ title, year, qs, content, answers, opts, single, sheetId: 'x'.repeat(22) });
+    const stage = makeStage();
+    let pages = await layoutPages(draft, stage);
+    const keyPages = pages.map((pg, i) => (pg.key ? i + 1 : 0)).filter(Boolean);
+    if (pages.length > 60) { stage.remove(); return { ok: false, message: 'This PDF would be over 60 pages. Choose one booklet at a time.' }; }
+    progress(0.3, 'Saving to Study Buddy…');
+    const made = await call({ action: 'sheetNew', title: title.slice(0, 120), year: year || '', ids, pages: pages.length, keyPages });
+    if (!made.ok) { stage.remove(); return { ok: false, message: say(made.error) }; }
+    const sheet = made.sheet;
+    pages = await layoutPages(blocksFor({ title, year, qs, content, answers, opts, single, sheetId: sheet.id }), stage);
+    if (pages.length !== sheet.pages) { stage.remove(); return { ok: false, message: 'The pages moved while the PDF was being made. Please try again.' }; }
+    const doc = await PDFLib.PDFDocument.create();
+    doc.setTitle(title); doc.setAuthor('Polymath Learning Centre'); doc.setCreator('Polymath PSLE portal');
+    const nodes = [...stage.querySelectorAll('.a4')];
+    for (let i = 0; i < nodes.length; i++) {
+      if (isCancelled()) { stage.remove(); return { ok: false }; }
+      progress(0.32 + 0.58 * (i / nodes.length), 'Making page ' + (i + 1) + ' of ' + nodes.length + '…');
+      const canvas = await html2canvas(nodes[i], { scale: A4.scale, useCORS: true, backgroundColor: '#ffffff', logging: false, width: A4.w, height: A4.h, windowWidth: A4.w + 40, scrollX: 0, scrollY: 0 });
+      const jpg = await new Promise(res => canvas.toBlob(b => res(b), 'image/jpeg', A4.jpeg));
+      const img = await doc.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+      doc.addPage([595.28, 841.89]).drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    }
+    const bytes = await doc.save();
+    const printHtml = pages.map(pg => pg.html).join('');
+    stage.remove();
+    if (bytes.length > MAX_PDF_BYTES) return { ok: false, message: 'This PDF is too big to save. Choose one booklet at a time.' };
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    progress(0.92, 'Sending it to Study Buddy…');
+    const up = await call({ action: 'sheetUpload', sheet: sheet.id, pdf: await blobBase64(blob) });
+    progress(1, up.ok ? 'Done' : 'Your PDF is ready, but Study Buddy could not save it.');
+    const fileName = title.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf';
+    if (up.ok) rememberSheet(up.sheet);
+    return { ok: true, sheet: up.ok ? up.sheet : null, uploadError: up.ok ? '' : say(up.error), blob, fileName, printHtml, title, pages: pages.length, keyPages };
+  } catch (e) {
+    console.warn('psle export', e);
+    document.querySelectorAll('.a4-stage').forEach(x => x.remove());
+    return { ok: false, message: e && e.message === 'lib-blocked' ? 'The PDF maker could not load. Check your connection, or turn off any content blocker, and try again.' : 'The PDF could not be made. Please try again.' };
   }
-  const total = qs.reduce((s, q) => s + q.marks, 0);
-  const title = 'PSLE Science ' + year + (p.booklets === 'all' ? '' : ' · Booklet ' + p.booklets);
-  const keyHtml = a => !a ? '' : (a.option ? '<b>(' + a.option + ')</b> ' : '') + escapeHtml(a.ans) + (a.detail ? '<div style="color:#444;font-size:9pt;margin-top:2pt">' + escapeHtml(a.detail) + '</div>' : '');
-  let html = '<div class="pr-front"><img class="logo" src="' + LOGO + '" alt="Polymath"><h1>' + escapeHtml(title) + '</h1><div class="sub">' + qs.length + ' questions · ' + total + ' marks · Polymath Learning Centre</div>'
-    + (p.qrFront ? '<div class="qr-big">' + qrSvg(SITE + '#y=' + year, 'Scan to open this paper') + '</div><div class="qr-cap">Scan to open this paper in the Polymath PSLE portal: answers, videos, CER practice and Study Buddy for every question.<br><span style="font-size:8.5pt;color:#666">' + escapeHtml(SITE + '#y=' + year) + '</span></div>' : '')
-    + (p.nameBox ? '<div class="fields"><div>Name:</div><div>Date:</div><div>Score: ______ / ' + total + '</div></div>' : '') + '</div>';
-  let lastBk = '';
-  for (const q of qs) {
-    if (q.bk !== lastBk) { lastBk = q.bk; html += '<h2 style="font-size:14pt;margin:8pt 0 4pt">Booklet ' + q.bk + (q.bk === 'A' ? ' · multiple choice' : ' · open-ended') + '</h2>'; }
-    const c = content[q.id];
-    html += '<div class="pr-q">' + (p.qrEach ? '<div class="pr-qr">' + qrSvg(SITE + '#q=' + q.id, 'Scan to open question ' + q.n) + 'Video, answer<br>and practice</div>' : '')
-      + '<h3>Question ' + q.n + ' <small>(' + marksText(q.marks) + (q.topic ? ' · ' + escapeHtml(q.topic) : '') + ')</small></h3>'
-      + (c && c.blocks.length ? printBlocks(c.blocks) : '<p class="pr-ref">' + escapeHtml(q.title) + ': see ' + escapeHtml(year) + ' Booklet ' + q.bk + ' Q' + q.n + ' in your printed paper.</p>')
-      + (q.kind === 'open' && p.lines ? '<div class="pr-lines"><div>Claim:</div><div>Evidence:</div><div>Reasoning:</div><div></div></div>' : '')
-      + (q.kind === 'mcq' ? '<p style="margin-top:4pt">Answer:  ( 1 )   ( 2 )   ( 3 )   ( 4 )</p>' : '')
-      + (p.key === 'each' && answers[q.id] ? '<div class="pr-key"><b>Answer:</b> ' + keyHtml(answers[q.id]) + '</div>' : '')
-      + '</div>';
-  }
-  if (p.key === 'end' && key && key.ok) {
-    html += '<div class="pr-keypage"><h2>Answer key · ' + escapeHtml(title) + '</h2>' + qs.map(q => '<div class="pr-keyrow"><b>' + q.bk + ' Q' + q.n + '</b> (' + marksText(q.marks) + ') ' + keyHtml(answers[q.id]) + '</div>').join('') + '</div>';
-  }
-  html += '<div class="pr-foot">© Polymath Learning Centre · for the buyer\'s own use · ' + escapeHtml(SITE) + '</div>';
-  $('print-root').innerHTML = html;
-  // Wait for pictures so the PDF is not missing any.
-  await Promise.all([...$('print-root').querySelectorAll('img')].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; setTimeout(r, 8000); })));
 }
-function printBlocks(blocks) {
+function blobBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).slice(String(fr.result).indexOf(',') + 1));
+    fr.onerror = reject;
+    fr.readAsDataURL(blob);
+  });
+}
+function showSheetReady(r) {
+  const url = URL.createObjectURL(r.blob);
+  modal('<h2>✅ Your PDF is ready</h2><p class="sub">' + escapeHtml(r.title) + ' · ' + r.pages + ' page' + (r.pages === 1 ? '' : 's') + (r.keyPages.length ? ' (answer key on the last ' + (r.keyPages.length === 1 ? 'page' : r.keyPages.length + ' pages') + ')' : '') + '</p>'
+    + (r.sheet ? '<div class="sb-card"><span class="sb-face">🤖</span><div><b>It is in Study Buddy too</b><p class="note">Your child can write on these pages on a tablet or computer and ask Study Buddy for a hint or a check of their working. The front-page QR code opens it there as well.</p></div></div>'
+      : '<p class="note" style="color:var(--warn)">' + escapeHtml(r.uploadError) + ' You can still download and print it.</p>')
+    + '<div class="ready-actions">'
+    + (r.sheet ? '<button class="btn deep" type="button" id="ready-sb">🤖 Open in Study Buddy</button>' : '')
+    + '<a class="btn ' + (r.sheet ? 'ghost' : 'deep') + '" id="ready-dl" href="' + url + '" download="' + escapeHtml(r.fileName) + '">⬇️ Download PDF</a>'
+    + '<button class="btn ghost" type="button" id="ready-print">🖨️ Print</button></div>'
+    + '<div class="modal-foot"><button class="btn ghost" type="button" id="ready-close">Close</button></div>');
+  $('ready-close').onclick = () => { closeModal(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+  if ($('ready-sb')) $('ready-sb').onclick = () => openStudyBuddy(r.sheet.id);
+  $('ready-print').onclick = () => {
+    $('print-root').innerHTML = r.printHtml;
+    $('print-root').classList.add('a4-print');
+    setTimeout(() => window.print(), 250);
+  };
+  if (portalTab === 'papers' && !location.hash.startsWith('#q=')) renderSheetsStrip();
+}
+
+// ─── The pages ───
+function makeStage() {
+  document.querySelectorAll('.a4-stage').forEach(x => x.remove());
+  const stage = document.createElement('div');
+  stage.className = 'a4-stage';
+  stage.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(stage);
+  return stage;
+}
+const imgTag = (src, cls, alt) => '<img src="' + escapeHtml(src) + '" crossorigin="anonymous"' + (cls ? ' class="' + cls + '"' : '') + ' alt="' + escapeHtml(alt || '') + '">';
+function sheetBlocks(blocks) {
   return blocks.map(b => {
     const part = b.part ? '<b>' + escapeHtml(b.part) + '</b> ' : '';
     if (b.t === 'text') return '<p>' + part + escapeHtml(b.text) + '</p>';
-    if (b.t === 'image') return (part ? '<p>' + part + '</p>' : '') + '<img src="' + escapeHtml(b.url) + '" alt="">';
+    if (b.t === 'image') return (part ? '<p>' + part + '</p>' : '') + imgTag(b.url) + (b.caption ? '<div class="a4-cap">' + escapeHtml(b.caption) + '</div>' : '');
     if (b.t === 'table') return '<table>' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + escapeHtml(c) + '</td>').join('') + '</tr>').join('') + '</table>';
-    if (b.t === 'mcq') return '<p>' + b.options.map((o, i) => '(' + (i + 1) + ') ' + escapeHtml(o.text)).join('<br>') + '</p>';
+    if (b.t === 'mcq') return '<div class="a4-opts">' + b.options.map((o, i) => '<div>(' + (i + 1) + ') ' + escapeHtml(o.text) + (o.image ? imgTag(o.image, 'a4-optimg') : '') + '</div>').join('') + '</div>';
+    if (b.t === 'answer') return '<div class="a4-lines">' + (part ? '<p>' + part + (b.marks ? ' <small>[' + b.marks + ']</small>' : '') + '</p>' : '') + ['Claim', 'Evidence', 'Reasoning'].map(x => '<div>' + x + ':</div>').join('') + '</div>';
     return '';
   }).join('');
 }
-window.addEventListener('afterprint', () => { $('print-root').innerHTML = ''; });
+// [{ html, alone, key, newPage }]: what goes on the pages, in order.
+function blocksFor({ title, year, qs, content, answers, opts, single, sheetId }) {
+  const blocks = [];
+  const total = qs.reduce((s, q) => s + q.marks, 0);
+  const keyHtml = a => !a ? '' : (a.option ? '<b>(' + a.option + ')</b> ' : '') + escapeHtml(a.ans) + (a.detail ? '<div class="a4-keynote">' + escapeHtml(a.detail) + '</div>' : '');
+  if (!single) {
+    const sbLink = SITE + '#sb=' + sheetId;
+    blocks.push({ alone: true, html: '<div class="a4-front">' + imgTag(BRAND_LOGO_SRC, 'a4-logo', 'Polymath Learning Centre') + '<h1>' + escapeHtml(title) + '</h1>'
+      + '<div class="a4-sub">' + qs.length + ' question' + (qs.length === 1 ? '' : 's') + ' · ' + total + ' marks · Polymath Learning Centre</div>'
+      + (opts.qrFront ? '<div class="a4-qr-big">' + qrSvg(sbLink, 'Scan to do this paper in Study Buddy') + '</div><div class="a4-qr-cap"><b>🤖 Scan to do this paper in Study Buddy.</b> Write on these pages on a phone, tablet or computer, and get hints and checks one step at a time.</div>' : '')
+      + (opts.nameBox ? '<div class="a4-fields"><div>Name:</div><div>Date:</div><div>Score: ______ / ' + total + '</div></div>' : '') + '</div>' });
+  }
+  let lastBk = '';
+  for (const q of qs) {
+    let head = '';
+    if (!single && q.bk !== lastBk) { lastBk = q.bk; head = '<h2 class="a4-booklet">Booklet ' + q.bk + (q.bk === 'A' ? ' · multiple choice' : ' · open-ended') + '</h2>'; }
+    const c = content[q.id];
+    const hasCer = c && c.blocks.some(b => b.t === 'answer');
+    blocks.push({ html: head + '<div class="a4-q">' + (opts.qrEach && !single ? '<div class="a4-qr">' + qrSvg(SITE + '#q=' + q.id, 'Scan to open question ' + q.n) + '<span>Video, answer<br>and practice</span></div>' : '')
+      + '<h3>' + (single ? escapeHtml(title) : 'Question ' + q.n) + ' <small>(' + marksText(q.marks) + (q.topic ? ' · ' + escapeHtml(q.topic) : '') + ')</small></h3>'
+      + (c && c.blocks.length ? sheetBlocks(c.blocks) : '<p class="a4-ref">' + escapeHtml(q.title) + ': see ' + escapeHtml(q.year) + ' Booklet ' + q.bk + ' Q' + q.n + ' in your printed paper.</p>')
+      + (q.kind === 'open' && opts.lines && !hasCer ? '<div class="a4-lines"><div>Claim:</div><div>Evidence:</div><div>Reasoning:</div><div></div></div>' : '')
+      + (q.kind === 'mcq' ? '<p class="a4-mcq">Answer:&nbsp;&nbsp; ( 1 ) &nbsp; ( 2 ) &nbsp; ( 3 ) &nbsp; ( 4 )</p>' : '')
+      + (opts.key === 'each' && answers[q.id] ? '<div class="a4-key"><b>Answer:</b> ' + keyHtml(answers[q.id]) + '</div>' : '')
+      + '</div>' });
+  }
+  if (opts.key === 'end' && Object.keys(answers).length) {
+    blocks.push({ key: true, newPage: true, html: '<h2 class="a4-keytitle">🔑 Answer key · ' + escapeHtml(title) + '</h2>' });
+    qs.forEach(q => blocks.push({ key: true, html: '<div class="a4-keyrow"><b>' + q.bk + ' Q' + q.n + '</b> <span class="a4-keymarks">(' + marksText(q.marks) + ')</span> ' + keyHtml(answers[q.id]) + '</div>' }));
+  }
+  return blocks;
+}
+// Greedy A4 planner: a block that does not fit goes to the next page; a block taller
+// than a whole page is shrunk to fit (CSS transform, which html2canvas honours).
+async function layoutPages(blocks, stage) {
+  stage.innerHTML = '';
+  const inner = A4.h - A4.top - A4.bottom;
+  // Every block is first laid out once, so its pictures load and its height is known.
+  const pool = document.createElement('div'); pool.className = 'a4 a4-pool';
+  pool.innerHTML = '<div class="a4-body" style="height:auto">' + blocks.map((b, i) => '<div class="a4-block" data-i="' + i + '">' + b.html + '</div>').join('') + '</div>';
+  stage.appendChild(pool);
+  await Promise.all([...pool.querySelectorAll('img')].map(img => img.complete && img.naturalWidth ? null : new Promise(done => {
+    let retried = false;
+    img.onload = done;
+    img.onerror = () => { if (!retried) { retried = true; img.removeAttribute('crossorigin'); img.src = img.src; } else { img.remove(); done(); } };
+    setTimeout(done, 9000);
+  })));
+  const items = [...pool.querySelectorAll('.a4-block')];
+  const pages = [];
+  let page = null;
+  const newPage = key => {
+    const el = document.createElement('div'); el.className = 'a4';
+    el.innerHTML = '<div class="a4-body"></div>';
+    stage.appendChild(el);
+    page = { el, body: el.firstChild, key: !!key, count: 0 };
+    pages.push(page);
+  };
+  items.forEach((node, i) => {
+    const b = blocks[i];
+    if (!page || b.alone || b.newPage || (page.alone) || page.key !== !!b.key) newPage(b.key);
+    page.body.appendChild(node);
+    page.count++;
+    if (page.body.scrollHeight > inner + 1 && page.count > 1) {
+      page.body.removeChild(node); page.count--;
+      newPage(b.key);
+      page.body.appendChild(node); page.count++;
+    }
+    if (page.body.scrollHeight > inner + 1) {
+      const h = node.scrollHeight, f = Math.max(0.4, (inner - 2) / h);
+      node.style.cssText = 'transform:scale(' + f + ');transform-origin:top left;width:' + (100 / f) + '%;';
+      const wrap = document.createElement('div'); wrap.style.cssText = 'height:' + Math.floor(h * f) + 'px;overflow:hidden';
+      page.body.insertBefore(wrap, node); wrap.appendChild(node);
+    }
+    if (b.alone) page.alone = true;
+  });
+  pool.remove();
+  const title = (blocks.length && document.title) || '';
+  pages.forEach((pg, i) => {
+    pg.el.insertAdjacentHTML('beforeend', '<div class="a4-foot"><span>© Polymath Learning Centre · polymathlc.com.sg/psle</span><span>' + (i + 1) + ' / ' + pages.length + '</span></div>');
+  });
+  return pages.map(pg => ({ key: pg.key, html: pg.el.outerHTML }));
+}
+
+// ─── Study Buddy sheets this buyer made (this device remembers the newest) ───
+function rememberSheet(sheet) {
+  const list = localJson('sheets', []).filter(x => x.id !== sheet.id);
+  list.unshift({ id: sheet.id, title: sheet.title, pages: sheet.pages - (sheet.keyPages || []).length, at: Date.now() });
+  local('sheets', JSON.stringify(list.slice(0, 12)));
+}
+async function refreshSheets() {
+  const r = await call({ action: 'sheetList' });
+  if (!r.ok) return;
+  local('sheets', JSON.stringify(r.sheets.slice(0, 12).map(x => ({ id: x.id, title: x.title, pages: x.pages - (x.keyPages || []).length, at: x.createdAt }))));
+  if (portalTab === 'papers' && !location.hash) renderSheetsStrip();
+}
+function renderSheetsStrip() {
+  const box = $('sheets-strip'); if (!box) return;
+  const list = localJson('sheets', []);
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="sheets-head"><b>🤖 My Study Buddy sheets</b><span class="note">Every PDF you export opens here to write on.</span></div><div class="sheets-row">'
+    + list.slice(0, 6).map(s => '<button class="sheet-chip" type="button" data-sb="' + escapeHtml(s.id) + '"><b>' + escapeHtml(s.title) + '</b><span>' + s.pages + ' page' + (s.pages === 1 ? '' : 's') + ' · ' + new Date(s.at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short' }) + '</span></button>').join('') + '</div>';
+  box.onclick = e => { const b = e.target.closest('[data-sb]'); if (b) openStudyBuddy(b.dataset.sb); };
+}
+
+// One question on its own page, straight into Study Buddy (the 🤖 mode of a question).
+async function questionToStudyBuddy(panel) {
+  const item = current.item;
+  const made = localJson('qsheets', {});
+  if (made[item.id]) { openStudyBuddy(made[item.id]); return; }
+  const b = $('qsb-go'); busy(b, true, 'Preparing…');
+  const step = $('qsb-step');
+  const r = await makeSheet({ title: 'PSLE ' + item.year + ' · Booklet ' + item.bk + ' · Question ' + item.n, year: item.year, qs: [item], single: true,
+    opts: { content: true, lines: true, qrEach: false, qrFront: false, key: 'none', nameBox: false },
+    progress: (f, s) => { if (s && step) step.textContent = s; } });
+  if (!current || current.item.id !== item.id) return;
+  busy(b, false);
+  if (!r.ok || !r.sheet) { toast(r.message || r.uploadError || 'Study Buddy could not open this question.', true); return; }
+  made[item.id] = r.sheet.id; local('qsheets', JSON.stringify(made));
+  if (step) step.textContent = '';
+  openStudyBuddy(r.sheet.id);
+}
+
+window.addEventListener('afterprint', () => { $('print-root').innerHTML = ''; $('print-root').classList.remove('a4-print'); });
 
 // ─── Modal ───
 function modal(html, wide) {
@@ -1149,15 +1441,16 @@ function renderAdminCodes() {
     + '<button class="btn deep" type="button" id="mk-go">🎲 Make codes</button></div>'
     + (lastMade ? '<div class="made-box"><b>' + lastMade.length + ' new code' + (lastMade.length === 1 ? '' : 's') + '</b>' + (lastMade[0].sentTo ? ' · emailed to ' + escapeHtml(lastMade[0].sentTo) : '')
       + '<div class="made-codes">' + lastMade.map(c => '<span class="mono">' + escapeHtml(c.show) + '</span>').join('') + '</div>'
-      + '<button class="btn ghost small" type="button" id="mk-copy">📋 Copy codes</button> <button class="btn ghost small" type="button" id="mk-copymsg">💬 Copy a message for the buyer</button> <button class="btn ghost small" type="button" id="mk-print">🖨️ Print code cards</button></div>' : '')
+      + '<button class="btn ghost small" type="button" id="mk-copy">📋 Copy codes</button> <button class="btn ghost small" type="button" id="mk-copymsg">💬 Copy a message for the buyer</button> <button class="btn deep small" type="button" id="mk-onb">📄 Print onboarding sheets</button> <button class="btn ghost small" type="button" id="mk-print">🖨️ Print small code cards</button></div>' : '')
     + '</div>'
     + '<div class="card"><div class="filter-row"><input type="search" id="cf-text" placeholder="Search code, email, name or label" value="' + escapeHtml(f.text) + '">'
-    + '<select id="cf-status" aria-label="Status"><option value="">All (' + codes.length + ')</option><option value="new"' + (f.status === 'new' ? ' selected' : '') + '>Not used (' + count('new') + ')</option><option value="active"' + (f.status === 'active' ? ' selected' : '') + '>Signed up (' + count('active') + ')</option><option value="revoked"' + (f.status === 'revoked' ? ' selected' : '') + '>Switched off (' + count('revoked') + ')</option></select></div>'
+    + '<select id="cf-status" aria-label="Status"><option value="">All (' + codes.length + ')</option><option value="new"' + (f.status === 'new' ? ' selected' : '') + '>Not used (' + count('new') + ')</option><option value="active"' + (f.status === 'active' ? ' selected' : '') + '>Signed up (' + count('active') + ')</option><option value="revoked"' + (f.status === 'revoked' ? ' selected' : '') + '>Switched off (' + count('revoked') + ')</option></select>'
+    + '<button class="btn ghost small" type="button" id="cf-onb" title="One A4 onboarding sheet for every code listed here (switched-off codes are left out)">📄 Print sheets for these</button></div>'
     + (shown.length ? shown.slice(0, 300).map(c => '<div class="code-row" data-code="' + c.code + '"><div><div class="code mono">' + escapeHtml(c.show) + '</div><span class="status ' + c.status + '">' + STATUS_WORDS[c.status] + '</span></div>'
       + '<div><div>' + (c.email ? '<b>' + escapeHtml(c.email) + '</b>' + (c.name ? ' · ' + escapeHtml(c.name) : '') : '<span class="note">No one has signed up yet</span>') + '</div>'
       + '<div class="meta">' + [c.label ? '🏷️ ' + escapeHtml(c.label) : '', 'made ' + fmt(c.createdAtMs), c.registeredAtMs ? 'signed up ' + fmt(c.registeredAtMs) : '', c.lastSeenAtMs ? 'last seen ' + fmt(c.lastSeenAtMs) : '',
         c.devices ? c.devices + ' device' + (c.devices === 1 ? '' : 's') : '', c.sentTo ? '📧 sent to ' + escapeHtml(c.sentTo) + (c.emailedAtMs ? ' ' + fmt(c.emailedAtMs) : '') : '', c.marks || c.chats ? c.marks + ' markings · ' + c.chats + ' chats' : ''].filter(Boolean).join(' · ') + '</div></div>'
-      + '<div class="code-actions"><button class="btn ghost small" type="button" data-act="copy" title="Copy the code">📋</button><button class="btn ghost small" type="button" data-act="email">📧 Email</button><button class="btn ghost small" type="button" data-act="label" title="Change the label">🏷️</button>'
+      + '<div class="code-actions"><button class="btn ghost small" type="button" data-act="sheet" title="Print this code\'s onboarding sheet to pack with the papers">📄 Sheet</button><button class="btn ghost small" type="button" data-act="copy" title="Copy the code">📋</button><button class="btn ghost small" type="button" data-act="email">📧 Email</button><button class="btn ghost small" type="button" data-act="label" title="Change the label">🏷️</button>'
       + (c.status === 'revoked' ? '<button class="btn good small" type="button" data-act="restore">Switch on</button>' : '<button class="btn danger small" type="button" data-act="revoke">Switch off</button>')
       + (c.email ? '<button class="btn ghost small" type="button" data-act="reset" title="Free the code so a different email can sign up with it">Reset</button>' : '<button class="btn ghost small" type="button" data-act="delete" title="Delete this unused code">🗑️</button>') + '</div></div>').join('')
       : '<div class="state" style="box-shadow:none">No codes ' + (codes.length ? 'match.' : 'yet. Make the first one above.') + '</div>')
@@ -1166,6 +1459,8 @@ function renderAdminCodes() {
   if ($('mk-copy')) $('mk-copy').onclick = () => copy(lastMade.map(c => c.show).join('\n'));
   if ($('mk-copymsg')) $('mk-copymsg').onclick = () => copy(lastMade.map(c => 'Thank you for buying the Polymath PSLE papers! Open your PSLE portal at ' + SITE + '?code=' + c.show + ' and sign up with your email and the access code ' + c.show + '.').join('\n\n'));
   if ($('mk-print')) $('mk-print').onclick = () => printCodeCards(lastMade);
+  if ($('mk-onb')) $('mk-onb').onclick = () => printOnboarding(lastMade);
+  $('cf-onb').onclick = () => printOnboarding(shown.filter(c => c.status !== 'revoked'));
   $('cf-text').addEventListener('input', e => { codeFilter.text = e.target.value.trim(); const pos = e.target.selectionStart; renderAdminCodes(); const t = $('cf-text'); t.focus(); try { t.setSelectionRange(pos, pos); } catch (x) {} });
   $('cf-status').addEventListener('change', e => { codeFilter.status = e.target.value; renderAdminCodes(); });
   $('admin-body').onclick = async e => {
@@ -1174,6 +1469,7 @@ function renderAdminCodes() {
     const c = adminData.codes.find(x => x.code === code);
     const act = b.dataset.act;
     if (act === 'copy') return copy(c.show);
+    if (act === 'sheet') return printOnboarding([c]);
     const extra = {};
     if (act === 'label') { const label = prompt('Label for ' + c.show + ' (order number, buyer…)', c.label); if (label === null) return; extra.label = label.slice(0, 80); }
     if (act === 'email') { const to = prompt('Email the code ' + c.show + ' to:', c.email || c.sentTo || ''); if (!to) return; extra.email = to.trim(); }
@@ -1216,6 +1512,41 @@ function printCodeCards(list) {
     + '<div style="font-size:9pt;color:#444">Your access code</div><div style="font-family:Consolas,Menlo,monospace;font-weight:700;font-size:18pt;letter-spacing:2pt">' + escapeHtml(c.show) + '</div>'
     + '<div style="font-size:8.5pt;color:#444;margin-top:2mm">Scan, or go to polymathlc.com.sg/psle, and sign up with your email and this code.</div></div>').join('') + '</div>';
   setTimeout(() => window.print(), 200);
+}
+// 📄 Onboarding sheet (v1.1.0, Zhi Kai: "allow admin to print an onboarding sheet that
+// shows our logo, url to portal, qr, and access code so I can print and include with the
+// set of worksheets"). One A4 per code. The QR opens the portal with the code filled in.
+const BRAND_LOGO = '../assets/branding/polymath-learning-centre.png';
+function onboardingSheetHtml(c) {
+  const link = SITE + '?code=' + c.show;
+  return '<div class="onb">'
+    + '<img class="onb-logo" src="' + BRAND_LOGO + '" alt="Polymath Learning Centre">'
+    + '<h1>Welcome to your PSLE Papers Portal</h1>'
+    + '<div class="onb-sub">Your PSLE Science papers come with answer keys, videos, CER practice and Study Buddy online.</div>'
+    + '<div class="onb-main"><div><div class="onb-qr">' + qrSvg(link, 'Scan to open your PSLE portal') + '</div><div class="onb-qr-cap">Scan with your phone camera</div></div>'
+    + '<div class="onb-code-box"><div class="onb-code-label">Your access code</div><div class="onb-code">' + escapeHtml(c.show) + '</div>'
+    + '<div style="font-size:9.5pt;color:#333">Keep this sheet. The code is for your family only.</div>'
+    + '<div class="onb-url">polymathlc.com.sg/psle</div></div></div>'
+    + '<div class="onb-steps"><h2>Get started in 3 steps</h2><ol>'
+    + '<li><b>Scan the QR code</b>, or type <b>polymathlc.com.sg/psle</b> into your browser.</li>'
+    + '<li><b>Sign up</b> with your email and the access code above. The first email used keeps the code; after that, the same email and code sign you in on any phone, tablet or computer (up to 5).</li>'
+    + '<li><b>Add it to your home screen</b> so it opens like an app: on iPhone tap Share, then Add to Home Screen; on Android tap Install app.</li></ol>'
+    + '<h2>What is inside</h2><div class="onb-inside">'
+    + '<div>📄 Every PSLE Science paper, question by question</div><div>🔑 Answer keys with marking notes</div>'
+    + '<div>🎬 Video walkthroughs, updated through the year</div><div>✍️ CER practice, marked instantly</div>'
+    + '<div>🤖 Study Buddy: write on any paper you export and get hints</div><div>🖨️ Export PDFs with QR codes to print</div></div></div>'
+    + '<div class="onb-help">Need help? WhatsApp Polymath Learning Centre at <b>+65 9645 0588</b> with your access code.</div>'
+    + (c.label ? '<div class="onb-ref">Ref: ' + escapeHtml(c.label) + '</div>' : '')
+    + '</div>';
+}
+function printOnboarding(list) {
+  if (!list || !list.length) { toast('There are no codes to print.', true); return; }
+  if (list.length > 100) { toast('Print at most 100 sheets at a time. Search or filter to fewer codes.', true); return; }
+  $('print-root').innerHTML = list.map(onboardingSheetHtml).join('');
+  const imgs = [...$('print-root').querySelectorAll('img')];
+  Promise.all(imgs.map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; setTimeout(r, 6000); })))
+    .then(() => setTimeout(() => window.print(), 150));
+  toast('📄 ' + list.length + ' onboarding sheet' + (list.length === 1 ? '' : 's') + ': choose your printer, or Save as PDF.');
 }
 function questionOptions(year, n) {
   const qs = adminData.questions.filter(q => q.year === year);

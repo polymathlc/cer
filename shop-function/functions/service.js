@@ -272,7 +272,9 @@ async function adminFrom(req, verifyIdToken) {
 // The CORS gate and error answers every browser-facing endpoint shares, the shop's
 // and the schedule's (booking.js) alike.
 function createHttp(report = () => {}) {
-  function cors(req, res) {
+  // options.maxBytes: a larger body for the one endpoint that needs it (the PSLE portal's
+  // Study Buddy PDFs and page photos); every other endpoint keeps LIMITS.bodyBytes.
+  function cors(req, res, options = {}) {
     res.set('Cache-Control', 'no-store');
     res.set('Vary', 'Origin');
     const origin = req.get('origin');
@@ -286,7 +288,7 @@ function createHttp(report = () => {}) {
       res.status(415).json({ ok: false, error: 'json-required' }); return false;
     }
     const size = req.rawBody ? req.rawBody.length : Buffer.byteLength(JSON.stringify(req.body ?? null));
-    if (size > LIMITS.bodyBytes) { res.status(413).json({ ok: false, error: 'checkout-too-large' }); return false; }
+    if (size > (options.maxBytes || LIMITS.bodyBytes)) { res.status(413).json({ ok: false, error: 'checkout-too-large' }); return false; }
     return true;
   }
   function answerError(res, error, fallback) {

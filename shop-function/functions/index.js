@@ -80,7 +80,8 @@ const dailyQuestions = createDailyQuestionService({
 // PSLE Science papers, answer keys, videos, CER marking and Study Buddy, and nothing
 // else of CER (buyers get no Firebase account; see psle.js).
 const psle = createPsleService({
-  store: createPsleStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid }),
+  store: createPsleStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid,
+    bucket: getStorage().bucket('mathgen--app.firebasestorage.app') }),
   http: createHttp(report), hashIp: hash, verifyIdToken: token => getAuth().verifyIdToken(token), report,
   seed: require('./psle-seed.json'),
   ai: createChungGpt({ apiKey: () => openaiKey.value() })

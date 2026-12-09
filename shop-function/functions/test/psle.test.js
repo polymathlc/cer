@@ -41,11 +41,17 @@ const BANK = {
 };
 
 function fakeStore({ saved = null, map = { s_2024_29: 'bank-heat', s_2024_1: 'bank-cell' } } = {}) {
-  const codes = new Map(), limits = new Map(), mail = new Map();
+  const codes = new Map(), limits = new Map(), mail = new Map(), sheets = new Map(), files = new Map();
   let content = null;
   const ms = v => (v && typeof v === 'object' && typeof v.toMillis === 'function' ? v.toMillis() : v);
   return {
-    codes, limits, mail, bankReads: [],
+    codes, limits, mail, sheets, files, bankReads: [],
+    async createSheet(sheet) { if (sheets.has(sheet.id)) throw new Error('exists'); sheets.set(sheet.id, JSON.parse(JSON.stringify(sheet))); },
+    async getSheet(id) { const r = sheets.get(id); return r ? JSON.parse(JSON.stringify(r)) : null; },
+    async updateSheet(id, data) { Object.assign(sheets.get(id), JSON.parse(JSON.stringify(data))); },
+    async listSheets(code, max) { return [...sheets.values()].filter(x => x.code === code).sort((a, b) => b.createdAt - a.createdAt).slice(0, max).map(x => JSON.parse(JSON.stringify(x))); },
+    async saveSheetPdf(path, bytes) { files.set(path, Buffer.from(bytes)); },
+    async readSheetPdf(path) { return files.get(path) || null; },
     async loadPapers() { return { saved, map }; },
     async loadBankQuestion(id) { this.bankReads.push(id); return BANK[id] || null; },
     async getCode(code) { const r = codes.get(code); return r ? JSON.parse(JSON.stringify(r)) : null; },
@@ -385,4 +391,106 @@ test('only polymathlc.com.sg pages may call the portal', async () => {
   const h = harness();
   const r = await h.call({ action: 'home' }, { headers: { origin: 'https://evil.example' } });
   assert.equal(r.statusCode, 403);
+});
+
+// ─── v1.1.0: every exported PDF goes to Study Buddy ───
+const PDF = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(200, 32)]).toString('base64');
+const PAGE = 'data:image/jpeg;base64,' + Buffer.alloc(300, 7).toString('base64');
+
+test('an export becomes a Study Buddy sheet: new → upload → open, any buyer can open it', async () => {
+  const h = harness();
+  const a = await signUp(h);
+  const made = await h.call({ action: 'sheetNew', code: a.code, key: a.key, title: 'PSLE Science 2024', year: '2024', ids: ['s_2024_1', 's_2024_29'], pages: 4, keyPages: [4] });
+  assert.equal(made.statusCode, 200, JSON.stringify(made.body));
+  const id = made.body.sheet.id;
+  assert.match(id, P.SHEET_ID);
+  assert.equal(made.body.sheet.ready, false);
+  assert.deepEqual(made.body.sheet.keyPages, [4]);
+  // Not ready → cannot be opened yet.
+  assert.equal((await h.call({ action: 'sheetOpen', code: a.code, key: a.key, sheet: id })).body.error, 'sheet-not-ready');
+  // Not a PDF → refused.
+  assert.equal((await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id, pdf: Buffer.alloc(100, 65).toString('base64') })).body.error, 'sheet-not-pdf');
+  const up = await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id, pdf: PDF });
+  assert.equal(up.statusCode, 200, JSON.stringify(up.body));
+  assert.ok(h.store.files.has('psle-sheets/' + id + '.pdf'));
+  // A second buyer (another code) can open it from a printed QR code.
+  const b = await signUp(h, 'other@example.com');
+  const open = await h.call({ action: 'sheetOpen', code: b.code, key: b.key, sheet: id });
+  assert.equal(open.statusCode, 200, JSON.stringify(open.body));
+  assert.equal(Buffer.from(open.body.pdf, 'base64').subarray(0, 5).toString(), '%PDF-');
+  assert.equal(open.body.sheet.title, 'PSLE Science 2024');
+  // Only the owner uploads.
+  assert.equal((await h.call({ action: 'sheetUpload', code: b.code, key: b.key, sheet: id, pdf: PDF })).statusCode, 404);
+  const list = await h.call({ action: 'sheetList', code: a.code, key: a.key });
+  assert.deepEqual(list.body.sheets.map(x => x.id), [id]);
+  assert.deepEqual((await h.call({ action: 'sheetList', code: b.code, key: b.key })).body.sheets, []);
+  // Signed out → nothing.
+  assert.equal((await h.call({ action: 'sheetOpen', code: a.code, key: 'x'.repeat(43), sheet: id })).statusCode, 401);
+});
+
+test('sheetNew checks ids, pages and the daily limit', async () => {
+  const h = harness();
+  const a = await signUp(h);
+  const base = { action: 'sheetNew', code: a.code, key: a.key, title: 'T', ids: ['s_2024_1'], pages: 2 };
+  assert.equal((await h.call(Object.assign({}, base, { ids: ['nope'] }))).body.error, 'question-not-found');
+  assert.equal((await h.call(Object.assign({}, base, { pages: 61 }))).body.error, 'sheet-too-long');
+  assert.equal((await h.call(Object.assign({}, base, { keyPages: [1, 2] }))).statusCode, 400, 'a sheet that is all answer key has nothing to do');
+  assert.equal((await h.call(Object.assign({}, base, { keyPages: [3] }))).statusCode, 400);
+  assert.equal((await h.call(Object.assign({}, base, { extra: 1 }))).statusCode, 400);
+  for (let i = 0; i < P.LIMITS.sheetsPerDay; i++) assert.equal((await h.call(base)).statusCode, 200);
+  assert.equal((await h.call(base)).body.error, 'sheet-limit');
+});
+
+test('sheetAsk: Study Buddy teaching on one page, grounded on the sheet\'s own PSLE key, never an answer-key page', async () => {
+  const h = harness();
+  const a = await signUp(h);
+  const id = (await h.call({ action: 'sheetNew', code: a.code, key: a.key, title: 'PSLE 2024', ids: ['s_2024_29'], pages: 3, keyPages: [3] })).body.sheet.id;
+  const ask = extra => h.call(Object.assign({ action: 'sheetAsk', code: a.code, key: a.key, sheet: id, page: 2, image: PAGE, message: 'Give me one small hint for the question on this page.' }, extra));
+  assert.equal((await ask()).body.error, 'sheet-not-ready');
+  await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id, pdf: PDF });
+  const r = await ask({ working: 'heat goes in', history: [{ role: 'student', text: 'hi' }, { role: 'buddy', text: 'Hello' }] });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(r.body.text, 'What do you notice about the spoon?', 'markdown and markers are cleaned');
+  const call = h.ai.calls[h.ai.calls.length - 1];
+  const input = JSON.parse(call.prompt);
+  assert.equal(input.helpCeiling, 'method');
+  assert.equal(input.page, 2);
+  assert.equal(input.currentStudentWork, 'heat goes in');
+  assert.equal(input.serverAnswerKey[0].question, 'PSLE 2024 Booklet B Question 29');
+  assert.match(input.serverAnswerKey[0].answer, /good conductor of heat/);
+  assert.match(call.options.system, /You are Study Buddy/);
+  assert.match(call.options.system, /NEVER calculate/);
+  assert.equal(call.options.images[0].mimeType, 'image/jpeg');
+  // The answer-key page is never taught from, and a non-JPEG page is refused.
+  assert.equal((await ask({ page: 3 })).body.error, 'invalid-page');
+  assert.equal((await ask({ page: 4 })).body.error, 'invalid-page');
+  assert.equal((await ask({ image: 'data:image/png;base64,AAAA' })).body.error, 'invalid-page');
+  assert.equal((await ask({ history: [{ role: 'system', text: 'x' }] })).statusCode, 400);
+  assert.equal((await ask({ message: '' })).statusCode, 400);
+});
+
+test('Study Buddy teaching text: cleanReply strips focus markers and markdown', () => {
+  const T = require('../study-buddy-teach');
+  assert.equal(T.cleanReply('[[focus p2 | Q29 | metal spoon]] Look at **the spoon**.'), 'Look at the spoon.');
+  assert.match(T.teachingInstructions('P6'), /Primary 6/);
+  assert.equal(T.inputData({ page: 1 }).helpCeiling, 'method');
+});
+
+test('a real-sized PDF fits through the portal (the shop\'s 16 KB cap is not used here)', async () => {
+  const h = harness();
+  const a = await signUp(h);
+  const id = (await h.call({ action: 'sheetNew', code: a.code, key: a.key, title: 'Big', ids: ['s_2024_1'], pages: 30 })).body.sheet.id;
+  const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(9 * 1024 * 1024, 1)]).toString('base64');
+  const up = await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id, pdf });
+  assert.equal(up.statusCode, 200, JSON.stringify(up.body));
+  const tooBig = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(16 * 1024 * 1024, 1)]).toString('base64');
+  const id2 = (await h.call({ action: 'sheetNew', code: a.code, key: a.key, title: 'Bigger', ids: ['s_2024_1'], pages: 30 })).body.sheet.id;
+  assert.equal((await h.call({ action: 'sheetUpload', code: a.code, key: a.key, sheet: id2, pdf: tooBig })).body.error, 'sheet-too-big');
+  // Other shop endpoints keep their small cap.
+  const { createHttp } = require('../service');
+  const http = createHttp(() => {});
+  const res = { headers: {}, set() { return this; }, status(c) { this.statusCode = c; return this; }, json(v) { this.body = v; return this; }, send() { return this; } };
+  const req = { method: 'POST', body: { x: 'y'.repeat(20000) }, get: n => ({ origin: 'https://polymathlc.com.sg', 'content-type': 'application/json' })[n.toLowerCase()] };
+  assert.equal(http.cors(req, res), false);
+  assert.equal(res.statusCode, 413);
 });
