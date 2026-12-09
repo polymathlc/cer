@@ -42,6 +42,7 @@ function harness(block = appBlock) {
     const _wsHeaderHtml = () => '<header>Worksheet</header>', pvsPoolOf = s => s || '';
     const pvoWrapOpen = () => '<div class="preview-order-wrap">';
     const _wnyCachedNotes = () => null, wnyPrintOn = () => false, pvsAllowed = () => true;
+    const _printLogoImg = (cls) => '<img class="' + cls + '" alt="Polymath Learning Centre">';
     function renderImportedBlockStudent() { throw new Error('App fell through to screen rendering'); }
     ${functions}
     return { doPrintWorksheetOpen, buildWorksheetHtml, _wsPreviewBuildHtml, _wsQeBlockSummary };

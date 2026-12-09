@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.490.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.490.0';
+import { createGameInsightsController } from './game-insights.js?v=1.491.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.491.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -4789,7 +4789,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.490.0';
+const APP_VERSION = 'v1.491.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7507,26 +7507,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.490.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.491.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.490.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.491.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.490.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.491.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.490.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.491.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.490.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.491.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -28073,7 +28073,7 @@ function doPrintWorksheetOpen(whyNotes) {
 
     if (qIndex === 0) {
       qHtml += `<div class="print-worksheet-header">
-        <img class="print-worksheet-header-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2252%22 height=%2252%22 viewBox=%220 0 52 52%22%3E%3Crect width=%2252%22 height=%2252%22 rx=%2210%22 fill=%22%234a7c59%22/%3E%3Ctext x=%2226%22 y=%2237%22 font-family=%22DM Sans,sans-serif%22 font-size=%2232%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EP%3C/text%3E%3C/svg%3E';">
+        ${_printLogoImg('print-worksheet-header-logo')}
         <div class="print-worksheet-header-text">
           <h1>CER Worksheet</h1>
           <p>Polymath Learning Centre</p>
@@ -28424,10 +28424,29 @@ function autoscaleAndPrint(output, opts) {
   }
 }
 
+// 🖼️ PRINT LOGO (v1.491.0). The footer logo used to be a Dropbox link that only
+// started downloading when the pages were built — AFTER autoscaleAndPrint had
+// finished waiting for the worksheet's pictures — so Chrome often froze the
+// print preview with the picture still missing and the PDF got an empty square
+// in the bottom-left corner of every page (and the Dropbox host itself can be
+// slow, blocked on school networks, or retired). The logo is now baked into the
+// app as a small PNG data URI (made from assets/branding/polymath-learning-centre.png,
+// 220px wide, ~4.5 KB): no network, no waiting, identical on every page, and it
+// prints whether or not "Background graphics" is ticked because it is a real
+// <img>, never a CSS background. _printAndRestore also waits for every picture
+// in the output to finish before it opens the print dialog.
+const PRINT_LOGO_SRC = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAAChCAMAAACbOCGsAAAB4FBMVEUAAAD+/v4rmqTsAItTxdD+/v62HWnO6Oodk563I202oqtLqbKq1toAAACNyc7y6e6KFk39/f0Da3Nktbz01+dwu8LouND8/Px4w8r9/f3KWZH6+vpVsbmvBlntx9r8/Py33eHkpsb7+/vZh7DTd6XESIa4uLjY2NgEBAQglJ66M3jNZJndlbnk5OSyDmC64ubFxcXAOn3VC3yYmJhnZ2eZ0dYUiZOqqqo3NzeHh4elO5Wnp6cWFhZK0tR1dXXuHJfp6ekZGRkRe4RWVlbKysrd8PEpKSl9fX2rq6vX19cnJydJSUlMucWWlpbAFmfS0tLuIpk4ODhISEhWVlZnZ4uICkaGhobMzMx20Nngnb5BQUFnZ2eqqqq+vr62trbt7e0eHh4Kc3shjJV7e3toqcaWlpaY3OKzTKbCOonSqLzJycnGxsYoKCg2NjZZWVlcbY5kZGScOm+cQ2ybSJubabCRdbSEh7qiF1uxsbHbFpPPJpjxPKjzZ7rwlMj6xuTp6enm5ubm5uYuLi49PT1ecJF9CD5+GEVtbW14eHh7e3t/jr15lb9xn8OGhoaQkJCQkJC+PKC/QH+nWqu3t7eoys3eNKDDw8Pe3t7Z2dnwL6HxSKzyUrH1ecL2h8j6u+AAAADr0gu9AAAAoHRSTlMA/v///wP/////////Lv/0/9H//////3H/rv8v////kP//TP///6vPR//////Z//+3//+Ob///BFeG/5lM/3j/EQ7/agj/SwSkCAkH/wX/uv8JZAT//2/C//9YBXgGlSUn//+D/3L/////K282Llf/Wf////////8t////////bJm2Ymv///84JFn///9fPEP///96//+IR2b///////8AwlOMkwAADwBJREFUeNrtnfd/28YVwAmSAIhBwhRIiuISpySSkihG05UjW7HlWE7dxEkznNRJmtXsNE3bNG3TNN177/W39u4w7jAOBMABKJ+8nyQZpvDFm/fuHpRIfC6fy+fy2RPWTT4rWLR/uuBcxtfVdnt5dXVlJZ/Pr6ysrC63q+fokosKpn8BoFbyjFPyK23Ad3hhwdrLrliYb/l+gr14YGx1ApeB9/eLQkeAMb7lHxeATldZMDAkb8WczlBZezXPBJffxZgutMoM2Yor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';
+const PRINT_LOGO_W = 220;
+const PRINT_LOGO_H = 161;
+
+function _printLogoImg(cls) {
+  return `<img${cls ? ` class="${cls}"` : ''} src="${PRINT_LOGO_SRC}" width="${PRINT_LOGO_W}" height="${PRINT_LOGO_H}" alt="Polymath Learning Centre" decoding="sync" loading="eager">`;
+}
+
 function _createPrintPageFooter() {
   const footer = document.createElement('div');
   footer.className = 'print-page-footer';
-  footer.innerHTML = `<img src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2222%22 height=%2222%22 viewBox=%220 0 22 22%22%3E%3Crect width=%2222%22 height=%2222%22 rx=%224%22 fill=%22%234a7c59%22/%3E%3Ctext x=%2211%22 y=%2216%22 font-family=%22DM Sans,sans-serif%22 font-size=%2214%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EP%3C/text%3E%3C/svg%3E';"><span class="print-footer-text">\u00A9 Polymath Learning Centre LLP. No parts of the intellectual property of Polymath Learning Centre can be reproduced in any form without permission from Polymath Learning Centre LLP.</span>`;
+  footer.innerHTML = _printLogoImg('print-page-footer-logo') + `<span class="print-footer-text">\u00A9 Polymath Learning Centre LLP. No parts of the intellectual property of Polymath Learning Centre can be reproduced in any form without permission from Polymath Learning Centre LLP.</span>`;
   return footer;
 }
 
@@ -29324,9 +29343,44 @@ function _printAndRestore(output) {
     });
     Array.from(output.querySelectorAll('.print-page-content')).forEach(c => _printSetContentZoom(c, 0));
   };
-  window.addEventListener('afterprint', restore);
-  setTimeout(restore, 60000); // in case afterprint never fires
-  window.print();
+  // 🖼️ Every page is rebuilt AFTER autoscaleAndPrint's picture wait (new
+  // footers, re-parented chunks), so make sure nothing in the finished output
+  // is still downloading or decoding before Chrome snapshots it for the print
+  // preview — a picture caught mid-flight prints as an empty outlined box.
+  // Bounded, so one dead link can never hold the dialog back for long.
+  _printWhenImagesReady(output, 8000, () => {
+    window.addEventListener('afterprint', restore);
+    setTimeout(restore, 60000); // in case afterprint never fires
+    window.print();
+  });
+}
+
+// Wait until every <img> under `root` has finished (loaded OR failed) and, where
+// the browser supports it, decoded — then call `go` exactly once. `maxMs` caps
+// the wait. Pictures that are already complete cost nothing, so the common case
+// (data: URI logos, pictures the worksheet already showed) prints at once.
+function _printWhenImagesReady(root, maxMs, go) {
+  let fired = false;
+  const fire = () => { if (fired) return; fired = true; go(); };
+  let imgs = [];
+  try { imgs = root ? Array.from(root.querySelectorAll('img')) : []; } catch (_) { imgs = []; }
+  const waits = imgs.map(im => {
+    // Lazy pictures inside a hidden container may never start; ask for them now.
+    try { if (im.loading === 'lazy') im.loading = 'eager'; } catch (_) {}
+    const settled = (im.complete || !im.getAttribute('src'))
+      ? Promise.resolve()
+      : new Promise(res => {
+          im.addEventListener('load', res, { once: true });
+          im.addEventListener('error', res, { once: true });
+        });
+    return settled.then(() => {
+      if (!im.naturalWidth || typeof im.decode !== 'function') return;
+      return im.decode().catch(() => {});
+    });
+  });
+  if (!waits.length) { fire(); return; }
+  setTimeout(fire, maxMs);
+  Promise.all(waits).then(fire, fire);
 }
 
 // Last resort: we could not measure at print size, so don't guess. Hand the
@@ -42776,7 +42830,7 @@ function _wsHeaderHtml(worksheetTitle, hasCover, noFields, questFrame) {
       </div>`;
   if (hasCover) return strip;
   return `<div class="print-worksheet-header">
-        <img class="print-worksheet-header-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath" onerror="this.onerror=null;this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2252%22 height=%2252%22 viewBox=%220 0 52 52%22%3E%3Crect width=%2252%22 height=%2252%22 rx=%2210%22 fill=%22%234a7c59%22/%3E%3Ctext x=%2226%22 y=%2237%22 font-family=%22DM Sans,sans-serif%22 font-size=%2232%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22%3EP%3C/text%3E%3C/svg%3E';">
+        ${_printLogoImg('print-worksheet-header-logo')}
         <div class="print-worksheet-header-text">
           <h1>${escapeHtml(worksheetTitle)}</h1>
           <p>Polymath Learning Centre</p>
@@ -66432,7 +66486,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.490.0';
+      f.src = 'science-legends.html?v=1.491.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -67789,7 +67843,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.490.0';
+  window.location.href = 'fps.html?v=1.491.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';

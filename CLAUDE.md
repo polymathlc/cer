@@ -333,6 +333,22 @@ in `index.html` and `app.js`):
   shows the bug). CI: `.github/workflows/print-keep-whole.yml`. `tools/tsend-photo-browser-check.mjs` and
   `tools/quest-frames-browser-check.mjs` carry the new helpers in their kits.
 
+## 🖼️ Print logo: footer and header logos never need the network (v1.491.0)
+
+Owner report (2026-12-09): exported worksheets printed an empty outlined square where the bottom-left footer logo
+belongs. The logo was a Dropbox link inside `_createPrintPageFooter`, and footers are created when the pages are
+rebuilt, AFTER `autoscaleAndPrint` has finished waiting for pictures, so Chrome snapshotted the preview with the
+logo still in flight. ("Background graphics" was a red herring: the logo was always an `<img>`.)
+- `PRINT_LOGO_SRC` (app.js) is a ~4.5 KB PNG data URI made from `assets/branding/polymath-learning-centre.png`
+  (220×161, `PRINT_LOGO_W/H`). `_printLogoImg(cls)` renders it; the footer and both worksheet headers
+  (`doPrintWorksheetOpen`, `_wsHeaderHtml`) use it. Never point a print logo back at Dropbox or any remote host,
+  and never make it a CSS background (Chrome drops those when "Background graphics" is unticked).
+- `_printAndRestore` now calls `_printWhenImagesReady(output, 8000, …)` before `window.print()`.
+- Check: `PW=… PDFJS=… node tools/print-footer-logo-browser.mjs` prints 3 sheets with every request hanging and
+  `printBackground:false`, and finds a picture in each page's bottom-left footer (negative control: the old Dropbox
+  footer paints none). CI: `.github/workflows/print-footer-logo.yml`. Kits that lift `_createPrintPageFooter`
+  must also lift `PRINT_LOGO_*` and `_printLogoImg`.
+
 ## 🔑 Exact keyword marking: what is marked is what prints (v1.474.0)
 
 Owner asked (2026-12-06): "why are the keywords and bolded underlined words not the same? Allow the paper anskey editor to
