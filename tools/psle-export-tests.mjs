@@ -137,5 +137,15 @@ test('the /psle portal: CER\'s look, the shared rows, still behind the access co
   assert.match(PORTAL, /psle-pick psle-pick-year/);
   assert.match(PORTAL, /bookletLine\('answer'\)/);
   assert.match(PORTAL, /id="signin-form"/);
-  assert.match(PORTAL, /const PSLE_PAGE_VERSION = 'v1\.4\.0';/);
+  assert.match(PORTAL, /const PSLE_PAGE_VERSION = 'v1\.4\.1';/);
+});
+
+test('year by year has ONE question cover, no divider per year (v1.493.0 / psle v1.4.1)', () => {
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const portal = fs.readFileSync(new URL('../psle/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /_ppPsleYearCoverHtml/, 'CER no longer makes a year cover');
+  const apply = app.slice(app.indexOf('function ppPsleApply('), app.indexOf('function ppPsleTrim('));
+  assert.ok(apply.length > 100, 'ppPsleApply found');
+  assert.doesNotMatch(apply, /pageHtmlById/, 'ppPsleApply hands no year pages to the builder');
+  assert.doesNotMatch(portal, /yearCoverBefore/, 'the portal makes no year cover');
 });

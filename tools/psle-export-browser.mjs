@@ -8,7 +8,8 @@
 //         after it;
 //       – answer booklet only: its cover leads, the key is still PAGINATED (not
 //         the flow fallback), no question is printed;
-//       – year by year: a year cover right before each year's first question;
+//       – year by year: ONE question cover, no divider per year (v1.493.0), MCQs
+//         first inside each year;
 //       – the preview shows the same sheets in the same order;
 //   • the 🖨️ Export options pop-up (export-options.js + psle-export.js): the three
 //     rows on a PSLE export, the Order row only for more than one year, the two
@@ -215,15 +216,17 @@ try {
     assert.match(o.title, /— Open-ended$/);
   });
 
-  await check('year by year: a year cover right before each year, MCQs first inside each year', async () => {
+  await check('year by year: ONE question cover, no divider per year, MCQs first inside each year', async () => {
     const r = await printWith(page, { question: true, answer: true, kinds: 'all', order: 'year' });
     assert.deepEqual(r.order, ['a18', 'c18', 'b18', 'a19', 'b19']);
     const seq = r.sheets.map((s) => s.k === 'cover' ? 'cover:' + s.title : s.k === 'q' ? 'q:' + s.qids.join(',') : 'key');
-    const y18 = seq.indexOf('cover:PSLE 2018'), y19 = seq.indexOf('cover:PSLE 2019');
-    assert.ok(y18 > 0 && y19 > y18, 'both year covers, in order: ' + seq.join(' | '));
-    assert.ok(seq[y18 + 1].startsWith('q:a18'), 'the 2018 cover is right before 2018\'s first question');
-    assert.ok(seq[y19 + 1].startsWith('q:a19'), 'the 2019 cover is right before 2019\'s first question');
-    assert.match(r.sheets[y18].line, /2 multiple-choice · 1 open-ended/);
+    assert.ok(!seq.some((x) => /^cover:PSLE 20\d\d/.test(x)), 'no year divider: ' + seq.join(' | '));
+    const covers = r.sheets.filter((s) => s.k === 'cover');
+    assert.equal(covers.length, 2, 'the question cover and the answer cover only: ' + seq.join(' | '));
+    assert.equal(r.sheets[0].k, 'cover', 'the question cover leads');
+    assert.ok(seq[1].startsWith('q:a18'), 'the first question follows the cover');
+    const qs = r.sheets.filter((s) => s.k === 'q');
+    assert.ok(qs.every((s, i) => i === 0 || r.sheets.indexOf(s) === r.sheets.indexOf(qs[i - 1]) + 1), 'the questions run on with nothing between them');
   });
 
   await check('one year: "year by year" is the same sheet as MCQ first, with no year cover', async () => {

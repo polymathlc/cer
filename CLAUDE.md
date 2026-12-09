@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## 🎓 PSLE export: year by year has NO divider per year (v1.493.0, /psle v1.4.1)
+
+Owner (2026-12-09): "when choosing mcq then oeq or year by year there is only need for cover page for the first
+page, no need divider for each year." The question booklet has ONE cover in every order; year by year only reorders
+the questions. `_ppPsleYearCoverHtml` is gone, `ppPsleApply` returns `buildOpts: {}`, the portal's `layoutCerSheets`
+has no `yearCoverBefore`. The answer booklet keeps its own cover. Tests in `tools/psle-export-tests.mjs` and both
+browser checks fail if a year cover comes back.
+
 ## 🎓 PSLE export: Booklets, Questions, Order; polymathlc.com.sg/psle looks like #psle (v1.492.0, /psle v1.4.0)
 
 Owner asked (2026-12-09), for the 🎓 PSLE Papers page AND the 🎓 Science PSLE simple view (#psle, the /student tile):
@@ -18,8 +26,8 @@ usual register and log in" — he chose to KEEP the buyers' email + access code 
 - **CER (app.js, block `🎓 PSLE EXPORT CHOICES` above `ppDoPrint`)**: `ppPsleApply(items, title, opts)` is the ONE place
   a choice is applied; `ppDoPrint` and `ppPreview` call it, so every PSLE door (year, every year, topic, concept,
   ticked concepts, the halves, #psle's 📄 Export PDF) gets it. Half = `ppKindOf` (bank blocks); year = item `year`
-  (`ppCollectPrintable` now records it). Covers: the paper's cover + "Question booklet"; year covers via
-  `paper.pageHtmlById`; the answer cover ("Answer booklet · Teacher's copy") carries
+  (`ppCollectPrintable` now records it). Covers: the paper's cover + "Question booklet" (no year covers since
+  v1.493.0); the answer cover ("Answer booklet · Teacher's copy") carries
   `data-front-before="__answer_key__"` + `data-front-restart` and `doScaleAndPrint` / `_wsPreviewPack` put it right
   before the key (an answer-only sheet with no chunks is still planned). `ppPsleTrim` drops the booklet not asked for
   (in a `<template>`). A half chosen by the button (`ppPrintYear(y, go, 'mcq')`) wins (`psleChoice` override). The
@@ -29,7 +37,7 @@ usual register and log in" — he chose to KEEP the buyers' email + access code 
 - **/psle portal (psle/index.html v1.4.0)**: home = CER's #psle (`homeHtml`: 📅 By year, 🧪 By topic grouped by level;
   `.psle-*` CSS copied with CER's palette scoped); `openHomeSheet` / `drawHomeSheet` (year chips, ▶ Practice → the
   question list, 📖 `sendToStudyBuddy`, 📄 `openExport`). Search and 🔁 concepts are in the footnote. `openExport` uses
-  `PE.sectionHtml`; `layoutCerSheets` takes `plan`: question cover, year covers, the answer cover ("Parent's copy",
+  `PE.sectionHtml`; `layoutCerSheets` takes `plan`: question cover (no year covers since v1.4.1), the answer cover ("Parent's copy",
   a key sheet so Study Buddy hides it, numbering restarts); an answer booklet alone makes no Study Buddy sheet.
 - Tests: `node --test tools/psle-export-tests.mjs`, browser `tools/psle-export-browser.mjs` (shipped printer/preview/
   pop-up) and `tools/psle-portal-browser.mjs` (fake pslePortal); CI `.github/workflows/psle-export.yml`.

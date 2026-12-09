@@ -622,13 +622,13 @@
 
 <script src="../vendor/qrcode-generator.js"></script>
 <!-- CER's own cover (the 🎓 PSLE Papers print uses this file): v1.3.0 -->
-<script src="../worksheet-cover.js?v=psle-1.4.0"></script>
+<script src="../worksheet-cover.js?v=psle-1.4.1"></script>
 <!-- 🎓 Booklets / Questions / Order, the same rules as CER (v1.4.0) -->
-<script src="../psle-export.js?v=psle-1.4.0"></script>
+<script src="../psle-export.js?v=psle-1.4.1"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
 <script>
-const PSLE_PAGE_VERSION = 'v1.4.0';
+const PSLE_PAGE_VERSION = 'v1.4.1';
 const API = 'https://us-central1-mathgen--app.cloudfunctions.net/';
 const PORTAL_URL = API + 'pslePortal';
 const ADMIN_URL = API + 'psleAdmin';
@@ -1677,22 +1677,10 @@ function waitImages(root, progress) {
 //   • each booklet opens with its own cover; the answer booklet's says
 //     "Answer booklet · Parent's copy", carries no Name/Date and starts the page
 //     numbers again at 1; it is a key sheet, so Study Buddy keeps it hidden;
-//   • plan.order 'year' → a cover before each year's first question.
+//   • plan.order 'year' only reorders the questions: ONE question cover, no year dividers.
 async function layoutCerSheets({ title, coverTitle, items, plan, opts, sheetId, stage, progress }) {
   const wantQ = opts.question !== false;
   const wantA = opts.answer !== false;
-  // Which year cover goes before which question (year by year only).
-  const yearCoverBefore = new Map();
-  if (wantQ && plan && plan.order === 'year') {
-    (plan.groups || []).forEach(g => {
-      const first = g.list && g.list[0];
-      if (!first) return;
-      const bits = [];
-      if (g.mcq) bits.push(g.mcq + ' multiple-choice');
-      if (g.oeq) bits.push(g.oeq + ' open-ended');
-      yearCoverBefore.set(first.id, { title: 'PSLE ' + g.year, line: 'Question booklet · ' + bits.join(' · ') });
-    });
-  }
   // Every chunk is laid out once in a measuring column (178 mm), so pictures load first.
   // A { cover } entry is a whole cover sheet of its own, not a chunk.
   const chunks = [];
@@ -1700,8 +1688,6 @@ async function layoutCerSheets({ title, coverTitle, items, plan, opts, sheetId, 
     chunks.push({ cover: { title: coverTitle, line: bookletLine('question'), fields: !!opts.nameBox } });
     let firstQ = true;
     items.forEach((it, i) => {
-      const yc = yearCoverBefore.get(it.id);
-      if (yc) chunks.push({ cover: { title: yc.title, line: yc.line, fields: false } });
       chunks.push({ html: cerQuestionHtml(it, i, opts), ids: [it.id], first: firstQ });
       firstQ = false;
     });

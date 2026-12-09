@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.492.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.492.0';
+import { createGameInsightsController } from './game-insights.js?v=1.493.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.493.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -4789,7 +4789,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.492.0';
+const APP_VERSION = 'v1.493.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7507,26 +7507,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.492.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.493.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.492.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.493.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.492.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.493.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.492.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.493.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.492.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.493.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -66517,7 +66517,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.492.0';
+      f.src = 'science-legends.html?v=1.493.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -67874,7 +67874,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.492.0';
+  window.location.href = 'fps.html?v=1.493.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -84085,8 +84085,8 @@ function _ppPrintQuestions(items){
 //  • THE PLAN IS IDEMPOTENT. The 👁 preview keeps the ORIGINAL list and hands it
 //    to `ppDoPrint` on Print, which plans it again and gets the same sheet.
 //  • COVERS. The question booklet keeps the paper's cover (the one the cover
-//    editor edits) with "Question booklet" under the title; year by year puts a
-//    small cover before each year's first question; the answer booklet gets its
+//    editor edits) with "Question booklet" under the title and is the ONLY
+//    cover of that booklet (year by year has no dividers); the answer booklet gets its
 //    own cover, "Answer booklet · Teacher's copy", printed right before the key
 //    (`data-front-before="__answer_key__"`, placed by `doScaleAndPrint`) and the
 //    page numbers start again after it.
@@ -84135,21 +84135,11 @@ function _ppPsleCoverLine(booklet) {
   if (_ppPE()) return _ppPE().coverFoot(booklet, 'teacher');
   return booklet === 'answer' ? "Answer booklet · Teacher's copy" : 'Question booklet';
 }
-/** The cover that opens a year in year-by-year order. */
-function _ppPsleYearCoverHtml(group, anchor) {
-  const bits = [];
-  if (group.mcq) bits.push(group.mcq + ' multiple-choice');
-  if (group.oeq) bits.push(group.oeq + ' open-ended');
-  const html = _wsCoverHtml('PSLE ' + group.year, 'Primary Science', 'Past Year Paper', true,
-    { subtitle: 'Question booklet · ' + (bits.join(' · ') || 'no questions'), fields: false, score: false });
-  return _ppPsleFrontAttrs(html, anchor, false);
-}
-
 /**
  * THE ONE PLACE a PSLE export choice is applied.
  * → { ok, items, title, coverTitle, choice, plan, frontHtml, buildOpts, message }
  * `items` is filtered and ordered; `frontHtml` is every cover that leads or is
- * anchored; `buildOpts.paper.pageHtmlById` carries the year covers. The caller
+ * anchored; `buildOpts` is empty (no year dividers since v1.493.0). The caller
  * builds with `buildWorksheetHtml` and passes the result through `ppPsleTrim`.
  */
 function ppPsleApply(items, title, opts) {
@@ -84167,23 +84157,17 @@ function ppPsleApply(items, title, opts) {
       message: 'There are no ' + (what ? what + ' ' : '') + 'questions with a bank question attached on this sheet' + (what ? ' — choose All under ❓ Questions' : '') };
   }
   let frontHtml = '';
-  const pageHtmlById = {};
-  if (c.question) {
-    frontHtml += _ppCoverHtml(coverTitle, { subtitle: _ppPsleCoverLine('question') });
-    if (plan.order === 'year') {
-      plan.groups.forEach(g => {
-        const first = g.list[0];
-        if (first && first.bq) pageHtmlById[first.bq.id] = _ppPsleYearCoverHtml(g, first.bq.id);
-      });
-    }
-  }
+  // ONE cover leads the question booklet, whatever the order (owner, 2026-12-09:
+  // "only need for cover page for the first page, no need divider for each
+  // year"). Year by year only changes the order of the questions.
+  if (c.question) frontHtml += _ppCoverHtml(coverTitle, { subtitle: _ppPsleCoverLine('question') });
   if (c.answer) {
     const ak = _ppCoverHtml(coverTitle, { subtitle: _ppPsleCoverLine('answer'), fields: false, score: false });
     // With the questions in front of it, the answer booklet's cover goes right
     // before the key and the numbering starts again; on its own it leads.
     frontHtml += c.question ? _ppPsleFrontAttrs(ak, PP_AK_ANCHOR, true) : ak;
   }
-  const buildOpts = Object.keys(pageHtmlById).length ? { paper: { pageHtmlById } } : {};
+  const buildOpts = {};
   return { ok: true, items: plan.list, title: outTitle, coverTitle, choice: c, plan, frontHtml, buildOpts, message: '' };
 }
 
