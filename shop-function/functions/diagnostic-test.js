@@ -1288,7 +1288,11 @@ function questionRecord(tests, state = {}, { withKeys = true } = {}) {
         status: right || !marked ? '' : (MISTAKE_STATUSES.includes(s.status) ? s.status : 'open'),
         kind: item.kind, marks: outOf, view: item.view, src: item.src,
         read: marked ? r.read || '' : '', feedback: marked ? r.feedback || '' : '', mistake: marked ? r.mistake || '' : '',
-        original: recordOriginal(t, item, n, null), link: recordLink(t.code, n)
+        original: recordOriginal(t, item, n, null), link: recordLink(t.code, n),
+        // ⚡ A scanned question can be rebuilt by the app's Rapid add; once it is, it
+        // shows as the app's question.
+        scanned: item.src === 'scan', rebuilt: item.rebuilt ? { bank: item.rebuilt.bank, where: item.rebuilt.where, id: item.rebuilt.id } : null,
+        asked: !item.rebuilt && !!(t.rebuildAsk && (t.rebuildAsk.ns || []).includes(n))
       };
       if (withKeys) {
         row.right = item.kind === 'mcq' && item.key && item.key.option ? { option: item.key.option, text: item.key.model || '' } : { text: (item.key && (item.key.model || item.key.expected)) || '' };
@@ -1309,6 +1313,71 @@ function recordSummary(rows) {
   return { questions: rows.length, marked: marked.length, right: marked.filter(r => r.score >= r.outOf).length, got, total, pct: pct(got, total),
     tests: new Set(rows.map(r => r.code)).size, autoFull: rows.filter(r => r.autoFull).length, unsorted: marked.filter(r => r.score < r.outOf && !r.error).length,
     types: Object.values(types).sort((a, b) => b.lost - a.lost) };
+}
+
+// ═══════════════════════════════════════════════════════════
+// ⚡ Scanned questions rebuilt by Rapid add (v1.6.0)
+// ═══════════════════════════════════════════════════════════
+// Zhi Kai, 10 Dec 2026: "Questions use the rapid add technology of the /math and
+// /cer to generate a new question they will appear exactly as it would in CER or math
+// app. Then I can practice them with the students."
+//
+// A question read off a scan is only the words Chung GPT transcribed (with a
+// [description] of any diagram). The teacher sends it to the app's own ⚡ Rapid add:
+// /test cuts the question from the scanned page and posts the picture to /cer
+// (Science) or /math (Maths), which reads, crops, answers and files it exactly as it
+// does a pasted screenshot, into its vetting list, stamped fromTest { code, n }.
+// rebuildSync finds it there (or in the bank once approved) and puts the app's
+// question in place of the transcription: the record, the review sheet, the printed
+// worksheet, practice sheets and the mistake bank then all show it as the app does.
+// The marks already given, the scan and its cut-out (the original) stay as they were;
+// the transcription is kept in scanView.
+function rebuiltItem(found, scienceList = [], objectiveMap = null) {
+  if (!found || !found.data) return null;
+  try {
+    if (found.bank === 'math') return mathItem(found.data, found.key || null);
+    if (found.bank === 'cer') {
+      const item = cerItem(found.data, scienceList, objectiveMap);
+      if (item) item.level = cerLevel(found.data, CER_TOPIC_LEVELS) || item.level;
+      return item;
+    }
+  } catch { return null; }
+  return null;
+}
+// The newest copy of each question n: an approved one before one still in vetting.
+function pickRebuilt(list) {
+  const by = new Map();
+  for (const f of list || []) {
+    const n = Math.floor(Number(f && f.data && f.data.fromTest && f.data.fromTest.n));
+    if (!(n >= 1)) continue;
+    const at = Number(f.data.fromTest.at) || 0;
+    const rank = (f.where === 'bank' ? 2 : 1) * 1e15 + at;
+    const was = by.get(n);
+    if (!was || rank > was.rank) by.set(n, Object.assign({}, f, { rank }));
+  }
+  return by;
+}
+function applyRebuilt(test, found, scienceList = [], objectiveMap = null, at = 0) {
+  const questions = (test.questions || []).slice();
+  const done = [];
+  for (const [n, f] of pickRebuilt(found)) {
+    const old = questions[n - 1];
+    if (!old) continue;
+    if (old.rebuilt && old.rebuilt.id === f.id && old.rebuilt.where === f.where && old.rebuilt.updated === (f.data.updatedAt || '')) continue;
+    const item = rebuiltItem(f, scienceList, objectiveMap);
+    if (!item) continue;
+    const scanView = old.scanView || { view: old.view, kind: old.kind, topic: old.topic, los: old.los || [], key: old.key };
+    questions[n - 1] = Object.assign({}, old, {
+      view: item.view, kind: item.kind, key: item.key, topic: item.topic || old.topic, topicOrder: item.topicOrder,
+      los: item.los && item.los.length ? item.los : (old.los || []), level: old.level || item.level,
+      // The marks the scan was marked out of stay, so the score still adds up.
+      marks: old.marks || item.marks,
+      rebuilt: { bank: f.bank, where: f.where, id: String(f.id), at, updated: String(f.data.updatedAt || '') },
+      scanView
+    });
+    done.push(n);
+  }
+  return { questions, done };
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1346,7 +1415,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
   async function pool(subject, at) {
     const hit = cache[subject];
     if (hit && at - hit.at < LIMITS.bankCacheMs) return hit;
-    let items = [], scienceList = [];
+    let items = [], scienceList = [], bankObjectiveMap = null;
     if (subject === 'math') {
       const bank = await store.loadMathBank();
       const keys = bank.keys || {};
@@ -1359,6 +1428,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
       }
     } else {
       const bank = await store.loadCerBank();
+      bankObjectiveMap = bank.objectives && bank.objectives.map;
       const topicLevels = Object.assign({}, CER_TOPIC_LEVELS, bank.topicLevels || {});
       scienceList = scienceObjectiveList(bank.objectives);
       for (const q of bank.questions || []) {
@@ -1367,7 +1437,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
         if (item) { item.level = cerLevel(q, topicLevels); items.push(item); }
       }
     }
-    cache[subject] = { at, items, scienceList };
+    cache[subject] = { at, items, scienceList, objectiveMap: subject === 'math' ? null : (bankObjectiveMap || null) };
     return cache[subject];
   }
   function levelPool(items, level, earlier) {
@@ -1547,6 +1617,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
             scan: !!(answers[n] && answers[n].scan), pages: answers[n] && answers[n].scan && Array.isArray(answers[n].pages) ? answers[n].pages.filter(p => Number.isInteger(p)).slice(0, 6) : [] },
           right: item.kind === 'mcq' ? { option: item.key.option, text: item.key.model || '' } : { text: item.key.model || item.key.expected || '' },
           label: item.label || '', src: item.src, id: item.id,
+          rebuilt: forStudent || !item.rebuilt ? undefined : { bank: item.rebuilt.bank, where: item.rebuilt.where, id: item.rebuilt.id },
           crop: forStudent || item.src !== 'scan' ? undefined : { page: item.scanPage, box: (item.crop && item.crop.box) || null, figure: (item.crop && (item.crop.box2 || item.crop.figure)) || null, url: (item.crop && item.crop.url) || '' },
           result: r ? { score: r.score, outOf: r.outOf, verdict: r.verdict, read: r.read, feedback: r.feedback, mistake: forStudent ? undefined : r.mistake, by: r.by, error: r.error || '' } : null };
       })
@@ -2001,6 +2072,41 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
     }
     return [...by.values()].sort((a, b) => b.open - a.open || a.topic.localeCompare(b.topic));
   }
+  // ⚡ Rapid add: the teacher asked for questions ns of a test to be rebuilt.
+  async function rebuildAsk(body, at) {
+    checkKeys(body, ['action', 'code', 'ns']);
+    const test = await adminTest(body.code);
+    const ns = [...new Set((Array.isArray(body.ns) ? body.ns : []).map(n => Math.floor(Number(n))))].filter(n => n >= 1 && n <= (test.questions || []).length).slice(0, 60);
+    if (!ns.length) fail('invalid-question');
+    const asked = Object.assign({}, test.rebuildAsk && test.rebuildAsk.ns ? Object.fromEntries(test.rebuildAsk.ns.map(n => [n, 1])) : {}, Object.fromEntries(ns.map(n => [n, 1])));
+    const rebuildAsk = { ns: Object.keys(asked).map(Number).sort((a, b) => a - b), at };
+    await store.updateTest(test.code, { rebuildAsk });
+    return { ok: true, code: test.code, asked: rebuildAsk.ns };
+  }
+  // Looks for what Rapid add made and puts it in the test.
+  async function syncRebuilt(test, at) {
+    if (!store.findFromTest) return { done: [], pending: [] };
+    const found = await store.findFromTest(test.code);
+    let scienceList = [], map = null;
+    if (found.some(f => f.bank === 'cer')) {
+      try { const p = await pool('science', at); scienceList = p.scienceList || []; map = p.objectiveMap || null; } catch { scienceList = []; }
+    }
+    const { questions, done } = applyRebuilt(test, found, scienceList, map, at);
+    const asked = (test.rebuildAsk && test.rebuildAsk.ns) || [];
+    const pending = asked.filter(n => !(questions[n - 1] && questions[n - 1].rebuilt));
+    const fields = {};
+    if (done.length) { fields.questions = questions; test.questions = questions; }
+    if (asked.length && pending.length !== asked.length) fields.rebuildAsk = pending.length ? { ns: pending, at: (test.rebuildAsk && test.rebuildAsk.at) || at } : null;
+    if (Object.keys(fields).length) { await store.updateTest(test.code, fields); Object.assign(test, fields); }
+    return { done, pending, found: found.length };
+  }
+  async function rebuildSync(body, at) {
+    checkKeys(body, ['action', 'code']);
+    const test = await adminTest(body.code);
+    const r = await syncRebuilt(test, at);
+    return { ok: true, code: test.code, rebuilt: r.done, pending: r.pending,
+      questions: (test.questions || []).map((q, i) => ({ n: i + 1, rebuilt: q.rebuilt || null })) };
+  }
   // One question from the record (the /test/#q=ABC-DEF.3 link): the question, the key,
   // the student's answer and where the original work is.
   async function recordQuestion(body) {
@@ -2099,6 +2205,12 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
       checkKeys(body, ['action', 'id']);
       const s = await studentById(body.id);
       const tests = await store.listTestsByStudent(s.id);
+      // ⚡ Questions sent to Rapid add in the last two days: pick up what it made.
+      for (const t of tests) {
+        if (t.rebuildAsk && (t.rebuildAsk.ns || []).length && at - (Number(t.rebuildAsk.at) || 0) < 2 * DAY) {
+          try { await syncRebuilt(t, at); } catch { /* the next look picks it up */ }
+        }
+      }
       const rows = questionRecord(tests, s.mistakes || {});
       return { ok: true, now: at, student: studentCard(s), rows, summary: recordSummary(rows), loginUrl: PAGE_URL + '?s=' + s.id,
         errorTypes: RECORD_ERROR_TYPES.map(type => ({ type, label: ERROR_WORDS[type] })) };
@@ -2428,6 +2540,10 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
         await store.clearScans(test.code);
         if (test.paper) await store.updateTest(test.code, { paper: Object.assign({}, test.paper, { scanned: 0 }) });
         out = await adminDetail(await adminTest(body.code), at);
+      } else if (action === 'rebuildAsk') {
+        out = await rebuildAsk(body, at);
+      } else if (action === 'rebuildSync') {
+        out = await rebuildSync(body, at);
       } else if (action === 'recordQuestion') {
         out = await recordQuestion(body);
       } else if (action === 'recordError') {
@@ -2547,6 +2663,6 @@ module.exports = {
   STUDENTS, ADMIN_RESULTS_EMAIL, STUDENT_ID, newStudentId, newPin, pinHash, studentCard, studentProgress, mistakeBank, mistakeCounts, nextMistakeState, adminResultMail, mistakeKey,
   PAGE_SYSTEM, pagePrompt, cleanPage, readLevel, matchTopic, scanItem, SCAN_ANY_SYSTEM, scanAnyPrompt, cleanScanAny, studentFromPages,
   cleanBox, ERROR_TYPES, ERROR_WORDS, errorSummary, ANALYSIS_SYSTEM, analysisPrompt, cleanAnalysis, MATH_TOPICS, SCIENCE_TOPICS,
-  RECORD_ERROR_TYPES, autoFullMarks, recordOriginal, recordLink, questionRecord, recordSummary,
+  RECORD_ERROR_TYPES, autoFullMarks, recordOriginal, recordLink, questionRecord, recordSummary, rebuiltItem, pickRebuilt, applyRebuilt,
   createDiagnosticTestService
 };

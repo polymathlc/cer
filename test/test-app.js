@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.5.1';
+  const TEST_PAGE_VERSION = 'v1.6.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -131,7 +131,8 @@
     'mixed-subjects': 'A practice sheet is one subject: Maths or Science.',
     'storage-unavailable': 'Pictures cannot be saved right now. Please try again later.',
     'invalid-error-type': 'Choose one of the mistake types.',
-    'invalid-question': 'That question is not in the test any more.'
+    'invalid-question': 'That question is not in the test any more.',
+    'rapid-app-not-ready': 'The /cer or /math window did not answer. Sign in there with your admin account, keep it open, and press ⚡ Rapid add again.'
   };
   function errorText(error) {
     const code = error && error.code;
@@ -1058,6 +1059,9 @@
       + (t.diagnosticAtMs ? '<p class="small muted" style="margin-top:6px">Filled ' + esc(fmtMoment(t.diagnosticAtMs)) + '</p>' : '') + '</section>'
       + '<section class="card"><h2>✍️ Teacher\'s note</h2><label class="field"><textarea id="note-in" maxlength="1200" placeholder="Shown on the report and in the email">' + esc(t.note || '') + '</textarea></label>'
       + '<label class="check"><input type="checkbox" id="note-show"' + (t.showReport ? ' checked' : '') + '><span>The student sees the report on their screen</span></label><button class="btn" id="note-go">Save note</button></section>'
+      + (state.adminTest && state.adminTest.report && state.adminTest.report.questions.some(q => q.src === 'scan' && !q.rebuilt && q.crop)
+        ? '<section class="card"><h2>⚡ Rapid add</h2><p class="small muted">These questions were read off the scan as words only. Rapid add in ' + (t.subject === 'math' ? '/math' : '/cer') + ' rebuilds each one exactly as the app makes questions (picture, options, answer), into its vetting list. The marks and the scan stay.</p>'
+          + '<button class="btn primary" id="rapid-all">⚡ Rebuild ' + plural(state.adminTest.report.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop).length, 'question') + ' with Rapid add</button></section>' : '')
       + '<section class="card"><h2>⚙️ More</h2><div class="row"><button class="btn ghost small" id="remark-all">↻ Mark again what is not marked</button>'
       + '<button class="btn ghost small" id="reopen">↩ Let the student carry on</button><button class="btn danger small" id="delete">🗑 Delete test</button></div></section>'
       + '</div>';
@@ -1074,6 +1078,12 @@
       const code = $('diag-booking').value;
       if (!code) { toast('Choose the booking first.', true); return; }
       run(e.currentTarget, 'diagnostic', { bookingCode: code }, 'Done. Open 📝 Results on /diagnostic/#admin to finish and send.');
+    });
+    const rapidAll = $('rapid-all');
+    if (rapidAll) rapidAll.addEventListener('click', () => {
+      rapidAll.disabled = true;
+      sendToRapidAdd(state.adminTest.report.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop).slice(0, 40)
+        .map(q => ({ code: t.code, n: q.n, subject: t.subject === 'math' ? 'math' : 'science', level: q.level || t.level || '', pages: q.crop.page ? [q.crop.page] : (q.answer.pages || []), box: q.crop.box, label: q.label })));
     });
     $('note-go').addEventListener('click', e => run(e.currentTarget, 'note', { note: $('note-in').value, showReport: $('note-show').checked }, 'Note saved.'));
     $('remark-all').addEventListener('click', e => {
@@ -3218,7 +3228,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     return '<b>' + plural(n, 'question') + ' ticked</b><span class="small muted"> · ' + plural(marks, 'mark') + '</span><span class="grow"></span>'
       + '<button class="btn primary small" type="button" id="rec-worksheet">📝 Print as a worksheet</button>'
       + '<button class="btn small" type="button" id="rec-review">🔍 Print a review sheet</button>'
-      + '<button class="btn ghost small" type="button" id="rec-print-ticked">🖨 Table of these</button>';
+      + '<button class="btn ghost small" type="button" id="rec-print-ticked">🖨 Table of these</button>'
+      + (rows.some(r => r.scanned && !r.rebuilt) ? '<button class="btn small rapid-btn" type="button" id="rec-rapid">⚡ Rapid add the ' + plural(rows.filter(r => r.scanned && !r.rebuilt).length, 'scanned one') + '</button>' : '');
   }
   function marksCell(r) {
     if (!r.marked) return '<span class="muted">–</span>';
@@ -3259,7 +3270,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<td class="num">' + marksCell(r) + '</td>'
       + '<td class="num">' + fmtMark(r.outOf) + (r.autoFull ? ' <span class="rec-auto" title="This question had no marks, so they were assigned: 1 for a Maths option question, 2 for Science, 1 per answer part for written ones (at least 2)">auto</span>' : '') + '</td>'
       + '<td class="rec-link"><a href="' + esc(r.link) + '" data-rec-open="' + esc(r.key) + '" title="Open the question (Ctrl/⌘-click: new tab)">' + esc(r.show) + ' · Q' + r.n + '</a>'
-      + (r.label ? '<div class="small muted">' + esc(r.label) + ' on the paper</div>' : '') + '</td>'
+      + (r.label ? '<div class="small muted">' + esc(r.label) + ' on the paper</div>' : '') + rebuiltChip(r) + '</td>'
       + '<td class="rec-orig"><button class="btn ghost small" type="button" data-rec-orig="' + esc(r.key) + '" title="' + esc(originalTitle(r)) + '">' + originalLabel(r) + '</button></td></tr>';
   }
   function drawRecord() {
@@ -3278,6 +3289,9 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     body.innerHTML = recordSummaryHtml(D.summary)
       + (D.summary.autoFull ? '<p class="small muted" style="margin-top:6px"><span class="rec-auto">auto</span> ' + plural(D.summary.autoFull, 'question') + ' had no marks on the paper, so full marks were assigned.</p>' : '')
       + (D.summary.unsorted ? '<p class="small" style="margin-top:6px;color:var(--mid)">' + plural(D.summary.unsorted, 'mistake') + ' have no mistake type yet. Choose one in the table (<a href="#" id="rec-show-unsorted">show them</a>).</p>' : '')
+      + (D.rows.some(r => r.scanned && !r.rebuilt && !r.asked) ? '<div class="rapid-note no-print"><span>📷 <b>' + plural(D.rows.filter(r => r.scanned && !r.rebuilt && !r.asked).length, 'question') + '</b> came from scans as words only. ⚡ Rapid add rebuilds them in /cer or /math, so they look exactly as they do in the app, picture and all.</span>'
+        + '<button class="btn small rapid-btn" type="button" id="rec-rapid-all">⚡ Rapid add them</button></div>' : '')
+      + (D.rows.some(r => r.asked) ? '<p class="small muted no-print">⚡ ' + plural(D.rows.filter(r => r.asked).length, 'question') + ' on its way from Rapid add. They show here as soon as they are made.</p>' : '')
       + recordFiltersHtml() + recordToolsHtml(shown)
       + '<div class="table-scroll rec-scroll"><table class="marks rec-table"><thead><tr><th class="rec-tick no-print"><input type="checkbox" id="rec-tick-head" aria-label="Tick all shown"' + (shown.length && shown.every(r => record.ticked.has(r.key)) ? ' checked' : '') + '></th>'
       + '<th class="num">S/n</th><th>Date</th><th>Topic</th><th>Concept</th><th>Mistake type</th><th class="num">Marks obtained</th><th class="num">Full marks</th><th>Question</th><th>Original</th></tr></thead><tbody>'
@@ -3296,6 +3310,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   function findRecordRow(key) { return record.data ? record.data.rows.find(r => r.key === key) || null : null; }
   function wireRecord(shown) {
     const f = record.filter;
+    const D_HAS_ASKED = () => { const list = record.data.rows.filter(r => r.asked); list.forEach(r => rapidWatch.codes.add(r.code)); return list.length > 0; };
     const redraw = () => drawRecord();
     const bind = (id, key, ev = 'change') => { const el = $(id); if (el) el.addEventListener(ev, () => { f[key] = el.value; if (key === 'subject') f.topic = ''; redraw(); }); };
     bind('rf-subject', 'subject'); bind('rf-topic', 'topic'); bind('rf-show', 'show'); bind('rf-error', 'error'); bind('rf-from', 'from'); bind('rf-to', 'to');
@@ -3304,6 +3319,13 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     if (q) q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { f.q = q.value; redraw(); }, 250); });
     const clear = $('rec-clear');
     if (clear) clear.addEventListener('click', e => { e.preventDefault(); record.filter = { subject: '', topic: '', show: 'all', error: '', from: '', to: '', q: '' }; redraw(); });
+    const rall = $('rec-rapid-all');
+    if (rall) rall.addEventListener('click', () => {
+      const list = record.data.rows.filter(r => r.scanned && !r.rebuilt && !r.asked);
+      if (list.length > 40 && !confirm('Send all ' + list.length + ' scanned questions to Rapid add? Each one costs an AI read.')) return;
+      sendToRapidAdd(list.slice(0, 40).map(rapidTargetOfRow));
+    });
+    if (D_HAS_ASKED()) watchRebuilds(null);
     const unsorted = $('rec-show-unsorted');
     if (unsorted) unsorted.addEventListener('click', e => { e.preventDefault(); Object.assign(f, { show: 'unsorted', error: '' }); redraw(); });
     app.querySelectorAll('[data-rec-type]').forEach(b => b.addEventListener('click', () => { const t = b.getAttribute('data-rec-type'); f.error = f.error === t ? '' : t; if (f.error && f.show === 'right') f.show = 'all'; redraw(); }));
@@ -3350,6 +3372,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     if (w) w.addEventListener('click', () => openRecordWorksheet(recordTicked()));
     if (rv) rv.addEventListener('click', () => openRecordReview(recordTicked()));
     if (pt) pt.addEventListener('click', () => openRecordPrint(recordTicked(), { ticked: true }));
+    const ra = $('rec-rapid');
+    if (ra) ra.addEventListener('click', () => sendToRapidAdd(recordTicked().filter(r => r.scanned && !r.rebuilt).map(rapidTargetOfRow)));
   }
   async function setRecordError(key, value, sel) {
     const r = findRecordRow(key);
@@ -3510,6 +3534,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
         + (q.answerKey && q.answerKey.image ? '<img class="rec-key-img" src="' + esc(q.answerKey.image) + '" alt="Worked answer">' : '')
         + (q.feedback ? '<p class="small" style="margin-top:8px">💬 ' + esc(q.feedback) + '</p>' : '')
         + (q.mistake ? '<p class="small muted">For the teacher: ' + esc(q.mistake) + '</p>' : '')
+        + (q.rebuilt ? '<p class="small rapid-line">⚡ Rebuilt by ' + esc(q.rebuilt.bank === 'math' ? '/math' : '/cer') + ' Rapid add' + (q.rebuilt.where === 'vetting' ? ', waiting in vetting for you to approve' : '') + '. The marks and the scan are as they were.</p>'
+          : q.scanned ? '<p class="small rapid-line">📷 Read off the scan as words only. <button class="btn small rapid-btn" type="button" id="rq-rapid">⚡ Rebuild with ' + esc(q.subject === 'math' ? '/math' : '/cer') + ' Rapid add</button></p>' : '')
         + '<div id="rq-orig" class="rq-orig"><button class="btn ghost small" type="button" id="rq-orig-go">' + originalLabel(q) + ': show the original</button></div>'
         + '<div class="row" style="margin-top:var(--space-md)"><button class="btn small" type="button" id="rq-test">📝 Open the whole test</button>'
         + (t.studentId ? '<button class="btn ghost small" type="button" id="rq-student">👤 ' + esc(t.studentName.split(' ')[0]) + '\'s record</button>' : '')
@@ -3527,6 +3553,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       });
       const st = $('rq-student');
       if (st) st.addEventListener('click', () => { m.close(); openStudentAdmin(t.studentId); });
+      const rr = $('rq-rapid');
+      if (rr) rr.addEventListener('click', () => { rr.disabled = true; sendToRapidAdd([rapidTargetOfRow(Object.assign({}, q, { code, n }))]); });
       $('rq-copy').addEventListener('click', () => copy(q.link, 'Link to this question copied.'));
       $('rq-print').addEventListener('click', () => {
         const row = Object.assign({}, q, { sn: r.sn || 1, code, n, show: t.show });
@@ -3842,6 +3870,121 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
       }).join('')
       + '<div class="foot">Polymath Learning Centre · polymathlc.com.sg/test</div>';
     await printDocument((s.name || 'Question') + ' · review sheet · ' + dayKey(Date.now()), REVIEW_CSS, html);
+  }
+  // ═══════════════════════════════════════════════════════════
+  // ⚡ Rebuild scanned questions with the app's own Rapid add (v1.6.0)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 10 Dec 2026: "Questions use the rapid add technology of the /math and
+  // /cer to generate a new question they will appear exactly as it would in CER or
+  // math app. Then I can practice them with the students."
+  //
+  // A scanned question is only the words Chung GPT read off the page. ⚡ Rapid add
+  // cuts the question out of the scanned page and opens /cer (Science) or /math
+  // (Maths) at #rapid-from-test; when the app says it is ready, the pictures are
+  // posted to it and go through its Rapid add like a pasted screenshot, into its
+  // vetting list. This page then asks the server every 15 seconds (rebuildSync) until
+  // the app's question is in; from then on the record, the question link, the review
+  // sheet, printed worksheets, practice sheets and the mistake bank show it as the
+  // app does. The marks and the scan (the original) stay as they were.
+  const RAPID_APP_ORIGIN = 'https://polymathlc.github.io';
+  const RAPID_APPS = { science: RAPID_APP_ORIGIN + '/cer/#rapid-from-test', math: RAPID_APP_ORIGIN + '/math/#rapid-from-test' };
+  const RAPID_APP_NAME = { science: '/cer', math: '/math' };
+  const rapidWatch = { codes: new Set(), timer: null, until: 0, seen: new Set() };
+  // A target: { code, n, subject, level, pages, box, label }.
+  function rapidTargetOfRow(r) {
+    return { code: r.code, n: r.n, subject: r.subject === 'math' ? 'math' : 'science', level: r.level || '', pages: (r.original && r.original.pages) || [], box: r.original && r.original.box, label: r.label || '' };
+  }
+  async function rapidPicture(t) {
+    if (!t.pages.length) throw Object.assign(new Error('no-scan'), { code: 'scan-not-found' });
+    const src = await scanPageUrl(t.code, t.pages[0]);
+    let pic = '';
+    if (t.box && t.pages.length === 1) { try { pic = await cutBox(src, t.box, { grow: true, margin: 0.015 }); } catch (e) { pic = ''; } }
+    if (!pic) pic = await trimWhite(src);
+    return pic;
+  }
+  // Opens the app (now, inside the click, so no pop-up blocker stops it), cuts the
+  // pictures, waits for the app to say it is ready and hands them over.
+  function sendToRapidAdd(targets, { onDone = null } = {}) {
+    const list = targets.filter(t => t && t.code && t.n && t.pages && t.pages.length);
+    if (!list.length) { toast('Only questions read off a scan can go to Rapid add: the others are already the app\'s own questions.', true); return; }
+    const groups = {};
+    for (const t of list) (groups[t.subject] = groups[t.subject] || []).push(t);
+    for (const [subject, items] of Object.entries(groups)) {
+      const opener = window.__polymathRapidOpen || ((url, name) => window.open(url, name));
+      const win = opener(RAPID_APPS[subject], 'polymath-rapid-' + subject);
+      if (!win) { toast('The browser blocked the ' + RAPID_APP_NAME[subject] + ' window. Allow pop-ups for polymathlc.com.sg and press ⚡ again.', true); continue; }
+      handOver(subject, items, win, onDone).catch(error => toast(errorText(error), true));
+    }
+  }
+  async function handOver(subject, items, win, onDone) {
+    const name = RAPID_APP_NAME[subject];
+    toast('⚡ Cutting ' + plural(items.length, 'question') + ' out of the scans for ' + name + '…');
+    const payload = [];
+    for (const t of items) {
+      try { payload.push({ code: t.code, n: t.n, level: t.level, dataUrl: await rapidPicture(t) }); }
+      catch (e) { toast('Q' + t.n + ' (' + showCodeOf(t.code) + '): the scanned page could not be opened.', true); }
+    }
+    if (!payload.length) return;
+    // The server keeps what was asked, so the record keeps looking even after a reload.
+    const byCode = {};
+    payload.forEach(p => { (byCode[p.code] = byCode[p.code] || []).push(p.n); });
+    for (const [code, ns] of Object.entries(byCode)) await adminCall('rebuildAsk', { code, ns });
+    await new Promise((resolve, reject) => {
+      let sent = false;
+      const stop = setTimeout(() => { window.removeEventListener('message', onMsg); if (!sent) reject(Object.assign(new Error('app-not-ready'), { code: 'rapid-app-not-ready' })); else resolve(); }, sent ? 30000 : 120000);
+      function onMsg(e) {
+        if (e.origin !== RAPID_APP_ORIGIN || e.source !== win || !e.data) return;
+        if (e.data.type === 'polymath-test-rapid-ready' && !sent) {
+          sent = true;
+          win.postMessage({ type: 'polymath-test-rapid', items: payload }, RAPID_APP_ORIGIN);
+        } else if (e.data.type === 'polymath-test-rapid-status') {
+          if (e.data.state === 'signing-in') toast('⚡ ' + name + ' is open: sign in there with your admin account if it asks.');
+          else if (e.data.state === 'failed') { clearTimeout(stop); window.removeEventListener('message', onMsg); toast(e.data.error || name + ' could not take the questions.', true); resolve(); }
+          else if (e.data.state === 'queued') {
+            clearTimeout(stop); window.removeEventListener('message', onMsg);
+            toast('⚡ ' + plural(e.data.count || payload.length, 'question') + ' in ' + name + ' Rapid add. They show here as soon as they are made (a minute or two).');
+            resolve();
+          }
+        }
+      }
+      window.addEventListener('message', onMsg);
+    });
+    Object.keys(byCode).forEach(c => rapidWatch.codes.add(c));
+    watchRebuilds(onDone);
+  }
+  function showCodeOf(code) { const c = String(code || '').replace(/-/g, ''); return c.length === 6 ? c.slice(0, 3) + '-' + c.slice(3) : c; }
+  function watchRebuilds(onDone) {
+    rapidWatch.until = Date.now() + 20 * 60000;
+    if (rapidWatch.timer) return;
+    const tick = async () => {
+      if (!rapidWatch.codes.size || Date.now() > rapidWatch.until) { clearInterval(rapidWatch.timer); rapidWatch.timer = null; return; }
+      for (const code of [...rapidWatch.codes]) {
+        try {
+          const d = await adminCall('rebuildSync', { code });
+          if (d.rebuilt && d.rebuilt.length) {
+            toast('⚡ Rebuilt by Rapid add: ' + d.rebuilt.map(n => showCodeOf(code) + ' Q' + n).join(', ') + '.');
+            rapidRefresh(code);
+            if (onDone) try { onDone(code, d.rebuilt); } catch (e) { /* the page moved on */ }
+          }
+          if (!d.pending || !d.pending.length) rapidWatch.codes.delete(code);
+        } catch (e) { /* try again on the next tick */ }
+      }
+    };
+    rapidWatch.timer = setInterval(tick, window.__polymathRapidPollMs || 15000);
+  }
+  // Whatever is on the screen shows the new question.
+  async function rapidRefresh(code) {
+    detailCache.forEach((v, k) => { if (k.startsWith(code + ':')) detailCache.delete(k); });
+    if (record.student && $('record-card')) loadRecord(record.student, { keep: true });
+    if (state.adminTest && state.adminTest.test && state.adminTest.test.code === code && !$('record-card')) {
+      try { openAdminTest(await adminCall('get', { code })); } catch (e) { /* stays as it is */ }
+    }
+  }
+  function rebuiltChip(r) {
+    if (r.rebuilt) return '<span class="chip rapid-chip done" title="Rebuilt by ' + esc(RAPID_APP_NAME[r.subject === 'math' ? 'math' : 'science']) + ' Rapid add' + (r.rebuilt.where === 'vetting' ? ' (in vetting)' : '') + '">⚡ ' + esc(r.rebuilt.bank === 'math' ? '/math' : '/cer') + '</span>';
+    if (r.asked) return '<span class="chip rapid-chip wait" title="Sent to Rapid add: it shows here as soon as it is made">⚡ on its way</span>';
+    if (r.scanned) return '<span class="chip rapid-chip scan" title="Read off a scan as words only. Tick it and press ⚡ Rapid add to rebuild it as the app does">📷 words only</span>';
+    return '';
   }
   function syncStudent(card) {
     if (!card || !state.admin) return;

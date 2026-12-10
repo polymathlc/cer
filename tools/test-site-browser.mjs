@@ -111,6 +111,8 @@ function memoryStore() {
     async deleteStudent(id) { students.delete(id); },
     async createStudent(generate, build) { for (let i = 0; i < 24; i++) { const id = generate(); if (students.has(id)) continue; const r = build(id); students.set(id, clone(r)); return Object.assign({ id }, r); } throw new ShopError(503, 'code-clash'); },
     async listTestsByStudent(id) { return [...tests.values()].filter(t => t.studentId === id).map(clone); },
+    rapid: [],
+    async findFromTest(code) { return clone(this.rapid.filter(f => f.data.fromTest && f.data.fromTest.code === code)); },
     async listDiagnosticBookings() { return Object.entries(bookings).map(([code, b]) => Object.assign({ code }, b)); },
     async getBooking(code) { return bookings[code] ? clone(bookings[code]) : null; },
     async saveBookingDraft(code, draft, link) { Object.assign(bookings[code], { diagnosticReport: clone(draft), diagnosticTest: link }); },
@@ -991,6 +993,82 @@ await check('📋 the question record: every question in a table, mistake types,
   await phone.waitForTimeout(600);
   await shot(phone, '54-record-phone', false);
   await phone.context().close();
+});
+
+await check('⚡ scanned questions go to the app\'s Rapid add and come back as the app\'s questions', async () => {
+  const scanned = [...store.tests.values()].find(x => x.mode === 'scan' && x.status === 'done' && x.studentId === master.id);
+  assert.ok(scanned);
+  const before = D.questionRecord([scanned], {}).filter(r => r.scanned).length;
+  assert.ok(before >= 2);
+  const page = await newPage({ width: 1360, height: 940 });
+  await page.addInitScript(() => { window.__polymathRapidPollMs = 500; });
+  const got = [];
+  // The app's window: a stand-in for /cer at #rapid-from-test that speaks the same
+  // hand-off, then "makes" each question in vetting (what Rapid add does there).
+  await page.context().exposeFunction('__rapidGot', items => {
+    for (const it of items) {
+      got.push(it);
+      store.rapid.push({ bank: 'math', where: 'vetting', id: 'rv' + it.n, key: null, data: { id: 'rv' + it.n, level: 'P5', los: ['P5.RAT.1.4'], fromTest: { code: it.code, n: it.n, at: Date.now() },
+        blocks: [{ type: 'text', content: 'Rebuilt by Rapid add: Ali and Ben share $240 in the ratio 5 : 3, as shown in the model.' }, { type: 'image', url: PICS + 'bar.png' }],
+        options: ['$30', '$60', '$90', '$150'], correctOption: 1 } });
+    }
+  });
+  await page.context().route('https://polymathlc.github.io/**', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>cer</title><body>Rapid add<script>
+    if (!/rapid-from-test/.test(location.hash)) document.body.textContent = 'wrong';
+    let taken = false;
+    addEventListener('message', async e => { if (!e.data || e.data.type !== 'polymath-test-rapid' || taken) return; taken = true;
+      e.source.postMessage({ type: 'polymath-test-rapid-status', state: 'signing-in' }, '*');
+      await window.__rapidGot(e.data.items.map(i => ({ code: i.code, n: i.n, level: i.level, jpeg: /^data:image\\/jpeg;base64,/.test(i.dataUrl), size: i.dataUrl.length })));
+      e.source.postMessage({ type: 'polymath-test-rapid-status', state: 'queued', count: e.data.items.length }, '*'); });
+    const t = setInterval(() => { if (taken) clearInterval(t); else opener && opener.postMessage({ type: 'polymath-test-rapid-ready' }, '*'); }, 200);
+  <\/script>` }));
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="students"]');
+  await page.click('[data-sid="' + master.id + '"]');
+  await page.waitForSelector('#rec-rapid-all');
+  assert.match(await page.textContent('.rapid-note'), /came from scans as words only/);
+  assert.ok(await page.locator('.rapid-chip.scan').count() >= before);
+  await page.locator('#record-card').scrollIntoViewIfNeeded();
+  await shot(page, '55-rapid-before', false);
+  const [popup] = await Promise.all([page.waitForEvent('popup'), page.click('#rec-rapid-all')]);
+  assert.match(popup.url(), /^https:\/\/polymathlc\.github\.io\/math\/#rapid-from-test$/, 'maths goes to /math');
+  await page.waitForFunction(n => document.querySelectorAll('.rapid-chip.done').length >= n, before, { timeout: 30000 });
+  assert.equal(got.length, before, 'every scanned question was handed over');
+  assert.ok(got.every(g => g.jpeg && g.size > 1000 && g.code === scanned.code), 'each as a picture cut from the scan');
+  const t = store.tests.get(scanned.code);
+  assert.ok(t.questions.filter(q => q.src === 'scan').every(q => q.rebuilt && q.rebuilt.bank === 'math' && q.kind === 'mcq'));
+  assert.ok(t.questions.every(q => !q.scanView || q.scanView.view), 'the words read off the scan are kept');
+  assert.equal(await page.locator('#rec-rapid-all').count(), 0, 'nothing left to rebuild');
+  await page.locator('#record-card').scrollIntoViewIfNeeded();
+  await shot(page, '56-rapid-after', false);
+  // The question link now shows the app's question, picture and options.
+  const row = D.questionRecord([t], {}).find(r => r.rebuilt);
+  await page.click('[data-rec-open="' + row.key + '"]');
+  await page.waitForSelector('.rec-modal .rec-q .q-img');
+  assert.match(await page.textContent('.rec-modal'), /Rebuilt by Rapid add: Ali and Ben/);
+  assert.match(await page.textContent('.rec-modal'), /Rebuilt by \/math Rapid add, waiting in vetting/);
+  await page.waitForTimeout(400);
+  await shot(page, '57-rapid-question', false);
+  await page.click('.rec-modal [data-close]');
+  // The review sheet prints the app's question too.
+  await page.check('[data-rec-tick="' + row.key + '"]');
+  await page.click('#rec-review');
+  await page.waitForSelector('#rv-go');
+  await page.evaluate(() => { window.__polymathLastPrint = null; });
+  await page.click('#rv-go');
+  await page.waitForFunction(() => window.__polymathLastPrint && /review sheet/.test(window.__polymathLastPrint.title), null, { timeout: 30000 });
+  const review = await page.evaluate(() => window.__polymathLastPrint.html);
+  assert.match(review, /Rebuilt by Rapid add: Ali and Ben/);
+  assert.ok(!/\[Diagram|\[There is a diagram/.test(review), 'no transcribed diagram words');
+  if (SHOTS) {
+    const p = await browser.newPage({ viewport: { width: 794, height: 1123 } });
+    await p.setContent(review, { waitUntil: 'load' });
+    await p.waitForTimeout(400);
+    await p.screenshot({ path: join(SHOTS, '58-rapid-review-print.png') });
+    await p.close();
+  }
+  await page.context().close();
 });
 
 await check('📸 many photos in a row with the live camera, reordered and removed in the tray', async () => {

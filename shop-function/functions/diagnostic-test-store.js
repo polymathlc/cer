@@ -111,6 +111,38 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
       return { questions, topicLevels, objectives };
     },
 
+    // ⚡ Questions that /test handed to Rapid add (cer app.js and math index.html
+    // stamp them fromTest: { code, n }), in vetting or already approved into the
+    // bank. Each comes back with where it is and, for an approved maths question,
+    // its private answers.
+    async findFromTest(code) {
+      const out = [];
+      const grab = async (bank, where, ref, keysRef) => {
+        try {
+          const snap = await ref.where('fromTest.code', '==', code).limit(200).get();
+          for (const d of snap.docs) {
+            let key = null;
+            if (keysRef) { try { const k = await keysRef.doc(d.id).get(); key = k.exists ? k.data() || null : null; } catch { key = null; } }
+            out.push({ bank, where, id: d.id, data: Object.assign({}, d.data() || {}, { id: d.id }), key });
+          }
+        } catch { /* that list is not there: the others still count */ }
+      };
+      for (const uid of await cerAdminUids()) {
+        const user = db.collection('users').doc(uid);
+        await grab('cer', 'vetting', user.collection('vetting'));
+        await grab('cer', 'bank', user.collection('questions'));
+      }
+      try {
+        const cfg = await db.collection('config').doc('mathAdmin').get();
+        const owner = cfg.exists ? String((cfg.data() || {}).uid || '') : '';
+        if (owner) {
+          const user = db.collection('users').doc(owner);
+          await grab('math', 'vetting', user.collection('mathVetting'));
+          await grab('math', 'bank', user.collection('mathQuestions'), user.collection('mathQuestionKeys'));
+        }
+      } catch { /* no maths bank owner */ }
+      return out;
+    },
     async getTest(code) { const s = await tests().doc(code).get(); return s.exists ? Object.assign({ code }, s.data()) : null; },
     async updateTest(code, data) { await tests().doc(code).update(stamp(data)); },
     async listTests() {
