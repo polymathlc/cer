@@ -44,7 +44,7 @@ export const WINDOW_FRAMES_MAX = 28;
 export const THUMB_W = 32, THUMB_H = 18;
 
 // What the run does per hour.
-export const LESSONS_PER_RUN = 4;
+export const LESSONS_PER_RUN = 12;     // the run's 42-minute budget stops it sooner when videos are long
 export const ATTEMPTS_MAX = 3;
 export const RETRY_AFTER_MS = 5 * 60 * 60 * 1000;    // a failed video is tried again after 5 hours
 export const WORKING_STALE_MS = 2 * 60 * 60 * 1000;  // a "working" left by a run that died

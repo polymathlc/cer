@@ -13,7 +13,12 @@ name: Polymath Online video timestamps
 # the questions on its timeline and the Videos tab lists "Q3 · p2 · 12:04"
 # buttons that open the video right at that question.
 #
-# Up to 4 videos an hour, asked-for ones first (an admin's "Read again" on the
+# 📝 Each video also gets a lesson summary (v2). Videos read before the
+# summary existed get only their summary written; those already uploaded are
+# worked through newest first, twice an hour, until every one is done.
+#
+# Up to 12 videos a run (fewer when they are long: no new video starts after
+# 42 minutes), asked-for ones first (an admin's "Read again" on the
 # video page), then the newest lessons. A video that fails is tried again
 # after 5 hours, at most 3 times.
 #
@@ -27,6 +32,7 @@ name: Polymath Online video timestamps
 on:
   schedule:
     - cron: '23 * * * *'
+    - cron: '53 * * * *'
   workflow_dispatch:
     inputs:
       what:
@@ -37,7 +43,7 @@ on:
       max:
         description: 'Videos to read this run (1-20)'
         type: string
-        default: '4'
+        default: '12'
       only:
         description: 'Read only this recording id (optional)'
         type: string
@@ -78,7 +84,7 @@ jobs:
       github.repository == 'polymathlc/cer' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
-    timeout-minutes: 58
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -143,10 +149,10 @@ jobs:
         if: steps.count.outputs.work == 'yes' && (github.event_name != 'workflow_dispatch' || inputs.what != 'dry-run')
         env:
           VIDEO_DEPS: ${{ github.workspace }}/rapid-import/functions
-          MAX: ${{ github.event_name == 'workflow_dispatch' && inputs.max || '4' }}
+          MAX: ${{ github.event_name == 'workflow_dispatch' && inputs.max || '12' }}
           ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
         run: |
-          case "$MAX" in ''|*[!0-9]*) MAX=4 ;; esac
+          case "$MAX" in ''|*[!0-9]*) MAX=12 ;; esac
           if [ -n "$ONLY" ]; then
             node tools/online-video-marks.mjs --max "$MAX" --only "$ONLY"
           else
