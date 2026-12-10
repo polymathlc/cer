@@ -183,7 +183,7 @@ export function signOut(auth) { return auth.signOut(); }`;
 function standInApp(name, kind) {
   // The Math app and the Science app (cer) belong to one subject each; the rest to none.
   const subject = name === 'math' ? 'math' : name === 'cer' ? 'science' : '';
-  const gate = `<script defer src="${APPS}/cer/student/access-gate.js?v=1.2.0" data-app="${name}"${subject ? ` data-subject="${subject}"` : ''}></script>`;
+  const gate = `<script defer src="${APPS}/cer/student/access-gate.js?v=1.3.0" data-app="${name}"${subject ? ` data-subject="${subject}"` : ''}></script>`;
   const signIn = kind === 'compat'
     ? `<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
        <script>firebase.initializeApp({ projectId: 'mathgen--app' }); firebase.auth().onAuthStateChanged(function (u) { document.getElementById('who').textContent = u ? u.email : 'signed out'; });</script>`
@@ -265,7 +265,7 @@ async function waitGate(page, text, timeout = 8000) {
 async function waitNoGate(page, timeout = 8000) {
   await page.waitForFunction(() => {
     const host = document.getElementById('polymath-access-gate');
-    return !(host && host.isConnected) && window.PolymathAccess && ['approved', 'staff', 'idle', 'inactive', 'guest'].includes(window.PolymathAccess.state.phase);
+    return !(host && host.isConnected) && window.PolymathAccess && ['approved', 'staff', 'idle', 'inactive', 'guest', 'pass'].includes(window.PolymathAccess.state.phase);
   }, null, { timeout });
 }
 const inGate = (page, selector) => page.locator('#polymath-access-gate').locator(selector);
@@ -282,6 +282,23 @@ await step('before the rules are published the gate stays off: no pop-up, nothin
 });
 
 db.protectedRules = true;
+
+/* ───────────── 1b. a child who tapped their name (Ans Key 👋 Guest, PIN, personal link) ───────────── */
+for (const uid of ['office-fam42-kid7', 'guest-20261210-0123456789ab']) {
+  await step('a centre pass (' + uid + ') opens the app at once: no sign-up pop-up, no record, no email', async () => {
+    const before = db.studentAccess.size;
+    const mails = db.mail.size;
+    const page = await newPage({ uid, email: null, emailVerified: false, providerData: [] }, { width: 390, height: 844 });
+    await page.goto(APPS + '/tutor/');
+    await page.waitForFunction(() => window.PolymathAccess && window.PolymathAccess.state.phase === 'pass', null, { timeout: 8000 });
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => !!document.getElementById('polymath-access-gate')?.isConnected), false, 'no pop-up, not even for a frame');
+    assert.equal(await page.evaluate(() => document.body.hasAttribute('inert')), false, 'the app is usable');
+    assert.equal(db.studentAccess.size, before);
+    assert.equal(db.mail.size, mails);
+    await page.context().close();
+  });
+}
 
 /* ───────────── 2. a new student in a compat app ───────────── */
 let studentPage;

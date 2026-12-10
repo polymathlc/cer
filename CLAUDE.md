@@ -2,6 +2,16 @@
 
 Guidance for Claude when working in this repo.
 
+## 🎟 The access gate lets a name pass straight in (access-gate v1.3.0, v1.496.0)
+
+Owner (2026-12-10, third time): after signing into Ans Key by tapping their name, a child must get in at once with no
+sign-up. The sign-up was this gate: it asked every non-anonymous, non-staff account for the parent's name and email,
+and Ans Key's 👋 Guest / personal link / PIN (and Study Buddy's office pass) sign in with a custom token. `isCentrePass`
+(uid `office-<family>-<child>` or `guest-<yyyymmdd>-<12 hex>`, minted only by anskey `functions/live-class.js`) now makes
+`needsGate` false and the phase `pass`: no record, no email, no pop-up. Keep `CENTRE_PASS_RES` equal to anskey's
+`guestUidLike` (anskey's `tools/guest-signin-tests.mjs` compares them when both are checked out). Every page loads the
+gate at `?v=1.3.0`. Tests: `tools/student-access-tests.mjs`, `tools/student-access-browser.mjs` (two pass accounts).
+
 ## ✅ /psle Study Buddy marks a whole page (v1.495.0, tutor psle.html v1.1.0)
 
 Owner (2026-12-09): "tutor app marking implement on /psle also". The PSLE Study Buddy player (polymathlc/tutor

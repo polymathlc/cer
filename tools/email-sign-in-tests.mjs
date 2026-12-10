@@ -158,7 +158,7 @@ test('every customer app gets the button through the gate, and pages with their 
   for (const file of ['maps/index.html', 'math-worksheet.html', 'science-worksheet.html', 'pdf-annotator.html'])
     assert.ok(/<script defer src="(\.\.\/)?student\/email-sign-in\.js\?v=1\.0\.0"><\/script>/.test(read(file)), file + ' loads it directly (no gate there)');
   for (const file of ['student/index.html', 'online/index.html', 'mindmap/index.html', 'homework/index.html', 'notebook/index.html', 'mistakes.html'])
-    assert.ok(read(file).includes('access-gate.js?v=1.2.0'), file + ' carries the gate (which brings the button)');
+    assert.ok(read(file).includes('access-gate.js?v=1.3.0'), file + ' carries the gate (which brings the button)');
 });
 
 test('Firebase settings: only what is missing is changed, and the existing domains are kept', async () => {
