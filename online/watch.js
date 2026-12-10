@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.5.0';  // v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
+  var APP_VERSION = 'v1.6.0';  // v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
   var W = window.PolymathWatchCore;
   var Core = window.PolymathOnlineCore;
 
@@ -51,6 +51,7 @@
     manifests: {},          // lesson id → Promise<manifest|null>
     ai: {},                 // lesson id → Promise<the AI's marks> (watch-core aiMarksOf)
     aiRaw: {},              // lesson id → the AI's marks, once read
+    summaries: {},          // 📝 lesson id → the AI's lesson summary (watch-core summaryOf) or null
     replays: {},            // lesson id → replay player
     knownMs: [],            // the real length of each lesson, once its media says
     found: null,            // { course, seq } — the class it is watched from
@@ -262,7 +263,9 @@
   function aiOf(lesson) {
     if (!state.ai[lesson.id]) {
       state.ai[lesson.id] = db.collection(VIDEO_MARKS).doc(lesson.id).get().then(function (snap) {
-        return W.aiMarksOf(snap.exists ? snap.data() : null, lesson.durationMs);
+        var data = snap.exists ? snap.data() : null;
+        state.summaries[lesson.id] = W.summaryOf(data, 0);
+        return W.aiMarksOf(data, lesson.durationMs);
       }).catch(function (err) {
         console.warn('AI timestamps could not be read', lesson.id, err);
         return W.aiMarksOf(null, lesson.durationMs);
@@ -373,9 +376,10 @@
     renderList();
     renderBar();
     renderStrip();
+    renderSummary();
     marksFor(l).then(function () {
       if (lesson() !== l) return;
-      renderBar(); renderList(); renderNow();
+      renderBar(); renderList(); renderNow(); renderSummary();
       if (l.kind !== 'screen') paintPage(true);
     });
     if (l.kind !== 'screen') ensurePdf();
@@ -505,6 +509,15 @@
     show('nowMark', !!now);
     $('nowTitle').textContent = l.name;
     $('nowNote').textContent = l.kind === 'screen' ? '' : l.kind === 'camera' ? 'The teacher\'s writing plays on the worksheet as they talk.' : 'A voice lesson: the writing plays on the worksheet as the teacher talks.';
+    // 📝 v1.6.0: the summary point being said now.
+    var sum = state.summaries[l.id];
+    var sp = sum ? W.summaryPointAt(sum, t) : -1;
+    if (sp !== lastSummaryPoint) {
+      lastSummaryPoint = sp;
+      Array.prototype.forEach.call(document.querySelectorAll('#sumPoints .is-now'), function (n) { n.classList.remove('is-now'); });
+      var spNode = document.querySelector('#sumPoints [data-sp="' + sp + '"]');
+      if (spNode) spNode.classList.add('is-now');
+    }
     var ch = marks ? W.chapterAt(marks.chapters, t) : -1;
     if (ch !== lastChapter) {
       lastChapter = ch;
@@ -620,6 +633,53 @@
     var i = Number(b.dataset.i);
     if (i !== state.index) load(i, { play: true });
   });
+
+  /* 📝 v1.6.0: the AI's summary of the lesson playing, under the player.
+     Each point's time plays the video from there. */
+  var lastSummaryPoint = -2;
+  function renderSummary() {
+    var l = lesson();
+    var sum = l ? state.summaries[l.id] : null;
+    var box = $('sumBox');
+    if (!box) return;
+    box.hidden = !sum;
+    lastSummaryPoint = -2;
+    if (!sum) { $('sumPoints').innerHTML = ''; return; }
+    $('sumOverview').textContent = sum.overview || '';
+    show('sumOverview', !!sum.overview);
+    $('sumPoints').innerHTML = sum.points.map(function (p, i) {
+      return '<li><button type="button" class="sum-pt" data-sp="' + i + '" data-t="' + p.t + '">' +
+        '<span class="sum-pt-time">▶ ' + h(W.formatTime(p.t / 1000)) + '</span>' +
+        (p.q ? '<span class="sum-pt-q">Q' + p.q + '</span>' : '') +
+        '<span class="sum-pt-text">' + h(p.text) + '</span></button></li>';
+    }).join('');
+    $('sumTake').innerHTML = sum.takeaways.length ? '<b>Remember</b><ul>' + sum.takeaways.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>' : '';
+    show('sumTake', sum.takeaways.length > 0);
+    renderNow();
+  }
+  if ($('sumPoints')) $('sumPoints').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-t]');
+    if (!b) return;
+    seekTo(Number(b.dataset.t) / 1000);
+    if (media.paused) togglePlay();
+    $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  // 📝 Opened from the Summary tab: the way back is "← Back to summary",
+  // straight back to the same place in the tab when the browser can.
+  (function backToSummary() {
+    if (query.from !== 'summary') return;
+    var back = $('backLink');
+    if (!back) return;
+    back.setAttribute('href', './#summary');
+    back.setAttribute('aria-label', 'Back to the lesson summary');
+    back.innerHTML = '← <span class="back-word">Back to summary</span>';
+    back.classList.add('is-summary');
+    back.addEventListener('click', function (e) {
+      var fromPortal = false;
+      try { var r = new URL(document.referrer); fromPortal = r.origin === location.origin && /\/online\/(index\.html)?$/.test(r.pathname); } catch (err) {}
+      if (fromPortal && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+  })();
 
   /* 🤖 v1.5.0: an admin asks the AI to read a video (again) at its next run.
      The run takes asked videos first (tools/online-video-marks.mjs). */

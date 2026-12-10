@@ -235,6 +235,18 @@ async function readManifest(admin, lesson) {
   } catch { return null; }
 }
 
+// 📝 The lesson summary (null when nothing was said, or the AI could not).
+async function summarise(ai, { name, index, words, marks, durationS }) {
+  if (!words || !words.length) return null;
+  try {
+    const out = await ai.ask(M.summaryPrompt({ name, index, words, marks, durationS }), { json: true, effort: 'medium', maxTokens: 8000, timeoutMs: 300000 });
+    return M.cleanSummary(asJson(out), durationS, index);
+  } catch (err) {
+    log('  summary: ' + M.errorCode(err));
+    return null;
+  }
+}
+
 async function readOne({ admin, db, ai, ai_model, apiKey, pdfKit, lesson, sheet, indexCache }) {
   const ref = db.collection(M.COLLECTION).doc(lesson.id);
   const FV = admin.firestore.FieldValue;
@@ -254,6 +266,14 @@ async function readOne({ admin, db, ai, ai_model, apiKey, pdfKit, lesson, sheet,
     }
     const manifest = await readManifest(admin, lesson);
     const hints = manifest ? M.manifestHints(manifest) : { pages: [], steps: [] };
+
+    // 📝 v2: a video whose question marks were found by v1 only needs its summary.
+    if (lesson.mode === 'summary' && Array.isArray(lesson.oldMarks)) {
+      const words = await hasAudioStream(file) ? await transcribe(file, dir, durationS, apiKey) : [];
+      const summary = await summarise(ai, { name: sheet && sheet.name, index: idx.index, words, marks: lesson.oldMarks, durationS });
+      await ref.set({ status: 'done', v: M.VERSION, summary: summary || null, words: words.length, redo: false, error: '', summaryAt: FV.serverTimestamp(), triedAt: FV.serverTimestamp() }, { merge: true });
+      return { status: 'done', questions: lesson.oldMarks.length, pages: 0, frames: 0, words: words.length, summary: summary ? summary.points.length : 0 };
+    }
 
     let frames = [];
     if (M.picturesHelp(lesson.kind) && await hasVideoStream(file)) {
@@ -284,10 +304,12 @@ async function readOne({ admin, db, ai, ai_model, apiKey, pdfKit, lesson, sheet,
     }
     if (failed && failed === wins.length) throw Object.assign(new Error('every part failed'), { code: 'ai-failed' });
     const merged = M.mergeMarks(chunks, idx.index, durationS * 1000);
+    // 📝 v2: the lesson summary, from what the teacher said.
+    const summary = await summarise(ai, { name: sheet && sheet.name, index: idx.index, words, marks: merged.marks, durationS });
     const doc = M.doneDoc({ lesson, wss: lesson.wss, marks: merged.marks, pages: merged.pages, model: ai_model,
-      durationMs: durationS * 1000, frames: frames.length, words: words.length, indexSize: idx.index.length });
+      durationMs: durationS * 1000, frames: frames.length, words: words.length, indexSize: idx.index.length, summary });
     await ref.set(Object.assign(doc, { wss: FV.arrayUnion(...doc.wss), doneAt: FV.serverTimestamp(), triedAt: FV.serverTimestamp(), partsFailed: failed }), { merge: true });
-    return { status: 'done', questions: merged.marks.length, pages: merged.pages.length, frames: frames.length, words: words.length };
+    return { status: 'done', questions: merged.marks.length, pages: merged.pages.length, frames: frames.length, words: words.length, summary: summary ? summary.points.length : 0 };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -310,6 +332,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const docs = await readMarkDocs(db);
   const done = lessons.filter(l => docs[l.id] && docs[l.id].status === 'done').length;
   const todo = M.pickTodo(lessons, docs, Date.now(), { max, only });
+  for (const l of todo) if (l.mode === 'summary') l.oldMarks = (docs[l.id] && docs[l.id].marks) || [];
   log(`${courses} classes, ${worksheets} worksheets, ${lessons.length} lesson videos: ${done} have AI timestamps, ${M.backlog(lessons, docs, Date.now())} waiting. This run reads ${todo.length}.`);
   if (only && !todo.length) log('::warning::Recording ' + only + ' is not on any /online worksheet.');
   if (dry || !todo.length) process.exit(0);
@@ -328,7 +351,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const r = await readOne({ admin, db, ai, ai_model: key.model, apiKey: key.apiKey, pdfKit, lesson, sheet: sheets.get(lesson.ws), indexCache });
       ok++;
-      log(`  ${r.status}${r.status === 'done' ? `: ${r.questions} question marks, ${r.pages} page marks from ${r.frames} pictures and ${r.words} lines of speech` : ''} (${Math.round((Date.now() - t0) / 1000)} s).`);
+      log(`  ${r.status}${r.status === 'done' ? `: ${r.questions} question marks, ${r.pages} page marks from ${r.frames} pictures and ${r.words} lines of speech; summary of ${r.summary} points` : ''} (${Math.round((Date.now() - t0) / 1000)} s).`);
     } catch (err) {
       bad++;
       const code = M.errorCode(err);

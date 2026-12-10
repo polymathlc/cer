@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.26.0';  // v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.27.0';  // v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -691,6 +691,7 @@
       html += otherClassesHeadHtml(i);
       html += state.studentTab === 'answers' ? answersTabHtml(course, courses.length > 1)
         : state.studentTab === 'videos' ? videosTabHtml(course, courses.length > 1)
+        : state.studentTab === 'summary' ? summaryTabHtml(course, courses.length > 1)
         : worksheetsTabHtml(course, courses.length > 1);
     });
     html += '</div></div>';
@@ -755,13 +756,19 @@
      Answer keys, Videos, and the full Timeline. The choice lives in the
      address (#answers), so a reload or a shared link keeps it. */
   function studentTabsHtml(courses) {
-    var counts = { worksheets: 0, answers: 0, videos: 0, timeline: '' };
+    var counts = { worksheets: 0, answers: 0, videos: 0, summary: 0, timeline: '' };
+    var recIds = [];
     courses.forEach(function (course) {
       var items = Core.timelineItems(course, state.docs, state.recordings, shareCtx());
       counts.worksheets += items.length;
       counts.answers += Core.answerKeyRows(course, items).filter(function (row) { return row.latest; }).length;
-      counts.videos += Core.videoRows(course, items).length;
+      var vrows = Core.videoRows(course, items);
+      counts.videos += vrows.length;
+      vrows.forEach(function (r) { (r.recordings || []).forEach(function (x) { recIds.push(x.id); }); });
+      // 📝 v1.27.0: worksheets with an AI lesson summary.
+      counts.summary += Core.summaryRows(course, items, state.videoMarks).length;
     });
+    ensureVideoMarks(recIds);
     return '<nav class="st-tabs" role="tablist" aria-label="Choose what to see">' +
       Core.STUDENT_TABS.map(function (t) {
         var on = state.studentTab === t[0];
@@ -778,6 +785,8 @@
     tab = Core.studentTab(tab);
     if (tab === state.studentTab) return;
     state.studentTab = tab;
+    // 🤖 Videos the AI had not read yet are asked again on a tab change: it may have since.
+    Object.keys(state.videoMarks).forEach(function (id) { if (state.videoMarks[id] === null) delete videoMarksAsked[id]; });
     try { history.replaceState(null, '', location.pathname + location.search + (tab === 'worksheets' ? '' : '#' + tab)); } catch (e) {}
     render();
     var bar = document.querySelector('.st-tabs');
@@ -1116,6 +1125,43 @@
     return '<div class="st-jumps" aria-label="Jump to a question in the video"><div class="st-jumps-head">🤖 Jump to a question</div>' + one(lessons[0]) +
       (more.length ? '<details class="st-jumps-more"><summary>' + more.length + ' earlier ' + (more.length === 1 ? 'lesson' : 'lessons') + '</summary>' + more.map(one).join('') + '</details>' : '') +
       '</div>';
+  }
+
+  /* 📝 v1.27.0 Summary: the AI's summary of each lesson (written by the hourly
+     run, tools/online-video-marks.mjs, from what the teacher said). Every
+     point carries its timestamp: tapping it plays the video right there, and
+     the video page's "← Back to summary" comes back to this tab. The newest
+     lesson of a worksheet is open; earlier ones fold. */
+  function summaryTabHtml(course, many) {
+    var items = Core.timelineItems(course, state.docs, state.recordings, shareCtx());
+    var rows = Core.summaryRows(course, items, state.videoMarks);
+    var html = '<section class="card st-card' + myCardClass(course) + '" aria-label="Summary · ' + h(Core.courseTitle(course)) + '">' + stClassHead(course);
+    if (!rows.length) {
+      var waiting = Core.videoRows(course, items).some(function (r) { return (r.recordings || []).some(function (x) { return !(x.id in state.videoMarks); }); });
+      html += stEmpty('📝', waiting ? 'Reading the summaries…' : 'No lesson summaries yet', 'After each lesson, the AI listens to the video and writes a summary here. Tap any time in it to watch that part.');
+      return html + '</section>';
+    }
+    html += '<ol class="st-rows sum-rows">' + rows.map(function (row) {
+      var src = row.shared && row.shared.ws;
+      var lessonHtml = function (l, open) {
+        var link = function (seconds) { return Core.watchLink(row.id, { rec: l.rec, t: seconds, course: course && course.id, src: src || '', from: 'summary' }); };
+        var body = (l.overview ? '<p class="sum-overview">' + h(l.overview) + '</p>' : '') +
+          (l.points.length ? '<ol class="sum-points">' + l.points.map(function (p) {
+            return '<li><a class="sum-time" href="' + h(link(p.seconds)) + '" aria-label="' + h('Watch from ' + Core.formatDuration(p.seconds)) + '"><span aria-hidden="true">▶</span> ' + h(Core.formatDuration(p.seconds)) + '</a>' +
+              (p.q ? '<span class="sum-q">Q' + p.q + '</span>' : '') + '<span class="sum-text">' + h(p.text) + '</span></li>';
+          }).join('') + '</ol>' : '') +
+          (l.takeaways.length ? '<div class="sum-take"><b>Remember</b><ul>' + l.takeaways.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul></div>' : '');
+        return '<details class="sum-lesson" id="sum-' + h(l.rec) + '"' + (open ? ' open' : '') + '><summary><span class="sum-day">' + h(l.day || 'Lesson') + ' lesson</span>' +
+          '<span class="sum-count">' + l.points.length + (l.points.length === 1 ? ' point' : ' points') + '</span></summary>' + body + '</details>';
+      };
+      return '<li class="st-row sum-row' + (row.current ? ' is-now' : '') + '">' +
+        '<span class="st-num" aria-hidden="true">' + (row.seq + 1) + '</span>' +
+        '<div class="st-main"><div class="st-name">' + h(row.name) + '</div>' +
+          '<div class="st-sub">' + (row.current ? '<span class="st-tag st-tag-now">This lesson</span>' : '') + '<span>🤖 Summary by AI from the lesson video</span>' + sharedNoteHtml(row.shared, 'lesson videos') + '</div>' +
+          row.lessons.map(function (l, i) { return lessonHtml(l, i === 0); }).join('') +
+        '</div></li>';
+    }).join('') + '</ol>';
+    return html + '</section>';
   }
 
   /* ▶ Videos: one row per worksheet with recorded lessons. Watch plays every

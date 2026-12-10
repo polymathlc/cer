@@ -153,7 +153,7 @@ let studentDb = null;
   const seen = await (await import('./tour-check.mjs')).tourCheck(page, { id: 'online', label: 'online-admin', minTargets: 10, shots: process.env.TOUR_SHOTS || '', tapThrough: true,
     expect: ['New class', 'Open a class', 'Where the class is', 'Upload worksheets', 'Back to all classes', 'Invite a family', 'Preview the student view'] });
   check('admin tutorial: every step is from the admin tour', seen.every((s) => s.admin));
-  check('admin tutorial: it never shows the student steps', !seen.some((s) => /Four tabs|Tick your own class/.test(s.title)));
+  check('admin tutorial: it never shows the student steps', !seen.some((s) => /Five tabs|Tick your own class/.test(s.title)));
   check('admin tutorial: tapping the glowing class opens it, and the back button closes it', seen.some((s) => s.title === 'Open a class' && s.tapped) && seen.some((s) => s.title === 'Back to all classes' && s.tapped));
   check('admin tutorial: it ends back on the overview', (await page.locator('[data-action="tab"][data-tab="overview"][aria-selected="true"]').count()) === 1 && !(await page.$('[data-action="close-course"]')));
   db = await page.evaluate(() => window.__fake.db);
@@ -178,7 +178,7 @@ let studentDb = null;
   ]);
   const { page, context, errors } = await open({ user: student, docs: db, query: '?invite=' + inviteId + '#timeline', width: 1100 });
   await page.waitForSelector('.class-card', { timeout: 10000 });
-  check('student tabs: Worksheets, Answer keys, Videos and Timeline', (await page.$$eval('.st-tab .st-tab-label', (els) => els.map((e) => e.textContent))).join('|') === 'Worksheets|Answer keys|Videos|Timeline');
+  check('student tabs: Worksheets, Answer keys, Videos, Summary and Timeline', (await page.$$eval('.st-tab .st-tab-label', (els) => els.map((e) => e.textContent))).join('|') === 'Worksheets|Answer keys|Videos|Summary|Timeline');
   check('student tabs: #timeline in the address opens the Timeline tab', (await page.getAttribute('#st-tab-timeline', 'aria-selected')) === 'true');
   const after = await page.evaluate(() => window.__fake.db);
   check('student: joining with a different Google address works through the link', after['onlineMembers/stu-1'] && after['onlineMembers/stu-1'].level === 'P5');
@@ -313,7 +313,8 @@ let studentDb = null;
 
   // 🤖 v1.26.0: the AI has read the newest lesson video (onlineVideoMarks/rec-new).
   await page.evaluate(() => window.__fake.seed('onlineVideoMarks/rec-new', { status: 'done', v: 1,
-    marks: [{ t: 65000, q: 1, page: 1, topic: 'Ratio of marbles' }, { t: 312000, q: 2, part: 'b', page: 2, topic: 'Area of shaded part' }], pages: [] }));
+    marks: [{ t: 65000, q: 1, page: 1, topic: 'Ratio of marbles' }, { t: 312000, q: 2, part: 'b', page: 2, topic: 'Area of shaded part' }], pages: [],
+    summary: { overview: 'We compared quantities with ratios and found shaded areas.', points: [{ t: 65000, q: 1, text: 'Draw a model with equal units first.' }, { t: 312000, q: 2, text: 'Shaded area is the big square minus the circle.' }], takeaways: ['Units first'] } }));
   await page.click('#st-tab-videos');
   await page.waitForFunction(() => document.querySelector('#st-tab-videos[aria-selected="true"]') && document.querySelector('.st-row'));
   await page.waitForFunction(() => document.querySelectorAll('.st-jump').length === 2, null, { timeout: 5000 });
@@ -326,6 +327,15 @@ let studentDb = null;
   check('videos tab: each class day can be started from', vRows[0].days === 2);
   check('day band: the Videos tab shows the same day band', JSON.stringify(await bandOf()) === JSON.stringify(wsBand));
   await page.screenshot({ path: path.join(shots, '04j-tab-videos.png'), fullPage: true });
+  // 📝 v1.27.0: the Summary tab.
+  await page.click('#st-tab-summary');
+  await page.waitForFunction(() => document.querySelector('#st-tab-summary[aria-selected="true"]') && document.querySelector('.sum-lesson'));
+  const sumLinks = await page.$$eval('.sum-lesson[open] .sum-time', (els) => els.map((a) => a.getAttribute('href')));
+  check('summary tab: the lesson summary with every point a link to that moment of the video',
+    /We compared quantities/.test(await page.textContent('.sum-lesson[open]')) && sumLinks.length === 2 && /&rec=rec-new&t=65&/.test(sumLinks[0]) && /&from=summary$/.test(sumLinks[1]), JSON.stringify(sumLinks));
+  check('summary tab: counted on its tab', (await page.textContent('#st-tab-summary')).includes('1'));
+  check('summary tab: kept in the address', (await page.evaluate(() => location.hash)) === '#summary');
+  await page.screenshot({ path: path.join(shots, '04k-tab-summary.png'), fullPage: true });
   await page.click('#st-tab-timeline');
   await page.waitForFunction(() => document.querySelectorAll('.tl-item').length === 8);
   check('day band: the Timeline tab shows the same day band', JSON.stringify(await bandOf()) === JSON.stringify(wsBand));
@@ -383,7 +393,7 @@ for (const width of [1280, 390]) {
     if (st.final) { check('sign-in tutorial (' + label + '): the last card is the normal one', /any time/.test(await page.textContent('.pt-text'))); await page.evaluate(() => window.PolymathTour.next()); break; }
     await page.evaluate(() => window.PolymathTour.next());
   }
-  check('sign-in tutorial (' + label + '): it carries on through the signed-in page (' + titles.length + ' more steps)', titles.includes('Four tabs') && titles.includes('Your account') && titles.length >= 6);
+  check('sign-in tutorial (' + label + '): it carries on through the signed-in page (' + titles.length + ' more steps)', titles.includes('Five tabs') && titles.includes('Your account') && titles.length >= 6);
   check('sign-in tutorial (' + label + '): nothing of it is left behind', (await page.locator('.pt-layer, .pt-wait').count()) === 0);
   check('sign-in tutorial (' + label + '): no script errors', errors.length === 0);
   if (errors.length) console.log(errors);
@@ -413,7 +423,7 @@ for (const width of [1280, 390]) {
   // 🗂 A student lands on the Worksheets tab.
   await page.waitForSelector('.st-row.is-now');
   check('student phone: lands on the Worksheets tab', (await page.getAttribute('#st-tab-worksheets', 'aria-selected')) === 'true');
-  check('student phone: the four tabs fit across the screen', (await page.$$eval('.st-tab', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.height >= 44; }))));
+  check('student phone: the five tabs fit across the screen', (await page.$$eval('.st-tab', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.height >= 44; }))));
   check('student phone: Download and Print are big and on the screen', (await page.$$eval('.st-row .st-btn', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 0.5 && b.height >= 44; }))));
   check('student phone: the worksheets fit with no sideways scroll', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
   await page.screenshot({ path: path.join(shots, '04k-phone-worksheets.png'), fullPage: true });

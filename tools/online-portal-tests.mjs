@@ -839,8 +839,8 @@ test('watch: the link, the query and the remembered spot', () => {
   for (const [id, o] of [['ws1', {}], ['ws1', { day: '2026-11-09' }], ['w-2', { rec: 'r1', t: 75.6, course: 'k9' }]]) {
     assert.equal(Core.watchLink(id, o), W.watchLink(id, o), 'the portal and the player build the same link');
   }
-  assert.deepEqual(plainList(W.readQuery('?ws=ws1&day=2026-11-09&rec=r1&t=90&c=k1')), { ws: 'ws1', day: '2026-11-09', rec: 'r1', t: 90, course: 'k1', src: '' });
-  assert.deepEqual(plainList(W.readQuery('?ws=<x>&day=9&rec=a b&t=-4')), { ws: '', day: '', rec: '', t: 0, course: '', src: '' });
+  assert.deepEqual(plainList(W.readQuery('?ws=ws1&day=2026-11-09&rec=r1&t=90&c=k1')), { ws: 'ws1', day: '2026-11-09', rec: 'r1', t: 90, course: 'k1', src: '', from: '' });
+  assert.deepEqual(plainList(W.readQuery('?ws=<x>&day=9&rec=a b&t=-4')), { ws: '', day: '', rec: '', t: 0, course: '', src: '', from: '' });
   const lessons = W.lessonsOf([lessonAnn('a', 1e12), lessonAnn('b', 1e12 + 5)]);
   assert.deepEqual(plainList(W.readSpot(JSON.stringify({ rec: 'b', t: 120 }), lessons)), { rec: 'b', index: 1, t: 120 });
   assert.equal(W.readSpot(JSON.stringify({ rec: 'b', t: 595 }), lessons).t, 0, 'nearly finished: from the top');

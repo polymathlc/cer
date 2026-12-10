@@ -75,7 +75,9 @@ const docs = {
   // The window recording has no marks of its own: the AI's go on its timeline.
   'onlineVideoMarks/rec-three': { status: 'done', v: 1, wss: ['ws-b'], durationMs: 30000,
     marks: [{ t: 4000, q: 6, page: 3, topic: 'Light and shadows' }, { t: 18000, q: 7, part: 'b', page: 3, topic: 'Reflection in a mirror' }],
-    pages: [{ t: 0, page: 3 }] },
+    pages: [{ t: 0, page: 3 }],
+    // 📝 watch v1.6.0: the AI's lesson summary.
+    summary: { overview: 'How light makes shadows, and how mirrors reflect it.', points: [{ t: 3000, q: 6, text: 'A shadow forms where light is blocked.' }, { t: 21000, q: 7, text: 'The angle in equals the angle out.' }], takeaways: ['Light travels in straight lines'] } },
   // The camera lesson has the teacher's own marks: those stay; the AI only adds a topic.
   'onlineVideoMarks/rec-two': { status: 'done', v: 1, wss: ['ws-b'], marks: [{ t: 2600, q: 4, page: 2, topic: 'Food chains' }, { t: 25000, q: 9, page: 3, topic: 'Not marked by the teacher' }], pages: [] }
 };
@@ -211,6 +213,12 @@ async function open({ user, query, width = 1280, height = 900 }) {
   await page.waitForFunction(() => /Q7\(b\) · page 3 · Reflection/.test(document.getElementById('nowMark').textContent), null, { timeout: 5000 });
   check('student: tapping an AI question jumps there and names the question, its page and topic', true);
   await page.screenshot({ path: path.join(shots, '11b-watch-ai-questions.png') });
+  check('student: the lesson summary shows under the player', await page.locator('#sumBox').isVisible() && /How light makes shadows/.test(await page.textContent('#sumBox')) && (await page.locator('#sumPoints .sum-pt').count()) === 2);
+  check('student: the summary point being said now is lit', await page.evaluate(() => !!document.querySelector('#sumPoints [data-sp="0"].is-now')));
+  await page.click('#sumPoints .sum-pt[data-sp="1"]');
+  await page.waitForFunction(() => Math.abs(document.getElementById('media').currentTime - 21) < 1.5, null, { timeout: 5000 });
+  check('student: tapping a summary point plays the video there', true);
+  await page.screenshot({ path: path.join(shots, '11c-watch-summary.png'), fullPage: true });
   check('student: the last lesson has no Next', await page.locator('#nextBtn').isDisabled());
   check('student: the address names the lesson, to share or come back to', /rec=rec-three/.test(await page.evaluate(() => location.search)));
   // Keys: Space pauses, [ ] move between questions.
@@ -237,6 +245,17 @@ async function open({ user, query, width = 1280, height = 900 }) {
   await page.waitForFunction(() => window.__watch && window.__watch.state.index === 1, null, { timeout: 8000 });
   await page.waitForFunction(() => document.getElementById('media').currentTime >= 11, null, { timeout: 8000 });
   check('return visit: it picks up the lesson and the moment this device left off', true);
+  await context.close();
+}
+
+/* ---- 📝 Opened from the Summary tab: the way back ---- */
+{
+  const { page, context, errors } = await open({ user: student, query: '?ws=ws-b&rec=rec-three&t=21&c=k6&from=summary' });
+  await page.waitForSelector('#scrPlayer:not([hidden])', { timeout: 10000 });
+  check('from the summary: the video starts at that moment', await page.evaluate(() => window.__watch.state.index === 2));
+  await page.waitForFunction(() => document.getElementById('media').currentTime >= 20, null, { timeout: 8000 });
+  check('from the summary: "Back to summary" leads to the Summary tab', /Back to summary/.test(await page.textContent('#backLink')) && (await page.getAttribute('#backLink', 'href')) === './#summary');
+  check('from the summary: no script errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
