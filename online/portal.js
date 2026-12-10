@@ -1096,14 +1096,21 @@
     var want = (ids || []).filter(function (id) { return id && !videoMarksAsked[id]; });
     if (!want.length) return;
     want.forEach(function (id) { videoMarksAsked[id] = true; });
+    // Re-render only when something shows differently: a redraw resets the
+    // cards (and their entrance animation) under the student's eyes.
+    var changed = false;
     Promise.all(want.map(function (id) {
+      var had = id in state.videoMarks ? state.videoMarks[id] : undefined;
       return db.collection('onlineVideoMarks').doc(id).get().then(function (snap) {
         state.videoMarks[id] = snap.exists ? snap.data() : null;
       }).catch(function (err) {
         console.warn('AI timestamps could not be read for ' + id, err);
         state.videoMarks[id] = null;
+      }).then(function () {
+        var now = state.videoMarks[id];
+        if (now !== null || (had === undefined && (state.studentTab === 'summary' || state.studentTab === 'videos'))) changed = true;
       });
-    })).then(function () { queueRender(); });
+    })).then(function () { if (changed) queueRender(); });
   }
   // "Jump to a question": the newest lesson's questions, older lessons folded.
   function videoJumpsHtml(row, course) {
