@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.5.0';
+  const TEST_PAGE_VERSION = 'v1.5.1';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -3540,10 +3540,12 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   // ─── Printing ───
   // A document in a hidden frame, printed; the browser lays out the pages (the table's
   // head repeats on every page). In the browser checks the page is kept, not printed.
-  async function printDocument(title, css, html) {
+  // The frame has the paper's width, so the browser lays the page out at the size it
+  // prints (a portrait sheet laid out 297 mm wide ran off the right edge, 10 Dec 2026).
+  async function printDocument(title, css, html, { landscape = false } = {}) {
     const frame = document.createElement('iframe');
     frame.setAttribute('aria-hidden', 'true');
-    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:297mm;height:210mm;border:0';
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;border:0;' + (landscape ? 'width:277mm;height:190mm' : 'width:184mm;height:271mm');
     document.body.appendChild(frame);
     const doc = frame.contentDocument;
     doc.open();
@@ -3554,7 +3556,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const win = frame.contentWindow;
     win.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 1500), { once: true });
     setTimeout(() => { if (document.body.contains(frame)) frame.remove(); }, 10 * 60000);
-    if (window.__polymathNoPrint) { window.__polymathLastPrint = { title, html: doc.documentElement.outerHTML }; frame.remove(); return; }
+    if (window.__polymathNoPrint) { window.__polymathLastPrint = { title, html: doc.documentElement.outerHTML, width: frame.style.width, overflow: doc.documentElement.scrollWidth - frame.clientWidth }; frame.remove(); return; }
     win.focus();
     win.print();
   }
@@ -3695,7 +3697,7 @@ tr.total td{font-weight:800;background:#e0f2f1 !important}
       }).join('')
       + '<tr class="total"><td colspan="5">Total</td><td class="num">' + fmtMark(got) + '</td><td class="num">' + fmtMark(total) + '</td><td colspan="2">' + (total ? Math.round(got / total * 100) + '%' : '') + '</td></tr>'
       + '</tbody></table><div class="foot"><span>Polymath Learning Centre · polymathlc.com.sg/test</span><span>Full marks marked "auto" were assigned because the question had none.</span></div>';
-    await printDocument(s.name + ' · question record · ' + dayKey(Date.now()), '@page{size:A4 landscape;margin:10mm 10mm 12mm}' + RECORD_PRINT_CSS, html);
+    await printDocument(s.name + ' · question record · ' + dayKey(Date.now()), '@page{size:A4 landscape;margin:10mm 10mm 12mm}' + RECORD_PRINT_CSS, html, { landscape: true });
   }
 
   // The ticked questions as a fresh worksheet: the same A4 worksheet as a test (cover,
@@ -3773,7 +3775,9 @@ tr.total td{font-weight:800;background:#e0f2f1 !important}
 body{margin:0;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;color:#111;font-size:10.5pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .head{display:flex;align-items:center;gap:4mm;border-bottom:.4mm solid #222;padding-bottom:2.5mm;margin-bottom:4mm}
 .head img{height:12mm}.head .t{flex:1}.head .t b{display:block;font-size:14pt}.head .who{text-align:right;font-size:9pt}
-.rq{border:.3mm solid #999;border-radius:2mm;padding:3mm 4mm;margin-bottom:4mm;break-inside:avoid;page-break-inside:avoid}
+.rq{border:.3mm solid #999;border-radius:2mm;padding:3mm 4mm;margin-bottom:4mm;max-width:100%;overflow-wrap:anywhere}
+.rq + .rq{break-before:auto}
+html,body{width:100%;max-width:100%}
 .rq-head{display:flex;flex-wrap:wrap;gap:1.5mm 3mm;align-items:baseline;border-bottom:.2mm solid #ddd;padding-bottom:1.5mm;margin-bottom:2mm}
 .rq-head .n{font-weight:800;font-size:11.5pt;border:.35mm solid #111;border-radius:1.5mm;padding:0 2mm}
 .rq-head .m{margin-left:auto;font-weight:800}
@@ -3786,7 +3790,9 @@ p.qt{margin:0 0 1.5mm;white-space:pre-wrap}
 table.qt{border-collapse:collapse;margin:1mm 0 2mm;font-size:9.5pt}table.qt td{border:.25mm solid #555;padding:.8mm 2mm}
 ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#15803d}ol.opts li.chose{text-decoration:underline}
 .orig{margin:2mm 0}.orig b,.box b{display:block;font-size:8.5pt;color:#555;text-transform:uppercase;letter-spacing:.04em}
-.orig img{max-width:100%;max-height:95mm;border:.25mm solid #ccc;display:block;margin-top:1mm}
+.orig{break-inside:avoid;page-break-inside:avoid}
+.orig img{width:100%;height:auto;max-height:165mm;object-fit:contain;object-position:left top;border:.25mm solid #ccc;display:block;margin-top:1mm}
+.two,.rq-head{break-inside:avoid;page-break-inside:avoid}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:2mm}
 .box{background:#f6f8f9;border-radius:1.5mm;padding:2mm 3mm;white-space:pre-wrap;font-size:9.5pt}
 .box.ans{background:#e8f7ee}

@@ -931,6 +931,9 @@ await check('📋 the question record: every question in a table, mistake types,
   await page.click('#rv-go');
   await page.waitForFunction(() => window.__polymathLastPrint && /review sheet/.test(window.__polymathLastPrint.title), null, { timeout: 30000 });
   const review = await page.evaluate(() => window.__polymathLastPrint.html);
+  const reviewFit = await page.evaluate(() => window.__polymathLastPrint);
+  assert.equal(reviewFit.width, '184mm', 'the review sheet is laid out at A4 portrait width');
+  assert.ok(reviewFit.overflow <= 1, 'nothing runs off the right edge (' + reviewFit.overflow + 'px)');
   assert.equal((review.match(/class="rq"/g) || []).length, 3);
   assert.match(review, /data:image\/jpeg;base64/, 'the cut scan is on the review sheet');
   await page.click('#rec-print-ticked');
@@ -949,6 +952,7 @@ await check('📋 the question record: every question in a table, mistake types,
   await page.click('#rp-go');
   await page.waitForFunction(() => window.__polymathLastPrint && /question record/.test(window.__polymathLastPrint.title), null, { timeout: 60000 });
   const whole = await page.evaluate(() => window.__polymathLastPrint.html);
+  assert.equal(await page.evaluate(() => window.__polymathLastPrint.width), '277mm', 'the table is laid out landscape');
   assert.equal((whole.match(/<tr><td class="num">/g) || []).length, expected.length);
   if (SHOTS) {
     for (const [name, html, vp] of [['51-record-table-print', whole, { width: 1123, height: 794 }], ['52-record-review-print', review, { width: 794, height: 1123 }], ['53-record-worksheet', paper.html, { width: 900, height: 1270 }]]) {
