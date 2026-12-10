@@ -213,7 +213,7 @@ test('the publisher reads, tests or publishes — and only publishes when asked'
 
 test('the gate, the dashboard and the rules name the same three admins and the same email', () => {
   const gate = loadGate();
-  assert.equal(gate.version, '1.2.0');
+  assert.equal(gate.version, '1.3.0');
   assert.deepEqual([...gate.core.ACCESS_ADMINS], ACCESS_ADMINS);
   assert.deepEqual(JSON.parse(JSON.stringify(gate.core.ACCESS_MAIL)), ACCESS_MAIL);
   assert.equal(gate.core.MAX_CHILDREN, MAX_CHILDREN);
@@ -234,6 +234,27 @@ test('who is asked: every real account except verified staff; never a guest or n
   assert.equal(isStaff('elsielcr@gmail.com', true), true);
   assert.equal(isAccessAdmin('elsielcr@gmail.com', true), false, 'staff, but does not approve');
   assert.equal(isAccessAdmin('ADMIN@polymathlc.com.sg', true), true);
+});
+
+test('🎟 a child who signed in by tapping their name (a centre pass) is never asked to sign up (v1.3.0)', () => {
+  const { needsGate, isCentrePass, isCentrePassUid } = loadGate().core;
+  // Ans Key 👋 Guest (roster name / PIN / personal link) and Study Buddy's office pass.
+  for (const uid of ['office-fam123-stu9', 'office-AbC-9-x', 'guest-20261210-0123456789ab']) {
+    assert.equal(isCentrePassUid(uid), true, uid);
+    assert.equal(needsGate({ uid, isAnonymous: false, email: null, emailVerified: false, providerData: [] }), false, uid + ' opens at once');
+    assert.equal(isCentrePass({ uid, isAnonymous: false }), true);
+  }
+  // Ordinary Firebase uids (28 random characters, no hyphen) are still asked.
+  for (const uid of ['Xy7Lq0aBcDeFgHiJkLmNoPqRsTu1', 'officeABC', 'office-', 'office-a_b', 'guest-2026121-0123456789ab', 'guest-20261210-0123456789AB', 'xoffice-a-b', 'guest-20261210-0123456789abc'])
+    assert.equal(needsGate({ uid, email: 'kid@gmail.com', emailVerified: true }), true, uid + ' is still asked');
+  assert.equal(isCentrePass(null), false);
+  assert.equal(isCentrePass({ uid: 'office-a-b', isAnonymous: true }), false, 'an anonymous account is a guest, not a pass');
+});
+
+test('🎟 the gate opens a centre pass without a single network call, and names the phase', () => {
+  assert.match(GATE_SOURCE, /if \(isCentrePass\(user\)\) return false;/, 'needsGate refuses a centre pass');
+  assert.match(GATE_SOURCE, /isCentrePass\(user\) \? 'pass' : 'staff'/, 'onUser reports the pass phase');
+  assert.ok(!/BLOCKING = \{[^}]*pass/.test(GATE_SOURCE), 'the pass phase never covers the app');
 });
 
 const user = { uid: 'uid123', email: 'Kid@Gmail.com', emailVerified: true };
@@ -373,7 +394,7 @@ test('/student signs in, shows the admin dashboard and loads the very same gate 
   assert.ok(DASHBOARD.includes('<div class="account-card" id="accountCard" hidden aria-live="polite"></div>'));
   assert.ok(DASHBOARD.includes('<section class="admin-view" id="adminView" hidden aria-labelledby="adminTitle"></section>'));
   assert.ok(DASHBOARD.includes('<script src="student-account.js?v=1.11.0"></script>'));
-  assert.ok(DASHBOARD.includes('<script defer src="access-gate.js?v=1.2.0" data-app="student"></script>'));
+  assert.ok(DASHBOARD.includes('<script defer src="access-gate.js?v=1.3.0" data-app="student"></script>'));
   const at = text => DASHBOARD.indexOf(text);
   assert.ok(at('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">') < at('<script src="student-account.js'), 'the SDK first');
   assert.ok(at('<script src="student-account.js') < at('<script defer src="access-gate.js'));
@@ -384,17 +405,17 @@ test('/student signs in, shows the admin dashboard and loads the very same gate 
 // english and chinese load the same file from https://polymathlc.github.io/cer/student/
 // — each of those repositories checks its own pages.)
 const SCIENCE_PAGES = {
-  'index.html': ['student/access-gate.js?v=1.2.0', 'science', 'science'],
-  'math.html': ['student/access-gate.js?v=1.2.0', 'science-math', 'math'],
-  'mistakes.html': ['student/access-gate.js?v=1.2.0', 'science-mistakes', ''],
-  'polymath.html': ['student/access-gate.js?v=1.2.0', 'science-polymath', ''],
-  'fps.html': ['student/access-gate.js?v=1.2.0', 'science-strike', 'science'],
-  'bar-model.html': ['student/access-gate.js?v=1.2.0', 'bar-model', 'math'],
-  'video-review.html': ['student/access-gate.js?v=1.2.0', 'lesson-replay', ''],
-  'online/index.html': ['../student/access-gate.js?v=1.2.0', 'online', ''],
-  'mindmap/index.html': ['../student/access-gate.js?v=1.2.0', 'mindmap', ''],
-  'homework/index.html': ['../student/access-gate.js?v=1.2.0', 'homework', ''],
-  'notebook/index.html': ['../student/access-gate.js?v=1.2.0', 'notebook', '']
+  'index.html': ['student/access-gate.js?v=1.3.0', 'science', 'science'],
+  'math.html': ['student/access-gate.js?v=1.3.0', 'science-math', 'math'],
+  'mistakes.html': ['student/access-gate.js?v=1.3.0', 'science-mistakes', ''],
+  'polymath.html': ['student/access-gate.js?v=1.3.0', 'science-polymath', ''],
+  'fps.html': ['student/access-gate.js?v=1.3.0', 'science-strike', 'science'],
+  'bar-model.html': ['student/access-gate.js?v=1.3.0', 'bar-model', 'math'],
+  'video-review.html': ['student/access-gate.js?v=1.3.0', 'lesson-replay', ''],
+  'online/index.html': ['../student/access-gate.js?v=1.3.0', 'online', ''],
+  'mindmap/index.html': ['../student/access-gate.js?v=1.3.0', 'mindmap', ''],
+  'homework/index.html': ['../student/access-gate.js?v=1.3.0', 'homework', ''],
+  'notebook/index.html': ['../student/access-gate.js?v=1.3.0', 'notebook', '']
 };
 
 test('every student page here loads the gate, once, at the end of the page, with its subject', () => {

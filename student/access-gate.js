@@ -1,5 +1,5 @@
 /*
-  POLYMATH STUDENT ACCESS GATE  (v1.2.0, November 2026)
+  POLYMATH STUDENT ACCESS GATE  (v1.3.0, December 2026)
   ======================================================
   One script, loaded by every student app — Science (/cer), Math, Answer Keys,
   Study Buddy, Rewards, English, Chinese, Worksheets (/online) and the My
@@ -14,8 +14,9 @@
     11.10.0 SDK (the very same module URL the page imports, so the same instance).
     It never signs anybody in or out by itself and never touches the page's
     Firestore: it talks to Firestore over REST with the student's own ID token.
-  • Nobody signed in, an anonymous guest (share links / question QRs), or a
-    staff account (the three access admins plus the teachers listed in STAFF,
+  • Nobody signed in, an anonymous guest (share links / question QRs), a
+    CENTRE PASS (v1.3.0: a child who signed in by tapping their name, their
+    personal link or their PIN — see isCentrePass), or a staff account (the three access admins plus the teachers listed in STAFF,
     with a verified email) → nothing happens.
   • Anybody else → their record studentAccess/{uid} decides:
         none      the enrolment pop-up: still enrolled? parent's name and email,
@@ -66,7 +67,7 @@
   var root = typeof window !== 'undefined' ? window : this;
   if (root.PolymathAccess && root.PolymathAccess.version) return;   // loaded twice: the first one wins
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   var EMAIL_SIGN_IN = 'email-sign-in.js?v=1.0.0';
   var EMAIL_SIGN_IN_FALLBACK = 'https://polymathlc.github.io/cer/student/' + EMAIL_SIGN_IN;
   // Centre usernames are stored as username@this-domain (no inbox to verify).
@@ -144,10 +145,43 @@
     return verified === true && STAFF.indexOf(lower(email)) >= 0;
   }
 
-  /** Who the gate must ask: a real (non-anonymous) account that is not staff. */
+  /*
+   * 🎟 CENTRE PASSES (v1.3.0) — a child who signed in by tapping their own name.
+   * Zhi Kai, 10 Dec 2026: "after logging into ans key app by just using the
+   * click my name options, it should grant immediate access and there should
+   * be no asking for sign up." Ans Key's 👋 Guest sign-in (tap your name from
+   * the class list, or type it for a walk-in), the live class's personal link
+   * and PIN, and Study Buddy's office pass all sign the child in with a CUSTOM
+   * TOKEN that only the centre's own server can mint (functions/live-class.js
+   * in polymathlc/anskey: studyUid / guest temps). The server already checked
+   * the child against the /office roster — or the teacher's guest password —
+   * before minting it, so there is nobody to approve and no parent to ask for.
+   * Asking for "parent's name and email" here was the sign-up form the child
+   * kept meeting after tapping their name.
+   *
+   * Known by the uid ALONE, synchronously, so the form never shows even for a
+   * frame (the token's claims arrive later): an ordinary Firebase account's uid
+   * is 28 random letters and digits with no hyphen, so it can never look like
+   * one of these, and nobody but the server's createCustomToken can choose a uid.
+   *   office-<family>-<child>        a child on the /office roster (Study Buddy's account)
+   *   guest-<yyyymmdd>-<12 hex>      a walk-in name the teacher let in for one day
+   * Keep in step with guestUidLike in polymathlc/anskey index.html.
+   */
+  var CENTRE_PASS_RES = [/^office-[A-Za-z0-9-]{1,121}$/, /^guest-\d{8}-[a-f0-9]{12}$/];
+  function isCentrePassUid(uid) {
+    var text = String(uid == null ? '' : uid);
+    for (var i = 0; i < CENTRE_PASS_RES.length; i++) if (CENTRE_PASS_RES[i].test(text)) return true;
+    return false;
+  }
+  function isCentrePass(user) {
+    return !!(user && user.uid && !user.isAnonymous && isCentrePassUid(user.uid));
+  }
+
+  /** Who the gate must ask: a real (non-anonymous) account that is not staff and not a centre pass. */
   function needsGate(user) {
     if (!user || !user.uid) return false;
     if (user.isAnonymous) return false;
+    if (isCentrePass(user)) return false;
     if (isStaff(user.email, user.emailVerified)) return false;
     return true;
   }
@@ -411,7 +445,8 @@
     VERSION: VERSION, ACCESS_ADMINS: ACCESS_ADMINS, STAFF: STAFF, ACCESS_MAIL: ACCESS_MAIL,
     LEVELS: LEVELS, SUBJECTS: SUBJECTS, MAX_CHILDREN: MAX_CHILDREN, MAX_MAILS: MAX_MAILS,
     lower: lower, cleanText: cleanText, isEmail: isEmail, levelLabel: levelLabel, subjectsLabel: subjectsLabel,
-    isAccessAdmin: isAccessAdmin, isStaff: isStaff, needsGate: needsGate, statusOf: statusOf,
+    isAccessAdmin: isAccessAdmin, isStaff: isStaff, needsGate: needsGate,
+    isCentrePass: isCentrePass, isCentrePassUid: isCentrePassUid, statusOf: statusOf,
     validateForm: validateForm, buildMail: buildMail,
     APP_SUBJECTS: APP_SUBJECTS, cleanAppSubject: cleanAppSubject, appSubjectLabel: appSubjectLabel,
     subjectsOfChoice: subjectsOfChoice, approvedSubjects: approvedSubjects, approvedLevels: approvedLevels,
@@ -638,7 +673,7 @@
     state.error = '';
     if (!user) { state.user = null; return setPhase('idle'); }
     state.user = user;
-    if (!needsGate(user)) return setPhase(user.isAnonymous ? 'guest' : 'staff');
+    if (!needsGate(user)) return setPhase(user.isAnonymous ? 'guest' : isCentrePass(user) ? 'pass' : 'staff');
     var remembered = cachedAccess(user.uid);
     // A student approved before opens at once (when this page's subject was one
     // of theirs last time); the check runs quietly behind and still decides.

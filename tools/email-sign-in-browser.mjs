@@ -164,7 +164,7 @@ function firestoreAnswer(request) {
 
 /* ───────────── stand-in apps ───────────── */
 function standInApp(name, kind, { optOut = false } = {}) {
-  const gate = `<script defer src="${APPS}/cer/student/access-gate.js?v=1.2.0" data-app="${name}"></script>`;
+  const gate = `<script defer src="${APPS}/cer/student/access-gate.js?v=1.3.0" data-app="${name}"></script>`;
   const config = `{ apiKey: 'AIzaSyAUSI3Uh28IeqASEp0JhH4QPaVt-O3meBo', authDomain: 'mathgen--app.firebaseapp.com', projectId: 'mathgen--app' }`;
   const signIn = kind === 'compat'
     ? `<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
