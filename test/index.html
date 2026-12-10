@@ -445,6 +445,70 @@
   .crop-h { position: absolute; width: 22px; height: 22px; background: #fff; border: 2.5px solid #0ea5e9; border-radius: 6px; touch-action: none; }
   .crop-h.nw { left: -12px; top: -12px; cursor: nwse-resize; } .crop-h.ne { right: -12px; top: -12px; cursor: nesw-resize; }
   .crop-h.sw { left: -12px; bottom: -12px; cursor: nesw-resize; } .crop-h.se { right: -12px; bottom: -12px; cursor: nwse-resize; }
+
+  /* 📋 Question record (v1.5.0) */
+  .rec-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rec-types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .rec-type { border: 1.5px solid transparent; cursor: pointer; font-family: inherit; }
+  .rec-type b { margin-left: 2px; } .rec-type .muted { font-weight: 600; font-size: 12px; }
+  .rec-type.on { border-color: var(--deep); background: var(--deep-soft); color: var(--deep); }
+  .rec-type.err-concept { box-shadow: inset 4px 0 0 #e11d48; } .rec-type.err-method { box-shadow: inset 4px 0 0 #f97316; } .rec-type.err-careless { box-shadow: inset 4px 0 0 #eab308; }
+  .rec-type.err-incomplete { box-shadow: inset 4px 0 0 #8b5cf6; } .rec-type.err-misread { box-shadow: inset 4px 0 0 #0ea5e9; } .rec-type.err-blank { box-shadow: inset 4px 0 0 #94a3b8; }
+  .rec-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 10px; margin-top: var(--space-md); }
+  .rec-filters .field { margin: 0; } .rec-filters .field > span { font-size: 12.5px; }
+  .rec-filters select, .rec-filters input[type=date], .rec-filters input[type=search] { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 12px; background: #fff; font: inherit; font-size: 14px; min-height: 44px; }
+  .rec-filters .rf-search { grid-column: span 2; }
+  @media (max-width: 600px) { .rec-filters .rf-search { grid-column: 1 / -1; } .rec-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .rec-tools { margin-top: 10px; display: grid; gap: 8px; }
+  .rec-ticked { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--bg); min-height: 46px; }
+  .rec-ticked.on { background: var(--gold); position: sticky; top: 64px; z-index: 5; box-shadow: var(--shadow-btn, 0 2px 8px rgba(0,0,0,.08)); }
+  .rec-scroll { margin-top: 10px; max-height: 72vh; overflow: auto; border: 1px solid var(--line-soft); border-radius: 12px; }
+  table.rec-table { font-size: 14px; min-width: 940px; }
+  table.rec-table th, table.rec-table td { padding-left: 6px; padding-right: 6px; }
+  table.rec-table thead th { position: sticky; top: 0; background: #fff; z-index: 2; white-space: nowrap; }
+  table.rec-table tbody tr { cursor: pointer; transition: background .15s ease; }
+  table.rec-table tbody tr:hover { background: var(--bg); }
+  table.rec-table tbody tr.ticked { background: #FFF8E1; }
+  table.rec-table tbody tr.wrong td:nth-child(2) { box-shadow: inset 3px 0 0 var(--bad); }
+  table.rec-table tbody tr.right td:nth-child(2) { box-shadow: inset 3px 0 0 #22c55e; }
+  table.rec-table td { vertical-align: middle; }
+  .rec-tick { width: 34px; text-align: center; } .rec-tick input { width: 18px; height: 18px; accent-color: var(--deep); cursor: pointer; }
+  .rec-date { white-space: nowrap; }
+  .rec-concept { min-width: 170px; max-width: 260px; font-size: 13.5px; }
+  .rec-err { white-space: nowrap; }
+  select.rec-error { padding: 4px 8px; font-size: 13px; border-radius: 8px; width: auto; min-width: 130px; }
+  select.rec-error.unsorted { border-color: #fbbf24; background: #FFFBEB; }
+  .rec-by { color: var(--good); font-weight: 800; margin-left: 4px; font-size: 12px; }
+  .rec-status { font-size: 12px; padding: 1px 6px; margin-left: 4px; }
+  .rec-mark { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .rec-mark.good { color: var(--good); } .rec-mark.mid { color: var(--mid); } .rec-mark.bad { color: var(--bad); }
+  .rec-auto { display: inline-block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 0 5px; border-radius: 5px; background: var(--line-soft); color: var(--ink-soft); vertical-align: middle; }
+  .rec-link a { font-weight: 700; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  .rec-orig .btn { white-space: nowrap; }
+  .print-only { display: none; }
+  .rec-modal { max-width: 860px; }
+  .rec-q { background: var(--bg); border-radius: 12px; padding: 12px 14px; margin: 8px 0 10px; }
+  .rec-options { padding-left: 22px; display: grid; gap: 4px; margin-top: 6px; }
+  .rec-options li.key { color: var(--good); font-weight: 800; } .rec-options li.key::after { content: ' ✓ answer'; font-size: 12px; }
+  .rec-options li.chose { text-decoration: underline wavy var(--mid); } .rec-options li.chose::after { content: ' ← chosen'; font-size: 12px; color: var(--mid); }
+  .rec-options li.key.chose::after { content: ' ✓ chosen'; }
+  .rec-options img { max-height: 120px; max-width: 100%; }
+  .rec-key-img { max-width: 100%; max-height: 360px; display: block; margin-top: 8px; border-radius: 8px; border: 1px solid var(--line); }
+  .rq-orig { margin-top: var(--space-md); }
+  .orig-pics { display: grid; gap: 12px; }
+  .orig-pics figure { margin: 0; background: var(--bg); border-radius: 12px; padding: 8px; }
+  .orig-pics figure.cut { background: #FFF8E1; }
+  .orig-pics img { max-width: 100%; display: block; margin: 0 auto; border-radius: 6px; border: 1px solid var(--line); background: #fff; }
+  .orig-pics figure.page img { max-height: 70vh; }
+  .orig-pics figcaption { font-size: 12.5px; color: var(--muted); margin-top: 6px; text-align: center; }
+  .flash { animation: flashIt 1.6s ease; }
+  @keyframes flashIt { 0%, 40% { box-shadow: 0 0 0 4px var(--gold-ink); } 100% { box-shadow: none; } }
+  @media print {
+    #record-card .rec-scroll { max-height: none; overflow: visible; border: 0; }
+    #record-card .print-only { display: inline; }
+    #record-card select.rec-error, #record-card .rec-orig .btn, #record-card .rec-tick { display: none !important; }
+    table.rec-table { min-width: 0; font-size: 11px; }
+  }
 </style>
 </head>
 <body>

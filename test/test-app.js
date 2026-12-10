@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.4.0';
+  const TEST_PAGE_VERSION = 'v1.5.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -129,7 +129,9 @@
     'invalid-level': 'Choose a level.',
     'no-mistakes': 'There are no mistakes left to practise. Well done!',
     'mixed-subjects': 'A practice sheet is one subject: Maths or Science.',
-    'storage-unavailable': 'Pictures cannot be saved right now. Please try again later.'
+    'storage-unavailable': 'Pictures cannot be saved right now. Please try again later.',
+    'invalid-error-type': 'Choose one of the mistake types.',
+    'invalid-question': 'That question is not in the test any more.'
   };
   function errorText(error) {
     const code = error && error.code;
@@ -747,7 +749,7 @@
     setSubject('');
     document.body.classList.add('is-admin');
     if (!firebaseReady()) { setTimeout(enterAdmin, 400); return; }
-    auth.onAuthStateChanged(user => { if (location.hash !== '#admin' && !/^#scan=/.test(location.hash)) return; if (user) adminHome(); else adminSignInCard(); });
+    auth.onAuthStateChanged(user => { if (location.hash !== '#admin' && !/^#(scan|q)=/.test(location.hash)) return; if (user) adminHome(); else adminSignInCard(); });
   }
   async function adminHome(tab) {
     if (tab) state.adminTab = tab;
@@ -775,6 +777,13 @@
       } catch (error) { toast(errorText(error), true); }
     }
     drawAdmin();
+    if (state.openQuestion) {
+      // Opened from a question link: the teacher's page, with the question on top.
+      const q = state.openQuestion;
+      state.openQuestion = null;
+      history.replaceState(null, '', location.pathname + '#admin');
+      openRecordQuestion(q.code, q.n);
+    }
   }
   function drawAdmin() {
     const A = state.admin;
@@ -1278,12 +1287,16 @@
     try { return JSON.parse(localStorage.getItem(COVER_KEY) || 'null') || {}; } catch (e) { return {}; }
   }
   function isPractice(t) { return !!(t && (t.practice || (t.student && t.student.title === 'Mistake practice'))); }
+  // A sheet from the question record can hold Maths and Science together ('mixed').
+  function subjectLong(t) { return t.subject === 'math' ? 'Mathematics' : t.subject === 'science' ? 'Science' : 'Mathematics & Science'; }
+  function subjectShort(t) { return t.subject === 'math' ? 'Maths' : t.subject === 'science' ? 'Science' : 'Maths & Science'; }
+  function sheetKind(t) { return t.sheetTitle || (isPractice(t) ? 'Mistake practice' : 'Diagnostic test'); }
   function coverOptions(t) {
-    const subjectWord = t.subject === 'math' ? 'Mathematics' : 'Science';
+    const subjectWord = subjectLong(t);
     const base = {
-      subject: t.subject, level: t.level, subheader: isPractice(t) ? 'Mistake practice' : 'Diagnostic test', title: (t.level ? t.level.replace(/^P/, 'Primary ') + ' ' : '') + subjectWord,
+      subject: t.subject === 'mixed' ? 'math' : t.subject, level: t.level, subheader: sheetKind(t), title: (t.level ? t.level.replace(/^P/, 'Primary ') + ' ' : '') + subjectWord,
       subtitle: (paperOpts.name && t.student && t.student.name ? 'For ' + t.student.name + ' · ' : '') + plural(t.count, 'question') + ' · ' + plural(t.totalMarks || 0, 'mark') + (t.minutes ? ' · ' + t.minutes + ' minutes' : ''),
-      footer: 'Test code ' + t.show, header: 'Polymath Learning Centre', fields: true, score: true, nameLabel: 'Name', dateLabel: 'Date', scoreLabel: 'Score'
+      footer: (t.record ? '' : 'Test code ') + t.show, header: 'Polymath Learning Centre', fields: true, score: true, nameLabel: 'Name', dateLabel: 'Date', scoreLabel: 'Score'
     };
     const style = savedCoverStyle();
     ['layout', 'scale', 'opacity', 'textureOpacity', 'facetOpacity', 'coverDesign'].forEach(k => { if (style[k] !== undefined) base[k] = style[k]; });
@@ -1492,7 +1505,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   function paperHeadHtml(t, page, pages, qr) {
     return '<div class="marks-corner mc-tl"></div><div class="marks-corner mc-tr"></div><div class="marks-corner mc-bl"></div><div class="marks-corner mc-br"></div>'
       + '<div class="page-head"><img class="ph-logo" src="' + esc(LOGO) + '" alt="">'
-      + '<div class="ph-title"><b>' + esc(t.level + ' ' + (t.subject === 'math' ? 'Mathematics' : 'Science')) + ' · ' + (isPractice(t) ? 'Mistake practice' : 'Diagnostic test') + '</b>Polymath Learning Centre</div>'
+      + '<div class="ph-title"><b>' + esc(t.level + ' ' + subjectLong(t)) + ' · ' + esc(sheetKind(t)) + '</b>Polymath Learning Centre</div>'
       + '<div class="ph-name">Name<span>' + (paperOpts.name ? '&nbsp;' + esc(t.student.name) : '') + '</span></div>'
       + '<div class="ph-code"><div>' + esc(t.show) + '<br>Page ' + page + ' of ' + pages + '</div>' + (qr ? '<img src="' + qr + '" alt="">' : '') + '</div></div>';
   }
@@ -1516,7 +1529,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const doc = frame.contentDocument;
     const coverCss = window.WorksheetCover && window.WorksheetCover.printStyles ? window.WorksheetCover.printStyles : '';
     doc.open();
-    doc.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(t.student.name + ' · ' + t.level + ' ' + (t.subject === 'math' ? 'Maths' : 'Science') + ' diagnostic worksheet · ' + t.show)
+    doc.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(t.student.name + ' · ' + t.level + ' ' + subjectShort(t) + ' ' + (t.record ? sheetKind(t).toLowerCase() : 'diagnostic worksheet') + ' · ' + t.show)
       + '</title><style>' + coverCss + PAPER_CSS + '</style></head><body><div id="out"></div><div class="measure" id="measure"></div></body></html>');
     doc.close();
     const measure = doc.getElementById('measure');
@@ -1563,7 +1576,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     if (cover) {
       const coverHtml = window.WorksheetCover && window.WorksheetCover.render
         ? window.WorksheetCover.render(coverOptions(t))
-        : '<div style="padding:40mm 20mm;text-align:center"><img src="' + esc(LOGO) + '" style="width:40mm" alt=""><h1>' + esc(t.level + ' ' + (t.subject === 'math' ? 'Mathematics' : 'Science')) + '</h1><p>Diagnostic test · ' + esc(t.show) + '</p></div>';
+        : '<div style="padding:40mm 20mm;text-align:center"><img src="' + esc(LOGO) + '" style="width:40mm" alt=""><h1>' + esc(t.level + ' ' + subjectLong(t)) + '</h1><p>' + esc(sheetKind(t)) + ' · ' + esc(t.show) + '</p></div>';
       const q1 = qrFor(1);
       sheets.push('<div class="sheet cover">' + coverHtml + (q1 ? '<div class="cover-qr"><img src="' + q1 + '" alt="">Teacher: scan to mark<br>' + esc(t.show) + '</div>' : '') + '</div>');
     }
@@ -1575,7 +1588,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     // The answer key, after the worksheet, never in the layout (it is not scanned).
     let keyPages = 0;
     if (paperOpts.key) {
-      measure.innerHTML = '<div><p class="key-title">Answer key · ' + esc(t.show) + '</p><p class="key-sub">Teacher\'s copy: ' + esc(t.student.name) + ' · ' + esc(t.level + ' ' + (t.subject === 'math' ? 'Maths' : 'Science')) + '</p></div>'
+      measure.innerHTML = '<div><p class="key-title">Answer key · ' + esc(t.show) + '</p><p class="key-sub">Teacher\'s copy: ' + esc(t.student.name) + ' · ' + esc(t.level + ' ' + subjectShort(t)) + '</p></div>'
         + questions.map(keyPageItem).join('');
       await waitImages(doc, 8000);
       const kb = [...measure.children];
@@ -2998,6 +3011,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + (data.mistakeTopics.length ? '<div class="table-scroll"><table class="marks"><thead><tr><th>Topic</th><th class="num">📕 To fix</th><th class="num">🔧 Fixed</th><th class="num">🏆 Mastered</th></tr></thead><tbody>'
         + data.mistakeTopics.map(t => '<tr><td>' + esc(t.topic) + '</td><td class="num">' + (t.open || '–') + '</td><td class="num">' + (t.fixed || '–') + '</td><td class="num">' + (t.mastered || '–') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted small">No mistakes yet.</p>')
       + '</section>'
+      + recordSectionHtml()
       + '<section class="card"><h2>📝 Tests (' + data.tests.length + ')</h2>'
       + (data.tests.length ? data.tests.map(t => '<div class="test-row" data-code="' + esc(t.code) + '" role="button" tabindex="0"><span class="mono"><b>' + esc(t.show) + '</b></span>'
         + '<div><b>' + esc((SUBJECT_WORD[t.subject] || '') + ' ' + (t.level || '')) + '</b> <span class="small muted">' + esc(plural(t.count, 'question') + ' · ' + fmtMoment(t.createdAtMs)) + '</span>'
@@ -3006,6 +3020,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
         + statusChip(t.status) + '</div>').join('') : '<p class="muted">No tests yet. Use ＋ New test or 📷 Scan their work.</p>')
       + '</section>';
     animateReport();
+    loadRecord(s, { keep: true });
     const reload = async (action, body, okText) => {
       try { const d = await adminCall(action, Object.assign({ id: s.id }, body || {})); studentRows = null; syncStudent(d.student); openStudentAdmin(s.id, d); if (okText) toast(okText); return d; }
       catch (error) { toast(errorText(error), true); return null; }
@@ -3057,6 +3072,770 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       row.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
     });
     window.scrollTo({ top: 0 });
+  }
+  // ═══════════════════════════════════════════════════════════
+  // 📋 Question record: every question a student has done (v1.5.0)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 10 Dec 2026: "I want a table under each students account that can be
+  // printed with: S/n, date, topic, concept, mistake type, marks obtained, full marks
+  // (auto assign if needed), question link (I click and I can access the question, I can
+  // click multiple to export for printing), original (for original screenshot)".
+  //
+  // Under 📕 Mistake bank on the student's page. One row per question of every test on
+  // the student's record that was handed in, oldest first (the S/n). Filters (subject,
+  // topic, mistakes only, mistake type, dates, search) narrow the rows; the tick boxes
+  // choose rows to print:
+  //   🖨 Print the table        A4 landscape: the rows shown (or only the ticked ones),
+  //                             optionally with a small picture of the original work
+  //   📝 Print as a worksheet   the ticked questions as a fresh A4 worksheet (cover,
+  //                             working space, answer key at the back), to do again
+  //   🔍 Print a review sheet   the ticked questions with what the student wrote (the
+  //                             original), the marks, the mistake type, the answer and
+  //                             the feedback, to go through together
+  //   ⬇ CSV                     the same columns, for Excel or Google Sheets
+  // The question link (/test/#q=ABC-DEF.3) opens the question in place; with Ctrl or ⌘ it
+  // opens in a new tab, and it is a live link in a saved PDF. 📄 Original shows the
+  // scanned page cut to the question, the printed page, or the pen working.
+  const RECORD_ERRORS = [['concept', '🧠 Concept'], ['method', '🧩 Method'], ['careless', '✏️ Careless'], ['incomplete', '⏳ Incomplete'], ['misread', '👀 Misread'], ['blank', '⬜ Left blank']];
+  const RECORD_ERROR_LABEL = Object.fromEntries(RECORD_ERRORS);
+  const RECORD_SHOW = [['all', 'All questions'], ['mistakes', 'Mistakes only'], ['right', 'Full marks only'], ['unsorted', 'Mistakes with no type yet'], ['unmarked', 'Not marked yet']];
+  const record = { id: '', student: null, data: null, ticked: new Set(), newestFirst: false, filter: { subject: '', topic: '', show: 'all', error: '', from: '', to: '', q: '' } };
+  const pageCache = new Map();
+  const RECORD_PRINT = { rows: 'shown', originals: true, questions: false };
+  function dayKey(ms) {
+    if (!ms) return '';
+    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+    return p;
+  }
+  function shortDate(ms) {
+    if (!ms) return '';
+    return new Intl.DateTimeFormat('en-SG', { timeZone: 'Asia/Singapore', day: 'numeric', month: 'short', year: '2-digit' }).format(new Date(ms));
+  }
+  function recordErrorText(row) {
+    if (!row.marked) return '';
+    if (row.score >= row.outOf) return '';
+    return row.error ? RECORD_ERROR_LABEL[row.error] || row.errorShort || row.error : '';
+  }
+  function plainQuestion(view, max = 160) {
+    const t = (view && view.blocks || []).filter(b => b.t === 'text').map(b => (b.part ? b.part + ' ' : '') + b.text).join(' ').replace(/\s+/g, ' ').trim();
+    return t.length > max ? t.slice(0, max - 1) + '…' : t;
+  }
+  function recordRows() {
+    const D = record.data;
+    if (!D) return [];
+    const f = record.filter;
+    const words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const rows = D.rows.filter(r => {
+      if (f.subject && r.subject !== f.subject) return false;
+      if (f.topic && r.topic !== f.topic) return false;
+      if (f.error && r.error !== f.error) return false;
+      if (f.from && dayKey(r.dateMs) < f.from) return false;
+      if (f.to && dayKey(r.dateMs) > f.to) return false;
+      const wrong = r.marked && r.score < r.outOf;
+      if (f.show === 'mistakes' && !wrong) return false;
+      if (f.show === 'right' && !(r.marked && r.score >= r.outOf)) return false;
+      if (f.show === 'unsorted' && !(wrong && !r.error)) return false;
+      if (f.show === 'unmarked' && r.marked) return false;
+      if (words.length) {
+        const hay = (r.topic + ' ' + r.concept + ' ' + r.show + ' q' + r.n + ' ' + (r.label || '') + ' ' + plainQuestion(r.view, 400) + ' ' + recordErrorText(r)).toLowerCase();
+        if (!words.every(w => hay.includes(w))) return false;
+      }
+      return true;
+    });
+    return record.newestFirst ? rows.slice().reverse() : rows;
+  }
+  function recordTicked() {
+    const D = record.data;
+    return D ? D.rows.filter(r => record.ticked.has(r.key)) : [];
+  }
+  function recordSectionHtml() {
+    return '<section class="card" id="record-card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">📋 Question record</h2>'
+      + '<span class="small muted no-print" id="rec-count"></span></div>'
+      + '<div id="record-body"><div class="center" style="padding:var(--space-md)"><span class="pick-spin"></span><p class="small muted">Gathering every question…</p></div></div></section>';
+  }
+  async function loadRecord(s, { keep = false } = {}) {
+    if (record.id !== s.id || !keep) {
+      if (record.id !== s.id) { record.ticked = new Set(); record.filter = { subject: '', topic: '', show: 'all', error: '', from: '', to: '', q: '' }; record.newestFirst = false; }
+      record.id = s.id;
+    }
+    record.student = s;
+    try {
+      const data = await adminCall('studentRecord', { id: s.id });
+      if (record.id !== s.id) return;
+      record.data = data;
+      const keys = new Set(data.rows.map(r => r.key));
+      record.ticked = new Set([...record.ticked].filter(k => keys.has(k)));
+      drawRecord();
+    } catch (error) {
+      const body = $('record-body');
+      if (body) body.innerHTML = '<p class="small" style="color:var(--bad)">' + esc(errorText(error)) + '</p><button class="btn small" id="rec-retry">Try again</button>';
+      const b = $('rec-retry');
+      if (b) b.addEventListener('click', () => loadRecord(s, { keep: true }));
+    }
+  }
+  function recordSummaryHtml(sum) {
+    const tiles = '<div class="stat-tiles rec-tiles">'
+      + '<div class="stat-tile"><b>' + sum.questions + '</b><span>questions in ' + plural(sum.tests, 'test') + '</span></div>'
+      + '<div class="stat-tile ' + (sum.pct === null ? '' : bandOfPct(sum.pct)) + '"><b>' + (sum.pct === null ? '–' : sum.pct + '%') + '</b><span>' + fmtMark(sum.got) + ' / ' + fmtMark(sum.total) + ' marks</span></div>'
+      + '<div class="stat-tile strong"><b>' + sum.right + '</b><span>full marks</span></div>'
+      + '<div class="stat-tile needs"><b>' + (sum.marked - sum.right) + '</b><span>mistakes</span></div>'
+      + '<div class="stat-tile"><b>' + (sum.questions - sum.marked) + '</b><span>not marked yet</span></div></div>';
+    const types = sum.types.length ? '<div class="rec-types">' + sum.types.map(t => '<button type="button" class="chip rec-type err-' + esc(t.type) + (record.filter.error === t.type ? ' on' : '') + '" data-rec-type="' + esc(t.type) + '" title="Show only these">'
+      + esc(RECORD_ERROR_LABEL[t.type] || t.label) + ' <b>' + t.count + '</b><span class="muted">· −' + fmtMark(t.lost) + '</span></button>').join('') + '</div>' : '';
+    return tiles + types;
+  }
+  function recordFiltersHtml() {
+    const D = record.data, f = record.filter;
+    const subjects = [...new Set(D.rows.map(r => r.subject))];
+    const topics = [...new Set(D.rows.filter(r => !f.subject || r.subject === f.subject).map(r => r.topic).filter(Boolean))].sort();
+    return '<div class="rec-filters no-print">'
+      + (subjects.length > 1 ? '<label class="field"><span>Subject</span><select id="rf-subject"><option value="">Maths and Science</option>' + subjects.map(x => '<option value="' + x + '"' + (f.subject === x ? ' selected' : '') + '>' + esc(SUBJECT_WORD[x] || x) + '</option>').join('') + '</select></label>' : '')
+      + '<label class="field"><span>Topic</span><select id="rf-topic"><option value="">All topics</option>' + topics.map(x => '<option' + (f.topic === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>'
+      + '<label class="field"><span>Show</span><select id="rf-show">' + RECORD_SHOW.map(([v, l]) => '<option value="' + v + '"' + (f.show === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
+      + '<label class="field"><span>Mistake type</span><select id="rf-error"><option value="">Any</option>' + RECORD_ERRORS.map(([v, l]) => '<option value="' + v + '"' + (f.error === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
+      + '<label class="field"><span>From</span><input type="date" id="rf-from" value="' + esc(f.from) + '"></label>'
+      + '<label class="field"><span>To</span><input type="date" id="rf-to" value="' + esc(f.to) + '"></label>'
+      + '<label class="field rf-search"><span>Search</span><input type="search" id="rf-q" placeholder="Topic, concept, code, words…" value="' + esc(f.q) + '"></label>'
+      + '</div>';
+  }
+  function recordToolsHtml(shown) {
+    const n = record.ticked.size;
+    return '<div class="rec-tools no-print"><div class="row">'
+      + '<button class="btn ghost small" type="button" id="rec-tick-all">☑ Tick all ' + shown.length + ' shown</button>'
+      + '<button class="btn ghost small" type="button" id="rec-tick-mistakes">☑ Tick the mistakes shown</button>'
+      + (n ? '<button class="btn ghost small" type="button" id="rec-untick">✕ Untick all</button>' : '')
+      + '<button class="btn ghost small" type="button" id="rec-order">' + (record.newestFirst ? '↑ Oldest first' : '↓ Newest first') + '</button>'
+      + '<span class="grow"></span>'
+      + '<button class="btn ghost small" type="button" id="rec-csv">⬇ CSV</button>'
+      + '<button class="btn small" type="button" id="rec-print">🖨 Print the table</button></div>'
+      + '<div class="rec-ticked' + (n ? ' on' : '') + '" id="rec-ticked" aria-live="polite">' + recordTickedBarHtml() + '</div></div>';
+  }
+  function recordTickedBarHtml() {
+    const n = record.ticked.size;
+    if (!n) return '<span class="small muted">Tick questions (☐) to print them as a worksheet or a review sheet.</span>';
+    const rows = recordTicked();
+    const marks = rows.reduce((s, r) => s + (Number(r.outOf) || 0), 0);
+    return '<b>' + plural(n, 'question') + ' ticked</b><span class="small muted"> · ' + plural(marks, 'mark') + '</span><span class="grow"></span>'
+      + '<button class="btn primary small" type="button" id="rec-worksheet">📝 Print as a worksheet</button>'
+      + '<button class="btn small" type="button" id="rec-review">🔍 Print a review sheet</button>'
+      + '<button class="btn ghost small" type="button" id="rec-print-ticked">🖨 Table of these</button>';
+  }
+  function marksCell(r) {
+    if (!r.marked) return '<span class="muted">–</span>';
+    const cls = r.score >= r.outOf ? 'good' : r.score > 0 ? 'mid' : 'bad';
+    return '<span class="rec-mark ' + cls + '">' + fmtMark(r.score) + '</span>';
+  }
+  function errorCell(r) {
+    if (!r.marked) return '<span class="muted small">not marked</span>';
+    if (r.score >= r.outOf) return '<span class="muted">—</span>';
+    return '<select class="rec-error' + (r.error ? '' : ' unsorted') + '" data-rec-error="' + esc(r.key) + '" aria-label="Mistake type for S/n ' + r.sn + '">'
+      + '<option value="">' + (r.error ? '(clear)' : 'Choose…') + '</option>'
+      + RECORD_ERRORS.map(([v, l]) => '<option value="' + v + '"' + (r.error === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
+      + '<span class="print-only">' + esc(recordErrorText(r) || '—') + '</span>'
+      + (r.errorBy === 'teacher' ? '<span class="rec-by" title="Set by the teacher">✓</span>' : '')
+      + (r.status ? '<span class="mk-status ' + esc(r.status) + ' rec-status" title="' + esc(MISTAKE_INFO[r.status].tip) + '">' + MISTAKE_INFO[r.status].icon + '</span>' : '');
+  }
+  function originalLabel(r) {
+    const o = r.original || {};
+    if (o.kind === 'scan') return '📷 p' + (o.pages || []).join(',');
+    if (o.kind === 'paper') return '📄 p' + (o.pages || []).join(',');
+    return '✏️ Pen';
+  }
+  function originalTitle(r) {
+    const o = r.original || {};
+    if (o.kind === 'scan') return 'The scanned work, page ' + (o.pages || []).join(', ') + (o.box ? ', cut to the question' : '');
+    if (o.kind === 'paper') return 'The printed worksheet as scanned, page ' + (o.pages || []).join(', ');
+    return 'What was written with the pen and typed on the screen';
+  }
+  function recordRowHtml(r) {
+    const on = record.ticked.has(r.key);
+    return '<tr data-rec="' + esc(r.key) + '" class="' + (on ? 'ticked ' : '') + (r.marked && r.score < r.outOf ? 'wrong' : r.marked ? 'right' : 'unmarked') + '">'
+      + '<td class="rec-tick no-print"><input type="checkbox" data-rec-tick="' + esc(r.key) + '"' + (on ? ' checked' : '') + ' aria-label="Tick S/n ' + r.sn + '"></td>'
+      + '<td class="num">' + r.sn + '</td>'
+      + '<td class="rec-date">' + esc(shortDate(r.dateMs)) + (r.practice ? '<div class="small muted">practice</div>' : '') + '</td>'
+      + '<td>' + esc(r.topic || '—') + '<div class="small muted">' + esc((SUBJECT_WORD[r.subject] || '') + ' ' + (r.level || '')) + '</div></td>'
+      + '<td class="rec-concept">' + (r.concept ? esc(r.concept.charAt(0).toUpperCase() + r.concept.slice(1)) : '<span class="muted">—</span>') + '</td>'
+      + '<td class="rec-err">' + errorCell(r) + '</td>'
+      + '<td class="num">' + marksCell(r) + '</td>'
+      + '<td class="num">' + fmtMark(r.outOf) + (r.autoFull ? ' <span class="rec-auto" title="This question had no marks, so they were assigned: 1 for a Maths option question, 2 for Science, 1 per answer part for written ones (at least 2)">auto</span>' : '') + '</td>'
+      + '<td class="rec-link"><a href="' + esc(r.link) + '" data-rec-open="' + esc(r.key) + '" title="Open the question (Ctrl/⌘-click: new tab)">' + esc(r.show) + ' · Q' + r.n + '</a>'
+      + (r.label ? '<div class="small muted">' + esc(r.label) + ' on the paper</div>' : '') + '</td>'
+      + '<td class="rec-orig"><button class="btn ghost small" type="button" data-rec-orig="' + esc(r.key) + '" title="' + esc(originalTitle(r)) + '">' + originalLabel(r) + '</button></td></tr>';
+  }
+  function drawRecord() {
+    const body = $('record-body');
+    if (!body || !record.data) return;
+    const D = record.data;
+    const shown = recordRows();
+    const count = $('rec-count');
+    if (count) count.textContent = shown.length === D.rows.length ? plural(D.rows.length, 'question') : shown.length + ' of ' + D.rows.length + ' questions shown';
+    if (!D.rows.length) {
+      body.innerHTML = '<p class="muted">No questions yet. Once ' + esc(record.student.name.split(' ')[0]) + ' hands in a test (on the screen, on paper or scanned), every question shows here with the topic, concept, mistake type and marks.</p>';
+      return;
+    }
+    const scrollY = window.scrollY;
+    const focusId = document.activeElement && document.activeElement.id;
+    body.innerHTML = recordSummaryHtml(D.summary)
+      + (D.summary.autoFull ? '<p class="small muted" style="margin-top:6px"><span class="rec-auto">auto</span> ' + plural(D.summary.autoFull, 'question') + ' had no marks on the paper, so full marks were assigned.</p>' : '')
+      + (D.summary.unsorted ? '<p class="small" style="margin-top:6px;color:var(--mid)">' + plural(D.summary.unsorted, 'mistake') + ' have no mistake type yet. Choose one in the table (<a href="#" id="rec-show-unsorted">show them</a>).</p>' : '')
+      + recordFiltersHtml() + recordToolsHtml(shown)
+      + '<div class="table-scroll rec-scroll"><table class="marks rec-table"><thead><tr><th class="rec-tick no-print"><input type="checkbox" id="rec-tick-head" aria-label="Tick all shown"' + (shown.length && shown.every(r => record.ticked.has(r.key)) ? ' checked' : '') + '></th>'
+      + '<th class="num">S/n</th><th>Date</th><th>Topic</th><th>Concept</th><th>Mistake type</th><th class="num">Marks obtained</th><th class="num">Full marks</th><th>Question</th><th>Original</th></tr></thead><tbody>'
+      + (shown.length ? shown.map(recordRowHtml).join('') : '<tr><td colspan="10" class="muted center">No questions match. <a href="#" id="rec-clear">Clear the filters</a></td></tr>')
+      + '</tbody>' + (shown.length ? recordFootHtml(shown) : '') + '</table></div>';
+    wireRecord(shown);
+    if (focusId && $(focusId)) { const el = $(focusId); el.focus(); if (el.type === 'search') { const v = el.value; el.setSelectionRange(v.length, v.length); } }
+    if (Math.abs(window.scrollY - scrollY) > 2) window.scrollTo({ top: scrollY });
+  }
+  function recordFootHtml(rows) {
+    const marked = rows.filter(r => r.marked);
+    const got = marked.reduce((s, r) => s + r.score, 0), total = marked.reduce((s, r) => s + r.outOf, 0);
+    return '<tfoot><tr class="total"><td class="no-print"></td><td colspan="5">Total of ' + plural(rows.length, 'question') + (marked.length < rows.length ? ' (' + marked.length + ' marked)' : '') + '</td>'
+      + '<td class="num">' + fmtMark(got) + '</td><td class="num">' + fmtMark(total) + '</td><td colspan="2">' + (total ? Math.round(got / total * 100) + '%' : '') + '</td></tr></tfoot>';
+  }
+  function findRecordRow(key) { return record.data ? record.data.rows.find(r => r.key === key) || null : null; }
+  function wireRecord(shown) {
+    const f = record.filter;
+    const redraw = () => drawRecord();
+    const bind = (id, key, ev = 'change') => { const el = $(id); if (el) el.addEventListener(ev, () => { f[key] = el.value; if (key === 'subject') f.topic = ''; redraw(); }); };
+    bind('rf-subject', 'subject'); bind('rf-topic', 'topic'); bind('rf-show', 'show'); bind('rf-error', 'error'); bind('rf-from', 'from'); bind('rf-to', 'to');
+    const q = $('rf-q');
+    let timer = null;
+    if (q) q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { f.q = q.value; redraw(); }, 250); });
+    const clear = $('rec-clear');
+    if (clear) clear.addEventListener('click', e => { e.preventDefault(); record.filter = { subject: '', topic: '', show: 'all', error: '', from: '', to: '', q: '' }; redraw(); });
+    const unsorted = $('rec-show-unsorted');
+    if (unsorted) unsorted.addEventListener('click', e => { e.preventDefault(); Object.assign(f, { show: 'unsorted', error: '' }); redraw(); });
+    app.querySelectorAll('[data-rec-type]').forEach(b => b.addEventListener('click', () => { const t = b.getAttribute('data-rec-type'); f.error = f.error === t ? '' : t; if (f.error && f.show === 'right') f.show = 'all'; redraw(); }));
+    const tickAll = on => { shown.forEach(r => { if (on) record.ticked.add(r.key); else record.ticked.delete(r.key); }); redraw(); };
+    $('rec-tick-all').addEventListener('click', () => tickAll(true));
+    $('rec-tick-mistakes').addEventListener('click', () => { shown.filter(r => r.marked && r.score < r.outOf).forEach(r => record.ticked.add(r.key)); redraw(); });
+    const untick = $('rec-untick');
+    if (untick) untick.addEventListener('click', () => { record.ticked.clear(); redraw(); });
+    const head = $('rec-tick-head');
+    if (head) head.addEventListener('change', () => tickAll(head.checked));
+    $('rec-order').addEventListener('click', () => { record.newestFirst = !record.newestFirst; redraw(); });
+    $('rec-csv').addEventListener('click', () => downloadRecordCsv(shown));
+    $('rec-print').addEventListener('click', () => openRecordPrint(shown));
+    app.querySelectorAll('[data-rec-tick]').forEach(box => box.addEventListener('change', () => {
+      const key = box.getAttribute('data-rec-tick');
+      if (box.checked) record.ticked.add(key); else record.ticked.delete(key);
+      const tr = box.closest('tr');
+      if (tr) tr.classList.toggle('ticked', box.checked);
+      const bar = $('rec-ticked');
+      if (bar) { bar.innerHTML = recordTickedBarHtml(); bar.classList.toggle('on', record.ticked.size > 0); wireTickedBar(); }
+      if (head) head.checked = shown.length > 0 && shown.every(r => record.ticked.has(r.key));
+    }));
+    // A click on a row (not on a control) ticks it, like a list in a mail app.
+    app.querySelectorAll('tr[data-rec]').forEach(tr => tr.addEventListener('click', e => {
+      if (e.target.closest('a, button, select, input, label')) return;
+      const box = tr.querySelector('[data-rec-tick]');
+      if (box) { box.checked = !box.checked; box.dispatchEvent(new Event('change')); }
+    }));
+    app.querySelectorAll('[data-rec-error]').forEach(sel => sel.addEventListener('change', () => setRecordError(sel.getAttribute('data-rec-error'), sel.value, sel)));
+    app.querySelectorAll('[data-rec-open]').forEach(a => a.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault();
+      const r = findRecordRow(a.getAttribute('data-rec-open'));
+      if (r) openRecordQuestion(r.code, r.n, r);
+    }));
+    app.querySelectorAll('[data-rec-orig]').forEach(b => b.addEventListener('click', () => {
+      const r = findRecordRow(b.getAttribute('data-rec-orig'));
+      if (r) openOriginal(r);
+    }));
+    wireTickedBar();
+  }
+  function wireTickedBar() {
+    const w = $('rec-worksheet'), rv = $('rec-review'), pt = $('rec-print-ticked');
+    if (w) w.addEventListener('click', () => openRecordWorksheet(recordTicked()));
+    if (rv) rv.addEventListener('click', () => openRecordReview(recordTicked()));
+    if (pt) pt.addEventListener('click', () => openRecordPrint(recordTicked(), { ticked: true }));
+  }
+  async function setRecordError(key, value, sel) {
+    const r = findRecordRow(key);
+    if (!r) return;
+    sel.disabled = true;
+    try {
+      const data = await adminCall('recordError', { code: r.code, n: r.n, error: value });
+      Object.assign(r, data.row, { sn: r.sn });
+      // The summary's mistake types move with it.
+      recomputeRecordSummary();
+      toast(value ? 'S/n ' + r.sn + ': ' + RECORD_ERROR_LABEL[value].replace(/^\S+\s/, '') + '.' : 'S/n ' + r.sn + ': mistake type cleared.');
+      drawRecord();
+    } catch (error) { toast(errorText(error), true); sel.disabled = false; }
+  }
+  function recomputeRecordSummary() {
+    const D = record.data;
+    const rows = D.rows, marked = rows.filter(r => r.marked);
+    const got = Math.round(marked.reduce((s, r) => s + r.score, 0) * 10) / 10, total = Math.round(marked.reduce((s, r) => s + r.outOf, 0) * 10) / 10;
+    const types = {};
+    for (const r of marked) if (r.error && r.score < r.outOf) { const e = types[r.error] || { type: r.error, label: RECORD_ERROR_LABEL[r.error], count: 0, lost: 0 }; e.count++; e.lost = Math.round((e.lost + r.outOf - r.score) * 10) / 10; types[r.error] = e; }
+    D.summary = Object.assign({}, D.summary, { questions: rows.length, marked: marked.length, right: marked.filter(r => r.score >= r.outOf).length, got, total,
+      pct: total > 0 ? Math.round(got / total * 100) : null, unsorted: marked.filter(r => r.score < r.outOf && !r.error).length, types: Object.values(types).sort((a, b) => b.lost - a.lost) });
+  }
+
+  // ─── The CSV ───
+  function csvCell(v) { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function downloadRecordCsv(rows) {
+    const s = record.student;
+    const head = ['S/n', 'Date', 'Subject', 'Level', 'Topic', 'Concept', 'Mistake type', 'Marks obtained', 'Full marks', 'Full marks assigned', 'Test', 'Question', 'Question link', 'Original', 'Mistake bank'];
+    const lines = [head.map(csvCell).join(',')].concat(rows.map(r => [r.sn, dayKey(r.dateMs), SUBJECT_WORD[r.subject] || r.subject, r.level, r.topic, r.concept, recordErrorText(r).replace(/^\S+\s/, ''),
+      r.marked ? r.score : '', r.outOf, r.autoFull ? 'auto' : '', r.show, 'Q' + r.n + (r.label ? ' (' + r.label + ')' : ''), r.link, originalTitle(r), r.status ? MISTAKE_INFO[r.status].label : ''].map(csvCell).join(',')));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (s.name.replace(/[^A-Za-z0-9]+/g, '-') + '-question-record-' + dayKey(Date.now()) + '.csv').toLowerCase();
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast('CSV saved: ' + plural(rows.length, 'row') + '.');
+  }
+
+  // ─── The original work ───
+  async function scanPageUrl(code, page) {
+    const k = code + ':' + page;
+    if (!pageCache.has(k)) {
+      pageCache.set(k, adminCall('scanImage', { code, page }).then(d => 'data:image/jpeg;base64,' + d.image).catch(e => { pageCache.delete(k); throw e; }));
+    }
+    return pageCache.get(k);
+  }
+  // The pictures of what the student wrote, each { src, caption }. A scanned question
+  // with a box is cut to it (the whole page follows); a printed page is shown whole; on
+  // the screen it is the pen work (the working paper, drawings on the pictures).
+  async function originalPictures(r, { cutOnly = false } = {}) {
+    const o = r.original || {};
+    const out = [];
+    if (o.kind === 'scan' || o.kind === 'paper') {
+      for (const page of (o.pages || []).slice(0, 3)) {
+        const src = await scanPageUrl(r.code, page);
+        let cut = '';
+        if (o.box && o.pages.length === 1) { try { cut = await cutBox(src, o.box, { grow: true, margin: 0.02 }); } catch (e) { cut = ''; } }
+        if (cut) out.push({ src: cut, caption: 'Question ' + (r.label || r.n) + ', cut from page ' + page + ' of the scan', cut: true });
+        if (!cut || !cutOnly) out.push({ src, caption: 'Page ' + page + ' of the ' + (o.kind === 'scan' ? 'scan' : 'printed worksheet, as scanned'), page: true });
+      }
+      return out;
+    }
+    const detail = await recordDetail(r.code, r.n);
+    const inks = detail.question.answer.inks || [];
+    if (inks.length) {
+      const data = await adminCall('ink', { code: r.code, n: r.n });
+      for (const [k, v] of Object.entries(data.inks || {})) out.push({ src: 'data:image/jpeg;base64,' + v, caption: k === 'pad' ? 'The working paper' : 'Drawn on the picture' });
+    }
+    return out;
+  }
+  const detailCache = new Map();
+  function recordDetail(code, n) {
+    const k = code + ':' + n;
+    if (!detailCache.has(k)) detailCache.set(k, adminCall('recordQuestion', { code, n }).catch(e => { detailCache.delete(k); throw e; }));
+    return detailCache.get(k);
+  }
+  function studentAnswerText(q) {
+    if (q.kind === 'mcq') {
+      if (q.answer.choice) return 'Option ' + q.answer.choice + (q.options[q.answer.choice - 1] ? ': ' + q.options[q.answer.choice - 1] : '');
+      return q.read ? q.read : '(no option chosen)';
+    }
+    const typed = (q.answer.texts || []).map((t, i) => ((q.view.boxes || [])[i] && q.view.boxes[i].part ? q.view.boxes[i].part + ' ' : '') + (t || '')).filter(t => t.trim()).join('\n');
+    if (typed) return typed + (q.read && q.answer.inks.length ? '\nRead from the working: ' + q.read : '');
+    if (q.read) return 'Read from the work: ' + q.read;
+    return q.answer.inks.length ? '(written in the working)' : '(no answer)';
+  }
+  function rightAnswerText(q) {
+    const k = q.answerKey || {};
+    if (q.kind === 'mcq' && k.option) {
+      const opt = q.view.options && q.view.options[k.option - 1] ? q.view.options[k.option - 1].text : '';
+      const extra = k.model && k.model.trim() !== opt.trim() && !/^option\s*\d/i.test(k.model.trim()) ? '\n' + k.model : '';
+      return 'Option ' + k.option + (opt ? ': ' + opt : '') + extra;
+    }
+    const lines = [];
+    if (k.model) lines.push(k.model);
+    for (const c of k.cer || []) lines.push((c.part ? '(' + String(c.part).replace(/[()]/g, '') + ') ' : '') + ['claim', 'evidence', 'reasoning'].filter(x => c.cer && c.cer[x]).map(x => c.cer[x]).join(' '));
+    if (!lines.length && q.right && q.right.text) lines.push(q.right.text);
+    return lines.join('\n') || '(no answer key: the marker worked it out)';
+  }
+  function picturesHtml(pics) {
+    if (!pics.length) return '<p class="small muted">Nothing was written with the pen for this question.</p>';
+    return '<div class="orig-pics">' + pics.map(p => '<figure class="' + (p.cut ? 'cut' : p.page ? 'page' : '') + '"><img src="' + esc(p.src) + '" alt="' + esc(p.caption) + '"><figcaption>' + esc(p.caption) + '</figcaption></figure>').join('') + '</div>';
+  }
+  function modalShell(title, inner, { wide = true } = {}) {
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal' + (wide ? ' rec-modal' : '') + '" role="dialog" aria-modal="true"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">' + title + '</h2>'
+      + '<button class="icon-btn" type="button" data-close aria-label="Close">✕</button></div><div class="rec-modal-body">' + inner + '</div></div>';
+    const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    bg.querySelector('[data-close]').addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(bg);
+    return { bg, close, body: bg.querySelector('.rec-modal-body') };
+  }
+  async function openOriginal(r) {
+    const m = modalShell('📄 Original · S/n ' + r.sn + ' · ' + esc(r.show) + ' Q' + r.n, '<div class="center" style="padding:var(--space-lg)"><span class="pick-spin"></span><p class="small muted">Getting the original…</p></div>');
+    try {
+      const [detail, pics] = await Promise.all([recordDetail(r.code, r.n), originalPictures(r)]);
+      const q = detail.question;
+      m.body.innerHTML = '<p class="small muted" style="margin:6px 0 10px">' + esc(shortDate(r.dateMs) + ' · ' + r.topic + (r.concept ? ' · ' + r.concept : '')) + ' · '
+        + (r.marked ? fmtMark(r.score) + ' / ' + fmtMark(r.outOf) + ' marks' : 'not marked') + (recordErrorText(r) ? ' · ' + esc(recordErrorText(r)) : '') + '</p>'
+        + picturesHtml(pics)
+        + '<div class="qr-answers" style="margin-top:10px"><div><small>' + esc(record.student ? record.student.name.split(' ')[0] : 'Student') + '\'s answer</small>' + esc(studentAnswerText(q)) + '</div>'
+        + '<div><small>Answer</small>' + esc(rightAnswerText(q)) + '</div></div>'
+        + '<div class="row" style="margin-top:var(--space-md)"><button class="btn small" type="button" id="orig-q">❓ Open the question</button>'
+        + (pics.length ? '<button class="btn ghost small" type="button" id="orig-print">🖨 Print this</button>' : '') + '</div>';
+      $('orig-q').addEventListener('click', () => { m.close(); openRecordQuestion(r.code, r.n, r); });
+      const p = $('orig-print');
+      if (p) p.addEventListener('click', () => printRecordReview([r], { originals: true, answers: true, status: () => {} }));
+    } catch (error) {
+      m.body.innerHTML = '<p style="color:var(--bad)">' + esc(errorText(error)) + '</p>';
+    }
+  }
+
+  // ─── One question (the link) ───
+  async function openRecordQuestion(codeRaw, n, rowHint) {
+    const code = String(codeRaw).replace(/-/g, '').toUpperCase();
+    const m = modalShell('❓ ' + esc((rowHint ? rowHint.show : code.slice(0, 3) + '-' + code.slice(3)) + ' · Question ' + n), '<div class="center" style="padding:var(--space-lg)"><span class="pick-spin"></span></div>');
+    try {
+      const d = await recordDetail(code, n);
+      const q = d.question, t = d.test;
+      const r = rowHint || q;
+      m.body.innerHTML = '<div class="row small" style="margin:6px 0 10px;gap:6px">'
+        + (t.studentName ? '<span class="chip">👤 ' + esc(t.studentName) + '</span>' : '')
+        + '<span class="chip">' + esc((SUBJECT_WORD[t.subject] || '') + ' ' + (q.level || t.level || '')) + '</span><span class="chip">' + esc(shortDate(q.dateMs)) + '</span>'
+        + '<span class="chip">' + esc(q.topic || '—') + '</span>'
+        + (q.marked ? '<span class="chip">' + fmtMark(q.score) + ' / ' + fmtMark(q.outOf) + (q.autoFull ? ' (auto)' : '') + '</span>' : '<span class="chip">not marked</span>')
+        + (recordErrorText(q) ? '<span class="chip err-chip">' + esc(recordErrorText(q)) + '</span>' : '')
+        + (q.mode === 'scan' ? '<span class="chip">📷 scanned work</span>' : q.mode === 'paper' ? '<span class="chip">📝 paper</span>' : '') + '</div>'
+        + (q.concepts.length ? '<p class="small muted">🎯 ' + q.concepts.map(o => esc(o.text)).join(' · ') + '</p>' : '')
+        + '<div class="q-body rec-q">' + blocksHtml(q.view) + (q.kind === 'mcq' ? '<ol class="rec-options">' + (q.view.options || []).map((o, i) => '<li class="' + (q.answerKey && q.answerKey.option === i + 1 ? 'key' : '') + (q.answer.choice === i + 1 ? ' chose' : '') + '">' + esc(o.text) + (o.image ? '<br><img src="' + esc(o.image) + '" alt="">' : '') + '</li>').join('') + '</ol>' : '') + '</div>'
+        + '<div class="qr-answers"><div><small>' + esc((t.studentName || 'Student').split(' ')[0]) + '\'s answer</small>' + esc(studentAnswerText(q)) + '</div><div><small>Answer</small>' + esc(rightAnswerText(q)) + '</div></div>'
+        + (q.answerKey && q.answerKey.image ? '<img class="rec-key-img" src="' + esc(q.answerKey.image) + '" alt="Worked answer">' : '')
+        + (q.feedback ? '<p class="small" style="margin-top:8px">💬 ' + esc(q.feedback) + '</p>' : '')
+        + (q.mistake ? '<p class="small muted">For the teacher: ' + esc(q.mistake) + '</p>' : '')
+        + '<div id="rq-orig" class="rq-orig"><button class="btn ghost small" type="button" id="rq-orig-go">' + originalLabel(q) + ': show the original</button></div>'
+        + '<div class="row" style="margin-top:var(--space-md)"><button class="btn small" type="button" id="rq-test">📝 Open the whole test</button>'
+        + (t.studentId ? '<button class="btn ghost small" type="button" id="rq-student">👤 ' + esc(t.studentName.split(' ')[0]) + '\'s record</button>' : '')
+        + '<button class="btn ghost small" type="button" id="rq-copy">🔗 Copy link</button>'
+        + '<button class="btn ghost small" type="button" id="rq-print">🖨 Print it</button></div>';
+      $('rq-orig-go').addEventListener('click', async e => {
+        e.currentTarget.disabled = true; e.currentTarget.innerHTML = '<span class="spinner"></span> Getting the original…';
+        try { $('rq-orig').innerHTML = picturesHtml(await originalPictures(Object.assign({}, q, { code, n }))); }
+        catch (error) { $('rq-orig').innerHTML = '<p class="small" style="color:var(--bad)">' + esc(errorText(error)) + '</p>'; }
+      });
+      $('rq-test').addEventListener('click', async e => {
+        e.currentTarget.disabled = true;
+        try { const data = await adminCall('get', { code }); m.close(); openAdminTest(data); setTimeout(() => { const el = $('qr-' + n); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); } }, 300); }
+        catch (error) { toast(errorText(error), true); e.currentTarget.disabled = false; }
+      });
+      const st = $('rq-student');
+      if (st) st.addEventListener('click', () => { m.close(); openStudentAdmin(t.studentId); });
+      $('rq-copy').addEventListener('click', () => copy(q.link, 'Link to this question copied.'));
+      $('rq-print').addEventListener('click', () => {
+        const row = Object.assign({}, q, { sn: r.sn || 1, code, n, show: t.show });
+        printRecordReview([row], { originals: true, answers: true, status: () => {} });
+      });
+    } catch (error) {
+      m.body.innerHTML = '<p style="color:var(--bad)">' + esc(errorText(error)) + '</p>';
+    }
+  }
+
+  // ─── Printing ───
+  // A document in a hidden frame, printed; the browser lays out the pages (the table's
+  // head repeats on every page). In the browser checks the page is kept, not printed.
+  async function printDocument(title, css, html) {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:297mm;height:210mm;border:0';
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head><body>' + html + '</body></html>');
+    doc.close();
+    await waitImages(doc, 12000);
+    await new Promise(r => setTimeout(r, 200));
+    const win = frame.contentWindow;
+    win.addEventListener('afterprint', () => setTimeout(() => frame.remove(), 1500), { once: true });
+    setTimeout(() => { if (document.body.contains(frame)) frame.remove(); }, 10 * 60000);
+    if (window.__polymathNoPrint) { window.__polymathLastPrint = { title, html: doc.documentElement.outerHTML }; frame.remove(); return; }
+    win.focus();
+    win.print();
+  }
+  const RECORD_PRINT_CSS = `
+*{box-sizing:border-box}
+body{margin:0;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;color:#111;font-size:9.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.head{display:flex;align-items:center;gap:4mm;border-bottom:.4mm solid #222;padding-bottom:2.5mm;margin-bottom:3mm}
+.head img{height:12mm}
+.head .t{flex:1}
+.head .t b{display:block;font-size:14pt}
+.head .who{text-align:right;font-size:9pt;line-height:1.35}
+.sum{display:flex;flex-wrap:wrap;gap:2mm 5mm;margin:0 0 3mm;font-size:9pt}
+.sum span b{font-size:10.5pt}
+table{width:100%;border-collapse:collapse}
+thead{display:table-header-group}
+tfoot{display:table-row-group}
+th{background:#056c76;color:#fff;font-size:8.5pt;text-align:left;padding:1.6mm 1.8mm;border:.2mm solid #056c76}
+td{border:.2mm solid #bbb;padding:1.4mm 1.8mm;vertical-align:top}
+tr{break-inside:avoid;page-break-inside:avoid}
+tbody tr:nth-child(even) td{background:#f6f8f9}
+td.num,th.num{text-align:center;white-space:nowrap}
+td.bad{color:#be123c;font-weight:800} td.good{color:#15803d;font-weight:800} td.mid{color:#b45309;font-weight:800}
+.sub{display:block;color:#666;font-size:7.5pt}
+.auto{display:inline-block;font-size:6.5pt;border:.2mm solid #999;border-radius:1mm;padding:0 .8mm;color:#555;margin-left:.8mm;vertical-align:middle}
+a{color:#056c76;text-decoration:none;font-weight:700}
+.orig img{max-width:50mm;max-height:24mm;display:block;border:.2mm solid #ccc}
+td.date,td.q{white-space:nowrap}
+.qtext{display:block;color:#333;font-size:7.5pt;margin-top:.6mm}
+tr.total td{font-weight:800;background:#e0f2f1 !important}
+.foot{margin-top:3mm;font-size:7.5pt;color:#666;display:flex;justify-content:space-between}
+`;
+  function openRecordPrint(rows, { ticked = false } = {}) {
+    if (!rows.length) { toast('No questions to print.', true); return; }
+    const anyPictures = rows.some(r => r.original && r.original.kind !== 'screen');
+    const m = modalShell('🖨 Print the table', '<p class="small muted" style="margin:6px 0 12px">' + plural(rows.length, 'question') + (ticked ? ' ticked' : ' shown') + ' · A4 landscape. In the print window you can choose <b>Save as PDF</b>; the question links stay clickable in the PDF.</p>'
+      + '<label class="check"><input type="checkbox" id="rp-orig"' + (RECORD_PRINT.originals ? ' checked' : '') + '><span>A small picture of the original work in the Original column' + (anyPictures ? '' : ' (pen work from the screen)') + '</span></label>'
+      + '<label class="check"><input type="checkbox" id="rp-q"' + (RECORD_PRINT.questions ? ' checked' : '') + '><span>The first words of each question under the concept</span></label>'
+      + '<div class="row" style="margin-top:6px"><button class="btn primary big grow" type="button" id="rp-go">🖨 Print / Save as PDF</button></div>'
+      + '<p class="small muted" id="rp-status" style="margin-top:10px" aria-live="polite"></p>', { wide: false });
+    $('rp-go').addEventListener('click', async () => {
+      RECORD_PRINT.originals = $('rp-orig').checked; RECORD_PRINT.questions = $('rp-q').checked;
+      const go = $('rp-go');
+      go.disabled = true; go.innerHTML = '<span class="spinner"></span> Laying out…';
+      try {
+        await printRecordTable(rows, { originals: RECORD_PRINT.originals, questions: RECORD_PRINT.questions, status: s => { const el = $('rp-status'); if (el) el.textContent = s; } });
+        m.close();
+        toast('Table ready: ' + plural(rows.length, 'row') + '.');
+      } catch (error) {
+        toast(error && error.code ? errorText(error) : 'The table could not be laid out.', true);
+        go.disabled = false; go.textContent = '🖨 Print / Save as PDF';
+      }
+    });
+  }
+  // A whole scanned page has wide white margins: cut them off for the printed sheets.
+  async function trimWhite(src, { pad = 0.015 } = {}) {
+    const img = await loadImg(src);
+    const W = img.naturalWidth, H = img.naturalHeight;
+    if (!W || !H) return src;
+    const scale = Math.min(1, 900 / Math.max(W, H));
+    const w = Math.max(1, Math.round(W * scale)), h = Math.max(1, Math.round(H * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    let d;
+    try { d = ctx.getImageData(0, 0, w, h).data; } catch (e) { return src; }
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
+      const i = (y * w + x) * 4;
+      if (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < 170) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return src;
+    const px = Math.round(w * pad), py = Math.round(h * pad);
+    x0 = Math.max(0, x0 - px); y0 = Math.max(0, y0 - py); x1 = Math.min(w, x1 + px); y1 = Math.min(h, y1 + py);
+    if ((x1 - x0) * (y1 - y0) > w * h * 0.92) return src;
+    const k = 1 / scale;
+    const out = document.createElement('canvas');
+    const cw = Math.round((x1 - x0) * k), ch = Math.round((y1 - y0) * k);
+    const f = Math.min(1, 1400 / Math.max(cw, ch));
+    out.width = Math.max(1, Math.round(cw * f)); out.height = Math.max(1, Math.round(ch * f));
+    const o = out.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
+    o.drawImage(img, x0 * k, y0 * k, cw, ch, 0, 0, out.width, out.height);
+    return out.toDataURL('image/jpeg', 0.86);
+  }
+  async function thumbnailFor(r) {
+    try {
+      const pics = await originalPictures(r, { cutOnly: true });
+      const pick = pics.find(p => p.cut) || pics[0];
+      if (!pick) return '';
+      // Shrink: a whole page goes in as a thumbnail, not megabytes.
+      const img = await loadImg(pick.page ? await trimWhite(pick.src) : pick.src);
+      const scale = Math.min(1, 520 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale)); c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.8);
+    } catch (e) { return ''; }
+  }
+  async function printRecordTable(rows, { originals = true, questions = false, status = () => {} } = {}) {
+    const s = record.student;
+    const thumbs = {};
+    if (originals) {
+      let done = 0;
+      for (const r of rows) {
+        status('Getting the original work: ' + (done + 1) + ' of ' + rows.length + '…');
+        thumbs[r.key] = await thumbnailFor(r);
+        done++;
+      }
+    }
+    status('Laying out the table…');
+    const marked = rows.filter(r => r.marked);
+    const got = marked.reduce((a, r) => a + r.score, 0), total = marked.reduce((a, r) => a + r.outOf, 0);
+    const types = {};
+    marked.forEach(r => { if (r.score < r.outOf && r.error) types[r.error] = (types[r.error] || 0) + 1; });
+    const f = record.filter;
+    const filterWords = [f.subject && SUBJECT_WORD[f.subject], f.topic, f.show !== 'all' && (RECORD_SHOW.find(x => x[0] === f.show) || [])[1], f.error && RECORD_ERROR_LABEL[f.error].replace(/^\S+\s/, ''),
+      f.from && 'from ' + f.from, f.to && 'to ' + f.to, f.q && '"' + f.q + '"'].filter(Boolean);
+    const html = '<div class="head"><img src="' + esc(LOGO) + '" alt=""><div class="t"><b>Question record · ' + esc(s.name) + '</b>Polymath Learning Centre · ' + esc(s.group || 'Master Class') + '</div>'
+      + '<div class="who">' + esc(levelWord(s.level)) + (s.school ? ' · ' + esc(s.school) : '') + '<br>Login ID ' + esc(s.id) + '<br>Printed ' + esc(fmtDate(Date.now())) + '</div></div>'
+      + '<div class="sum"><span><b>' + rows.length + '</b> questions</span><span><b>' + fmtMark(got) + ' / ' + fmtMark(total) + '</b> marks' + (total ? ' (' + Math.round(got / total * 100) + '%)' : '') + '</span>'
+      + '<span><b>' + marked.filter(r => r.score < r.outOf).length + '</b> mistakes</span>'
+      + Object.entries(types).map(([k, v]) => '<span>' + esc(RECORD_ERROR_LABEL[k].replace(/^\S+\s/, '')) + ': <b>' + v + '</b></span>').join('')
+      + (filterWords.length ? '<span style="color:#666">Showing: ' + esc(filterWords.join(' · ')) + '</span>' : '') + '</div>'
+      + '<table><thead><tr><th class="num">S/n</th><th>Date</th><th>Topic</th><th>Concept</th><th>Mistake type</th><th class="num">Marks obtained</th><th class="num">Full marks</th><th>Question</th><th>Original</th></tr></thead><tbody>'
+      + rows.map(r => {
+        const cls = !r.marked ? '' : r.score >= r.outOf ? 'good' : r.score > 0 ? 'mid' : 'bad';
+        return '<tr><td class="num">' + r.sn + '</td><td class="date">' + esc(shortDate(r.dateMs)) + (r.practice ? '<span class="sub">practice</span>' : '') + '</td>'
+          + '<td>' + esc(r.topic || '—') + '<span class="sub">' + esc((SUBJECT_WORD[r.subject] || '') + ' ' + (r.level || '')) + '</span></td>'
+          + '<td>' + esc(r.concept ? r.concept.charAt(0).toUpperCase() + r.concept.slice(1) : '—') + (questions ? '<span class="qtext">' + esc(plainQuestion(r.view, 140)) + '</span>' : '') + '</td>'
+          + '<td>' + esc(r.marked ? (r.score >= r.outOf ? '—' : (recordErrorText(r).replace(/^\S+\s/, '') || '')) : 'not marked') + '</td>'
+          + '<td class="num ' + cls + '">' + (r.marked ? fmtMark(r.score) : '–') + '</td><td class="num">' + fmtMark(r.outOf) + (r.autoFull ? '<span class="auto">auto</span>' : '') + '</td>'
+          + '<td class="q"><a href="' + esc(r.link) + '">' + esc(r.show) + ' · Q' + r.n + '</a>' + (r.label ? '<span class="sub">' + esc(r.label) + ' on the paper</span>' : '') + '</td>'
+          + '<td class="orig">' + (thumbs[r.key] ? '<img src="' + thumbs[r.key] + '" alt="">' : r.original && r.original.kind === 'screen' ? (r.read ? 'Wrote: ' + esc(r.read) : 'On the screen') : esc(originalTitle(r))) + '</td></tr>';
+      }).join('')
+      + '<tr class="total"><td colspan="5">Total</td><td class="num">' + fmtMark(got) + '</td><td class="num">' + fmtMark(total) + '</td><td colspan="2">' + (total ? Math.round(got / total * 100) + '%' : '') + '</td></tr>'
+      + '</tbody></table><div class="foot"><span>Polymath Learning Centre · polymathlc.com.sg/test</span><span>Full marks marked "auto" were assigned because the question had none.</span></div>';
+    await printDocument(s.name + ' · question record · ' + dayKey(Date.now()), '@page{size:A4 landscape;margin:10mm 10mm 12mm}' + RECORD_PRINT_CSS, html);
+  }
+
+  // The ticked questions as a fresh worksheet: the same A4 worksheet as a test (cover,
+  // working space, the answer key at the back), not saved as a test and with no QR.
+  function openRecordWorksheet(rows) {
+    if (!rows.length) { toast('Tick some questions first.', true); return; }
+    const s = record.student;
+    const subjects = [...new Set(rows.map(r => r.subject))];
+    const t = recordSheetTest(rows);
+    const m = modalShell('📝 Print as a worksheet', '<p class="small muted" style="margin:6px 0 12px">' + plural(rows.length, 'question') + ' · ' + plural(t.totalMarks, 'mark')
+      + (subjects.length > 1 ? ' · Maths and Science together' : '') + '. A4, the same layout as a test. In the print window you can also choose <b>Save as PDF</b>.</p>'
+      + '<label class="check"><input type="checkbox" id="rw-cover"' + (paperOpts.cover ? ' checked' : '') + '><span>Cover page</span></label>'
+      + '<label class="check"><input type="checkbox" id="rw-name"' + (paperOpts.name ? ' checked' : '') + '><span>Print ' + esc(s.name.split(' ')[0]) + '\'s name on it</span></label>'
+      + '<label class="field"><span>Title</span><input type="text" id="rw-title" maxlength="60" value="' + esc(t.sheetTitle) + '"></label>'
+      + '<div class="field" style="margin-bottom:var(--space-md)"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Space for working</span><div class="seg" id="rw-space">'
+      + [['less', 'Less'], ['normal', 'Normal'], ['more', 'More']].map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (paperOpts.space === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>'
+      + '<label class="check"><input type="checkbox" id="rw-key"' + (paperOpts.key ? ' checked' : '') + '><span>Answer key at the back (teacher\'s copy)</span></label>'
+      + '<div class="row" style="margin-top:6px"><button class="btn primary big grow" type="button" id="rw-go">🖨 Print / Save as PDF</button></div>'
+      + '<p class="small muted" id="rw-status" style="margin-top:10px" aria-live="polite"></p>', { wide: false });
+    m.bg.querySelectorAll('#rw-space [data-v]').forEach(b => b.addEventListener('click', () => {
+      paperOpts.space = b.getAttribute('data-v');
+      m.bg.querySelectorAll('#rw-space [data-v]').forEach(x => x.classList.toggle('on', x === b));
+    }));
+    $('rw-go').addEventListener('click', async () => {
+      paperOpts.cover = $('rw-cover').checked; paperOpts.name = $('rw-name').checked; paperOpts.key = $('rw-key').checked;
+      t.sheetTitle = $('rw-title').value.trim() || 'Question practice';
+      const go = $('rw-go');
+      go.disabled = true; go.innerHTML = '<span class="spinner"></span> Laying out the pages…';
+      const savedQr = paperOpts.qr, savedEdit = paperOpts.coverEdit;
+      paperOpts.qr = false; paperOpts.coverEdit = null;
+      try {
+        const rep = { questions: rows.map((r, i) => ({ n: i + 1, kind: r.kind, marks: r.outOf, view: r.view, topic: r.topic, src: r.src, key: r.answerKey || {}, los: r.concepts || [] })) };
+        const result = await printWorksheet(t, rep, st => { const el = $('rw-status'); if (el) el.textContent = st; }, async () => ({ paper: null }));
+        m.close();
+        toast('Worksheet ready: ' + plural(result.pages, 'page') + (result.keyPages ? ' + ' + plural(result.keyPages, 'answer key page') : '') + '.');
+      } catch (error) {
+        toast(error && error.code ? errorText(error) : 'The worksheet could not be laid out (' + (error && error.message || 'error') + ').', true);
+        go.disabled = false; go.textContent = '🖨 Print / Save as PDF';
+      } finally { paperOpts.qr = savedQr; paperOpts.coverEdit = savedEdit; }
+    });
+  }
+  function recordSheetTest(rows) {
+    const s = record.student;
+    const subjects = [...new Set(rows.map(r => r.subject))];
+    const levels = [...new Set(rows.map(r => r.level).filter(Boolean))].sort();
+    return { code: 'RECORD', show: s.id.toUpperCase() + ' · ' + dayKey(Date.now()), student: { name: s.name }, subject: subjects.length === 1 ? subjects[0] : 'mixed',
+      level: levels.length === 1 ? levels[0] : (s.level || ''), count: rows.length, minutes: 0, totalMarks: rows.reduce((a, r) => a + (Number(r.outOf) || 0), 0), sheetTitle: 'Question practice', record: true };
+  }
+
+  // The review sheet: each ticked question with the student's original work, the marks,
+  // the mistake type, the answer and the feedback.
+  function openRecordReview(rows) {
+    if (!rows.length) { toast('Tick some questions first.', true); return; }
+    const m = modalShell('🔍 Print a review sheet', '<p class="small muted" style="margin:6px 0 12px">' + plural(rows.length, 'question') + ', each with what ' + esc(record.student.name.split(' ')[0]) + ' wrote, the marks and the mistake type. A4 portrait.</p>'
+      + '<label class="check"><input type="checkbox" id="rv-orig" checked><span>The original work (the scan cut to the question, or the pen working)</span></label>'
+      + '<label class="check"><input type="checkbox" id="rv-ans" checked><span>The answer and the feedback (untick to hand it to the student to try first)</span></label>'
+      + '<div class="row" style="margin-top:6px"><button class="btn primary big grow" type="button" id="rv-go">🖨 Print / Save as PDF</button></div>'
+      + '<p class="small muted" id="rv-status" style="margin-top:10px" aria-live="polite"></p>', { wide: false });
+    $('rv-go').addEventListener('click', async () => {
+      const go = $('rv-go');
+      go.disabled = true; go.innerHTML = '<span class="spinner"></span> Laying out…';
+      try {
+        await printRecordReview(rows, { originals: $('rv-orig').checked, answers: $('rv-ans').checked, status: st => { const el = $('rv-status'); if (el) el.textContent = st; } });
+        m.close();
+        toast('Review sheet ready: ' + plural(rows.length, 'question') + '.');
+      } catch (error) {
+        toast(error && error.code ? errorText(error) : 'The review sheet could not be laid out.', true);
+        go.disabled = false; go.textContent = '🖨 Print / Save as PDF';
+      }
+    });
+  }
+  const REVIEW_CSS = `
+@page{size:A4;margin:12mm 13mm 14mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;color:#111;font-size:10.5pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.head{display:flex;align-items:center;gap:4mm;border-bottom:.4mm solid #222;padding-bottom:2.5mm;margin-bottom:4mm}
+.head img{height:12mm}.head .t{flex:1}.head .t b{display:block;font-size:14pt}.head .who{text-align:right;font-size:9pt}
+.rq{border:.3mm solid #999;border-radius:2mm;padding:3mm 4mm;margin-bottom:4mm;break-inside:avoid;page-break-inside:avoid}
+.rq-head{display:flex;flex-wrap:wrap;gap:1.5mm 3mm;align-items:baseline;border-bottom:.2mm solid #ddd;padding-bottom:1.5mm;margin-bottom:2mm}
+.rq-head .n{font-weight:800;font-size:11.5pt;border:.35mm solid #111;border-radius:1.5mm;padding:0 2mm}
+.rq-head .m{margin-left:auto;font-weight:800}
+.rq-head .m.bad{color:#be123c}.rq-head .m.good{color:#15803d}.rq-head .m.mid{color:#b45309}
+.tag{font-size:8.5pt;background:#eef2f3;border-radius:1.5mm;padding:.2mm 1.6mm}
+.tag.err{background:#fef3c7;color:#7a4a00}
+.concept{font-size:9pt;color:#444;margin-bottom:1.5mm}
+p.qt{margin:0 0 1.5mm;white-space:pre-wrap}
+.fig img{max-width:100%;max-height:70mm;display:block;margin:1mm 0}
+table.qt{border-collapse:collapse;margin:1mm 0 2mm;font-size:9.5pt}table.qt td{border:.25mm solid #555;padding:.8mm 2mm}
+ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#15803d}ol.opts li.chose{text-decoration:underline}
+.orig{margin:2mm 0}.orig b,.box b{display:block;font-size:8.5pt;color:#555;text-transform:uppercase;letter-spacing:.04em}
+.orig img{max-width:100%;max-height:95mm;border:.25mm solid #ccc;display:block;margin-top:1mm}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:2mm}
+.box{background:#f6f8f9;border-radius:1.5mm;padding:2mm 3mm;white-space:pre-wrap;font-size:9.5pt}
+.box.ans{background:#e8f7ee}
+.fb{font-size:9.5pt;margin-top:1.5mm}
+.link{font-size:8pt;color:#056c76}
+.foot{margin-top:3mm;font-size:7.5pt;color:#666}
+`;
+  async function printRecordReview(rows, { originals = true, answers = true, status = () => {} } = {}) {
+    const s = record.student || { name: '', id: '', level: '', group: 'Master Class' };
+    const items = [];
+    let i = 0;
+    for (const r of rows) {
+      i++;
+      status('Getting question ' + i + ' of ' + rows.length + '…');
+      let detail = null, pics = [];
+      try { detail = (await recordDetail(r.code, r.n)).question; } catch (e) { detail = null; }
+      if (originals) {
+        try {
+          pics = await originalPictures(r, { cutOnly: true });
+          for (const p of pics) if (p.page) p.src = await trimWhite(p.src);
+        } catch (e) { pics = []; }
+      }
+      items.push({ r, q: detail || r, pics });
+    }
+    status('Laying out…');
+    const html = '<div class="head"><img src="' + esc(LOGO) + '" alt=""><div class="t"><b>Review sheet' + (s.name ? ' · ' + esc(s.name) : '') + '</b>Polymath Learning Centre · ' + plural(rows.length, 'question') + '</div>'
+      + '<div class="who">' + esc(levelWord(s.level)) + (s.id ? '<br>Login ID ' + esc(s.id) : '') + '<br>' + esc(fmtDate(Date.now())) + '</div></div>'
+      + items.map(({ r, q, pics }) => {
+        const cls = !r.marked ? '' : r.score >= r.outOf ? 'good' : r.score > 0 ? 'mid' : 'bad';
+        const view = q.view || r.view || { blocks: [] };
+        const blocks = (view.blocks || []).map(b => b.t === 'text' ? '<p class="qt">' + (b.part ? '<b>' + esc(b.part) + '</b> ' : '') + esc(b.text) + '</p>'
+          : b.t === 'image' ? '<div class="fig"><img src="' + esc(b.url) + '" alt=""></div>'
+          : b.t === 'table' ? '<table class="qt">' + b.rows.map(row => '<tr>' + row.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>' : '').join('');
+        const key = (q.answerKey || r.answerKey || {});
+        const chose = q.answer ? q.answer.choice : null;
+        const opts = r.kind === 'mcq' ? '<ol class="opts">' + (view.options || []).map((o, k) => '<li class="' + (answers && key.option === k + 1 ? 'key' : '') + (chose === k + 1 ? ' chose' : '') + '">' + esc(o.text) + '</li>').join('') + '</ol>' : '';
+        const errText = recordErrorText(r).replace(/^\S+\s/, '');
+        return '<div class="rq"><div class="rq-head"><span class="n">S/n ' + r.sn + '</span><span>' + esc(shortDate(r.dateMs)) + '</span><span class="tag">' + esc(r.topic || '—') + '</span>'
+          + (errText ? '<span class="tag err">' + esc(errText) + '</span>' : '') + '<a class="link" href="' + esc(r.link) + '">' + esc(r.show) + ' · Q' + r.n + '</a>'
+          + '<span class="m ' + cls + '">' + (r.marked ? fmtMark(r.score) + ' / ' + fmtMark(r.outOf) : '– / ' + fmtMark(r.outOf)) + '</span></div>'
+          + (r.concept ? '<div class="concept">🎯 ' + esc(r.concept) + '</div>' : '')
+          + blocks + opts
+          + (originals ? '<div class="orig"><b>What ' + esc((s.name || 'the student').split(' ')[0]) + ' wrote</b>' + (pics.length ? pics.map(p => '<img src="' + esc(p.src) + '" alt="">').join('') : '<div class="box">' + esc(q.answer ? studentAnswerText(q) : (r.read || '(not kept)')) + '</div>') + '</div>' : '')
+          + (answers ? '<div class="two"><div class="box"><b>Their answer</b>' + esc(q.answer ? studentAnswerText(q) : (r.read || '—')) + '</div><div class="box ans"><b>Answer</b>' + esc(rightAnswerText(q.answerKey ? q : r)) + '</div></div>'
+            + (r.feedback ? '<div class="fb">💬 ' + esc(r.feedback) + '</div>' : '') : '')
+          + '</div>';
+      }).join('')
+      + '<div class="foot">Polymath Learning Centre · polymathlc.com.sg/test</div>';
+    await printDocument((s.name || 'Question') + ' · review sheet · ' + dayKey(Date.now()), REVIEW_CSS, html);
   }
   function syncStudent(card) {
     if (!card || !state.admin) return;
@@ -3120,6 +3899,14 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   function route() {
     const params = new URLSearchParams(location.search);
     if (location.hash === '#admin') return enterAdmin();
+    // A question link from the question record: /test/#q=ABC-DEF.3
+    const ql = /^#q=([A-Za-z0-9-]{6,8})\.(\d{1,2})$/.exec(location.hash);
+    if (ql) {
+      const target = { code: ql[1].replace(/-/g, '').toUpperCase(), n: Number(ql[2]) };
+      if (state.admin && auth && auth.currentUser) { history.replaceState(null, '', location.pathname + '#admin'); openRecordQuestion(target.code, target.n); return; }
+      state.openQuestion = target;
+      return enterAdmin();
+    }
     const scan = /^#scan=([A-Za-z0-9-]{6,8})/.exec(location.hash);
     if (scan) { state.scanCode = scan[1].replace(/-/g, '').toUpperCase(); return enterAdmin(); }
     document.body.classList.remove('is-admin');
@@ -3134,7 +3921,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     if (me) return studentDashboard('tests');
     return home();
   }
-  window.addEventListener('hashchange', () => { if (location.hash === '#admin' || /^#scan=/.test(location.hash) || state.adminTab) route(); });
+  window.addEventListener('hashchange', () => { if (location.hash === '#admin' || /^#(scan|q)=/.test(location.hash) || (state.adminTab && !/^#q=/.test(location.hash))) route(); });
   window.PolymathTest = { version: TEST_PAGE_VERSION, _state: state, _reportHtml: reportHtml };
   route();
 })();

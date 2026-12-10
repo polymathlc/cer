@@ -1204,6 +1204,114 @@ function adminResultMail(test, student, link, adminLink) {
 }
 
 // ═══════════════════════════════════════════════════════════
+// 📋 The question record: every question a student has done, one row each
+// ═══════════════════════════════════════════════════════════
+// Zhi Kai, 10 Dec 2026: "I want a table under each students account that can be
+// printed with: S/n, date, topic, concept, mistake type, marks obtained, full marks
+// (auto assign if needed), question link (I click and I can access the question, I can
+// click multiple to export for printing), original (for original screenshot)".
+//
+// One row for every question of every test on the student's record that has been
+// handed in (on the screen, on paper or scanned), oldest first so the S/n runs in the
+// order the work was done. Practice sheets are included and say so.
+//   topic        the test item's topic
+//   concept      the MOE learning objective it was filed under (the first one), else
+//                the item's own label
+//   mistake type the marker's error type (concept, method, careless, incomplete,
+//                misread, blank); the teacher can set or change it on the table
+//                (studentRecordError). A question with full marks has none.
+//   full marks   the marks the question carries. When a question has none (an old
+//                scan, a bank question without marks) they are assigned the way a
+//                scanned paper is: an option question 1 mark (Maths) or 2 (Science), a
+//                written one 1 mark per answer part, at least 2. Shown as "auto".
+//   question     a link, /test/#q=ABC-DEF.3, that opens the question on the teacher's
+//                page (question, answer, the student's answer, feedback); ticked rows
+//                print as a worksheet (with an answer key) or as a review sheet.
+//   original     what the student actually wrote: the scanned page cut to the question,
+//                the whole printed page, or the pen working and the typed answer.
+const RECORD_ERROR_TYPES = Object.freeze(['concept', 'method', 'careless', 'incomplete', 'misread', 'blank']);
+const RECORD_ERROR_SHORT = Object.freeze({ concept: 'Concept', method: 'Method', careless: 'Careless', incomplete: 'Incomplete', misread: 'Misread', blank: 'Left blank', none: '', '': '' });
+const RECORD_STATUSES = Object.freeze(['done', 'marking']);
+function autoFullMarks(item, subject) {
+  const given = Number(item && item.marks);
+  if (given > 0) return { marks: given, auto: false };
+  if (item && item.kind === 'mcq') return { marks: subject === 'science' ? 2 : 1, auto: true };
+  const boxes = (item && item.view && item.view.boxes) || [];
+  const fromBoxes = boxes.reduce((s, b) => s + (Number(b && b.marks) || 0), 0);
+  if (fromBoxes > 0) return { marks: fromBoxes, auto: true };
+  return { marks: Math.max(2, boxes.length), auto: true };
+}
+// Where the student's own work for question n is: the scanned page(s) and the box of
+// the question on it, or the screen (pen and typing).
+function recordOriginal(test, item, n, answer) {
+  const mode = test.mode === 'paper' || test.mode === 'scan' ? test.mode : 'screen';
+  let pages = answer && answer.scan && Array.isArray(answer.pages) ? answer.pages.filter(p => Number.isInteger(p) && p > 0).slice(0, 6) : [];
+  if (!pages.length && Number.isInteger(item.scanPage) && item.scanPage > 0) pages = [item.scanPage];
+  if (!pages.length && mode === 'paper' && test.paper) pages = pagesOf(test.paper, n).slice(0, 3);
+  const box = item.crop && Array.isArray(item.crop.box) && item.crop.box.length === 4 ? item.crop.box : null;
+  if (pages.length) return { kind: mode === 'scan' ? 'scan' : 'paper', pages, box: pages.length === 1 ? box : null };
+  return { kind: 'screen', pages: [], box: null };
+}
+function recordLink(code, n) { return PAGE_URL + '#q=' + showCode(code) + '.' + n; }
+function questionRecord(tests, state = {}, { withKeys = true } = {}) {
+  const rows = [];
+  const done = tests.filter(t => RECORD_STATUSES.includes(t.status) && (t.questions || []).length)
+    .map(t => ({ t, when: toMillis(t.submittedAt) || toMillis(t.markedAt) || toMillis(t.createdAt) }))
+    .sort((a, b) => a.when - b.when || String(a.t.code).localeCompare(String(b.t.code)));
+  for (const { t, when } of done) {
+    const results = t.results || {};
+    t.questions.forEach((item, i) => {
+      const n = i + 1;
+      const r = results[n] || null;
+      const marked = !!(r && typeof r.score === 'number');
+      const full = autoFullMarks(item, t.subject);
+      const outOf = marked && Number(r.outOf) > 0 ? Number(r.outOf) : full.marks;
+      const score = marked ? round1(r.score) : null;
+      const right = marked && score >= outOf;
+      let error = marked && !right ? (ERROR_TYPES.includes(r.error) && r.error !== 'none' ? r.error : r.verdict === 'blank' ? 'blank' : '') : '';
+      if (right) error = '';
+      const key = mistakeKey(t.code, n);
+      const s = state[key] || {};
+      // The concept: the objective the item carries, else the one the marker filed it
+      // under (as the report does), else none.
+      let los = (item.los || []).map(o => ({ id: o.id, text: o.text }));
+      if (!los.length && r && r.lo) {
+        const filed = t.subject === 'math' ? LoMarks.objective(r.lo) : null;
+        if (filed) los = [{ id: filed.id, text: filed.text }];
+        else if (r.loText) los = [{ id: r.lo, text: r.loText }];
+      }
+      const row = {
+        key, code: t.code, show: showCode(t.code), n, label: item.label || '', dateMs: when, subject: t.subject, level: item.level || t.level || '', mode: t.mode === 'paper' || t.mode === 'scan' ? t.mode : 'screen',
+        practice: !!t.practice, title: (t.student && t.student.title) || '', topic: item.topic || '', concept: los.length ? los[0].text : '', concepts: los,
+        error, errorLabel: error ? ERROR_WORDS[error] : '', errorShort: RECORD_ERROR_SHORT[error] || '', errorBy: r && r.errorBy ? r.errorBy : (r && r.error ? 'marker' : ''),
+        marked, score, outOf, autoFull: !(marked && Number(r.outOf) > 0) && full.auto, verdict: marked ? r.verdict || (right ? 'correct' : score > 0 ? 'partial' : 'wrong') : 'unmarked',
+        status: right || !marked ? '' : (MISTAKE_STATUSES.includes(s.status) ? s.status : 'open'),
+        kind: item.kind, marks: outOf, view: item.view, src: item.src,
+        read: marked ? r.read || '' : '', feedback: marked ? r.feedback || '' : '', mistake: marked ? r.mistake || '' : '',
+        original: recordOriginal(t, item, n, null), link: recordLink(t.code, n)
+      };
+      if (withKeys) {
+        row.right = item.kind === 'mcq' && item.key && item.key.option ? { option: item.key.option, text: item.key.model || '' } : { text: (item.key && (item.key.model || item.key.expected)) || '' };
+        row.answerKey = item.key ? { option: item.key.option || null, model: item.key.model || '', guide: item.key.guide || '', image: item.key.image || '', cer: item.key.cer || [] } : null;
+      }
+      rows.push(row);
+    });
+  }
+  rows.forEach((row, i) => { row.sn = i + 1; });
+  return rows;
+}
+// The numbers over the record: questions, marks, and the mistakes by type and topic.
+function recordSummary(rows) {
+  const marked = rows.filter(r => r.marked);
+  const got = round1(marked.reduce((s, r) => s + r.score, 0)), total = round1(marked.reduce((s, r) => s + r.outOf, 0));
+  const types = {};
+  for (const r of marked) if (r.error) { const e = types[r.error] || { type: r.error, label: ERROR_WORDS[r.error], count: 0, lost: 0 }; e.count++; e.lost = round1(e.lost + r.outOf - r.score); types[r.error] = e; }
+  return { questions: rows.length, marked: marked.length, right: marked.filter(r => r.score >= r.outOf).length, got, total, pct: pct(got, total),
+    tests: new Set(rows.map(r => r.code)).size, autoFull: rows.filter(r => r.autoFull).length, unsorted: marked.filter(r => r.score < r.outOf && !r.error).length,
+    types: Object.values(types).sort((a, b) => b.lost - a.lost) };
+}
+
+// ═══════════════════════════════════════════════════════════
 // The service
 // ═══════════════════════════════════════════════════════════
 // store: diagnostic-test-store.js. ai: createChungGpt (daily-question-ai.js), or null.
@@ -1893,6 +2001,48 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
     }
     return [...by.values()].sort((a, b) => b.open - a.open || a.topic.localeCompare(b.topic));
   }
+  // One question from the record (the /test/#q=ABC-DEF.3 link): the question, the key,
+  // the student's answer and where the original work is.
+  async function recordQuestion(body) {
+    checkKeys(body, ['action', 'code', 'n']);
+    const test = await adminTest(body.code);
+    const n = Math.floor(Number(body.n));
+    const item = (test.questions || [])[n - 1];
+    if (!item) fail('invalid-question');
+    const answers = await store.getAnswers(test.code);
+    const raw = answers[n] || null;
+    const a = cleanAnswer(raw, item);
+    let s = null;
+    if (test.studentId) { try { s = await store.getStudent(test.studentId); } catch (error) { s = null; } }
+    const [row] = questionRecord([Object.assign({}, test, { status: 'done', questions: test.questions.slice(0, n) })], (s && s.mistakes) || {}).slice(-1);
+    row.sn = 0;
+    return { ok: true, test: { code: test.code, show: showCode(test.code), status: test.status, subject: test.subject, level: test.level, mode: row.mode, count: test.questions.length,
+      student: test.student || {}, studentId: test.studentId || '', studentName: (s && s.name) || (test.student && test.student.name) || '' },
+      question: Object.assign(row, { answer: { choice: a.choice, texts: a.texts, inks: Object.keys(a.inks), scan: !!(raw && raw.scan) },
+        original: recordOriginal(test, item, n, raw), options: item.kind === 'mcq' ? (item.view.options || []).map(o => o.text) : [] }) };
+  }
+  // The teacher sets (or clears) the mistake type of one question.
+  async function recordError(body, email, at) {
+    checkKeys(body, ['action', 'code', 'n', 'error']);
+    const test = await adminTest(body.code);
+    const n = Math.floor(Number(body.n));
+    const item = (test.questions || [])[n - 1];
+    if (!item) fail('invalid-question');
+    const error = String(body.error || '');
+    if (error && !RECORD_ERROR_TYPES.includes(error)) fail('invalid-error-type');
+    const results = Object.assign({}, test.results || {});
+    const was = results[n];
+    if (!was || typeof was.score !== 'number') throw new ShopError(409, 'not-marked');
+    results[n] = Object.assign({}, was, { error: error || 'none', errorBy: error ? 'teacher' : '', errorSetBy: email, errorSetAt: at });
+    const fields = { results };
+    if (test.errors) fields.errors = errorSummary(test, results);
+    await store.updateTest(test.code, fields);
+    Object.assign(test, fields);
+    let s = null;
+    if (test.studentId) { try { s = await store.getStudent(test.studentId); } catch (e) { s = null; } }
+    const [row] = questionRecord([Object.assign({}, test, { status: 'done', questions: test.questions.slice(0, n) })], (s && s.mistakes) || {}).slice(-1);
+    return { ok: true, row };
+  }
   async function studentAdmin(action, body, email, at) {
     if (action === 'studentList') {
       checkKeys(body, ['action']);
@@ -1943,6 +2093,15 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
       // Already marked: the result goes to admin@ now.
       if (test.status === 'done' && !test.adminMailedAt) await mailAdmin(test, at);
       return adminDetail(test, at);
+    }
+    if (action === 'studentRecord') {
+      // 📋 The question record: every question the student has done, one row each.
+      checkKeys(body, ['action', 'id']);
+      const s = await studentById(body.id);
+      const tests = await store.listTestsByStudent(s.id);
+      const rows = questionRecord(tests, s.mistakes || {});
+      return { ok: true, now: at, student: studentCard(s), rows, summary: recordSummary(rows), loginUrl: PAGE_URL + '?s=' + s.id,
+        errorTypes: RECORD_ERROR_TYPES.map(type => ({ type, label: ERROR_WORDS[type] })) };
     }
     if (action === 'studentPractice') {
       checkKeys(body, ['action', 'id', 'keys', 'subject', 'count']);
@@ -2269,6 +2428,10 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, verifyIdT
         await store.clearScans(test.code);
         if (test.paper) await store.updateTest(test.code, { paper: Object.assign({}, test.paper, { scanned: 0 }) });
         out = await adminDetail(await adminTest(body.code), at);
+      } else if (action === 'recordQuestion') {
+        out = await recordQuestion(body);
+      } else if (action === 'recordError') {
+        out = await recordError(body, email, at);
       } else if (/^student[A-Z]/.test(action)) {
         out = await studentAdmin(action, body, email, at);
         if (!out) fail('unknown-action');
@@ -2384,5 +2547,6 @@ module.exports = {
   STUDENTS, ADMIN_RESULTS_EMAIL, STUDENT_ID, newStudentId, newPin, pinHash, studentCard, studentProgress, mistakeBank, mistakeCounts, nextMistakeState, adminResultMail, mistakeKey,
   PAGE_SYSTEM, pagePrompt, cleanPage, readLevel, matchTopic, scanItem, SCAN_ANY_SYSTEM, scanAnyPrompt, cleanScanAny, studentFromPages,
   cleanBox, ERROR_TYPES, ERROR_WORDS, errorSummary, ANALYSIS_SYSTEM, analysisPrompt, cleanAnalysis, MATH_TOPICS, SCIENCE_TOPICS,
+  RECORD_ERROR_TYPES, autoFullMarks, recordOriginal, recordLink, questionRecord, recordSummary,
   createDiagnosticTestService
 };

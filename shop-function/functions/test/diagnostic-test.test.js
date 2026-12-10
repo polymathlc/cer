@@ -1060,3 +1060,98 @@ test('📝 practice sheets from the mistake bank move mistakes on when marked', 
   assert.equal(r.body.test.practice.count, Math.min(5, bank.length));
   assert.equal(r.body.test.studentId, me.id);
 });
+
+test('📋 the question record: one row per question, auto full marks, mistake types, links, originals', async () => {
+  const h = harness();
+  const made = (await h.admin({ action: 'studentCreate', name: 'Eva Tan', level: 'P5', subjects: ['math'] })).body;
+  const id = made.student.id;
+  // Only the teacher reads it.
+  assert.equal((await h.admin({ action: 'studentRecord', id }, STRANGER_TOKEN)).statusCode, 403);
+  let rec = await h.admin({ action: 'studentRecord', id });
+  assert.equal(rec.statusCode, 200, JSON.stringify(rec.body));
+  assert.deepEqual([rec.body.rows.length, rec.body.summary.questions], [0, 0]);
+  assert.deepEqual(rec.body.errorTypes.map(e => e.type), ['concept', 'method', 'careless', 'incomplete', 'misread', 'blank']);
+  // Two tests, the second one later: the S/n runs oldest first, across tests.
+  const t1 = await newTest(h, { studentId: id, name: 'Eva Tan', bookingCode: '' });
+  await sitAndSubmit(h, t1.test.show);
+  const t2 = await newTest(h, { studentId: id, name: 'Eva Tan', bookingCode: '' });
+  const later = h.store.tests.get(t2.test.code);
+  await sitAndSubmit(h, t2.test.show, { rightMcq: true });
+  h.store.tests.get(t2.test.code).submittedAt = (h.store.tests.get(t1.test.code).submittedAt || NOW) + 86400000;
+  const notYet = await newTest(h, { studentId: id, name: 'Eva Tan', bookingCode: '' });
+  rec = await h.admin({ action: 'studentRecord', id });
+  const rows = rec.body.rows;
+  const c1 = h.store.tests.get(t1.test.code).questions.length, c2 = later.questions.length;
+  assert.equal(rows.length, c1 + c2, 'every question of every handed-in test, none of the test not sat yet');
+  assert.ok(!rows.some(r => r.code === notYet.test.code));
+  assert.deepEqual(rows.map(r => r.sn), rows.map((r, i) => i + 1));
+  assert.ok(rows.slice(0, c1).every(r => r.code === t1.test.code) && rows.slice(c1).every(r => r.code === t2.test.code), 'oldest test first');
+  assert.ok(rows.every(r => r.topic && r.outOf > 0 && r.link === D.PAGE_URL + '#q=' + D.showCode(r.code) + '.' + r.n));
+  assert.ok(rows.some(r => r.concept), 'concepts from the learning objectives');
+  assert.ok(rows.every(r => r.original.kind === 'screen'));
+  assert.ok(rows.every(r => r.answerKey && r.view && r.right));
+  // A wrong option marked by the key has no type until the teacher sets one; right ones never do.
+  const wrong = rows.find(r => r.marked && r.score < r.outOf);
+  const right = rows.find(r => r.marked && r.score >= r.outOf);
+  assert.ok(wrong && right);
+  assert.equal(right.error, '');
+  assert.equal(right.status, '');
+  assert.equal(wrong.status, 'open', 'the mistake bank state goes with it');
+  const s = rec.body.summary;
+  assert.equal(s.questions, rows.length);
+  assert.equal(s.tests, 2);
+  assert.equal(s.got, Math.round(rows.filter(r => r.marked).reduce((a, r) => a + r.score, 0) * 10) / 10);
+  // The teacher sets a mistake type; a wrong value and an unmarked question are refused.
+  assert.equal((await h.admin({ action: 'recordError', code: wrong.code, n: wrong.n, error: 'silly' })).body.error, 'invalid-error-type');
+  assert.equal((await h.admin({ action: 'recordError', code: wrong.code, n: wrong.n, error: 'careless' }, STRANGER_TOKEN)).statusCode, 403);
+  let set = await h.admin({ action: 'recordError', code: wrong.code, n: wrong.n, error: 'careless' });
+  assert.equal(set.statusCode, 200, JSON.stringify(set.body));
+  assert.deepEqual([set.body.row.error, set.body.row.errorShort, set.body.row.errorBy], ['careless', 'Careless', 'teacher']);
+  assert.equal(h.store.tests.get(wrong.code).results[wrong.n].error, 'careless');
+  rec = await h.admin({ action: 'studentRecord', id });
+  assert.equal(rec.body.rows.find(r => r.key === wrong.key).error, 'careless');
+  assert.ok(rec.body.summary.types.some(t => t.type === 'careless' && t.count >= 1));
+  set = await h.admin({ action: 'recordError', code: wrong.code, n: wrong.n, error: '' });
+  assert.equal(set.body.row.error, '', 'cleared');
+  // The link opens the question: the view, the key, the student's answer, the original.
+  const q = await h.admin({ action: 'recordQuestion', code: D.showCode(wrong.code), n: wrong.n });
+  assert.equal(q.statusCode, 200, JSON.stringify(q.body));
+  assert.equal(q.body.test.studentId, id);
+  assert.equal(q.body.test.studentName, 'Eva Tan');
+  assert.equal(q.body.question.n, wrong.n);
+  assert.equal(q.body.question.key, wrong.key);
+  assert.ok(q.body.question.view && q.body.question.answerKey && q.body.question.answer);
+  assert.equal(q.body.question.original.kind, 'screen');
+  assert.equal((await h.admin({ action: 'recordQuestion', code: wrong.code, n: 99 })).body.error, 'invalid-question');
+  assert.equal((await h.admin({ action: 'recordQuestion', code: wrong.code, n: 1 }, STRANGER_TOKEN)).statusCode, 403);
+});
+
+test('📋 full marks are assigned when a question has none; the original points at the scan', () => {
+  assert.deepEqual(D.autoFullMarks({ marks: 3, kind: 'open' }, 'math'), { marks: 3, auto: false });
+  assert.deepEqual(D.autoFullMarks({ kind: 'mcq' }, 'math'), { marks: 1, auto: true });
+  assert.deepEqual(D.autoFullMarks({ kind: 'mcq' }, 'science'), { marks: 2, auto: true });
+  assert.deepEqual(D.autoFullMarks({ kind: 'open', view: { boxes: [{ marks: 1 }, { marks: 2 }] } }, 'science'), { marks: 3, auto: true });
+  assert.deepEqual(D.autoFullMarks({ kind: 'open', view: { boxes: [{}, {}, {}] } }, 'science'), { marks: 3, auto: true });
+  assert.deepEqual(D.autoFullMarks({ kind: 'open', view: {} }, 'math'), { marks: 2, auto: true });
+  const at = NOW;
+  const tests = [
+    { code: 'BBBBBB', status: 'done', subject: 'science', level: 'P5', mode: 'scan', submittedAt: at + 1000, student: { name: 'X' },
+      questions: [{ src: 'scan', id: 'p2-1', topic: 'Cells', kind: 'open', marks: 0, view: { blocks: [], boxes: [{ part: '', marks: 0 }] }, scanPage: 2, crop: { box: [100, 50, 400, 950] }, key: {} }],
+      results: { 1: { score: 1, verdict: 'partial', error: 'incomplete', lo: '', by: 'scan' } } },
+    { code: 'AAAAAA', status: 'done', subject: 'math', level: 'P5', mode: 'paper', submittedAt: at, student: { name: 'X' }, paper: { pages: [{ q: [] }, { q: [1] }, { q: [1, 2] }] },
+      questions: [{ src: 'math', id: 'm1', topic: 'Fractions', kind: 'open', marks: 2, view: { blocks: [] }, los: [{ id: 'P5-1', text: 'divide fractions' }], key: { model: '3/4' } },
+        { src: 'math', id: 'm2', topic: 'Ratio', kind: 'mcq', marks: 1, view: { blocks: [], options: [{ text: 'a' }, { text: 'b' }] }, key: { option: 2 } }],
+      results: { 1: { score: 2, outOf: 2, verdict: 'correct', error: 'none' }, 2: { score: 0, outOf: 1, verdict: 'blank' } } },
+    { code: 'CCCCCC', status: 'cancelled', subject: 'math', questions: [{ topic: 'x', kind: 'mcq', marks: 1, view: {} }] }
+  ];
+  const rows = D.questionRecord(tests, { AAAAAA_2: { status: 'fixed' } });
+  assert.deepEqual(rows.map(r => r.key), ['AAAAAA_1', 'AAAAAA_2', 'BBBBBB_1'], 'by date; cancelled tests left out');
+  assert.deepEqual(rows.map(r => r.sn), [1, 2, 3]);
+  assert.deepEqual([rows[0].error, rows[0].concept, rows[0].original.kind, rows[0].original.pages], ['', 'divide fractions', 'paper', [2, 3]]);
+  assert.deepEqual([rows[1].error, rows[1].status, rows[1].original.pages], ['blank', 'fixed', [3]], 'a blank answer is "Left blank"');
+  assert.deepEqual([rows[2].outOf, rows[2].autoFull, rows[2].error, rows[2].errorShort], [2, true, 'incomplete', 'Incomplete']);
+  assert.deepEqual(rows[2].original, { kind: 'scan', pages: [2], box: [100, 50, 400, 950] });
+  const sum = D.recordSummary(rows);
+  assert.deepEqual([sum.questions, sum.marked, sum.right, sum.got, sum.total, sum.tests, sum.autoFull], [3, 3, 1, 3, 5, 2, 1]);
+  assert.deepEqual(sum.types.map(t => t.type).sort(), ['blank', 'incomplete']);
+});
