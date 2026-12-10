@@ -11,7 +11,7 @@ import * as M from './online-video-marks-core.mjs';
 
 const require = createRequire(import.meta.url);
 function loadBrowser(file, name) {
-  const ctx = { window: {}, console, URL };
+  const ctx = { window: {}, console, URL, URLSearchParams };
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(readFileSync(new URL('../online/' + file, import.meta.url), 'utf8'), ctx);
@@ -301,4 +301,75 @@ test("the Videos tab's question buttons: newest lesson first, each question once
   assert.deepEqual(plain(Core.videoJumps([], docs)), []);
   // A watch link straight to the question.
   assert.equal(Core.watchLink('ws1', { rec: 'r1', t: 65, course: 'c1' }), 'watch.html?ws=ws1&rec=r1&t=65&c=c1');
+});
+
+/* ═════════ 📝 The lesson summary (v2) ═════════ */
+test('a video read by v1 only gets its summary written', () => {
+  const now = Date.UTC(2026, 11, 10, 12);
+  const lessons = [{ id: 'a', at: 2 }, { id: 'b', at: 1 }, { id: 'c', at: 0 }];
+  const docs = {
+    a: { status: 'done', v: 1, marks: [{ t: 1000, q: 1 }] },                   // v1: summary only
+    b: { status: 'done', v: M.VERSION, marks: [], summary: { overview: 'x' } }, // done
+    c: { status: 'done', v: 1 }                                                  // no marks kept: the whole read
+  };
+  const todo = M.pickTodo(lessons, docs, now, { max: 10 });
+  assert.deepEqual(todo.map(l => [l.id, l.mode || 'full']), [['a', 'summary'], ['c', 'full']]);
+});
+
+test('the words go to the summary in half-minute blocks, cut evenly when very long', () => {
+  const words = [{ start: 0, text: 'Today' }, { start: 10, text: 'ratio.' }, { start: 31, text: 'Question 1.' }, { start: 95, text: 'Model.' }];
+  assert.deepEqual(M.speechBlocks(words), ['[0:00] Today ratio.', '[0:31] Question 1.', '[1:35] Model.']);
+  const long = Array.from({ length: 400 }, (_, i) => ({ start: i * 31, text: 'x'.repeat(2000) }));
+  const blocks = M.speechBlocks(long);
+  assert.equal(blocks.length, 400);
+  assert.ok(blocks.reduce((n, l) => n + l.length + 1, 0) <= M.SUMMARY_CHARS_MAX + 400);
+  assert.ok(blocks.every(l => /^\[\d+:\d{2}(:\d{2})?\] /.test(l)));
+  const p = M.summaryPrompt({ name: 'P5 WS 3', index: [{ page: 1, q: 1, parts: [], topic: 'Ratio' }], words, marks: [{ t: 31000, q: 1, part: '' }], durationS: 600 });
+  assert.match(p, /Page 1: Q1 — Ratio/);
+  assert.match(p, /0:31 Q1/);
+  assert.match(p, /\[1:35\] Model\./);
+  assert.match(p, /"overview"/);
+  assert.match(p, /10:00 long/);
+});
+
+test("the AI's summary is checked: times inside the video, real questions only", () => {
+  const s = M.cleanSummary({
+    overview: '  We learnt   ratio. ',
+    points: [
+      { t: 95, q: 1, text: 'Draw the model first.' },
+      { t: '0:10', q: 7, text: 'Question 7 is not on this worksheet.' },
+      { t: 9999, q: 1, text: 'after the end' },
+      { t: 20, text: '' },
+      'junk'
+    ],
+    takeaways: ['Units first', '', 'Check the total']
+  }, 600, [{ q: 1 }]);
+  assert.deepEqual(s, { overview: 'We learnt ratio.', points: [{ t: 10000, q: 0, text: 'Question 7 is not on this worksheet.' }, { t: 95000, q: 1, text: 'Draw the model first.' }], takeaways: ['Units first', 'Check the total'] });
+  assert.equal(M.cleanSummary({ points: [] }, 600, []), null);
+  assert.equal(M.cleanSummary(null, 600, []), null);
+  assert.equal(M.doneDoc({ lesson: { kind: 'live' }, wss: [], marks: [], pages: [], summary: s }).summary, s);
+});
+
+test('the video page and the Summary tab read a summary the same way', () => {
+  const lessonClock = loadBrowser('lesson-clock.js', 'PolymathLessonClock');
+  const ctx = { console, URL, PolymathLessonClock: lessonClock };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(readFileSync(new URL('../online/portal-core.js', import.meta.url), 'utf8'), ctx);
+  const Core = ctx.PolymathOnlineCore;
+  const doc = { status: 'done', summary: { overview: 'Ratio and models.', points: [{ t: 95000, q: 1, text: 'Draw the model.' }, { t: 5000, q: 0, text: 'What we do today.' }, { t: -1, text: 'x' }, { t: 7000, text: '   ' }], takeaways: ['Units first'] } };
+  assert.deepEqual(plain(W.summaryOf(doc, 0)), plain(Core.summaryOf(doc, 0)));
+  assert.deepEqual(plain(W.summaryOf(doc, 0).points.map(p => p.t)), [5000, 95000]);
+  assert.equal(W.summaryOf({ status: 'working', summary: doc.summary }, 0), null);
+  assert.equal(W.summaryOf({ status: 'done' }, 0), null);
+  assert.equal(W.summaryPointAt(W.summaryOf(doc, 0), 6000), 0);
+  assert.equal(W.summaryPointAt(W.summaryOf(doc, 0), 100000), 1);
+  assert.equal(W.summaryPointAt(W.summaryOf(doc, 0), 1000), -1);
+  // The Summary tab, and the way to the video and back.
+  assert.deepEqual(plain(Core.STUDENT_TABS.map(t => t[0])), ['worksheets', 'answers', 'videos', 'summary', 'timeline']);
+  assert.equal(Core.studentTab('#summary'), 'summary');
+  assert.equal(Core.watchLink('ws1', { rec: 'r1', t: 95, course: 'c1', from: 'summary' }), 'watch.html?ws=ws1&rec=r1&t=95&c=c1&from=summary');
+  assert.equal(W.watchLink('ws1', { rec: 'r1', t: 95, course: 'c1', from: 'summary' }), 'watch.html?ws=ws1&rec=r1&t=95&c=c1&from=summary');
+  assert.equal(W.readQuery('?ws=ws1&from=summary').from, 'summary');
+  assert.equal(W.readQuery('?ws=ws1&from=evil').from, '');
 });

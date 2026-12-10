@@ -1214,6 +1214,8 @@
     if (opts.course && WATCH_WS_RE.test(String(opts.course))) url += '&c=' + encodeURIComponent(opts.course);
     // 🔗 v1.17.0: the lessons are another class's (shared), on worksheet `src`.
     if (opts.src && opts.src !== wsId && WATCH_WS_RE.test(String(opts.src))) url += '&src=' + encodeURIComponent(opts.src);
+    // 📝 v1.27.0: opened from the Summary tab: the video page offers the way back.
+    if (opts.from === 'summary') url += '&from=summary';
     return url;
   }
   /* ---- 🎬 The worksheet's video page: the SAME page as the QR code ----
@@ -1413,6 +1415,7 @@
     ['worksheets', 'Worksheets', '📄'],
     ['answers', 'Answer keys', '🔑'],
     ['videos', 'Videos', '▶'],
+    ['summary', 'Summary', '📝'],   // 📝 v1.27.0: the AI's lesson summaries
     ['timeline', 'Timeline', '🗓']
   ];
   function studentTab(value) {
@@ -1532,6 +1535,47 @@
       }).map(function (m) { return { label: m.label, q: m.q, page: m.page, topic: m.topic, seconds: Math.floor(m.t / 1000) }; });
       return { rec: r.id, at: Number(r.at) || 0, day: r.at ? formatDay(r.at) : '', jumps: jumps };
     }).filter(function (l) { return l.jumps.length; }).sort(function (a, b) { return b.at - a.at; });
+  }
+
+  /* 📝 The lesson summary (v1.6.0 / portal v1.27.0): `summary` on
+     onlineVideoMarks/{recording id}, written by the same hourly AI run:
+     { overview, points: [{ t: ms, q, text }], takeaways: [text] }.
+     Read leniently, the same way on the video page and in the Summary tab
+     (the tests compare). Null when there is none. */
+  function summaryOf(doc, durationMs) {
+    var s = doc && typeof doc === 'object' && doc.status === 'done' && doc.summary && typeof doc.summary === 'object' ? doc.summary : null;
+    if (!s) return null;
+    var max = durationMs > 0 ? durationMs : 8 * 60 * 60 * 1000;
+    var clean = function (v, n) {
+      var t = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+      return t.length > n ? t.slice(0, n - 1).trim() + '…' : t;
+    };
+    var points = (Array.isArray(s.points) ? s.points : []).filter(function (p) {
+      return p && typeof p === 'object' && isFinite(Number(p.t)) && Number(p.t) >= 0 && Number(p.t) <= max && clean(p.text, 320);
+    }).map(function (p) {
+      var q = Math.floor(Number(p.q) || 0);
+      return { t: Math.round(Number(p.t)), q: q >= 1 && q <= 999 ? q : 0, text: clean(p.text, 320) };
+    }).sort(function (a, b) { return a.t - b.t; }).slice(0, 30);
+    var overview = clean(s.overview, 700);
+    var takeaways = (Array.isArray(s.takeaways) ? s.takeaways : []).map(function (x) { return clean(x, 200); }).filter(Boolean).slice(0, 6);
+    if (!points.length && !overview) return null;
+    return { overview: overview, points: points, takeaways: takeaways };
+  }
+  /* 📝 Summary tab rows: one per worksheet with a summarised lesson, like the
+     Videos tab ("This lesson" first, then the latest), each with its lessons
+     newest first: { id, seq, name, current, shared, lessons: [{ rec, at, day,
+     overview, points: [{ seconds, q, text }], takeaways }] }. */
+  function summaryRows(course, items, aiDocs) {
+    aiDocs = aiDocs || {};
+    return videoRows(course, items).map(function (row) {
+      var lessons = (row.recordings || []).map(function (r) {
+        var s = summaryOf(aiDocs[r.id], 0);
+        if (!s) return null;
+        return { rec: r.id, at: r.at, day: r.at ? formatDay(r.at) : '', overview: s.overview, takeaways: s.takeaways,
+          points: s.points.map(function (p) { return { seconds: Math.floor(p.t / 1000), q: p.q, text: p.text }; }) };
+      }).filter(Boolean).sort(function (a, b) { return b.at - a.at; });
+      return { id: row.id, seq: row.seq, name: row.name, current: row.current, shared: row.shared, lessons: lessons };
+    }).filter(function (row) { return row.lessons.length; });
   }
 
   // Every Polymath Online email goes out as the centre's own address, whichever
@@ -2000,7 +2044,7 @@
     archivedDaysOf: archivedDaysOf, isDayArchived: isDayArchived, archivedCount: archivedCount, archiveUpdate: archiveUpdate,
     visibleRecordings: visibleRecordings, visibleAnswerKeys: visibleAnswerKeys, archivedItems: archivedItems,
     STUDENT_TABS: STUDENT_TABS, studentTab: studentTab, worksheetRows: worksheetRows, answerKeyRows: answerKeyRows, videoRows: videoRows,
-    aiJumpsOf: aiJumpsOf, videoJumps: videoJumps,
+    aiJumpsOf: aiJumpsOf, videoJumps: videoJumps, summaryOf: summaryOf, summaryRows: summaryRows,
     lessonRecordings: lessonRecordings, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
     SENDER_EMAIL: SENDER_EMAIL, SENDER_NAME: SENDER_NAME, portalMail: portalMail,
     inviteLink: inviteLink, inviteEmail: inviteEmail, mailtoLink: mailtoLink, inviteStatusLabel: inviteStatusLabel,

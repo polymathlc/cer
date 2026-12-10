@@ -30,7 +30,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var BUCKETS = ['mathgen--app.firebasestorage.app', 'mathgen--app.appspot.com'];
   var STORAGE_HOST = 'firebasestorage.googleapis.com';
   var STORAGE_DIR = 'pdf-annotator/';
@@ -424,6 +424,36 @@
     if (s === 'skipped') return '🤖 AI skipped this video';
     return '🤖 Waiting for the next AI run (hourly)';
   }
+  /* 📝 The lesson summary (v1.6.0 / portal v1.27.0): `summary` on
+     onlineVideoMarks/{recording id}, written by the same hourly AI run:
+     { overview, points: [{ t: ms, q, text }], takeaways: [text] }.
+     Read leniently, the same way on the video page and in the Summary tab
+     (the tests compare). Null when there is none. */
+  function summaryOf(doc, durationMs) {
+    var s = doc && typeof doc === 'object' && doc.status === 'done' && doc.summary && typeof doc.summary === 'object' ? doc.summary : null;
+    if (!s) return null;
+    var max = durationMs > 0 ? durationMs : 8 * 60 * 60 * 1000;
+    var clean = function (v, n) {
+      var t = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+      return t.length > n ? t.slice(0, n - 1).trim() + '…' : t;
+    };
+    var points = (Array.isArray(s.points) ? s.points : []).filter(function (p) {
+      return p && typeof p === 'object' && isFinite(Number(p.t)) && Number(p.t) >= 0 && Number(p.t) <= max && clean(p.text, 320);
+    }).map(function (p) {
+      var q = Math.floor(Number(p.q) || 0);
+      return { t: Math.round(Number(p.t)), q: q >= 1 && q <= 999 ? q : 0, text: clean(p.text, 320) };
+    }).sort(function (a, b) { return a.t - b.t; }).slice(0, 30);
+    var overview = clean(s.overview, 700);
+    var takeaways = (Array.isArray(s.takeaways) ? s.takeaways : []).map(function (x) { return clean(x, 200); }).filter(Boolean).slice(0, 6);
+    if (!points.length && !overview) return null;
+    return { overview: overview, points: points, takeaways: takeaways };
+  }
+  // The summary point playing at `t` (ms): its index, or -1.
+  function summaryPointAt(summary, t) {
+    var at = -1;
+    ((summary && summary.points) || []).forEach(function (p, i) { if (p.t <= t + 250) at = i; });
+    return at;
+  }
   // The topic of the question playing at `t`, or ''.
   function topicAt(marks, t) {
     var q = marks ? questionAt(marks.questions, t) : null;
@@ -597,6 +627,8 @@
     if (opts.t > 0) url += '&t=' + Math.floor(opts.t);
     if (opts.course && WS_RE.test(str(opts.course))) url += '&c=' + encodeURIComponent(opts.course);
     if (opts.src && opts.src !== wsId && WS_RE.test(str(opts.src))) url += '&src=' + encodeURIComponent(opts.src);
+    // 📝 v1.6.0: opened from the Summary tab: the page offers the way back.
+    if (opts.from === 'summary') url += '&from=summary';
     return url;
   }
   // The page's own query: { ws, day, rec, t, course } — anything malformed is dropped.
@@ -614,7 +646,8 @@
       // 🔗 v1.3.0 (portal v1.17.0): the lessons are another class's, recorded
       // on worksheet `src`, which the class of `ws` shares. Only ever honoured
       // when that class really shares it (portal-core `shareAllows`).
-      src: WS_RE.test(src) && src !== ws ? src : ''
+      src: WS_RE.test(src) && src !== ws ? src : '',
+      from: q.get('from') === 'summary' ? 'summary' : ''
     };
   }
   // "Where was I" on this device: { rec, t } per worksheet, kept small.
@@ -703,6 +736,7 @@
     lessonName: lessonName, totalSeconds: totalSeconds, startIndex: startIndex, nextIndex: nextIndex, prevIndex: prevIndex,
     questionNumber: questionNumber, questionMarks: questionMarks, pageMarks: pageMarks, marksOf: marksOf, emptyMarks: emptyMarks,
     aiMarksOf: aiMarksOf, aiStatusText: aiStatusText, topicAt: topicAt, aiLabel: aiLabel,
+    summaryOf: summaryOf, summaryPointAt: summaryPointAt,
     pageAt: pageAt, questionAt: questionAt, chapterAt: chapterAt, nowText: nowText, percentAt: percentAt, labelled: labelled,
     strip: strip, createReplay: createReplay, onPage: onPage, safeColor: safeColor, arrowHead: arrowHead,
     watchLink: watchLink, readQuery: readQuery, spotKey: spotKey, readSpot: readSpot,

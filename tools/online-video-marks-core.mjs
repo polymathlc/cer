@@ -22,7 +22,8 @@
 // This file holds the rules and no I/O, so tools/online-video-marks-tests.mjs
 // pins every one of them in Node.
 
-export const VERSION = 1;
+// v2 (2026-12-10): every video also gets a lesson summary (summaryPrompt).
+export const VERSION = 2;
 export const COLLECTION = 'onlineVideoMarks';
 export const BUCKETS = ['mathgen--app.firebasestorage.app', 'mathgen--app.appspot.com'];
 export const STORAGE_DIR = 'pdf-annotator/';
@@ -43,7 +44,7 @@ export const WINDOW_FRAMES_MAX = 28;
 export const THUMB_W = 32, THUMB_H = 18;
 
 // What the run does per hour.
-export const LESSONS_PER_RUN = 4;
+export const LESSONS_PER_RUN = 12;     // the run's 42-minute budget stops it sooner when videos are long
 export const ATTEMPTS_MAX = 3;
 export const RETRY_AFTER_MS = 5 * 60 * 60 * 1000;    // a failed video is tried again after 5 hours
 export const WORKING_STALE_MS = 2 * 60 * 60 * 1000;  // a "working" left by a run that died
@@ -162,7 +163,8 @@ export function pickTodo(lessons, docs, nowMs, opts = {}) {
     if (d.redo === true) { asked.push(Object.assign({ redoAt: millisOf(d.redoAt) }, l)); continue; }
     if (d.status === 'done' && num(d.v, 0) >= VERSION) continue;
     if (d.status === 'skipped') continue;
-    if (d.status === 'done') { fresh.push(l); continue; }        // an older version of this run
+    // Read by v1 (question marks only): only the summary is still to write.
+    if (d.status === 'done') { fresh.push(Array.isArray(d.marks) && !d.summary ? Object.assign({ mode: 'summary' }, l) : l); continue; }
     const attempts = num(d.attempts, 0);
     if (attempts >= ATTEMPTS_MAX) continue;
     if (d.status === 'working' || d.status === 'queued' || nowMs - millisOf(d.triedAt) >= RETRY_AFTER_MS) retry.push(l);
@@ -410,8 +412,9 @@ export function cleanTranscript(reply, offsetS) {
 }
 
 /* ═════════ What is saved ═════════ */
-export function doneDoc({ lesson, wss, marks, pages, model, durationMs, frames, words, indexSize }) {
+export function doneDoc({ lesson, wss, marks, pages, model, durationMs, frames, words, indexSize, summary }) {
   return {
+    summary: summary || null,
     status: 'done', v: VERSION, kind: lesson.kind, wss: [...new Set(wss)].filter(id => WS_RE.test(id)).slice(0, 50),
     durationMs: Math.max(0, Math.round(num(durationMs, 0))), marks, pages, model: str(model).slice(0, 60),
     frames: Math.max(0, frames | 0), words: Math.max(0, words | 0), indexSize: Math.max(0, indexSize | 0),
@@ -422,4 +425,70 @@ export function doneDoc({ lesson, wss, marks, pages, model, durationMs, frames, 
 export function errorCode(err) {
   const c = str(err && (err.code || err.name)).replace(/[^A-Za-z0-9_+:-]/g, '').slice(0, 40);
   return c || 'failed';
+}
+
+/* ═════════ 📝 The lesson summary (v2) ═════════
+   Zhi Kai, 2026-12-10: "Also automatically summarise the lesson … The summary
+   has timestamps; when clicked, they play the video of whatever I said at
+   that time stamp, and they can easily go back to the summary."
+   One Chung GPT call per video, on everything the teacher said (with times),
+   the question marks already found and the worksheet's question index. Saved
+   beside the marks as `summary: { overview, points: [{ t: ms, q, text }],
+   takeaways: [text] }`. */
+export const SUMMARY_POINTS_MAX = 24;
+export const SUMMARY_TEXT_MAX = 320;
+export const SUMMARY_CHARS_MAX = 140000;
+// Speech in blocks of about 30 seconds: "[12:30] words…".
+export function speechBlocks(words, blockS = 30) {
+  const out = [];
+  let cur = null;
+  for (const w of words || []) {
+    if (!cur || w.start - cur.start >= blockS) { cur = { start: w.start, text: [] }; out.push(cur); }
+    cur.text.push(w.text);
+  }
+  let lines = out.map(b => '[' + clock(b.start) + '] ' + b.text.join(' ').replace(/\s+/g, ' ').trim());
+  // A very long lesson: every block keeps its start, the words are cut evenly.
+  let total = lines.reduce((n, l) => n + l.length + 1, 0);
+  if (total > SUMMARY_CHARS_MAX) {
+    const each = Math.max(60, Math.floor(SUMMARY_CHARS_MAX / Math.max(1, lines.length)) - 1);
+    lines = lines.map(l => (l.length > each ? l.slice(0, each - 1) + '…' : l));
+  }
+  return lines;
+}
+export function summaryPrompt({ name, index, words, marks, durationS }) {
+  const lines = [];
+  lines.push('You are writing a revision summary of a recorded lesson from Polymath Learning Centre (Singapore), for the primary school students who were in it.');
+  lines.push('Worksheet' + (name ? ' "' + clip(name, 80) + '"' : '') + '. Its questions, page by page:');
+  lines.push(indexText(index));
+  if (marks && marks.length) lines.push('When each worksheet question starts in the video: ' + marks.map(m => clock(m.t / 1000) + ' Q' + m.q + (m.part ? '(' + m.part + ')' : '')).join(', ') + '.');
+  lines.push('');
+  lines.push('Everything the teacher said' + (durationS ? ' (the video is ' + clock(durationS) + ' long)' : '') + ', as [time] words:');
+  for (const l of speechBlocks(words)) lines.push(l);
+  lines.push('');
+  lines.push('Write the summary a student would use to revise:');
+  lines.push('- "overview": 2 to 4 sentences on what the lesson covered.');
+  lines.push('- "points": 6 to ' + SUMMARY_POINTS_MAX + ' points in the order they were taught. Each is one or two short sentences on a method, a key step, a rule, a common mistake or an answer the teacher explained, with "t" = the second in the video where the teacher starts saying it (take it from the [time] marks), and "q" = the worksheet question number it belongs to, or 0.');
+  lines.push('- "takeaways": 2 to 5 short things to remember.');
+  lines.push('Write in simple English for a 10 to 12 year old, in the teacher\'s own methods and words where you can. Only what was really said; leave out small talk, attendance and anything about a particular student.');
+  lines.push('Reply with JSON only: {"overview":"…","points":[{"t":95,"q":1,"text":"…"}],"takeaways":["…"]}');
+  return lines.join('\n');
+}
+export function cleanSummary(reply, durationS, index) {
+  if (!reply || typeof reply !== 'object') return null;
+  const known = new Set((index || []).map(r => r.q));
+  const max = durationS > 0 ? durationS : MS_MAX / 1000;
+  const points = [];
+  for (const p of Array.isArray(reply.points) ? reply.points : []) {
+    if (!p || typeof p !== 'object') continue;
+    const t = secondsOf(p.t), text = clip(p.text, SUMMARY_TEXT_MAX);
+    if (t < 0 || t > max || !text) continue;
+    let q = Math.floor(num(p.q, 0));
+    if (q < 1 || q > 999 || (known.size && !known.has(q))) q = 0;
+    points.push({ t: Math.round(t * 1000), q, text });
+  }
+  points.sort((a, b) => a.t - b.t);
+  const overview = clip(reply.overview, 700);
+  const takeaways = (Array.isArray(reply.takeaways) ? reply.takeaways : []).map(x => clip(x, 200)).filter(Boolean).slice(0, 6);
+  if (!points.length && !overview) return null;
+  return { overview, points: points.slice(0, SUMMARY_POINTS_MAX), takeaways };
 }
