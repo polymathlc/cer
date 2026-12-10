@@ -63,7 +63,8 @@ function fakeStore() {
   const tests = new Map(), answers = new Map(), limits = new Map(), mail = new Map(), scans = new Map(), students = new Map(), bookings = JSON.parse(JSON.stringify(BOOKINGS));
   const clone = v => JSON.parse(JSON.stringify(v));
   return {
-    tests, answers, limits, mail, scans, students, bookings, bankLoads: 0,
+    tests, answers, limits, mail, scans, students, bookings, bankLoads: 0, rapid: [],
+    async findFromTest(code) { return clone(this.rapid.filter(f => f.data.fromTest && f.data.fromTest.code === code)); },
     async loadMathBank() { this.bankLoads++; return { questions: clone(MATH_QUESTIONS), keys: clone(MATH_KEYS) }; },
     async loadCerBank() { this.bankLoads++; return { questions: clone(CER_QUESTIONS), topicLevels: {}, objectives: null }; },
     async getTest(code) { const t = tests.get(code); return t ? clone(t) : null; },
@@ -1154,4 +1155,69 @@ test('📋 full marks are assigned when a question has none; the original points
   const sum = D.recordSummary(rows);
   assert.deepEqual([sum.questions, sum.marked, sum.right, sum.got, sum.total, sum.tests, sum.autoFull], [3, 3, 1, 3, 5, 2, 1]);
   assert.deepEqual(sum.types.map(t => t.type).sort(), ['blank', 'incomplete']);
+});
+
+test('⚡ scanned questions rebuilt by Rapid add take the app look; marks and the original stay', async () => {
+  const h = harness();
+  const made = (await h.admin({ action: 'studentCreate', name: 'Fay Lim', level: 'P5', subjects: ['math', 'science'] })).body;
+  const t1 = await newTest(h, { studentId: made.student.id, name: 'Fay Lim', bookingCode: '' });
+  await sitAndSubmit(h, t1.test.show);
+  const code = t1.test.code;
+  // Pretend questions 1 and 2 were read off a scan (only the words).
+  const stored = h.store.tests.get(code);
+  stored.questions[0] = Object.assign({}, stored.questions[0], { src: 'scan', id: 'p1-1', scanPage: 1, crop: { box: [10, 10, 300, 990] }, kind: 'open',
+    view: { blocks: [{ t: 'text', text: 'Which is a good conductor? [Diagram: four objects]' }], boxes: [{ part: '', marks: 0 }] } });
+  stored.questions[1] = Object.assign({}, stored.questions[1], { src: 'scan', id: 'p1-2', scanPage: 1 });
+  const marksBefore = [stored.questions[0].marks, stored.questions[1].marks];
+  const resultsBefore = JSON.stringify(stored.results);
+  // Only the teacher asks; nonsense numbers are refused.
+  assert.equal((await h.admin({ action: 'rebuildAsk', code, ns: [1, 2] }, STRANGER_TOKEN)).statusCode, 403);
+  assert.equal((await h.admin({ action: 'rebuildAsk', code, ns: [0, 999] })).body.error, 'invalid-question');
+  let r = await h.admin({ action: 'rebuildAsk', code: t1.test.show, ns: [1, 2] });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body.asked, [1, 2]);
+  // Nothing made yet: both still pending, and the record says so.
+  r = await h.admin({ action: 'rebuildSync', code });
+  assert.deepEqual([r.body.rebuilt, r.body.pending], [[], [1, 2]]);
+  let rec = (await h.admin({ action: 'studentRecord', id: made.student.id })).body.rows;
+  const row1 = rec.find(x => x.code === code && x.n === 1);
+  assert.deepEqual([row1.scanned, row1.asked, row1.rebuilt], [true, true, null]);
+  // Rapid add made them: Q1 in /cer vetting, Q2 approved into the /math bank (answers kept apart).
+  const cer = JSON.parse(JSON.stringify(CER_QUESTIONS[0]));
+  h.store.rapid.push({ bank: 'cer', where: 'vetting', id: 'v1', data: Object.assign(cer, { id: 'v1', fromTest: { code, n: 1, at: NOW } }), key: null });
+  const m = JSON.parse(JSON.stringify(MATH_QUESTIONS[3]));
+  h.store.rapid.push({ bank: 'math', where: 'vetting', id: 'mv2', data: Object.assign(JSON.parse(JSON.stringify(m)), MATH_KEYS.m4, { id: 'mv2', fromTest: { code, n: 2, at: NOW } }), key: null });
+  h.store.rapid.push({ bank: 'math', where: 'bank', id: 'mb2', data: Object.assign(m, { id: 'mb2', fromTest: { code, n: 2, at: NOW - 1000 } }), key: MATH_KEYS.m4 });
+  r = await h.admin({ action: 'rebuildSync', code });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.deepEqual([r.body.rebuilt.sort(), r.body.pending], [[1, 2], []]);
+  const after = h.store.tests.get(code);
+  const [q1, q2] = after.questions;
+  assert.deepEqual(q1.rebuilt && [q1.rebuilt.bank, q1.rebuilt.where, q1.rebuilt.id], ['cer', 'vetting', 'v1']);
+  assert.equal(q1.kind, 'mcq');
+  assert.deepEqual(q1.view.options.map(o => o.text), ['Wood', 'Metal', 'Plastic', 'Air'], 'the app\'s options');
+  assert.equal(q1.key.option, 2);
+  assert.match(q1.scanView.view.blocks[0].text, /\[Diagram/, 'the transcription is kept');
+  assert.deepEqual([q1.src, q1.scanPage, q1.crop.box], ['scan', 1, [10, 10, 300, 990]], 'the scan and its cut stay: the original');
+  assert.deepEqual([q2.rebuilt.where, q2.rebuilt.id], ['bank', 'mb2'], 'an approved copy wins over vetting');
+  assert.ok(q2.view.blocks.some(b => b.t === 'image'), 'the app\'s picture');
+  assert.equal(q2.key.expected, '$12.50');
+  assert.deepEqual([q1.marks, q2.marks], marksBefore, 'the marks it was marked out of stay');
+  assert.equal(JSON.stringify(after.results), resultsBefore, 'the marking stays');
+  assert.equal(after.rebuildAsk, null, 'nothing left to wait for');
+  // Again: nothing new.
+  assert.deepEqual((await h.admin({ action: 'rebuildSync', code })).body.rebuilt, []);
+  // The record, the question link and the mistake bank show the app's question.
+  rec = (await h.admin({ action: 'studentRecord', id: made.student.id })).body.rows;
+  const r1 = rec.find(x => x.code === code && x.n === 1);
+  assert.deepEqual([r1.rebuilt.bank, r1.asked, r1.kind], ['cer', false, 'mcq']);
+  assert.deepEqual(r1.original.pages, [1], 'the original is still the scanned page');
+  const q = (await h.admin({ action: 'recordQuestion', code, n: 1 })).body.question;
+  assert.deepEqual(q.options, ['Wood', 'Metal', 'Plastic', 'Air']);
+  // An item the app cannot serve is left as it was.
+  assert.equal(D.rebuiltItem({ bank: 'cer', data: { id: 'x', blocks: [] } }), null);
+  assert.equal(D.rebuiltItem({ bank: 'other', data: {} }), null);
+  const pick = D.pickRebuilt([{ where: 'vetting', id: 'a', data: { fromTest: { n: 3, at: 5 } } }, { where: 'vetting', id: 'b', data: { fromTest: { n: 3, at: 9 } } }, { where: 'vetting', id: 'c', data: { fromTest: { n: 'x' } } }]);
+  assert.deepEqual([...pick.keys()], [3]);
+  assert.equal(pick.get(3).id, 'b', 'the newest');
 });

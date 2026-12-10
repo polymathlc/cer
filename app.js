@@ -21284,6 +21284,61 @@ function rapidAddFiles(files, how) {
   return imgs + pdfs;
 }
 
+// ═══════════════════════════════════════════════════════════
+// 🩺 Questions from /test, through ⚡ Rapid add (Zhi Kai, 10 Dec 2026)
+// ═══════════════════════════════════════════════════════════
+// "Questions use the rapid add technology of the /math and /cer to generate a new
+// question; they will appear exactly as it would in CER or math app. Then I can
+// practice them with the students."
+//
+// polymathlc.com.sg/test opens this app at #rapid-from-test and, once this window
+// says it is ready, posts the pictures of scanned questions (each cut from the
+// student's scanned page). They go through the ONE DOOR every Rapid add route uses
+// (startRapidJob), so they are read, cropped, answered, filed and checked exactly
+// like a screenshot pasted on the pad, and land in vetting like any other. Each
+// question carries `fromTest: { code, n }` so /test can find it and use it in
+// place of its scanned text. Only polymathlc.com.sg may post, and only an
+// administrator who is signed in here can add questions.
+const RAPID_FROM_TEST_ORIGINS = ['https://polymathlc.com.sg', 'https://www.polymathlc.com.sg'];
+(function rapidFromTest() {
+  if (typeof window === 'undefined' || !/[#&]rapid-from-test\b/.test(location.hash || '')) return;
+  let taken = false;
+  const wait = (test, ms) => new Promise(resolve => {
+    const t0 = Date.now();
+    const tick = () => { let ok = false; try { ok = !!test(); } catch (e) { ok = false; } if (ok) resolve(true); else if (Date.now() - t0 > ms) resolve(false); else setTimeout(tick, 400); };
+    tick();
+  });
+  window.addEventListener('message', async e => {
+    const d = e.data;
+    if (!RAPID_FROM_TEST_ORIGINS.includes(e.origin) || !d || d.type !== 'polymath-test-rapid' || taken) return;
+    if (!Array.isArray(d.items) || !d.items.length || d.items.length > 40) return;
+    taken = true;
+    const reply = msg => { try { e.source.postMessage(Object.assign({ type: 'polymath-test-rapid-status' }, msg), e.origin); } catch (err) { /* /test was closed */ } };
+    reply({ state: 'signing-in' });
+    const ready = await wait(() => typeof currentUser !== 'undefined' && currentUser && currentUser.uid && (typeof _isAdmin === 'function' ? _isAdmin() : true) && !!(window.__aiReady && window.__aiReady()), 120000);
+    if (!ready) { reply({ state: 'failed', error: 'Sign in here with your admin account, then press ⚡ Rapid add again on /test.' }); taken = false; return; }
+    try { openRapidAdd(); } catch (err) { /* the pad is optional: the jobs run either way */ }
+    const levels = (typeof TOPIC_LEVELS !== 'undefined' ? TOPIC_LEVELS : []);
+    let queued = 0;
+    for (const it of d.items) {
+      if (!it || typeof it.dataUrl !== 'string' || !/^data:image\/(jpeg|png);base64,/.test(it.dataUrl) || it.dataUrl.length > 12e6) continue;
+      const code = String(it.code || '').replace(/[^A-Z0-9]/g, '').slice(0, 8), n = Math.floor(Number(it.n));
+      if (!code || !(n >= 1 && n <= 99)) continue;
+      const blob = await (await fetch(it.dataUrl)).blob();
+      const file = new File([blob], 'test-' + code + '-q' + n + '.jpg', { type: blob.type || 'image/jpeg' });
+      const lv = levels.indexOf(String(it.level || '')) >= 0 ? String(it.level) : null;
+      startRapidJob(file, lv, { fromTest: { code, n, at: Date.now() }, source: '/test ' + code.slice(0, 3) + '-' + code.slice(3) + ' Q' + n });
+      queued++;
+    }
+    reply({ state: 'queued', count: queued });
+  });
+  // Say "ready" until /test answers (it may still be loading the pictures).
+  const ping = () => { if (!taken && window.opener) { try { window.opener.postMessage({ type: 'polymath-test-rapid-ready' }, '*'); } catch (e) { /* closed */ } } };
+  ping();
+  const timer = setInterval(() => { if (taken) clearInterval(timer); else ping(); }, 1000);
+  setTimeout(() => clearInterval(timer), 10 * 60000);
+})();
+
 function _rapidQueuePdf(file, level, release, key) {
   if (_rapidCloudEnabled()) {
     if (key) showToast('🔑 The answer key is not used for PDFs processed online — the AI writes those answers', 'info');
@@ -22390,6 +22445,7 @@ async function processRapidJob(jobId, file, batchLevel, opts) {
       // 3) Promote to a real Vetting question and persist. Done per question
       //    rather than in a batch at the end, so a failure on question 4 cannot
       //    lose the three that already read perfectly.
+      if (o.fromTest) q.fromTest = o.fromTest;   // 🩺 sent from /test: it finds the question by this
       _tagDuplicate(q);   // flag if it looks like a question already in the bank
       vettingList.unshift(q);
       _rapidJustAdded.add(q.id);
