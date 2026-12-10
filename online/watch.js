@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.3.0';
+  var APP_VERSION = 'v1.5.0';  // v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
   var W = window.PolymathWatchCore;
   var Core = window.PolymathOnlineCore;
 
@@ -19,6 +19,9 @@
   var COURSES = 'onlineCourses';
   var MEMBERS = 'onlineMembers';
   var STUDENT_ACCESS = 'studentAccess';
+  // 🤖 v1.5.0: the AI's marks of each video, written by the hourly
+  // "Polymath Online video timestamps" run (tools/online-video-marks.mjs).
+  var VIDEO_MARKS = 'onlineVideoMarks';
   var PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   var UP_NEXT_SECONDS = 4;
@@ -46,6 +49,8 @@
     index: -1,
     marks: {},              // lesson id → marks (once its manifest is read)
     manifests: {},          // lesson id → Promise<manifest|null>
+    ai: {},                 // lesson id → Promise<the AI's marks> (watch-core aiMarksOf)
+    aiRaw: {},              // lesson id → the AI's marks, once read
     replays: {},            // lesson id → replay player
     knownMs: [],            // the real length of each lesson, once its media says
     found: null,            // { course, seq } — the class it is watched from
@@ -253,9 +258,22 @@
     }
     return state.manifests[lesson.id];
   }
+  // 🤖 v1.5.0: the AI's marks of one lesson (never fatal: no marks is fine).
+  function aiOf(lesson) {
+    if (!state.ai[lesson.id]) {
+      state.ai[lesson.id] = db.collection(VIDEO_MARKS).doc(lesson.id).get().then(function (snap) {
+        return W.aiMarksOf(snap.exists ? snap.data() : null, lesson.durationMs);
+      }).catch(function (err) {
+        console.warn('AI timestamps could not be read', lesson.id, err);
+        return W.aiMarksOf(null, lesson.durationMs);
+      }).then(function (ai) { state.aiRaw[lesson.id] = ai; return ai; });
+    }
+    return state.ai[lesson.id];
+  }
   function marksFor(lesson) {
-    return manifestOf(lesson).then(function (m) {
-      var marks = m ? W.marksOf(m, lesson.durationMs) : W.emptyMarks();
+    return Promise.all([manifestOf(lesson), aiOf(lesson)]).then(function (both) {
+      var m = both[0], ai = both[1];
+      var marks = m || (ai && (ai.questions.length || ai.pages.length)) ? W.marksOf(m, lesson.durationMs, ai) : W.emptyMarks();
       state.marks[lesson.id] = marks;
       if (m && m.timeline && lesson.kind !== 'screen' && !state.replays[lesson.id]) {
         try { state.replays[lesson.id] = W.createReplay(m.timeline); } catch (e) { console.warn('Writing not replayable', e); }
@@ -480,6 +498,9 @@
     var marks = state.marks[l.id];
     var t = nowMs();
     var now = marks ? W.nowText(marks, t) : '';
+    // 🤖 v1.5.0: the question's topic beside it ("Q3 · page 2 · Ratio of marbles").
+    var topic = marks && now ? W.topicAt(marks, t) : '';
+    if (topic && /^Q/.test(now)) now += ' · ' + topic;
     $('nowMark').textContent = now;
     show('nowMark', !!now);
     $('nowTitle').textContent = l.name;
@@ -506,7 +527,7 @@
       marks.questions.forEach(function (q, i) {
         var left = W.percentAt(q.t, d);
         tickHtml += '<span class="tick" style="left:' + left + '%"></span>';
-        qHtml += '<button type="button" class="qmark' + (show2[i] ? '' : ' is-quiet') + '" style="left:' + left + '%" data-t="' + q.t + '" title="' + h(q.label + ' · ' + W.formatTime(q.t / 1000) + (q.page ? ' · page ' + q.page : '')) + '" aria-label="' + h('Jump to ' + q.label + ' at ' + W.formatTime(q.t / 1000)) + '">' + h(q.label) + '</button>';
+        qHtml += '<button type="button" class="qmark' + (show2[i] ? '' : ' is-quiet') + (q.ai ? ' is-ai' : '') + '" style="left:' + left + '%" data-t="' + q.t + '" title="' + h(q.label + ' · ' + W.formatTime(q.t / 1000) + (q.page ? ' · page ' + q.page : '') + (q.topic ? ' · ' + q.topic : '')) + '" aria-label="' + h('Jump to ' + q.label + (q.page ? ' on page ' + q.page : '') + ' at ' + W.formatTime(q.t / 1000)) + '">' + h(q.label) + '</button>';
       });
       marks.pages.forEach(function (p, i) {
         var left = W.percentAt(p.t, d), right = W.percentAt(p.until, d);
@@ -518,7 +539,14 @@
     $('seekTicks').innerHTML = tickHtml;
     $('pageRow').innerHTML = pageHtml;
     var none = !marks || (!marks.questions.length && !marks.pages.length);
-    $('markNote').textContent = !marks ? 'Reading the question marks…' : none ? 'This lesson has no question marks.' : 'Tap a question or a page on the timeline to jump there.';
+    // 🤖 v1.5.0: where the marks came from, and the AI's progress on a video it has not read yet.
+    var ai = l ? state.aiRaw[l.id] : null;
+    var admin = !!(state.user && isAdminEmail(state.user.email));
+    var aiNote = ai ? W.aiStatusText(ai, admin) : '';
+    var note = !marks ? 'Reading the question marks…'
+      : none ? (aiNote && ai.status !== 'done' ? aiNote : 'This lesson has no question marks.')
+      : 'Tap a question or a page on the timeline to jump there.' + (marks.source === 'ai' || marks.source === 'both' ? ' Questions found by AI from the video.' : '');
+    $('markNote').textContent = note;
     $('seek').setAttribute('aria-valuemax', String(Math.floor(d / 1000)));
     renderTime();
   }
@@ -593,6 +621,29 @@
     if (i !== state.index) load(i, { play: true });
   });
 
+  /* 🤖 v1.5.0: an admin asks the AI to read a video (again) at its next run.
+     The run takes asked videos first (tools/online-video-marks.mjs). */
+  function askAiAgain(id, btn) {
+    if (!state.user || !isAdminEmail(state.user.email)) return;
+    if (btn) btn.disabled = true;
+    var ws = query.src || query.ws;
+    db.collection(VIDEO_MARKS).doc(id).set({
+      redo: true,
+      redoAt: firebase.firestore.FieldValue.serverTimestamp(),
+      redoBy: String(state.user.email || '').toLowerCase(),
+      status: 'queued',
+      wss: firebase.firestore.FieldValue.arrayUnion(ws)
+    }, { merge: true }).then(function () {
+      state.aiRaw[id] = Object.assign({}, state.aiRaw[id] || W.aiMarksOf(null, 0), { status: 'queued' });
+      toast('The AI reads this video at its next run (within the hour).');
+      renderList(); renderBar();
+    }).catch(function (err) {
+      console.warn('Could not ask the AI', err);
+      toast('Could not ask the AI: ' + (err && err.message || err));
+      if (btn) btn.disabled = false;
+    });
+  }
+
   /* ================= The list of lessons and their chapters ================= */
   function renderList() {
     var html = '';
@@ -613,13 +664,22 @@
         '</button>';
       if (marks && marks.chapters.length) {
         html += '<ol class="chaps" aria-label="Questions and pages in this lesson">' + marks.chapters.map(function (c, k) {
-          return '<li><button type="button" class="chap chap-' + c.kind + '" data-i="' + i + '" data-t="' + c.t + '" data-ch="' + k + '">' +
+          return '<li><button type="button" class="chap chap-' + c.kind + (c.topic ? ' has-topic' : '') + '" data-i="' + i + '" data-t="' + c.t + '" data-ch="' + k + '"' + (c.topic ? ' title="' + h(c.label + ' · ' + c.topic) + '"' : '') + '>' +
             '<span class="chap-label">' + h(c.label) + '</span>' +
             (c.kind === 'question' && c.page ? '<span class="chap-page">p' + c.page + '</span>' : '') +
+            (c.topic ? '<span class="chap-topic">' + h(c.topic) + '</span>' : '') +
             '<span class="chap-time">' + W.formatTime(c.t / 1000) + '</span></button></li>';
         }).join('') + '</ol>';
-      } else if (!marks && l.manifestUrl) {
+      } else if (!marks) {
         html += '<div class="chaps-wait">Reading its questions…</div>';
+      }
+      // 🤖 v1.5.0: how far the AI is with this video; admins can ask it to read again.
+      var ai = state.aiRaw[l.id];
+      var admin = !!(state.user && isAdminEmail(state.user.email));
+      var aiNote = ai && marks ? W.aiStatusText(ai, admin) : '';
+      if (aiNote && (admin || !marks.questions.length)) {
+        html += '<div class="ai-note">' + h(aiNote) +
+          (admin ? ' <button type="button" class="ai-redo" data-redo="' + h(l.id) + '">' + (ai.status === 'done' || ai.status === 'failed' || ai.status === 'skipped' ? '↻ Read again' : '⏩ Read it first') + '</button>' : '') + '</div>';
       }
       html += '</li>';
     });
@@ -629,6 +689,8 @@
     renderNow();
   }
   $('lessonList').addEventListener('click', function (e) {
+    var redo = e.target.closest('[data-redo]');
+    if (redo) { askAiAgain(redo.dataset.redo, redo); return; }
     var chap = e.target.closest('.chap');
     if (chap) {
       var i = Number(chap.dataset.i), t = Number(chap.dataset.t) / 1000;

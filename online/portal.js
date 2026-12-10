@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.25.0';  // v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.26.0';  // v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -55,6 +55,7 @@
     invites: [],
     members: [],
     docs: {},                  // worksheet id → pdfAnnotator data
+    videoMarks: {},            // 🤖 recording id → onlineVideoMarks data (null: none yet)
     docsLoading: {},
     recordings: {},            // worksheet id → its recorded lessons, newest first
     adminTab: 'overview',
@@ -1079,6 +1080,44 @@
     return html + '</section>';
   }
 
+  /* 🤖 v1.26.0: the AI's question timestamps of these lessons, read once each
+     (onlineVideoMarks/{recording id}); the tab re-renders when they arrive. */
+  var videoMarksAsked = {};
+  function ensureVideoMarks(ids) {
+    var want = (ids || []).filter(function (id) { return id && !videoMarksAsked[id]; });
+    if (!want.length) return;
+    want.forEach(function (id) { videoMarksAsked[id] = true; });
+    Promise.all(want.map(function (id) {
+      return db.collection('onlineVideoMarks').doc(id).get().then(function (snap) {
+        state.videoMarks[id] = snap.exists ? snap.data() : null;
+      }).catch(function (err) {
+        console.warn('AI timestamps could not be read for ' + id, err);
+        state.videoMarks[id] = null;
+      });
+    })).then(function () { queueRender(); });
+  }
+  // "Jump to a question": the newest lesson's questions, older lessons folded.
+  function videoJumpsHtml(row, course) {
+    var lessons = Core.videoJumps(row.recordings, state.videoMarks);
+    if (!lessons.length) return '';
+    var src = row.shared && row.shared.ws;
+    var one = function (l) {
+      return '<div class="st-jumps-day">' + (lessons.length > 1 || l.day ? '<span class="st-jumps-when">' + h(l.day || 'Lesson') + '</span>' : '') +
+        '<span class="st-jumps-list">' + l.jumps.map(function (j) {
+          var href = Core.watchLink(row.id, { rec: l.rec, t: j.seconds, course: course && course.id, src: src || '' });
+          var tip = j.label + (j.page ? ' · page ' + j.page : '') + (j.topic ? ' · ' + j.topic : '') + ' · ' + Core.formatDuration(j.seconds);
+          return '<a class="st-jump" href="' + h(href) + '" data-tooltip="' + h(tip) + '" aria-label="' + h('Watch ' + tip) + '">' +
+            '<b>' + h(j.label) + '</b>' + (j.page ? '<span class="st-jump-page">p' + j.page + '</span>' : '') +
+            (j.topic ? '<span class="st-jump-topic">' + h(j.topic) + '</span>' : '') +
+            '<span class="st-jump-time">' + h(Core.formatDuration(j.seconds)) + '</span></a>';
+        }).join('') + '</span></div>';
+    };
+    var more = lessons.slice(1);
+    return '<div class="st-jumps" aria-label="Jump to a question in the video"><div class="st-jumps-head">🤖 Jump to a question</div>' + one(lessons[0]) +
+      (more.length ? '<details class="st-jumps-more"><summary>' + more.length + ' earlier ' + (more.length === 1 ? 'lesson' : 'lessons') + '</summary>' + more.map(one).join('') + '</details>' : '') +
+      '</div>';
+  }
+
   /* ▶ Videos: one row per worksheet with recorded lessons. Watch plays every
      lesson on it in order on the video page (watch.html), never Ans Key;
      the class-day links start from that day. */
@@ -1090,6 +1129,7 @@
       html += stEmpty('▶', 'No lesson videos yet', 'The videos of each lesson appear here after the class.');
       return html + '</section>';
     }
+    ensureVideoMarks(rows.reduce(function (all, r) { return all.concat((r.recordings || []).map(function (x) { return x.id; })); }, []));
     html += '<ol class="st-rows">' + rows.map(function (row) {
       var sub = row.count + (row.count === 1 ? ' video' : ' videos') + (row.seconds ? ' · ' + Core.formatDuration(row.seconds) : '');
       var days = row.days.length > 1
@@ -1100,7 +1140,7 @@
       return '<li class="st-row' + (row.current ? ' is-now' : '') + '">' +
         '<span class="st-num" aria-hidden="true">' + (row.seq + 1) + '</span>' +
         '<div class="st-main"><div class="st-name">' + h(row.name) + '</div>' +
-          '<div class="st-sub">' + (row.current ? '<span class="st-tag st-tag-now">This lesson</span>' : '') + '<span>' + h(sub) + '</span>' + sharedNoteHtml(row.shared, 'lesson videos') + '</div>' + days + '</div>' +
+          '<div class="st-sub">' + (row.current ? '<span class="st-tag st-tag-now">This lesson</span>' : '') + '<span>' + h(sub) + '</span>' + sharedNoteHtml(row.shared, 'lesson videos') + '</div>' + days + videoJumpsHtml(row, course) + '</div>' +
         '<div class="st-acts">' +
           '<a class="btn st-btn st-btn-play" href="' + h(watchHref(row.id, course, '', row.shared && row.shared.ws)) + '" aria-label="Watch the videos of ' + h(row.name) + '"><span aria-hidden="true">▶</span> Watch</a>' +
         '</div></li>';

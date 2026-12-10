@@ -30,7 +30,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.3.0';
+  var VERSION = '1.5.0';
   var BUCKETS = ['mathgen--app.firebasestorage.app', 'mathgen--app.appspot.com'];
   var STORAGE_HOST = 'firebasestorage.googleapis.com';
   var STORAGE_DIR = 'pdf-annotator/';
@@ -308,12 +308,43 @@
      Chapters are what the list under the player shows: every question,
      with the page it is on, and a page of its own wherever the lesson
      turns to a page before any question on it is marked. */
-  function marksOf(manifest, durationMs) {
+  function marksOf(manifest, durationMs, ai) {
     var timeline = manifest && manifest.timeline;
-    var dur = durationMs > 0 ? durationMs : (timeline && num(timeline.duration, 0)) || 0;
+    var dur = durationMs > 0 ? durationMs : (timeline && num(timeline.duration, 0)) || (ai && ai.durationMs) || 0;
     var steps = manifest && manifest.steps;
     var questions = questionMarks(steps, dur);
     var pages = pageMarks(timeline, dur, steps);
+    var source = questions.length || pages.length ? 'teacher' : '';
+    /* 🤖 v1.4.0: the AI's marks (tools/online-video-marks.mjs, Firestore
+       onlineVideoMarks/{recording id}). The AI watched the video, listened
+       to the teacher and read the worksheet, and wrote down when each
+       question starts and which page is on screen. The teacher's own marks
+       (Ans Key's ⏱ Lesson steps and the recorded view) are exact, so they
+       win where they exist; the AI fills what they lack (every live class
+       video, old lessons) and gives every question its short topic. */
+    var aim = ai && ai.questions ? ai : null;
+    if (aim) {
+      if (!questions.length && aim.questions.length) {
+        questions = aim.questions.filter(function (q) { return !dur || q.t <= dur; }).map(function (q) {
+          return { t: q.t, q: q.q, label: q.label, page: q.page, topic: q.topic, ai: true };
+        });
+        source = source ? 'both' : 'ai';
+      } else if (questions.length) {
+        // The teacher's marks keep their times; the AI only adds the topic.
+        questions.forEach(function (q) {
+          var best = null;
+          aim.questions.forEach(function (a) {
+            if (a.q !== q.q) return;
+            if (!best || Math.abs(a.t - q.t) < Math.abs(best.t - q.t)) best = a;
+          });
+          if (best && best.topic) q.topic = best.topic;
+        });
+      }
+      if (!pages.length && aim.pages.length) {
+        pages = pageMarks({ events: aim.pages.map(function (p) { return { type: 'view', t: p.t, view: { page: p.page } }; }) }, dur, null);
+        source = source === 'teacher' ? 'both' : (source || 'ai');
+      }
+    }
     questions.forEach(function (q) { if (!q.page) q.page = pageAt(pages, q.t); });
     var chapters = [];
     pages.forEach(function (p) {
@@ -322,11 +353,82 @@
       var soon = questions.some(function (q) { return q.page === p.page && q.t >= p.t - 500 && q.t - p.t < 8000; });
       if (!soon) chapters.push({ t: p.t, label: 'Page ' + p.page, kind: 'page', q: 0, page: p.page });
     });
-    questions.forEach(function (q) { chapters.push({ t: q.t, label: q.label, kind: 'question', q: q.q, page: q.page }); });
+    questions.forEach(function (q) {
+      var c = { t: q.t, label: q.label, kind: 'question', q: q.q, page: q.page };
+      if (q.topic) c.topic = q.topic;
+      chapters.push(c);
+    });
     chapters.sort(function (a, b) { return a.t - b.t || (a.kind === 'page' ? -1 : 1); });
-    return { questions: questions, pages: pages, chapters: chapters.slice(0, MARKS_MAX) };
+    var out = { questions: questions, pages: pages, chapters: chapters.slice(0, MARKS_MAX) };
+    if (source) out.source = source;
+    return out;
   }
   function emptyMarks() { return { questions: [], pages: [], chapters: [] }; }
+
+  /* ================= 🤖 The AI's marks (v1.4.0) =================
+     Firestore onlineVideoMarks/{recording id}, written only by the hourly
+     "Polymath Online video timestamps" run (tools/online-video-marks.mjs):
+       { status: 'done'|'working'|'failed'|'skipped', v, wss: [worksheet ids],
+         durationMs, model, doneAt,
+         marks: [{ t: ms, q, part, page, topic }],   // a question starts
+         pages: [{ t: ms, page }] }                   // a page comes on screen
+     Read leniently: a mark this page cannot use is dropped, never fatal. */
+  var AI_TOPIC_MAX = 60;
+  var PART_RE = /^[a-h]$|^(?:i{1,3}|iv|v|vi)$/;
+  function aiPart(v) {
+    var p = str(v).trim().toLowerCase().replace(/[()\s]/g, '');
+    return PART_RE.test(p) ? p : '';
+  }
+  function aiLabel(q, part) { return 'Q' + q + (part ? '(' + part + ')' : ''); }
+  function aiMarksOf(doc, durationMs) {
+    var out = { questions: [], pages: [], status: '', durationMs: 0 };
+    if (!doc || typeof doc !== 'object') return out;
+    out.status = ['done', 'working', 'failed', 'skipped', 'queued'].indexOf(doc.status) >= 0 ? doc.status : '';
+    out.durationMs = Math.max(0, Math.min(MS_MAX, num(doc.durationMs, 0)));
+    var max = durationMs > 0 ? durationMs : (out.durationMs || MS_MAX);
+    var qs = (Array.isArray(doc.marks) ? doc.marks : []).filter(function (m) {
+      return m && typeof m === 'object' && isFinite(Number(m.t)) && Number(m.t) >= 0 && Number(m.t) <= max
+        && Math.floor(num(m.q, 0)) >= 1 && Math.floor(num(m.q, 0)) <= 999;
+    }).map(function (m) {
+      var q = Math.floor(Number(m.q)), part = aiPart(m.part);
+      var page = Math.floor(num(m.page, 0));
+      return { t: Math.round(Number(m.t)), q: q, part: part, label: aiLabel(q, part), page: page >= 1 && page <= 9999 ? page : 0, topic: clip(m.topic, AI_TOPIC_MAX) };
+    }).sort(function (a, b) { return a.t - b.t; });
+    qs.forEach(function (m) {
+      var prev = out.questions[out.questions.length - 1];
+      if (prev && prev.label === m.label) return;                     // still the same question
+      if (prev && m.t - prev.t < QUESTION_GAP_MS) out.questions.pop(); // a flick past: the later one stands
+      out.questions.push(m);
+    });
+    out.questions = out.questions.slice(0, MARKS_MAX);
+    var ps = (Array.isArray(doc.pages) ? doc.pages : []).filter(function (p) {
+      return p && isFinite(Number(p.t)) && Number(p.t) >= 0 && Number(p.t) <= max && Math.floor(num(p.page, 0)) >= 1;
+    }).map(function (p) { return { t: Math.round(Number(p.t)), page: Math.floor(Number(p.page)) }; })
+      .sort(function (a, b) { return a.t - b.t; });
+    ps.forEach(function (p) {
+      var prev = out.pages[out.pages.length - 1];
+      if (!prev || prev.page !== p.page) out.pages.push(p);
+    });
+    out.pages = out.pages.slice(0, MARKS_MAX);
+    return out;
+  }
+  // What the player says about the AI's work on one lesson (admins see it all,
+  // students only the friendly half).
+  function aiStatusText(ai, admin) {
+    var s = ai && ai.status;
+    if (s === 'done') return ai.questions.length ? '🤖 Questions found by AI' : (admin ? '🤖 AI found no worksheet questions in this video' : '');
+    if (!admin) return s === 'working' || s === 'queued' || !s ? 'The AI is still finding the questions in this video.' : '';
+    if (s === 'working') return '🤖 AI is reading this video now';
+    if (s === 'queued') return '🤖 Waiting for the next AI run (hourly)';
+    if (s === 'failed') return '🤖 AI could not read this video yet; it tries again next hour';
+    if (s === 'skipped') return '🤖 AI skipped this video';
+    return '🤖 Waiting for the next AI run (hourly)';
+  }
+  // The topic of the question playing at `t`, or ''.
+  function topicAt(marks, t) {
+    var q = marks ? questionAt(marks.questions, t) : null;
+    return q && q.topic ? q.topic : '';
+  }
 
   // The page on screen at `t` (ms), or 0.
   function pageAt(pages, t) {
@@ -600,6 +702,7 @@
     storageUrlOk: storageUrlOk, parseAnnotations: parseAnnotations, lessonFrom: lessonFrom, isLiveClassVideo: isLiveClassVideo, lessonsOf: lessonsOf,
     lessonName: lessonName, totalSeconds: totalSeconds, startIndex: startIndex, nextIndex: nextIndex, prevIndex: prevIndex,
     questionNumber: questionNumber, questionMarks: questionMarks, pageMarks: pageMarks, marksOf: marksOf, emptyMarks: emptyMarks,
+    aiMarksOf: aiMarksOf, aiStatusText: aiStatusText, topicAt: topicAt, aiLabel: aiLabel,
     pageAt: pageAt, questionAt: questionAt, chapterAt: chapterAt, nowText: nowText, percentAt: percentAt, labelled: labelled,
     strip: strip, createReplay: createReplay, onPage: onPage, safeColor: safeColor, arrowHead: arrowHead,
     watchLink: watchLink, readQuery: readQuery, spotKey: spotKey, readSpot: readSpot,

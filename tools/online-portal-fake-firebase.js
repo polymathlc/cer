@@ -115,7 +115,7 @@
       }
     };
   }
-  firestore.FieldValue = { serverTimestamp: function () { return SERVER_TS; }, delete: function () { return DELETE; } };
+  firestore.FieldValue = { serverTimestamp: function () { return SERVER_TS; }, delete: function () { return DELETE; }, arrayUnion: function () { return Array.prototype.slice.call(arguments); } };
   firestore.FieldPath = { documentId: function () { return { __documentId: true }; } };
 
   function GoogleAuthProvider() {}
