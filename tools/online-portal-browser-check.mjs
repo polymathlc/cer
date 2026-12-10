@@ -311,8 +311,15 @@ let studentDb = null;
   await page.screenshot({ path: path.join(shots, '04i-tab-answer-keys.png'), fullPage: true });
   await (await import('./tour-check.mjs')).tourCheck(page, { id: 'online', label: 'online-keys', minTargets: 2, shots: process.env.TOUR_SHOTS || '' });
 
+  // 🤖 v1.26.0: the AI has read the newest lesson video (onlineVideoMarks/rec-new).
+  await page.evaluate(() => window.__fake.seed('onlineVideoMarks/rec-new', { status: 'done', v: 1,
+    marks: [{ t: 65000, q: 1, page: 1, topic: 'Ratio of marbles' }, { t: 312000, q: 2, part: 'b', page: 2, topic: 'Area of shaded part' }], pages: [] }));
   await page.click('#st-tab-videos');
   await page.waitForFunction(() => document.querySelector('#st-tab-videos[aria-selected="true"]') && document.querySelector('.st-row'));
+  await page.waitForFunction(() => document.querySelectorAll('.st-jump').length === 2, null, { timeout: 5000 });
+  const jumps = await page.$$eval('.st-jump', (els) => els.map((a) => ({ text: a.textContent, href: a.getAttribute('href'), tip: a.getAttribute('data-tooltip') })));
+  check('videos tab: the AI\'s questions are listed, each opening the video right at that question',
+    jumps.length === 2 && /^Q1p1Ratioofmarbles1:05$/.test(jumps[0].text.replace(/\s/g, '')) && /Q2\(b\)/.test(jumps[1].text) && /&rec=rec-new&t=312&/.test(jumps[1].href) && /Area of shaded part/.test(jumps[1].tip), JSON.stringify(jumps));
   const vRows = await page.$$eval('.st-row', (els) => els.map((e) => ({ name: e.querySelector('.st-name').textContent, sub: e.querySelector('.st-sub').textContent, watch: e.querySelector('a.st-btn-play').getAttribute('href'), days: e.querySelectorAll('.st-more a').length })));
   check('videos tab: one row per worksheet with videos, Watch opens the lesson video page',
     vRows.length === 1 && vRows[0].name === 'Worksheet 3' && /3 videos/.test(vRows[0].sub) && vRows[0].watch.startsWith('watch.html?ws=' + encodeURIComponent(ws3Id)) && !/anskey/.test(vRows[0].watch), JSON.stringify(vRows));

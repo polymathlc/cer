@@ -70,7 +70,14 @@ const docs = {
   'onlineMembers/stu': { level: 'P6', subjects: ['science'], role: 'student', name: 'Mei', email: 'mei@example.com' },
   'pdfAnnotator/ws-a': { name: 'P6 Science WS 1', storagePath: 'pdf-annotator/seed-a.pdf', annotations: '[]' },
   'pdfAnnotator/ws-b': { name: 'P5 Science November WS 1 - Revision', storagePath: 'pdf-annotator/seed-b.pdf', annotations: JSON.stringify(ann) },
-  'pdfAnnotator/ws-c': { name: 'Not out yet', storagePath: 'pdf-annotator/seed-c.pdf', annotations: JSON.stringify(ann) }
+  'pdfAnnotator/ws-c': { name: 'Not out yet', storagePath: 'pdf-annotator/seed-c.pdf', annotations: JSON.stringify(ann) },
+  // 🤖 watch v1.5.0: the AI's question timestamps (tools/online-video-marks.mjs).
+  // The window recording has no marks of its own: the AI's go on its timeline.
+  'onlineVideoMarks/rec-three': { status: 'done', v: 1, wss: ['ws-b'], durationMs: 30000,
+    marks: [{ t: 4000, q: 6, page: 3, topic: 'Light and shadows' }, { t: 18000, q: 7, part: 'b', page: 3, topic: 'Reflection in a mirror' }],
+    pages: [{ t: 0, page: 3 }] },
+  // The camera lesson has the teacher's own marks: those stay; the AI only adds a topic.
+  'onlineVideoMarks/rec-two': { status: 'done', v: 1, wss: ['ws-b'], marks: [{ t: 2600, q: 4, page: 2, topic: 'Food chains' }, { t: 25000, q: 9, page: 3, topic: 'Not marked by the teacher' }], pages: [] }
 };
 const student = { uid: 'stu', email: 'mei@example.com', displayName: 'Mei Lim' };
 const stranger = { uid: 'nobody', email: 'nobody@example.com', displayName: 'Nobody' };
@@ -185,6 +192,7 @@ async function open({ user, query, width = 1280, height = 900 }) {
   check('student: a camera lesson keeps the worksheet with the camera in its corner', await page.evaluate(() => document.getElementById('stage').classList.contains('kind-camera')) && await page.locator('#swapBtn').isVisible());
   await page.waitForFunction(() => document.querySelectorAll('#qRow .qmark').length === 2, null, { timeout: 5000 });
   check('student: the timeline now shows that lesson\'s questions', (await page.$$eval('#qRow .qmark', (els) => els.map((e) => e.textContent))).join('|') === 'Q4|Q5');
+  check('student: the teacher\'s own marks win, the AI adds the topic', /Food chains/.test(await page.textContent('#lessonList .lesson.is-current')) && !/Not marked by the teacher/.test(await page.textContent('#lessonList')));
 
   // A chapter in another lesson: that lesson, at that moment.
   await page.click('#lessonList .chap >> text=Q1');
@@ -193,7 +201,16 @@ async function open({ user, query, width = 1280, height = 900 }) {
   // The window recording: the picture is the worksheet already.
   await page.click('#strip .seg:nth-child(3)');
   await page.waitForFunction(() => window.__watch.state.index === 2, null, { timeout: 5000 });
-  check('student: a window recording plays on its own, with no page beside it', await page.locator('#pageWrap').isHidden() && /no question marks/.test(await page.textContent('#markNote')));
+  check('student: a window recording plays on its own, with no page beside it', await page.locator('#pageWrap').isHidden());
+  await page.waitForFunction(() => document.querySelectorAll('#qRow .qmark').length === 2, null, { timeout: 5000 });
+  check('student: the AI\'s questions are on a window recording\'s timeline', (await page.$$eval('#qRow .qmark', (els) => els.map((e) => e.textContent))).join('|') === 'Q6|Q7(b)'
+    && /found by AI/.test(await page.textContent('#markNote')), await page.textContent('#markNote'));
+  check('student: each AI question shows its topic in the list', /Light and shadows/.test(await page.textContent('#lessonList .lesson.is-current')) && /Reflection in a mirror/.test(await page.textContent('#lessonList .lesson.is-current')));
+  await page.click('#qRow .qmark:nth-child(2)');
+  await page.waitForFunction(() => Math.abs(document.getElementById('media').currentTime - 18) < 1.5, null, { timeout: 5000 });
+  await page.waitForFunction(() => /Q7\(b\) · page 3 · Reflection/.test(document.getElementById('nowMark').textContent), null, { timeout: 5000 });
+  check('student: tapping an AI question jumps there and names the question, its page and topic', true);
+  await page.screenshot({ path: path.join(shots, '11b-watch-ai-questions.png') });
   check('student: the last lesson has no Next', await page.locator('#nextBtn').isDisabled());
   check('student: the address names the lesson, to share or come back to', /rec=rec-three/.test(await page.evaluate(() => location.search)));
   // Keys: Space pauses, [ ] move between questions.

@@ -237,6 +237,17 @@
   .chap.is-now { background: var(--accent-base); border-color: var(--accent-dark); }
   .chap.is-now .chap-time, .chap.is-now .chap-label { color: #1A1A1A; }
   .chaps-wait { padding: 0 8px 8px 46px; font-size: 12px; color: var(--text-tertiary); }
+  /* 🤖 v1.5.0: the AI's question timestamps — each question's topic, and the AI's progress */
+  .chap.has-topic { max-width: 100%; }
+  .chap-topic { color: var(--text-secondary); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chap.is-now .chap-topic { color: #1A1A1A; }
+  .chaps:has(.has-topic) { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .chaps:has(.has-topic) .chap { width: 100%; }
+  .chaps:has(.has-topic) .chap-time { margin-left: auto; }
+  .ai-note { padding: 0 8px 10px 46px; font-size: 12px; color: var(--text-tertiary); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ai-redo { border: 1px solid var(--border-medium); background: var(--bg-primary); border-radius: 8px; padding: 3px 8px; font-size: 12px; cursor: pointer; }
+  .ai-redo:hover { border-color: var(--accent-base); background: var(--accent-bg); }
+  .ai-redo:disabled { opacity: .5; cursor: default; }
   .keys { margin: 16px 4px 0; font-size: 12px; color: var(--text-tertiary); line-height: 1.6; }
   .keys kbd { font-family: inherit; padding: 1px 6px; border: 1px solid var(--border-medium); border-bottom-width: 2px; border-radius: 5px; background: var(--bg-primary); font-size: 11px; }
   .foot { text-align: center; font-size: 11px; color: var(--text-tertiary); padding: 0 0 24px; }
@@ -392,9 +403,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-<script src="lesson-clock.js?v=1.25.0"></script>
-<script src="portal-core.js?v=1.25.0"></script>
-<script src="watch-core.js?v=1.4.0"></script>
-<script src="watch.js?v=1.4.0"></script>
+<script src="lesson-clock.js?v=1.26.0"></script>
+<script src="portal-core.js?v=1.26.0"></script>
+<script src="watch-core.js?v=1.5.0"></script>
+<script src="watch.js?v=1.5.0"></script>
 </body>
 </html>

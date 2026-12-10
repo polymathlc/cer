@@ -1477,13 +1477,61 @@
       var days = (it.days || []).slice().reverse();
       rows.push({ id: it.id, seq: it.seq, name: it.name, current: it.seq === cur, count: recs.length, seconds: seconds, last: last, days: days,
         // 🔗 v1.17.0: videos another class shares: the video page plays that worksheet.
-        shared: it.shared && it.shared.videos ? it.shared : null });
+        shared: it.shared && it.shared.videos ? it.shared : null,
+        // 🤖 v1.26.0: each lesson's own id, for the AI's question timestamps.
+        recordings: recs.map(function (r) { return { id: r.id, at: Number(r.at) || 0, duration: Number(r.duration) || 0 }; }) });
     });
     return rows.sort(function (p, q) {
       if (p.current !== q.current) return p.current ? -1 : 1;
       if (p.last !== q.last) return q.last - p.last;
       return q.seq - p.seq;
     });
+  }
+
+  /* ---- 🤖 The AI's question timestamps (portal v1.26.0) ----
+     The hourly "Polymath Online video timestamps" run
+     (tools/online-video-marks.mjs) watches every lesson video, listens to the
+     teacher and reads the worksheet, and saves when each question starts in
+     Firestore onlineVideoMarks/{recording id} ({ status, marks: [{ t: ms, q,
+     part, page, topic }] }). The Videos tab lists them under each worksheet
+     as "Q3 · p2 · 12:04" buttons that open the video right there.
+     The same reading as watch-core.js `aiMarksOf` (the tests compare). */
+  var JUMP_PART_RE = /^[a-h]$|^(?:i{1,3}|iv|v|vi)$/;
+  function aiJumpsOf(doc) {
+    if (!doc || typeof doc !== 'object' || doc.status !== 'done' || !Array.isArray(doc.marks)) return [];
+    var out = [];
+    doc.marks.filter(function (m) {
+      return m && isFinite(Number(m.t)) && Number(m.t) >= 0 && Math.floor(Number(m.q)) >= 1 && Math.floor(Number(m.q)) <= 999;
+    }).map(function (m) {
+      var q = Math.floor(Number(m.q));
+      var part = String(m.part == null ? '' : m.part).trim().toLowerCase().replace(/[()\s]/g, '');
+      if (!JUMP_PART_RE.test(part)) part = '';
+      var page = Math.floor(Number(m.page) || 0);
+      var topic = String(m.topic == null ? '' : m.topic).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (topic.length > 60) topic = topic.slice(0, 59).trim() + '…';
+      return { t: Math.round(Number(m.t)), q: q, label: 'Q' + q + (part ? '(' + part + ')' : ''), page: page >= 1 ? page : 0, topic: topic };
+    }).sort(function (a, b) { return a.t - b.t; }).forEach(function (m) {
+      var prev = out[out.length - 1];
+      if (prev && prev.label === m.label) return;
+      if (prev && m.t - prev.t < 2500) out.pop();
+      out.push(m);
+    });
+    return out.slice(0, 400);
+  }
+  /* The lessons of one Videos-tab row that the AI has marked, newest lesson
+     first: [{ rec, at, day, jumps: [{ label, page, topic, seconds }] }].
+     Each question once per lesson: its first appearance. */
+  function videoJumps(recordings, aiDocs) {
+    aiDocs = aiDocs || {};
+    return (recordings || []).map(function (r) {
+      var seen = {};
+      var jumps = aiJumpsOf(aiDocs[r.id]).filter(function (m) {
+        if (seen[m.label]) return false;
+        seen[m.label] = true;
+        return true;
+      }).map(function (m) { return { label: m.label, q: m.q, page: m.page, topic: m.topic, seconds: Math.floor(m.t / 1000) }; });
+      return { rec: r.id, at: Number(r.at) || 0, day: r.at ? formatDay(r.at) : '', jumps: jumps };
+    }).filter(function (l) { return l.jumps.length; }).sort(function (a, b) { return b.at - a.at; });
   }
 
   // Every Polymath Online email goes out as the centre's own address, whichever
@@ -1952,6 +2000,7 @@
     archivedDaysOf: archivedDaysOf, isDayArchived: isDayArchived, archivedCount: archivedCount, archiveUpdate: archiveUpdate,
     visibleRecordings: visibleRecordings, visibleAnswerKeys: visibleAnswerKeys, archivedItems: archivedItems,
     STUDENT_TABS: STUDENT_TABS, studentTab: studentTab, worksheetRows: worksheetRows, answerKeyRows: answerKeyRows, videoRows: videoRows,
+    aiJumpsOf: aiJumpsOf, videoJumps: videoJumps,
     lessonRecordings: lessonRecordings, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
     SENDER_EMAIL: SENDER_EMAIL, SENDER_NAME: SENDER_NAME, portalMail: portalMail,
     inviteLink: inviteLink, inviteEmail: inviteEmail, mailtoLink: mailtoLink, inviteStatusLabel: inviteStatusLabel,

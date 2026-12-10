@@ -1,0 +1,158 @@
+name: Polymath Online video timestamps
+
+# 🤖 Every hour the AI goes through each lesson video on an /online worksheet
+# (Ans Key recordings and live class videos) and writes down when each
+# worksheet question starts and which page is on screen —
+# tools/online-video-marks.mjs, rules in tools/online-video-marks-core.mjs.
+#
+# It reads the worksheet PDF (which question is on which page, with a short
+# topic for each), takes a picture of the video every few seconds (keeping the
+# ones where the page changed), writes down what the teacher says, and asks
+# Chung GPT ten minutes at a time. The result goes to Firestore
+# onlineVideoMarks/{recording id}: the video page (online/watch.html) shows
+# the questions on its timeline and the Videos tab lists "Q3 · p2 · 12:04"
+# buttons that open the video right at that question.
+#
+# Up to 4 videos an hour, asked-for ones first (an admin's "Read again" on the
+# video page), then the newest lessons. A video that fails is tried again
+# after 5 hours, at most 3 times.
+#
+# No Cloud Scheduler and no deploy: the deploy service account cannot create
+# scheduler jobs, so the schedule lives here.
+#
+# Run workflow by hand: "run" reads now; "dry-run" only counts; "only" reads
+# one recording id now (again, if it was read before).
+# This repository is public: the log shows counts and recording ids only.
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      what:
+        description: 'What to do'
+        type: choice
+        default: run
+        options: [run, dry-run]
+      max:
+        description: 'Videos to read this run (1-20)'
+        type: string
+        default: '4'
+      only:
+        description: 'Read only this recording id (optional)'
+        type: string
+        default: ''
+  push:
+    branches: [main]
+    paths: ['tools/online-video-marks*', 'online/watch-core.js', 'online/portal-core.js', '.github/workflows/online-video-marks.yml']
+  pull_request:
+    paths: ['tools/online-video-marks*', 'online/watch-core.js', 'online/portal-core.js', '.github/workflows/online-video-marks.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polymath-online-video-marks-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Video timestamp tests
+        run: |
+          node --check tools/online-video-marks-core.mjs
+          node --check tools/online-video-marks.mjs
+          node --test tools/online-video-marks-tests.mjs
+
+  read:
+    if: >-
+      github.repository == 'polymathlc/cer' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check the rules first
+        run: node --test tools/online-video-marks-tests.mjs
+
+      - name: Install the worksheet reader (pdf.js, canvas, Admin SDK)
+        run: npm ci --prefix rapid-import/functions --no-audit --no-fund
+
+      - name: Prepare the service-account key
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node tools/office-rules.mjs --setup
+
+      - name: Count the videos waiting
+        id: count
+        env:
+          VIDEO_DEPS: ${{ github.workspace }}/rapid-import/functions
+          ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
+        run: |
+          set -o pipefail
+          if [ -n "$ONLY" ]; then
+            case "$ONLY" in *[!A-Za-z0-9_-]*) echo "::error::Not a recording id."; exit 1 ;; esac
+            node tools/online-video-marks.mjs --dry-run --only "$ONLY" | tee "$RUNNER_TEMP/count.txt"
+          else
+            node tools/online-video-marks.mjs --dry-run | tee "$RUNNER_TEMP/count.txt"
+          fi
+          if grep -q 'This run reads 0\.' "$RUNNER_TEMP/count.txt"; then echo "work=no" >> "$GITHUB_OUTPUT"; else echo "work=yes" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Install ffmpeg
+        if: steps.count.outputs.work == 'yes' && (github.event_name != 'workflow_dispatch' || inputs.what != 'dry-run')
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq >/dev/null
+            sudo apt-get install -y -qq ffmpeg >/dev/null
+          fi
+          ffmpeg -version | head -1
+
+      # Chung GPT's key: the OPENAI_API_KEY secret the functions already use, read from
+      # Secret Manager when the service account may; otherwise the script falls back to
+      # the admin's own key saved in Ans Key. Masked before anything could print it.
+      - name: Chung GPT key
+        if: steps.count.outputs.work == 'yes' && (github.event_name != 'workflow_dispatch' || inputs.what != 'dry-run')
+        run: |
+          gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet >/dev/null 2>&1 || true
+          KEY="$(gcloud secrets versions access latest --secret=OPENAI_API_KEY --project=mathgen--app 2>/dev/null || true)"
+          if [ -n "$KEY" ]; then
+            echo "::add-mask::$KEY"
+            { echo "OPENAI_API_KEY<<__VM_KEY__"; echo "$KEY"; echo "__VM_KEY__"; } >> "$GITHUB_ENV"
+            echo "Using the functions' OpenAI key."
+          else
+            echo "Secret Manager not readable here; the run uses the admin's saved Chung GPT key."
+          fi
+
+      - name: Find the questions in the videos
+        if: steps.count.outputs.work == 'yes' && (github.event_name != 'workflow_dispatch' || inputs.what != 'dry-run')
+        env:
+          VIDEO_DEPS: ${{ github.workspace }}/rapid-import/functions
+          MAX: ${{ github.event_name == 'workflow_dispatch' && inputs.max || '4' }}
+          ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
+        run: |
+          case "$MAX" in ''|*[!0-9]*) MAX=4 ;; esac
+          if [ -n "$ONLY" ]; then
+            node tools/online-video-marks.mjs --max "$MAX" --only "$ONLY"
+          else
+            node tools/online-video-marks.mjs --max "$MAX"
+          fi
+
+      - name: Remove the key from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
