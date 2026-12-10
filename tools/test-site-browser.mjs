@@ -851,6 +851,144 @@ await check('👥 the teacher sees the student\'s progress', async () => {
   await page.context().close();
 });
 
+await check('📋 the question record: every question in a table, mistake types, the question, the original, printing', async () => {
+  // The scanned work from earlier goes on Chloe's record too, so the record has a scan.
+  const scanned = [...store.tests.values()].find(x => x.mode === 'scan' && x.status === 'done');
+  assert.ok(scanned, 'a marked scan from the earlier check');
+  await direct('diagnosticTestAdmin', { action: 'studentLink', code: scanned.code, id: master.id });
+  const expected = D.questionRecord([...store.tests.values()].filter(t => t.studentId === master.id), store.students.get(master.id).mistakes || {});
+  assert.ok(expected.length >= 20 && expected.some(r => r.original.kind === 'scan'));
+  const page = await newPage({ width: 1360, height: 940 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="students"]');
+  await page.click('[data-sid="' + master.id + '"]');
+  await page.waitForSelector('#record-card table.rec-table');
+  const heads = await page.locator('.rec-table thead th').allTextContents();
+  assert.deepEqual(heads.slice(1).map(h => h.trim()), ['S/n', 'Date', 'Topic', 'Concept', 'Mistake type', 'Marks obtained', 'Full marks', 'Question', 'Original']);
+  assert.equal(await page.locator('.rec-table tbody tr[data-rec]').count(), expected.length);
+  assert.equal((await page.locator('.rec-table tbody tr[data-rec] td:nth-child(2)').first().textContent()).trim(), '1');
+  const href = await page.getAttribute('.rec-table tbody tr[data-rec] [data-rec-open]', 'href');
+  assert.equal(href, expected[0].link);
+  assert.match(href, /^https:\/\/polymathlc\.com\.sg\/test\/#q=[A-Z2-9]{3}-[A-Z2-9]{3}\.1$/);
+  await page.locator('#record-card').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(700);
+  await page.locator('#record-card').screenshot({ path: SHOTS ? join(SHOTS, '47-question-record.png') : undefined });
+  // Mistakes only, then a mistake type chosen by the teacher.
+  await page.selectOption('#rf-show', 'mistakes');
+  await page.waitForFunction(() => [...document.querySelectorAll('.rec-table tbody tr[data-rec]')].every(tr => tr.classList.contains('wrong')));
+  const wrongCount = expected.filter(r => r.marked && r.score < r.outOf).length;
+  assert.equal(await page.locator('.rec-table tbody tr[data-rec]').count(), wrongCount);
+  const unsorted = page.locator('select.rec-error.unsorted').first();
+  const key = await unsorted.getAttribute('data-rec-error');
+  await unsorted.selectOption('careless');
+  await page.waitForFunction(k => { const s = document.querySelector('select[data-rec-error="' + k + '"]'); return s && s.value === 'careless' && !s.disabled; }, key);
+  const [code, n] = key.split('_');
+  assert.equal(store.tests.get(code).results[n].error, 'careless');
+  assert.equal(store.tests.get(code).results[n].errorBy, 'teacher');
+  await page.click('[data-rec-type="careless"]');
+  await page.waitForFunction(() => document.querySelectorAll('.rec-table tbody tr[data-rec]').length >= 1 && [...document.querySelectorAll('select.rec-error')].every(s => s.value === 'careless'));
+  await page.click('[data-rec-type="careless"]');
+  await page.selectOption('#rf-show', 'all');
+  // The question link opens the question in place.
+  const scanRow = expected.find(r => r.original.kind === 'scan' && r.original.box);
+  await page.click('[data-rec-open="' + expected[0].key + '"]');
+  await page.waitForSelector('.rec-modal .rec-q');
+  assert.match(await page.textContent('.rec-modal'), /Chloe's answer/);
+  assert.match(await page.textContent('.rec-modal'), /Answer/);
+  await page.click('#rq-orig-go');
+  await page.waitForFunction(() => !document.querySelector('#rq-orig-go'));
+  await page.waitForTimeout(400);
+  await shot(page, '48-record-question', false);
+  await page.click('.rec-modal [data-close]');
+  // 📄 Original: the scanned page cut to the question, then the whole page.
+  await page.click('[data-rec-orig="' + scanRow.key + '"]');
+  await page.waitForSelector('.orig-pics figure.cut img');
+  assert.ok(await page.locator('.orig-pics figure.page img').count() >= 1, 'the whole page follows the cut');
+  await page.waitForTimeout(400);
+  await shot(page, '49-record-original-scan', false);
+  await page.click('.rec-modal [data-close]');
+  // Tick three (one scanned) and print them as a worksheet, a review sheet and a table.
+  const pick = [expected[0], expected[1], scanRow];
+  for (const r of pick) await page.check('[data-rec-tick="' + r.key + '"]');
+  await page.waitForSelector('#rec-worksheet');
+  assert.match(await page.textContent('#rec-ticked'), /3 questions ticked/);
+  await page.locator('#record-card').scrollIntoViewIfNeeded();
+  await shot(page, '50-record-ticked', false);
+  await page.click('#rec-worksheet');
+  await page.waitForSelector('#rw-go');
+  await page.check('#rw-key');
+  await page.evaluate(() => { window.__polymathLastPaper = null; });
+  await page.click('#rw-go');
+  await page.waitForFunction(() => window.__polymathLastPaper && /Question practice/.test(window.__polymathLastPaper.html), null, { timeout: 30000 });
+  const paper = await page.evaluate(() => window.__polymathLastPaper);
+  assert.equal(paper.layout.flat().length, 3, 'the three ticked questions');
+  assert.match(paper.html, /Answer key/);
+  assert.ok(!/#scan=/.test(paper.html), 'no scan QR on a record sheet');
+  await page.click('#rec-review');
+  await page.waitForSelector('#rv-go');
+  await page.evaluate(() => { window.__polymathLastPrint = null; });
+  await page.click('#rv-go');
+  await page.waitForFunction(() => window.__polymathLastPrint && /review sheet/.test(window.__polymathLastPrint.title), null, { timeout: 30000 });
+  const review = await page.evaluate(() => window.__polymathLastPrint.html);
+  assert.equal((review.match(/class="rq"/g) || []).length, 3);
+  assert.match(review, /data:image\/jpeg;base64/, 'the cut scan is on the review sheet');
+  await page.click('#rec-print-ticked');
+  await page.waitForSelector('#rp-go');
+  await page.evaluate(() => { window.__polymathLastPrint = null; });
+  await page.click('#rp-go');
+  await page.waitForFunction(() => window.__polymathLastPrint && /question record/.test(window.__polymathLastPrint.title), null, { timeout: 30000 });
+  const table = await page.evaluate(() => window.__polymathLastPrint.html);
+  assert.equal((table.match(/<tr><td class="num">/g) || []).length, 3);
+  assert.match(table, /S\/n<\/th><th>Date<\/th><th>Topic<\/th><th>Concept<\/th><th>Mistake type<\/th><th class="num">Marks obtained<\/th><th class="num">Full marks<\/th><th>Question<\/th><th>Original<\/th>/);
+  assert.match(table, /href="https:\/\/polymathlc\.com\.sg\/test\/#q=/);
+  // The whole table too.
+  await page.click('#rec-print');
+  await page.waitForSelector('#rp-go');
+  await page.evaluate(() => { window.__polymathLastPrint = null; });
+  await page.click('#rp-go');
+  await page.waitForFunction(() => window.__polymathLastPrint && /question record/.test(window.__polymathLastPrint.title), null, { timeout: 60000 });
+  const whole = await page.evaluate(() => window.__polymathLastPrint.html);
+  assert.equal((whole.match(/<tr><td class="num">/g) || []).length, expected.length);
+  if (SHOTS) {
+    for (const [name, html, vp] of [['51-record-table-print', whole, { width: 1123, height: 794 }], ['52-record-review-print', review, { width: 794, height: 1123 }], ['53-record-worksheet', paper.html, { width: 900, height: 1270 }]]) {
+      const p = await browser.newPage({ viewport: vp });
+      await p.setContent(html, { waitUntil: 'load' });
+      await p.waitForTimeout(500);
+      if (name === '53-record-worksheet') await p.evaluate(() => { const s = document.querySelectorAll('.sheet'); if (s[1]) s[1].scrollIntoView(); });
+      await p.screenshot({ path: join(SHOTS, name + '.png'), fullPage: false });
+      await p.close();
+    }
+  }
+  // CSV.
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#rec-csv')]);
+  const csv = await (await import('node:fs/promises')).readFile(await download.path(), 'utf8');
+  assert.match(csv, /^﻿S\/n,Date,Subject,Level,Topic,Concept,Mistake type,Marks obtained,Full marks/);
+  assert.equal(csv.trim().split(/\r\n/).length, expected.length + 1);
+  await page.context().close();
+  // The link on its own (a new tab, or from the PDF): sign in, the question opens.
+  const tab = await newPage({ width: 1280, height: 900 });
+  await tab.goto(BASE + '#q=' + D.showCode(scanRow.code) + '.' + scanRow.n);
+  await tab.click('#g-in');
+  await tab.waitForSelector('.rec-modal .rec-q');
+  assert.match(await tab.textContent('.rec-modal h2'), new RegExp('Question ' + scanRow.n));
+  assert.equal(await tab.evaluate(() => location.hash), '#admin');
+  await tab.click('#rq-test');
+  await tab.waitForSelector('#report');
+  await tab.context().close();
+  // On a phone the table scrolls sideways.
+  const phone = await newPage({ width: 390, height: 844 });
+  await phone.goto(BASE + '#admin');
+  await phone.click('#g-in');
+  await phone.click('[data-tab="students"]');
+  await phone.click('[data-sid="' + master.id + '"]');
+  await phone.waitForSelector('#record-card table.rec-table');
+  await phone.locator('#record-card').scrollIntoViewIfNeeded();
+  await phone.waitForTimeout(600);
+  await shot(phone, '54-record-phone', false);
+  await phone.context().close();
+});
+
 await check('📸 many photos in a row with the live camera, reordered and removed in the tray', async () => {
   const page = await newPage({ width: 390, height: 844 });
   await page.context().grantPermissions(['camera'], { origin: BASE.replace(/\/test\/$/, '') });
