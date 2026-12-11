@@ -25,6 +25,20 @@ name: Polymath Online video timestamps
 # No Cloud Scheduler and no deploy: the deploy service account cannot create
 # scheduler jobs, so the schedule lives here.
 #
+# ⛓ GitHub's own cron is NOT a schedule here. On this busy public repository it
+# drops most of its ticks: on 11 Dec 2026 the twice-an-hour cron ran at
+# 03:37 and 03:55 UTC and then not once in the next 15 hours, so the P5
+# Science Friday lesson (ended 08:45 UTC) got no summary at all. So every
+# scheduled or hand-started run ends with the `next` job: it waits until
+# CHAIN_GAP_MIN minutes after this run started, then starts the next run with
+# workflow_dispatch (the one event the job's own GITHUB_TOKEN may start).
+# The cron stays only as the restarter of a chain that has broken.
+#   - One chain, never several: `next` starts nothing while another run of
+#     this workflow is queued, waiting or running, and the concurrency group
+#     keeps at most one waiting run anyway (a newer one replaces it).
+#   - A run for one recording (`only`) or a dry-run does not chain.
+#   - Turn the chain off by disabling the workflow (Actions → … → Disable).
+#
 # Run workflow by hand: "run" reads now; "dry-run" only counts; "only" reads
 # one recording id now (again, if it was read before).
 # This repository is public: the log shows counts and recording ids only.
@@ -48,6 +62,10 @@ on:
         description: 'Read only this recording id (optional)'
         type: string
         default: ''
+      chain:
+        description: 'Start the next run by itself afterwards (keeps summaries coming every half hour)'
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths: ['tools/online-video-marks*', 'online/watch-core.js', 'online/portal-core.js', '.github/workflows/online-video-marks.yml']
@@ -162,3 +180,52 @@ jobs:
       - name: Remove the key from the runner
         if: always()
         run: rm -f "$RUNNER_TEMP/firebase-sa.json"
+
+  # ⛓ The next run, CHAIN_GAP_MIN minutes after this one started (see the top).
+  next:
+    needs: read
+    if: >-
+      always() &&
+      github.repository == 'polymathlc/cer' &&
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && inputs.what == 'run' && inputs.only == '' && inputs.chain))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: write
+    env:
+      CHAIN_GAP_MIN: '25'
+    steps:
+      - name: Wait for the next half hour
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SELF: ${{ github.run_id }}
+        run: |
+          STARTED="$(gh api "repos/$REPO/actions/runs/$SELF" --jq .run_started_at 2>/dev/null || true)"
+          START="$(date -d "${STARTED:-now}" +%s 2>/dev/null || date +%s)"
+          NOW="$(date +%s)"
+          WAIT=$(( START + CHAIN_GAP_MIN * 60 - NOW ))
+          if [ "$WAIT" -gt $(( CHAIN_GAP_MIN * 60 )) ]; then WAIT=$(( CHAIN_GAP_MIN * 60 )); fi
+          if [ "$WAIT" -gt 0 ]; then echo "Next run in $(( WAIT / 60 )) min."; sleep "$WAIT"; else echo "Next run now."; fi
+
+      - name: Start the next run (unless one is already coming)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SELF: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          OTHERS=0
+          for st in queued waiting pending requested in_progress; do
+            N="$(gh api "repos/$REPO/actions/workflows/online-video-marks.yml/runs?status=$st&per_page=20" \
+              --jq "[.workflow_runs[] | select(.id != $SELF)] | length")"
+            OTHERS=$(( OTHERS + N ))
+          done
+          if [ "$OTHERS" -gt 0 ]; then
+            echo "Another run is already queued or running ($OTHERS): the chain goes on through it."
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/actions/workflows/online-video-marks.yml/dispatches" \
+            -f ref=main -f 'inputs[what]=run' -f 'inputs[max]=12' -f 'inputs[chain]=true'
+          echo "Next run started."
