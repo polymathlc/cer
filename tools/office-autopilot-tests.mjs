@@ -2,7 +2,8 @@
 // the Admin SDK's shape. node --test tools/office-autopilot-tests.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { autopilotPlan, runAutopilot, AUTOPILOT_WINDOW_DAYS } from './office-autopilot.mjs';
+import { autopilotPlan, runAutopilot, reminderAction, feesReport, AUTOPILOT_WINDOW_DAYS, NUDGE_GAP_DAYS } from './office-autopilot.mjs';
+import * as WL from '../office/whatsapp-list-core.mjs';
 import * as C from '../office/office-core.mjs';
 
 function fakeDb(seed) {
@@ -68,7 +69,8 @@ test('off: a heartbeat and nothing else', async () => {
   const res = await runAutopilot({ db, FieldValue, now: at(1), qrPng, log: quiet });
   assert.equal(res.created.length, 0);
   assert.equal([...store.keys()].filter(k => k.startsWith('officeInvoices/')).length, 0);
-  assert.equal(store.get('officeSettings/autopilot').result, 'Autopilot is off.');
+  assert.match(store.get('officeSettings/autopilot').result, /^Invoices off\. Reminders: Automatic reminders are off\.$/);
+  assert.equal([...store.keys()].filter(k => k.startsWith('mail/')).length, 0, 'no email to anybody');
 });
 
 test('review: prepares every billable family, uses credit, and tells the office — parents get nothing', async () => {
@@ -127,4 +129,203 @@ test('dry run writes nothing at all', async () => {
   const res = await runAutopilot({ db, FieldValue, now: at(1), qrPng, dryRun: true, log: quiet });
   assert.equal(res.created.length, 2);
   assert.equal(JSON.stringify([...store.entries()]), before);
+});
+
+
+/* ─────────── v2: WhatsApp through the sender phone, and reminders ─────────── */
+const PHONE = { 'officeSettings/waSender': { keyHash: 'a'.repeat(64), lastSeenAt: 1 } };
+const lists = store => [...store.entries()].filter(([k]) => /^officeSettings\/walist-\d+$/.test(k)).map(([k, v]) => Object.assign({ id: k.split('/')[1] }, v));
+const mailsOf = (store, kind) => [...store.entries()].filter(([k]) => k.startsWith('mail/polymath-office-' + kind + '-')).map(([, v]) => v);
+
+test('send: a family without email goes to the sender phone, on a list of its own, words only', async () => {
+  const { db, FieldValue, store } = fakeDb(Object.assign({ 'officeSettings/config': { autopilot: 'send', invoiceDay: 1 } }, PHONE, SEED));
+  const res = await runAutopilot({ db, FieldValue, now: at(1), qrPng, log: quiet });
+  assert.deepEqual(res.sent, ['Tan Mei Ling']);
+  assert.deepEqual(res.queued, ['Siti Rahman']);
+  const [l] = lists(store);
+  assert.ok(l, 'a WhatsApp list was made');
+  assert.equal(l.autoOn, true);
+  assert.equal(l.title, '🤖 March 2027 invoices');
+  assert.deepEqual(l.who.ids, ['f2']);
+  assert.equal(l.queue.f2.phone, '6591110002');
+  assert.match(l.queue.f2.text, /Hi Siti Rahman/);
+  assert.doesNotMatch(l.queue.f2.text, /picture/, 'the phone sends no picture, so the words never mention one');
+  assert.match(l.queue.f2.text, /\/pay\/\?i=[A-Za-z0-9]{24}&save=1/);
+  const siti = store.get('officeInvoices/f2_2027-03');
+  assert.equal(siti.status, 'sent');
+  assert.equal(siti.sends[0].via, 'whatsapp');
+  assert.equal(siti.sends[0].list, l.id);
+  // The 📲 tab shows exactly that family, with its own words.
+  const rows = WL.listRows(WL.normalizeList(l, l.id), [C.normalizeFamily(Object.assign({ id: 'f1' }, SEED['officeFamilies/f1'])), C.normalizeFamily(Object.assign({ id: 'f2' }, SEED['officeFamilies/f2']))], { schedule: SCHEDULE, invoices: [], payments: [], today: '2027-03-01' });
+  assert.deepEqual(rows.map(r => r.key), ['f2']);
+  assert.equal(WL.rowState(rows[0]), 'queued');
+  // 'all' sends Tan a WhatsApp as well as the email.
+  const all = fakeDb(Object.assign({ 'officeSettings/config': { autopilot: 'send', invoiceDay: 1, autoWhatsapp: 'all' } }, PHONE, SEED));
+  const r2 = await runAutopilot({ db: all.db, FieldValue: all.FieldValue, now: at(1), qrPng, log: quiet });
+  assert.deepEqual(r2.queued.sort(), ['Siti Rahman', 'Tan Mei Ling']);
+  // 'off', or no phone set up: nothing queued, and the office is told who is left.
+  const off = fakeDb(Object.assign({ 'officeSettings/config': { autopilot: 'send', invoiceDay: 1, autoWhatsapp: 'off' } }, PHONE, SEED));
+  const r3 = await runAutopilot({ db: off.db, FieldValue: off.FieldValue, now: at(1), qrPng, log: quiet });
+  assert.equal(r3.queued.length, 0);
+  assert.equal(lists(off.store).length, 0);
+  assert.match(mailsOf(off.store, 'autopilot')[0].message.text, /still to send yourself.*Siti Rahman/);
+});
+
+// March 2027: invoices dated the 1st, due the 8th.
+const inv = (id, fam, name, extra) => Object.assign({ familyId: fam, period: '2027-03', parentName: name, total: 220, paid: 0, status: 'sent', sentAt: 1, issueDate: '2027-03-01', dueDate: '2027-03-08', reference: 'PLC ' + id.toUpperCase() + ' MAR27', number: 'INV-' + id, lines: [{ desc: 'Science', amount: 220 }], linkToken: 'tok' + id.padEnd(21, 'x') }, extra || {});
+const statement = (to, applied) => Object.assign({ fileName: 'dbs.pdf', from: '2027-03-01', to }, applied === false ? {} : { appliedAt: 1 });
+const REMIND = Object.assign({}, SEED, PHONE, {
+  'officeInvoices/f1_2027-03': inv('f1', 'f1', 'Tan Mei Ling'),
+  'officeInvoices/f2_2027-03': inv('f2', 'f2', 'Siti Rahman'),
+  'officeInvoices/f3_2027-03': inv('f3', 'f3', 'Paid Family', { paid: 220, status: 'paid' }),
+  'officeInvoices/f4_2027-03': inv('f4', 'f4', 'On Hold', { holdReminders: true })
+});
+
+test('reminders: nothing until a recent statement is applied, and ONE nudge to upload it', async () => {
+  const seed = Object.assign({ 'officeSettings/config': { autoRemind: 'send' } }, REMIND, { 'officeStatements/s1': statement('2027-03-05') });
+  const { db, FieldValue, store } = fakeDb(seed);
+  // The 12th: 4 days late, but the statement only reaches the 5th (before the due date).
+  const r1 = await runAutopilot({ db, FieldValue, now: at(12), qrPng, log: quiet });
+  assert.equal(r1.reminded.length + r1.remindQueued.length, 0, 'nobody is chased');
+  assert.deepEqual(r1.reminders.waiting.map(r => r.inv.parentName), ['Siti Rahman', 'Tan Mei Ling']);
+  const nudge = mailsOf(store, 'autopilot');
+  assert.equal(nudge.length, 1);
+  assert.match(nudge[0].message.subject, /bank statement needed/);
+  assert.match(nudge[0].message.text, /nobody is reminded until a statement/);
+  assert.equal(store.get('officeSettings/autopilot').lastNudgeDay, '2027-03-12');
+  assert.equal(mailsOf(store, 'reminder').length, 0);
+  // The next day: no second nudge.
+  await runAutopilot({ db, FieldValue, now: at(13), qrPng, log: quiet });
+  assert.equal(mailsOf(store, 'autopilot').length, 1);
+  // A statement uploaded but never applied does not count.
+  store.set('officeStatements/s2', statement('2027-03-13', false));
+  const r3 = await runAutopilot({ db, FieldValue, now: at(14), qrPng, log: quiet });
+  assert.equal(r3.reminders.check.key, 'stale');
+  assert.equal(r3.reminded.length, 0);
+});
+
+test('reminders: a fresh statement → email, the sender phone, recorded once, never inside the gap', async () => {
+  const seed = Object.assign({ 'officeSettings/config': { autoRemind: 'send', reminderGapDays: 5 } }, REMIND, { 'officeStatements/s1': statement('2027-03-11') });
+  const { db, FieldValue, store } = fakeDb(seed);
+  const r = await runAutopilot({ db, FieldValue, now: at(12), qrPng, log: quiet });
+  assert.deepEqual(r.reminded, ['Tan Mei Ling']);
+  assert.deepEqual(r.remindQueued, ['Siti Rahman']);
+  const mail = mailsOf(store, 'reminder');
+  assert.equal(mail.length, 1);
+  assert.deepEqual(mail[0].to, ['tan@example.com']);
+  assert.match(mail[0].message.subject, /^Reminder: March 2027/);
+  assert.equal(mail[0].message.attachments[0].cid, 'paynowqr');
+  const tan = store.get('officeInvoices/f1_2027-03');
+  assert.equal(tan.reminders.length, 1);
+  assert.deepEqual([tan.reminders[0].via, tan.reminders[0].level, tan.reminders[0].by, tan.reminders[0].day], ['email', 1, 'autopilot', '2027-03-12']);
+  assert.ok(store.has('officeLinks/' + tan.linkToken), 'the parent\'s link is refreshed');
+  const [l] = lists(store);
+  assert.equal(l.title, '🤖 Reminders 12 Mar 2027'.replace('12 Mar 2027', C.prettyDate('2027-03-12')));
+  assert.deepEqual(l.who.ids, ['f2']);
+  assert.match(l.queue.f2.text, /gentle reminder/);
+  assert.equal(store.get('officeInvoices/f2_2027-03').reminders[0].via, 'whatsapp');
+  // Paid, cancelled and on-hold invoices are left alone; the hold is listed, not chased.
+  assert.equal(store.get('officeInvoices/f3_2027-03').reminders, undefined);
+  assert.equal(store.get('officeInvoices/f4_2027-03').reminders, undefined);
+  const summary = mailsOf(store, 'autopilot')[0].message.text;
+  assert.match(summary, /2 families reminded/);
+  assert.match(summary, /By email: Tan Mei Ling/);
+  // Inside the gap: nothing more.
+  const r2 = await runAutopilot({ db, FieldValue, now: at(14), qrPng, log: quiet });
+  assert.equal(r2.reminded.length + r2.remindQueued.length, 0);
+  assert.equal(mailsOf(store, 'reminder').length, 1);
+  // After the gap (with a newer statement): the second reminder, worded as one.
+  store.set('officeStatements/s3', statement('2027-03-16'));
+  const r3 = await runAutopilot({ db, FieldValue, now: at(17), qrPng, log: quiet });
+  assert.deepEqual(r3.reminded, ['Tan Mei Ling']);
+  assert.equal(store.get('officeInvoices/f1_2027-03').reminders[1].level, 2);
+  assert.match(mailsOf(store, 'reminder').map(m => m.message.html).join(''), /Second reminder/);
+});
+
+test('reminders: paid in the meantime, or reminded by hand, means no reminder', async () => {
+  const seed = Object.assign({ 'officeSettings/config': { autoRemind: 'send' } }, REMIND, { 'officeStatements/s1': statement('2027-03-11') });
+  const { db, FieldValue, store } = fakeDb(seed);
+  // Between the plan and the write, the office records Tan's payment and reminds Siti by hand.
+  const realTx = db.runTransaction;
+  let first = true;
+  db.runTransaction = async fn => {
+    if (first) {
+      first = false;
+      store.set('officeInvoices/f1_2027-03', Object.assign({}, store.get('officeInvoices/f1_2027-03'), { paid: 220, status: 'paid' }));
+      store.set('officeInvoices/f2_2027-03', Object.assign({}, store.get('officeInvoices/f2_2027-03'), { reminders: [{ day: '2027-03-12', via: 'whatsapp', level: 1 }] }));
+    }
+    return realTx(fn);
+  };
+  const r = await runAutopilot({ db, FieldValue, now: at(12), qrPng, log: quiet });
+  assert.equal(r.reminded.length + r.remindQueued.length, 0);
+  assert.equal(mailsOf(store, 'reminder').length, 0);
+  assert.equal(lists(store).length, 0);
+});
+
+test('reminders: the last one, then the office follows up; very old invoices are left to the office', async () => {
+  const seed = Object.assign({ 'officeSettings/config': { autoRemind: 'send', maxReminders: 2 } }, REMIND, { 'officeStatements/s1': statement('2027-03-11') });
+  seed['officeInvoices/f1_2027-03'] = inv('f1', 'f1', 'Tan Mei Ling', { reminders: [{ day: '2027-03-01', level: 1 }, { day: '2027-03-05', level: 2 }] });
+  seed['officeInvoices/f2_2026-12'] = inv('f2old', 'f2', 'Siti Rahman', { period: '2027-01', dueDate: '2027-01-08' });
+  const { db, FieldValue, store } = fakeDb(seed);
+  const r = await runAutopilot({ db, FieldValue, now: at(12), qrPng, log: quiet });
+  assert.deepEqual(r.reminders.held.map(h => h.inv.parentName + ':' + h.why).sort(), ['On Hold:hold', 'Siti Rahman:old', 'Tan Mei Ling:max']);
+  assert.deepEqual(r.remindQueued, ['Siti Rahman'], 'only her March invoice');
+  const text = mailsOf(store, 'autopilot')[0].message.text;
+  assert.match(text, /Follow up yourself: Tan Mei Ling/);
+  assert.match(text, /Follow up yourself: Siti Rahman .*too old/);
+  assert.doesNotMatch(text, /On Hold/, 'an invoice on hold is the office\'s own choice: not listed');
+});
+
+test('reminders, review: the office is told who is due, once per gap — parents get nothing', async () => {
+  const seed = Object.assign({ 'officeSettings/config': { autoRemind: 'review', reminderGapDays: 5 } }, REMIND, { 'officeStatements/s1': statement('2027-03-11') });
+  const { db, FieldValue, store } = fakeDb(seed);
+  await runAutopilot({ db, FieldValue, now: at(12), qrPng, log: quiet });
+  assert.equal(mailsOf(store, 'reminder').length, 0);
+  assert.equal(lists(store).length, 0);
+  const m = mailsOf(store, 'autopilot');
+  assert.equal(m.length, 1);
+  assert.match(m[0].message.text, /2 families are due a reminder/);
+  assert.match(m[0].message.text, /Reminder 1: Siti Rahman/);
+  assert.equal(store.get('officeInvoices/f1_2027-03').reminders, undefined);
+  await runAutopilot({ db, FieldValue, now: at(13), qrPng, log: quiet });
+  assert.equal(mailsOf(store, 'autopilot').length, 1, 'not every morning');
+  await runAutopilot({ db, FieldValue, now: at(17), qrPng, log: quiet });
+  assert.equal(mailsOf(store, 'autopilot').length, 2, 'again after the gap');
+});
+
+test('reminderAction: off, nudge gap, review gap, send', () => {
+  const plan = (due, waiting) => ({ due: Array(due).fill({}), waiting: Array(waiting).fill({}), held: [] });
+  assert.equal(reminderAction({ autoRemind: 'off' }, {}, '2027-03-12', plan(3, 0)).act, 'none');
+  assert.equal(reminderAction({ autoRemind: 'send' }, {}, '2027-03-12', plan(0, 2)).act, 'nudge');
+  assert.equal(reminderAction({ autoRemind: 'send' }, { lastNudgeDay: '2027-03-11' }, '2027-03-12', plan(0, 2)).act, 'none');
+  assert.equal(reminderAction({ autoRemind: 'send' }, { lastNudgeDay: '2027-03-0' + (12 - NUDGE_GAP_DAYS) }, '2027-03-12', plan(0, 2)).act, 'nudge');
+  assert.equal(reminderAction({ autoRemind: 'send' }, {}, '2027-03-12', plan(0, 0)).act, 'none');
+  assert.equal(reminderAction({ autoRemind: 'review' }, { lastRemindReviewDay: '2027-03-10' }, '2027-03-12', plan(2, 0)).act, 'none');
+  assert.equal(reminderAction({ autoRemind: 'review' }, {}, '2027-03-12', plan(2, 0)).act, 'review');
+  assert.equal(reminderAction({ autoRemind: 'send' }, {}, '2027-03-12', plan(2, 1)).act, 'send', 'the due ones go; the waiting ones wait');
+});
+
+test('the public log carries counts, never a name; a dry run still writes nothing', async () => {
+  const seed = Object.assign({ 'officeSettings/config': { autopilot: 'send', autoRemind: 'send', invoiceDay: 12 } }, REMIND, { 'officeStatements/s1': statement('2027-03-11') });
+  const { db, FieldValue, store } = fakeDb(seed);
+  const before = JSON.stringify([...store.entries()]);
+  const out = [];
+  const dry = await runAutopilot({ db, FieldValue, now: at(12), qrPng, dryRun: true, log: l => out.push(l) });
+  await feesReport({ db, now: at(12), log: l => out.push(l) });
+  assert.equal(JSON.stringify([...store.entries()]), before, 'nothing written');
+  assert.ok(dry.reminders.due.length > 0);
+  const real = fakeDb(seed);
+  await runAutopilot({ db: real.db, FieldValue: real.FieldValue, now: at(12), qrPng, log: l => out.push(l) });
+  const log = out.join('\n');
+  ['Tan', 'Siti', 'Paid Family', 'On Hold', 'example.com', '9111'].forEach(n => assert.ok(!log.includes(n), 'the log names ' + n + ':\n' + log));
+  assert.match(log, /Due now 2/);
+  assert.match(log, /Families: 4 in all; 4 with an email|Families: 4 in all/);
+});
+
+test('a dry run with reminders off still says what they would do', async () => {
+  const seed = Object.assign({ 'officeSettings/config': {} }, REMIND, { 'officeStatements/s1': statement('2027-03-11') });
+  const { db, FieldValue } = fakeDb(seed);
+  const res = await runAutopilot({ db, FieldValue, now: at(12), qrPng, dryRun: true, log: quiet });
+  assert.match(res.result, /Reminders: Off \(if they were on: 2 families are due a reminder\.\)/);
+  assert.deepEqual(res.reminded, ['Tan Mei Ling']);
 });

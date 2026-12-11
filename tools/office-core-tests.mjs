@@ -1855,3 +1855,58 @@ test('a package invoice draft saves as a custom invoice, keeps the FREE line, an
   assert.match(mail.html, /Printed PSLE papers[\s\S]*FREE/);
   assert.match(mail.text, /Printed PSLE papers \(Free with the package\): FREE/);
 });
+
+/* ─── 🔔 Fees autopilot v2 (core 1.19.0) ─── */
+test('autopilot v2 settings start off and stay in range', () => {
+  const s = C.normalizeSettings({});
+  assert.deepEqual([s.autoRemind, s.remindAfterDays, s.maxReminders, s.statementFreshDays, s.autoWhatsapp], ['off', 3, 3, 7, 'noEmail']);
+  const t = C.normalizeSettings({ autoRemind: 'yes', remindAfterDays: 0, maxReminders: 99, statementFreshDays: -4, autoWhatsapp: 'x' });
+  assert.deepEqual([t.autoRemind, t.remindAfterDays, t.maxReminders, t.statementFreshDays, t.autoWhatsapp], ['off', 0, 6, 1, 'noEmail']);
+  assert.equal(C.normalizeSettings({ remindAfterDays: '' }).remindAfterDays, 3);
+});
+test('statementCheck: only applied statements count, and only recent ones', () => {
+  assert.equal(C.statementCheck([], '2027-03-12').key, 'none');
+  assert.equal(C.statementCheck([{ to: '2027-03-11' }], '2027-03-12').key, 'none', 'uploaded but not applied');
+  const fresh = C.statementCheck([{ to: '2027-02-20', appliedAt: 1 }, { to: '2027-03-11', appliedAt: 1 }], '2027-03-12');
+  assert.deepEqual([fresh.ok, fresh.to, fresh.age], [true, '2027-03-11', 1]);
+  assert.match(fresh.text, /yesterday/);
+  const stale = C.statementCheck([{ to: '2027-03-01', appliedAt: 1 }], '2027-03-12', { statementFreshDays: 7 });
+  assert.deepEqual([stale.ok, stale.key, stale.age], [false, 'stale', 11]);
+});
+test('autoReminderPlan: overdue past the grace days, channels by setting, holds and the statement rule', () => {
+  const fams = [{ id: 'a', email: 'a@x.com', whatsapp: '91234567' }, { id: 'b', email: '', whatsapp: '98765432' }, { id: 'c', email: '', whatsapp: '' }];
+  const inv = (id, fam, extra) => Object.assign({ id, familyId: fam, parentName: id, total: 100, paid: 0, sentAt: 1, dueDate: '2027-03-08' }, extra || {});
+  const invoices = [inv('A', 'a'), inv('B', 'b'), inv('C', 'c'), inv('late2', 'a', { dueDate: '2027-03-10' }), inv('draft', 'a', { sentAt: 0 }), inv('void', 'a', { status: 'void' }), inv('part', 'a', { paid: 40 })];
+  const statements = [{ to: '2027-03-11', appliedAt: 1 }];
+  const p = C.autoReminderPlan({ invoices, families: fams, statements, settings: {}, today: '2027-03-12' });
+  assert.deepEqual(p.due.map(r => r.inv.id), ['A', 'B', 'part'], 'late2 is only 2 days late; a draft was never sent');
+  assert.deepEqual(p.due.find(r => r.inv.id === 'B').phone, '6598765432');
+  assert.deepEqual(p.due.find(r => r.inv.id === 'A').phone, '', 'noEmail: a family with email is emailed only');
+  assert.equal(p.due.find(r => r.inv.id === 'part').owe, 60);
+  assert.deepEqual(p.held.map(h => h.inv.id + ':' + h.why), ['C:contact']);
+  assert.equal(p.owed, 260);
+  const all = C.autoReminderPlan({ invoices, families: fams, statements, settings: { autoWhatsapp: 'all' }, today: '2027-03-12' });
+  assert.equal(all.due.find(r => r.inv.id === 'A').phone, '6591234567');
+  const off = C.autoReminderPlan({ invoices, families: fams, statements, settings: { autoWhatsapp: 'off' }, today: '2027-03-12' });
+  assert.ok(!off.due.some(r => r.inv.id === 'B'), 'no WhatsApp allowed and no email: held');
+  // The statement must reach past the due date.
+  const early = C.autoReminderPlan({ invoices, families: fams, statements: [{ to: '2027-03-07', appliedAt: 1 }], settings: {}, today: '2027-03-12' });
+  assert.equal(early.due.length, 0);
+  assert.equal(early.waiting.length, 3);
+  // A custom invoice with its own contacts uses those.
+  const custom = C.invoiceContacts({ custom: true, emails: ['own@x.com'], whatsapp: '6581112222' }, fams[0]);
+  assert.deepEqual(custom, { emails: ['own@x.com'], phone: '6581112222' });
+});
+test('nextInvoicePeriod skips a month paid with the one before', () => {
+  assert.equal(C.nextInvoicePeriod('2026-11-20', {}), '2027-01', 'December 2026 is paid with November');
+  assert.equal(C.nextInvoicePeriod('2027-03-01', {}), '2027-03');
+  assert.equal(C.nextInvoicePeriod('2027-03-02', {}), '2027-04');
+});
+test('the sender phone gets the invoice in words, with the link to the QR', () => {
+  const inv = { parentName: 'Mrs Tan', total: 220, paid: 0, reference: 'PLC AB2CD3 MAR27', period: '2027-03', dueDate: '2027-03-08', lines: [{ studentName: 'Jun Wei', desc: 'P5 Science', amount: 220 }] };
+  const t = C.whatsappInvoiceText(inv, {}, 'https://polymathlc.com.sg/pay/?i=abc', { textOnly: true });
+  assert.doesNotMatch(t, /picture/);
+  assert.match(t, /reference \*PLC AB2CD3 MAR27\*/);
+  assert.match(t, /pay\/\?i=abc&save=1/);
+  assert.match(C.whatsappInvoiceText(inv, {}, 'https://polymathlc.com.sg/pay/?i=abc'), /picture/, 'the office\'s own button still pastes the picture');
+});

@@ -37,7 +37,7 @@ import {
   ANNOUNCE_STATUSES
 } from './office-core.mjs?v=1.17.0';
 
-export const WL_VERSION = '1.1.0';
+export const WL_VERSION = '1.2.0';
 export const LIST_KIND = 'walist';
 export const LIST_PREFIX = 'walist-';
 export const TITLE_MAX = 80;
@@ -73,7 +73,15 @@ const msOf = v => {
 export function cleanWho(raw) {
   const w = raw || {};
   const status = STATUSES.some(s => s.key === w.status) ? w.status : 'active';
-  return { status, search: str(w.search, 120).trim(), filters: cleanFamilyFilters(w.filters) };
+  const out = { status, search: str(w.search, 120).trim(), filters: cleanFamilyFilters(w.filters) };
+  // 🤖 v1.2.0: a list made by the autopilot names its families one by one.
+  const ids = cleanIds(w.ids);
+  if (ids.length) out.ids = ids;
+  return out;
+}
+export const IDS_MAX = 600;
+export function cleanIds(raw) {
+  return [...new Set((Array.isArray(raw) ? raw : []).map(x => String(x || '').trim()).filter(x => /^[A-Za-z0-9_-]{1,64}$/.test(x)))].slice(0, IDS_MAX);
 }
 export function cleanSent(raw) {
   const out = {};
@@ -212,7 +220,11 @@ export function listRows(list, families, ctx) {
   const c = ctx || {};
   const fams = families || [];
   const byId = new Map(fams.map(f => [f.id, f]));
-  const aud = announceAudience(fams, { status: l.who.status, search: l.who.search, filters: l.who.filters, excluded: [] }, c);
+  // A list of chosen families (the autopilot's) is exactly those, whatever their status.
+  const ids = l.who.ids && l.who.ids.length ? new Set(l.who.ids) : null;
+  const aud0 = ids ? announceAudience(fams.filter(f => ids.has(f.id)), { status: 'all', search: '', filters: {}, excluded: [] }, c)
+    : announceAudience(fams, { status: l.who.status, search: l.who.search, filters: l.who.filters, excluded: [] }, c);
+  const aud = ids ? Object.assign({}, aud0, { rows: aud0.rows.filter(r => ids.has(r.familyId)) }) : aud0;
   const rows = [];
   const seen = new Set();
   const make = (fam, childOk, inFilter) => {
@@ -404,6 +416,7 @@ export function whoText(email) {
 }
 export function whoSummary(who, schedule) {
   const w = cleanWho(who);
+  if (w.ids) return plural(w.ids.length, 'family', 'families') + ' chosen by the autopilot';
   return audienceSummary({ status: w.status, search: w.search, filters: w.filters }, schedule);
 }
 export function filterCount(who) { return activeFamilyFilters(cleanWho(who).filters).filter(k => k !== 'month').length; }
@@ -535,3 +548,28 @@ export function makeKey(randomBytes) {
   return Array.from(randomBytes || []).slice(0, 32).map(b => abc[b % abc.length]).join('');
 }
 export function senderLink(key) { return SENDER_URL + '?k=' + encodeURIComponent(key); }
+
+
+/* ─── 8. 🤖 Lists the autopilot makes (v1.2.0) ───
+   The fees autopilot (tools/office-autopilot.mjs) puts invoices and reminders
+   for the sender phone on a list of their own, one message per family, so the
+   📲 WhatsApp tab shows exactly who was sent what and when, like any other list.
+   items: [{ familyId, phone, text, name }] — a family appears once. */
+export function autoList(opts) {
+  const o = opts || {};
+  const at = Number(o.at) || Date.now();
+  const by = String(o.by || 'autopilot');
+  const edits = {}, queue = {};
+  const ids = [];
+  (o.items || []).forEach(it => {
+    const key = String(it && it.familyId || '');
+    const phone = normalizeWhatsapp(it && it.phone);
+    const text = str(it && it.text, MESSAGE_MAX);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(key) || !phone || !text.trim() || edits[key]) return;
+    ids.push(key);
+    edits[key] = text;
+    queue[key] = { phone, text, name: str(it.name, NAME_MAX), at, by, fails: 0 };
+  });
+  return Object.assign(newList({ title: o.title, message: o.message || '(Each family has its own message, written by the autopilot.)', who: { status: 'all', ids }, by, at }),
+    { who: { status: 'all', search: '', filters: cleanFamilyFilters({}), ids: ids.slice(0, IDS_MAX) }, edits, queue, autoOn: ids.length > 0, auto: true });
+}

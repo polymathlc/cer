@@ -208,3 +208,25 @@ test('the sender phone at a glance', () => {
   assert.equal(WL.hourText(0), '12 AM');
   assert.equal(WL.hourText(24), 'midnight');
 });
+
+test('🤖 lists the autopilot makes: chosen families, each with their own words, queued', () => {
+  const l = WL.autoList({ title: '🤖 March 2027 invoices', at: NOW, items: [
+    { familyId: 'f1', phone: '91234567', text: 'Hi A', name: 'A' },
+    { familyId: 'f1', phone: '91234567', text: 'twice', name: 'A' },
+    { familyId: 'bad id!', phone: '91234567', text: 'x' },
+    { familyId: 'f2', phone: '', text: 'no phone' },
+    { familyId: 'f3', phone: '98765432', text: 'Hi C', name: 'C' }] });
+  assert.deepEqual(l.who.ids, ['f1', 'f3']);
+  assert.equal(l.autoOn, true);
+  assert.deepEqual(Object.keys(l.queue), ['f1', 'f3']);
+  assert.equal(l.queue.f1.phone, '6591234567');
+  assert.equal(l.edits.f1, 'Hi A');
+  const n = WL.normalizeList(l, WL.listDocId(NOW));
+  assert.deepEqual(n.who.ids, ['f1', 'f3']);
+  const fams = [{ id: 'f1', parentName: 'A', whatsapp: '91234567', status: 'active', students: [] }, { id: 'f2', parentName: 'B', whatsapp: '90000000', status: 'active', students: [] }, { id: 'f3', parentName: 'C', whatsapp: '98765432', status: 'withdrawn', students: [] }];
+  const rows = WL.listRows(n, fams, { schedule, today: '2026-12-02' });
+  assert.deepEqual(rows.map(r => r.key + ':' + WL.rowState(r) + ':' + r.text), ['f1:queued:Hi A', 'f3:queued:Hi C'], 'a withdrawn family who still owes is on it');
+  assert.match(WL.whoSummary(n.who, schedule), /^2 families chosen by the autopilot$/);
+  assert.equal(WL.autoList({ items: [] }).autoOn, false);
+  assert.equal(WL.cleanWho({ status: 'active' }).ids, undefined, 'an ordinary list has no ids');
+});
