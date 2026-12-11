@@ -18,8 +18,8 @@ const CODE = 'famA_sA1.2.AbCdEfGhIjKlMnOp';
 
 test('the page is a hidden student page with its version shown', () => {
   assert.match(page, /<meta name="robots" content="noindex">/);
-  assert.equal(L.version, 'v1.3.0');
-  assert.match(page, /id="version">v1\.3\.0</);
+  assert.equal(L.version, 'v1.4.0');
+  assert.match(page, /id="version">v1\.4\.0</);
   const sitemap = fs.readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
   assert.doesNotMatch(sitemap, /polymathlc\.com\.sg\/live/, 'not in the sitemap');
 });
@@ -47,7 +47,7 @@ test('a personal link code is read from ?c=, ?live=, ?code= or #, and nothing el
 
 test('the "live now" dot reads the public mirror and decides nothing', () => {
   const doc = { fields: { open: { booleanValue: true }, slot: { stringValue: 'WED-2' }, startedAt: { integerValue: '5' }, letIn: { booleanValue: false } } };
-  assert.deepEqual(JSON.parse(JSON.stringify(H.mirrorState(doc))), { open: true, slot: 'WED-2', letIn: false });
+  assert.deepEqual(JSON.parse(JSON.stringify(H.mirrorState(doc))), { open: true, slot: 'WED-2', letIn: false, lobby: false });
   assert.equal(H.mirrorState(null).open, false);
   assert.equal(H.fieldOf(doc, 'startedAt'), 5);
   assert.equal(H.slotWords('WED-2'), 'Wednesday lesson');
@@ -84,14 +84,15 @@ test('🎟 a trial link is read from ?trial= by shape only, and only Ans Key and
   assert.equal(H.TRIAL_ENDPOINT, 'https://us-central1-mathgen--app.cloudfunctions.net/trialBooking');
 });
 
-test('🎟 the trial view waits, then goes in at 15 minutes before; ended and cancelled say so', () => {
+test('🎟 the trial view waits, then goes into the waiting room an hour before; ended and cancelled say so', () => {
   const start = Date.UTC(2026, 10, 23, 11);   // Monday 23 Nov 2026, 7pm in Singapore
   const live = { state: 'early', startsAtMs: start, opensAtMs: start - 15 * 60000, closesAtMs: start + 3 * 3600000,
     sessionLabel: 'Monday 23 November 2026, 7:00pm – 8:45pm', joinUrl: 'https://polymathlc.github.io/anskey/?live&trial=' + TRIAL };
-  const wait = H.trialView(live, start - 3600000);
+  const wait = H.trialView(live, start - 2 * 3600000);
   assert.equal(wait.mode, 'wait');
-  assert.equal(wait.left, 45 * 60000);
-  assert.match(wait.text, /starts at 7:00pm \(Singapore time\)\. This page opens it for you at 6:45pm/);
+  assert.equal(wait.left, 60 * 60000);
+  assert.match(wait.text, /starts at 7:00pm \(Singapore time\)\. From 6:00pm this page takes you into the waiting room/);
+  assert.equal(H.trialView(live, start - 60 * 60000).mode, 'go', 'an hour early: into the waiting room (v1.4.0)');
   assert.equal(H.trialView(live, start - 15 * 60000).mode, 'go', 'the clock, not the server state, opens it');
   assert.equal(H.trialView({ ...live, state: 'open' }, start + 60000).mode, 'go');
   assert.equal(H.trialView({ ...live, state: 'open' }, start + 3 * 3600000 + 1).mode, 'stop');

@@ -502,7 +502,7 @@
           <tr><td>Class link</td><td>Opens one class's Zoom link and Current/Next worksheets after the parent types an email and WhatsApp. Stops after 2 months.</td><td>Most trials. You chose the class for the parent.</td></tr>
           <tr><td>Access code</td><td>A one-time code like ABCD-2345. The parent types it on this page, then picks a date and time themselves. One code = one booking.</td><td>When the parent wants to choose the date themselves.</td></tr>
           <tr><td>Page link</td><td>The parent's own page for a booking: their lesson, Zoom and worksheets. It is in their emails.</td><td>A parent lost the email. Copy it from <b>Bookings &amp; visits</b>.</td></tr>
-          <tr><td>Live link</td><td>The child's way into the live lesson. Works only on the lesson day, opens 15 minutes before the start. <b>Use this first.</b></td><td>On the lesson day, if the parent cannot find it. Copy it from <b>Bookings &amp; visits</b>.</td></tr>
+          <tr><td>Live link</td><td>The child's way into the live lesson. Works only on the lesson day, opens an hour before the start (the child waits inside for the teacher). <b>Use this first.</b></td><td>On the lesson day, if the parent cannot find it. Copy it from <b>Bookings &amp; visits</b>.</td></tr>
           <tr><td>Zoom link</td><td>The class on Zoom. It is the <b>backup</b> if the live link does not work.</td><td>Only if the live link fails. The small <b>Zoom (backup)</b> button at the top is the centre's class Zoom.</td></tr>
           <tr><td>Admin login</td><td>The button at the bottom of the page that opened this panel for you. It lasts 12 hours on this device.</td><td>Staff only. Never share the password with parents.</td></tr>
         </tbody>
@@ -528,7 +528,7 @@
 
       <h3 id="tut-lesson">5. On the lesson day</h3>
       <ul>
-        <li>The child opens the <b>live link</b> from 15 minutes before the start, and joins as a Trial student.</li>
+        <li>The child opens the <b>live link</b> from an hour before the start, waits inside for the teacher, and joins as a Trial student.</li>
         <li>If something goes wrong, send the <b>Zoom link</b> instead (it is the backup).</li>
         <li>After the lesson, mark the booking <b>Attended</b> or <b>No-show</b> in <b>Bookings &amp; visits</b>.</li>
       </ul>
@@ -693,7 +693,7 @@
 
 // Shown to the signed-in admin in the footer, so a deploy can be checked.
 // Bump it on every change to this page.
-const TRIAL_PAGE_VERSION = 'v1.11.0';  // v1.11.0: the top Zoom button is a small "Zoom (backup)"; the live lesson is the main way in. v1.10.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+const TRIAL_PAGE_VERSION = 'v1.11.1';  // v1.11.1: the live link lets the child in an hour early to wait for the teacher (Ans Key waiting room). v1.11.0: the top Zoom button is a small "Zoom (backup)"; the live lesson is the main way in. v1.10.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
 //   v1.9.0: the families' yellow Tutorial button (../student/tour.js)
 // 🎥 The Join Zoom button at the top (v1.2.0). A lesson with its own Zoom link (admin, Classes & Zoom)
 // uses that one; otherwise this, the centre's class Zoom. Keep equal to CLASS_ZOOM_URL in
@@ -1343,7 +1343,7 @@ const TOUR_STEPS = [
   { tab: 'bookings', spot: '#pane-bookings', title: 'Bookings & visits: who is coming',
     body: '<p>Everyone who booked or opened a class link is here. On each row you can copy their <b>Page link</b> or <b>Live link</b>, <b>email the Zoom link and worksheets</b> again, or <b>send a reminder</b>.</p><p>After the lesson, mark it <b>Attended</b> or <b>No-show</b>.</p>' },
   { tab: 'bookings', title: 'Live link first, Zoom as backup',
-    body: '<ul><li><b>Live link</b>: the child\'s way into the lesson. Works only on the lesson day, from 15 minutes before. <b>Use this first.</b></li><li><b>Zoom link</b>: the backup if the live link does not work. The small <b>Zoom (backup)</b> button at the top is the centre\'s class Zoom.</li><li><b>Page link</b>: the family\'s own page with their lesson and worksheets, also in their emails.</li></ul>' },
+    body: '<ul><li><b>Live link</b>: the child\'s way into the lesson. Works only on the lesson day, from an hour before (the child waits inside until the teacher arrives). <b>Use this first.</b></li><li><b>Zoom link</b>: the backup if the live link does not work. The small <b>Zoom (backup)</b> button at the top is the centre\'s class Zoom.</li><li><b>Page link</b>: the family\'s own page with their lesson and worksheets, also in their emails.</li></ul>' },
   { tab: 'tutorial', spot: '#admin-tabs', title: 'Leave these alone, and where to find help',
     body: '<p><b>Classes &amp; Zoom</b> and <b>Password</b> change things for every family, so please ask Zhi Kai first.</p><p>Everything from this walkthrough is written out in the <b>🎓 Tutorial</b> tab. On a shared computer, press <b>Sign out</b> when you finish.</p>' }
 ];
