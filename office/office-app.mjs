@@ -41,10 +41,10 @@
      mail/polymath-office-*    emails for the Trigger Email extension
    Reads: schedule_config/main (the /schedule page's own document).
    ═══════════════════════════════════════════════════════════════════════════ */
-import * as C from './office-core.mjs?v=1.18.0';
+import * as C from './office-core.mjs?v=1.19.0';
 import * as PDF from './invoice-pdf.mjs?v=1.0.0';
 
-const OFFICE_VERSION = 'v1.21.0';
+const OFFICE_VERSION = 'v1.22.0';
 
 /* ═══════════════ Firebase — the CER project ═══════════════ */
 firebase.initializeApp({
@@ -523,8 +523,10 @@ VIEWS.home = function () {
   const total = Math.max(1, sum.count);
   const w = n => (n / total * 100).toFixed(2) + '%';
   const ap = S.settings.autopilot;
-  const apLine = ap === 'off' ? 'Autopilot is off — invoices are prepared when you press the button.'
-    : (ap === 'send' ? 'Autopilot emails invoices on day ' + S.settings.invoiceDay + ' of each month.' : 'Autopilot prepares invoices on day ' + S.settings.invoiceDay + ' and emails you to check them.')
+  const rm = S.settings.autoRemind;
+  const apLine = (ap === 'off' ? 'Autopilot is off for invoices — they are prepared when you press the button.'
+    : (ap === 'send' ? 'Autopilot sends invoices on day ' + S.settings.invoiceDay + ' of each month.' : 'Autopilot prepares invoices on day ' + S.settings.invoiceDay + ' and emails you to check them.'))
+      + (rm === 'send' ? ' Late payers are reminded automatically' + (C.statementCheck(S.statements, today(), S.settings).ok ? '.' : ' once a recent bank statement is applied.') : rm === 'review' ? ' You are told who is late.' : '')
       + (S.autopilot && S.autopilot.lastRunAt ? ' Last ran ' + timeAgo(tsMs(S.autopilot.lastRunAt)) + '.' : ' It has not run yet.');
   return '<div class="page-head"><div><h1>' + greeting() + (S.user.email.startsWith('chungzhikai') ? ', Mr Chung' : '') + '</h1><p>' + esc(longToday()) + '</p></div>'
     + '<div class="actions"><button class="btn ghost" data-act="newFamily">＋ Family</button><button class="btn ghost" data-act="recordPayment">💵 Record a payment</button></div></div>'
@@ -1341,10 +1343,7 @@ VIEWS.settings = function () {
     + f('referralReward', 'Reward for the family who refers ($)', 'number', 'For each friend who enrols through their link.', 'min="0" step="1" placeholder="50"')
     + f('referralFriendReward', 'Reward for the new family ($)', 'number', 'Off the new family\'s first full invoice.', 'min="0" step="1" placeholder="50"')
     + '</div></div>'
-    + '<div class="card"><h2>🤖 Autopilot</h2><div class="sub">Runs every morning at 9am. ' + (ap && ap.lastRunAt ? 'Last run ' + esc(timeAgo(tsMs(ap.lastRunAt))) + ': ' + esc(ap.result || '') : 'It has not checked in yet.') + '</div>'
-    + '<div class="radio-cards">' + radio('off', 'Off', 'You press "Prepare invoices" yourself each month.')
-    + radio('review', 'Prepare, then ask me', 'On the invoice day it prepares every family\'s invoice and emails you to check and send them.')
-    + radio('send', 'Prepare and email parents', 'On the invoice day it prepares and emails every family that has an email. Families without one wait for you on WhatsApp.') + '</div></div>'
+    + autopilotCard(s, ap)
     + '<div class="card"><h2>✉ Emails</h2><div class="sub">Sent from admin@polymathlc.com.sg through the centre\'s mail setup.</div><div class="form">'
     + f('fromName', 'Sender name') + f('replyTo', 'Replies go to', 'email')
     + '<div class="field full"><label class="check"><input type="checkbox" data-ch="settingBool" data-k="copyAdmin" ' + (s.copyAdmin ? 'checked' : '') + '> Send me a copy of every email (bcc)</label></div>'
@@ -1367,6 +1366,42 @@ VIEWS.settings = function () {
     + '<button class="btn ghost" data-act="exportBackup">⬇ Download everything (JSON)</button><button class="btn ghost" data-act="exportFamilies">⬇ Families (CSV)</button><button class="btn ghost" data-act="exportInvoices">⬇ This month\'s invoices (CSV)</button></div></div>'
     + '</div>';
 };
+
+// 🤖 The fees autopilot (v1.22.0): invoices, reminders and WhatsApp, each with its own switch.
+function autopilotCard(s, ap) {
+  const radio = (name, v, title, text) => '<label class="radio-card ' + (s[name] === v ? 'on' : '') + '"><input type="radio" name="' + name + '" value="' + v + '" data-ch="setRadio" data-k="' + name + '" ' + (s[name] === v ? 'checked' : '') + '><div><b>' + title + '</b><span>' + text + '</span></div></label>';
+  const num = (k, label, help, min, max) => '<div class="field"><label for="set-' + k + '">' + label + '</label><input id="set-' + k + '" type="number" min="' + min + '" max="' + max + '" value="' + esc(s[k]) + '" data-in="setting" data-k="' + k + '" data-keep="set-' + k + '"><div class="help">' + help + '</div></div>';
+  const check = C.statementCheck(S.statements, today(), s);
+  const plan = C.autoReminderPlan({ invoices: S.invoices, families: S.families, statements: S.statements, settings: s, today: today() });
+  const last = ap && ap.lastRunAt ? 'Last run ' + timeAgo(tsMs(ap.lastRunAt)) + ': ' + (ap.result || '') : 'It has not checked in yet.';
+  const stBanner = check.ok
+    ? '<div class="banner green" style="margin:12px 0 0;"><div class="big">🏦</div><div><b>Bank statement is recent.</b>' + esc(check.text) + ' Reminders can go.</div></div>'
+    : '<div class="banner amber" style="margin:12px 0 0;"><div class="big">🏦</div><div><b>' + (check.key === 'none' ? 'No bank statement applied yet.' : 'Bank statement is too old for automatic reminders.') + '</b>' + esc(check.key === 'none' ? '' : check.text + ' ')
+      + 'Reminders only go out when a statement from the last ' + s.statementFreshDays + ' days has been applied, so nobody who paid is chased. <button class="linkbtn" data-act="pickStatement">Upload one</button></div></div>';
+  const preview = s.autoRemind === 'off' ? ''
+    : '<div class="small muted" style="margin-top:8px;">Right now: ' + C.plural(plan.due.length, 'family', 'families') + ' would be reminded'
+      + (plan.waiting.length ? ', ' + plan.waiting.length + ' waiting for a newer statement' : '') + (plan.held.length ? ', ' + plan.held.length + ' left to you' : '') + '.</div>';
+  return '<div class="card" id="autopilot-card"><h2>🤖 Fees autopilot</h2><div class="sub">Runs every morning. ' + esc(last) + '</div>'
+    + '<div class="section-title" style="margin-top:6px;">🧾 Invoices on day ' + s.invoiceDay + '</div>'
+    + '<div class="radio-cards">' + radio('autopilot', 'off', 'Off', 'You press "Prepare invoices" yourself each month.')
+    + radio('autopilot', 'review', 'Prepare, then ask me', 'On the invoice day it prepares every family\'s invoice and emails you to check and send them.')
+    + radio('autopilot', 'send', 'Prepare and send to parents', 'On the invoice day it prepares them, emails every family with an email, and sends the rest by WhatsApp (below).') + '</div>'
+    + '<div class="section-title" style="margin-top:14px;">🔔 Reminders when a payment is late</div>'
+    + '<div class="radio-cards">' + radio('autoRemind', 'off', 'Off', 'You press 🔔 Send reminders yourself.')
+    + radio('autoRemind', 'review', 'Tell me who is late', 'Emails you the families due a reminder, at most once every ' + s.reminderGapDays + ' days.')
+    + radio('autoRemind', 'send', 'Remind them for me', 'Friendly, then second, then final reminder, by email and WhatsApp, at most every ' + s.reminderGapDays + ' days.') + '</div>'
+    + '<div class="form" style="margin-top:10px;">'
+    + num('remindAfterDays', 'First reminder, days after the due date', 'A day or two of grace for bank transfers.', 0, 60)
+    + num('maxReminders', 'Most automatic reminders per invoice', 'After the last one the autopilot tells you to follow up personally.', 1, 6)
+    + num('statementFreshDays', 'Bank statement must be newer than (days)', 'Upload and apply a statement at least this often for reminders to go.', 1, 31)
+    + '</div>' + preview + stBanner
+    + '<div class="section-title" style="margin-top:14px;">💬 WhatsApp through the sender phone</div>'
+    + '<div class="radio-cards">' + radio('autoWhatsapp', 'off', 'Never', 'Only email; families without one are left for you.')
+    + radio('autoWhatsapp', 'noEmail', 'Families without email', 'Those without an email get the invoice or reminder on WhatsApp.')
+    + radio('autoWhatsapp', 'all', 'Everyone with WhatsApp', 'Email and WhatsApp both, for every family that has them.') + '</div>'
+    + '<div class="small muted" style="margin-top:8px;">WhatsApps wait on the <button class="linkbtn" data-act="go" data-to="whatsapp">📲 WhatsApp</button> tab, one list per run, and go out from the sender phone at its own pace (set it up there). An invoice can be kept out of automatic reminders from its own page.</div>'
+    + '</div>';
+}
 
 // Months billed together: a lead month whose fee also covers the next month.
 function combinedMonthsCard(s) {
@@ -1737,8 +1772,8 @@ MODALS.invoice = function (m) {
   const hist = [];
   if (inv.createdAt) hist.push([tsMs(inv.createdAt), (inv.custom ? 'Written by hand' : 'Prepared') + (inv.createdBy === 'autopilot' ? ' by the autopilot' : '')]);
   if (inv.editedAt) hist.push([tsMs(inv.editedAt), '✏️ Edited' + (inv.editedBy ? ' by ' + inv.editedBy : '')]);
-  (inv.sends || []).forEach(s => hist.push([s.at, (s.via === 'email' ? '✉ Emailed' : s.via === 'whatsapp' ? '💬 WhatsApp opened' : '✓ Marked as sent') + (s.to ? ' to ' + s.to.join(', ') : '') + (s.mailId && S.mailState[s.mailId] ? ' — ' + S.mailState[s.mailId] : '')]));
-  (inv.reminders || []).forEach(r => hist.push([r.at, '🔔 Reminder ' + (r.level || '') + ' by ' + (r.via === 'email' ? 'email' : 'WhatsApp') + (r.mailId && S.mailState[r.mailId] ? ' — ' + S.mailState[r.mailId] : '')]));
+  (inv.sends || []).forEach(s => hist.push([s.at, (s.via === 'email' ? '✉ Emailed' + (s.by === 'autopilot' ? ' by the autopilot' : '') : s.via === 'whatsapp' ? (s.queued ? '🤖 Queued for the sender phone' : '💬 WhatsApp opened') : '✓ Marked as sent') + (s.to ? ' to ' + s.to.join(', ') : '') + (s.mailId && S.mailState[s.mailId] ? ' — ' + S.mailState[s.mailId] : '')]));
+  (inv.reminders || []).forEach(r => hist.push([r.at, '🔔 Reminder ' + (r.level || '') + ' by ' + C.reminderVia(r) + (r.by === 'autopilot' ? ' (autopilot' + (r.via !== 'email' ? ', sender phone' : '') + ')' : '') + (r.mailId && S.mailState[r.mailId] ? ' — ' + S.mailState[r.mailId] : '')]));
   (inv.payments || []).forEach(p => hist.push([p.at || 0, '💰 ' + money(p.amount) + ' received ' + (p.date ? C.prettyDate(p.date) : '') + (p.how ? ' (' + howLabel(p.how) + ')' : '')]));
   hist.sort((a, b) => a[0] - b[0]);
   const canEmail = recipientsFor(inv).length > 0, canWa = !!phoneFor(inv);
@@ -1770,7 +1805,9 @@ MODALS.invoice = function (m) {
         + (remind && canEmail ? '<button class="btn ghost" data-act="remindOne" data-id="' + esc(inv.id) + '">🔔 Email a reminder' + ((inv.reminders || []).length ? ' (#' + ((inv.reminders || []).length + 1) + ')' : '') + '</button>' : '')
         + (canWa ? '<button class="btn wa" data-act="waOne" data-id="' + esc(inv.id) + '" data-kind="' + (remind ? 'reminder' : 'invoice') + '">💬 WhatsApp ' + (remind ? 'a reminder' : 'the invoice') + '</button><div class="small muted">Copies the invoice picture' + (mode === 'none' ? '' : ' (with the QR)') + ' and opens the chat — press Ctrl+V there, then Enter.</div>' : '')
         + '<button class="btn ghost" data-act="copyPayLink" data-id="' + esc(inv.id) + '">🔗 Copy the parent\'s pay link</button>'
-        + (st.key === 'draft' ? '<button class="btn ghost" data-act="markSent" data-id="' + esc(inv.id) + '">✓ I sent it myself — mark as sent</button>' : '') : '')
+        + (st.key === 'draft' ? '<button class="btn ghost" data-act="markSent" data-id="' + esc(inv.id) + '">✓ I sent it myself — mark as sent</button>' : '')
+        + (S.settings.autoRemind !== 'off' ? '<button class="btn ghost" data-act="holdReminders" data-id="' + esc(inv.id) + '">' + (inv.holdReminders ? '▶ Let the autopilot remind again' : '⏸ Keep out of automatic reminders') + '</button>'
+          + (inv.holdReminders ? '<div class="small muted">On hold: the autopilot never reminds this invoice.</div>' : '') : '') : '')
       + '<div class="section-title" style="margin-top:12px;">Money</div>'
       + (live && fam ? '<button class="btn ghost" data-act="recordPayment" data-fam="' + esc(inv.familyId) + '" data-amt="' + owe + '">💵 Record a payment</button>' : '')
       + (live && !fam ? '<button class="btn ghost" data-act="markPaidDirect" data-id="' + esc(inv.id) + '">✓ Mark as paid (' + money(owe) + ')</button>' : '')
@@ -3061,6 +3098,12 @@ const ACT = {
     try { const id = await emailInvoice(inv, 'invoice'); toast('Emailed to ' + recipientsFor(inv).join(', '), 'ok'); setTimeout(() => refreshMailState(inv.id, [id]), 12000); }
     catch (e) { fail('Could not email', e); } finally { busy(el, false); }
   },
+  async holdReminders(el) {
+    const inv = S.invoices.find(i => i.id === el.dataset.id); if (!inv) return;
+    busy(el, true);
+    try { await invRef(inv.id).update({ holdReminders: !inv.holdReminders, updatedAt: ts() }); toast(inv.holdReminders ? 'The autopilot may remind this invoice again' : 'Kept out of automatic reminders', 'ok'); }
+    catch (e) { fail('Could not save', e); } finally { busy(el, false); }
+  },
   async remindOne(el) {
     if (!requireProtected()) return;
     const inv = IX.invById.get(el.dataset.id); if (!inv) return;
@@ -3607,6 +3650,7 @@ const CHG = {
   payReceipt(el) { S.modal.receipt = el.checked; },
   useAi(el) { S.settings.useAi = el.checked; db.collection(COL.settings).doc('config').set({ useAi: el.checked }, { merge: true }).catch(() => {}); },
   setAutopilot(el) { const d = S.settingsDraft || (S.settingsDraft = clone(S.settings)); d.autopilot = el.value; render(); },
+  setRadio(el) { const d = S.settingsDraft || (S.settingsDraft = clone(S.settings)); d[el.dataset.k] = el.value; render(); },
   settingBool(el) { const d = S.settingsDraft || (S.settingsDraft = clone(S.settings)); d[el.dataset.k] = el.checked; }
 };
 

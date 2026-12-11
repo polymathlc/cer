@@ -34,7 +34,7 @@
    Reads and writes officeSettings/walist-<ms> (kind 'walist'), so the office's
    Firestore rules already cover it (admins only) and need no change.
    ═══════════════════════════════════════════════════════════════════════════ */
-import * as WL from './whatsapp-list-core.mjs?v=1.1.0';
+import * as WL from './whatsapp-list-core.mjs?v=1.2.0';
 
 const WL_UI_VERSION = '1.1.0';
 const O = window.PolymathOffice;
@@ -305,6 +305,11 @@ function composeHtml(l, rows) {
     + '</div>';
 }
 function whoHtml(l, rows) {
+  // 🤖 A list the fees autopilot made names its families one by one: no filters to change.
+  if (l.who.ids && l.who.ids.length) {
+    return '<div class="card"><h2 class="ann-h">2 · Who gets it</h2>'
+      + '<div class="small muted">🤖 ' + esc(WL.whoSummary(l.who, O.S.schedule)) + ', each with their own invoice or reminder. The sender phone sends them at its own pace; you can still send any of them yourself below.</div></div>';
+  }
   const n = WL.filterCount(l.who);
   const seg = WL.STATUSES.map(t => '<button class="seg ' + (l.who.status === t.key ? 'on' : '') + '" data-wl="status" data-k="' + t.key + '" aria-pressed="' + (l.who.status === t.key) + '">' + esc(t.label) + '</button>').join('');
   const extraN = l.extra.length;

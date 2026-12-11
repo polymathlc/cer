@@ -506,6 +506,25 @@ try {
   await page.waitForFunction(() => /answered|✕/.test(document.getElementById('ai-test-out').textContent));
   await shot(page, '17-settings');
 
+  // 🤖 v1.22.0: the fees autopilot card — reminders and WhatsApp, every switch off until chosen.
+  const apCard = page.locator('#autopilot-card');
+  assert.match(await apCard.innerText(), /Reminders when a payment is late/i);
+  assert.match(await apCard.innerText(), /WhatsApp through the sender phone/i);
+  assert.ok(await page.locator('input[name="autoRemind"][value="off"]').isChecked(), 'reminders start off');
+  await page.locator('input[name="autoRemind"][value="send"]').check();
+  await page.locator('input[name="autoWhatsapp"][value="all"]').check();
+  await page.fill('#set-remindAfterDays', '2');
+  await page.waitForSelector('#autopilot-card >> text=/Right now: \\d+ famil/');
+  await shot(page, '17b-fees-autopilot');
+  await page.click('[data-act="saveSettings"]');
+  await page.waitForFunction(() => (window.__fakeStore.get('officeSettings/config') || {}).autoRemind === 'send');
+  const savedCfg = (await store(page))['officeSettings/config'];
+  assert.deepEqual([savedCfg.autoRemind, savedCfg.autoWhatsapp, savedCfg.remindAfterDays, savedCfg.maxReminders, savedCfg.statementFreshDays], ['send', 'all', 2, 3, 7]);
+  // Back off, so the rest of the month runs as before.
+  await page.locator('input[name="autoRemind"][value="off"]').check();
+  await page.click('[data-act="saveSettings"]');
+  await page.waitForFunction(() => (window.__fakeStore.get('officeSettings/config') || {}).autoRemind === 'off');
+
   /* ════════ A custom invoice, written by hand ════════ */
   await page.click('#tabs [data-view="invoices"]');
   await page.click('[data-act="newCustomInvoice"]');

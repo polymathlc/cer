@@ -40,7 +40,7 @@
         payment, last PayNow screenshot the parent sent).
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const OFFICE_CORE_VERSION = '1.18.0';
+export const OFFICE_CORE_VERSION = '1.19.0';
 // The centre's logo for emails: a small copy of assets/branding/polymath-learning-centre.png,
 // served from the website so Gmail and other mail apps can show it (v1.13.0).
 export const EMAIL_LOGO_URL = 'https://polymathlc.com.sg/assets/branding/polymath-logo-email.png';
@@ -1227,11 +1227,19 @@ export function payLink(token, opts) {
 }
 
 /* ─────────────────────────── Settings ─────────────────────────── */
+export const AUTO_REMIND_MODES = Object.freeze(['off', 'review', 'send']);
+export const AUTO_WHATSAPP_MODES = Object.freeze(['off', 'noEmail', 'all']);
 export const DEFAULT_SETTINGS = Object.freeze({
   invoiceDay: 1,               // the day of the month invoices go out
   dueDays: 7,                  // days to pay after the invoice date
   reminderGapDays: 5,          // never remind the same invoice twice within this many days
   autopilot: 'off',            // 'off' | 'review' (prepare + tell the admin) | 'send' (prepare + email parents)
+  // 🔔 Fees autopilot v2 (Office v1.22.0) — all off until the office switches them on.
+  autoRemind: 'off',           // 'off' | 'review' (list who is due a reminder, email the office) | 'send' (remind them)
+  remindAfterDays: 3,          // the first automatic reminder goes this many days after the due date
+  maxReminders: 3,             // after this many reminders (friendly, second, final) the office follows up personally
+  statementFreshDays: 7,       // reminders only go when the latest APPLIED bank statement reaches this close to today
+  autoWhatsapp: 'noEmail',     // what the autopilot queues for the sender phone: 'off' | 'noEmail' (families without email) | 'all'
   uen: PAYNOW_UEN,
   merchant: MERCHANT_NAME,
   fromName: SENDER_NAME,
@@ -1263,6 +1271,12 @@ export function normalizeSettings(raw) {
   s.dueDays = Math.min(60, Math.max(0, Math.round(Number(s.dueDays) || 0)));
   s.reminderGapDays = Math.min(60, Math.max(1, Math.round(Number(s.reminderGapDays) || 5)));
   if (!['off', 'review', 'send'].includes(s.autopilot)) s.autopilot = 'off';
+  if (!AUTO_REMIND_MODES.includes(s.autoRemind)) s.autoRemind = 'off';
+  if (!AUTO_WHATSAPP_MODES.includes(s.autoWhatsapp)) s.autoWhatsapp = DEFAULT_SETTINGS.autoWhatsapp;
+  const after = s.remindAfterDays === '' || s.remindAfterDays === null ? NaN : Number(s.remindAfterDays);
+  s.remindAfterDays = Number.isFinite(after) ? Math.min(60, Math.max(0, Math.round(after))) : DEFAULT_SETTINGS.remindAfterDays;
+  s.maxReminders = Math.min(6, Math.max(1, Math.round(Number(s.maxReminders) || DEFAULT_SETTINGS.maxReminders)));
+  s.statementFreshDays = Math.min(31, Math.max(1, Math.round(Number(s.statementFreshDays) || DEFAULT_SETTINGS.statementFreshDays)));
   s.uen = String(s.uen || PAYNOW_UEN).trim().toUpperCase() || PAYNOW_UEN;
   s.merchant = String(s.merchant || MERCHANT_NAME).trim().toUpperCase().slice(0, 25) || MERCHANT_NAME;
   s.replyTo = isEmail(s.replyTo) ? cleanEmail(s.replyTo) : SENDER_EMAIL;
@@ -2058,6 +2072,112 @@ export function canRemind(inv, todayKey, gapDays) {
   return daysBetween(last, today) >= (Number(gapDays) || 1);
 }
 
+/* ── 🔔 Fees autopilot v2 (Office v1.22.0): who is reminded without anybody pressing a button ──
+   The rule that keeps it safe: a family is only reminded by a machine when the
+   bank statement applied in the office is RECENT (statementFreshDays) and
+   reaches past the invoice's due date, so a parent who paid on time is never
+   chased because nobody uploaded the statement. Otherwise the reminders wait
+   and the office gets one nudge to upload it.
+     due      reminded on this run (email and/or the sender phone)
+     waiting  would be reminded, but the statement is too old: upload one
+     held     not reminded by a machine: on hold, all reminders used, or no
+              email and no WhatsApp the autopilot may use */
+export function statementDay(st) {
+  const d = st && (st.to || st.from);
+  return isDayKey(d) ? d : '';
+}
+// The latest bank statement whose payments were actually applied.
+export function latestAppliedStatement(statements) {
+  return (statements || []).filter(st => st && st.appliedAt && statementDay(st))
+    .sort((a, b) => statementDay(b).localeCompare(statementDay(a)))[0] || null;
+}
+export function statementCheck(statements, todayKey, settings) {
+  const s = normalizeSettings(settings);
+  const today = todayKey || sgDayKey();
+  const st = latestAppliedStatement(statements);
+  if (!st) return { ok: false, key: 'none', to: '', age: null, freshDays: s.statementFreshDays, text: 'No bank statement has been applied in the office yet.' };
+  const to = statementDay(st);
+  const age = Math.max(0, daysBetween(to, today));
+  const when = prettyDate(to) + (age === 0 ? ' (today)' : age === 1 ? ' (yesterday)' : ' (' + age + ' days ago)');
+  if (age > s.statementFreshDays) return { ok: false, key: 'stale', to, age, freshDays: s.statementFreshDays, text: 'The latest bank statement applied only goes up to ' + when + '.' };
+  return { ok: true, key: 'fresh', to, age, freshDays: s.statementFreshDays, text: 'Bank statement applied up to ' + when + '.' };
+}
+// Who an invoice goes to: the family's own email and WhatsApp, or the invoice's
+// own for a custom invoice (the same choice the office's buttons make).
+export function invoiceContacts(inv, family) {
+  const own = !!(inv && (inv.custom || inv.ownContacts));
+  const f = family || null;
+  const emails = !own && f ? familyEmails(f) : ((inv && inv.emails) || []).filter(isEmail);
+  const phone = normalizeWhatsapp(own ? (inv && inv.whatsapp) : ((f && f.whatsapp) || (inv && inv.whatsapp))) || '';
+  return { emails, phone };
+}
+// Which channels the autopilot uses for one family, under autoWhatsapp.
+export function autoChannels(contacts, settings) {
+  const s = normalizeSettings(settings);
+  const c = contacts || { emails: [], phone: '' };
+  const email = (c.emails || []).length > 0;
+  const wa = !!c.phone && (s.autoWhatsapp === 'all' || (s.autoWhatsapp === 'noEmail' && !email));
+  return { email, whatsapp: wa, any: email || wa };
+}
+export const HOLD_REASONS = Object.freeze({
+  hold: 'reminders on hold for this invoice',
+  max: 'all automatic reminders used: please follow up personally',
+  contact: 'no email, and no WhatsApp the autopilot may use',
+  old: 'overdue for more than 45 days: too old for a machine to chase'
+});
+// An invoice this late is left to the office: it is more likely a record that
+// was never matched than a family who forgot.
+export const AUTO_REMIND_MAX_OVERDUE_DAYS = 45;
+export function autoReminderPlan(ctx) {
+  const c = ctx || {};
+  const s = normalizeSettings(c.settings);
+  const today = c.today || sgDayKey();
+  const check = statementCheck(c.statements, today, s);
+  const byId = new Map((c.families || []).map(f => [f.id, f]));
+  const ready = [], held = [];
+  (c.invoices || []).forEach(inv => {
+    if (!inv || inv.status === 'void') return;
+    const st = invoiceState(inv, today);
+    if (st.key !== 'overdue' || st.daysOverdue < s.remindAfterDays) return;
+    const n = (inv.reminders || []).length;
+    const owe = invoiceOutstanding(inv);
+    const base = { inv, owe, daysOverdue: st.daysOverdue, level: n + 1 };
+    if (inv.holdReminders) { held.push(Object.assign(base, { why: 'hold' })); return; }
+    if (st.daysOverdue > AUTO_REMIND_MAX_OVERDUE_DAYS) { held.push(Object.assign(base, { why: 'old' })); return; }
+    if (n >= s.maxReminders) { held.push(Object.assign(base, { why: 'max' })); return; }
+    if (!canRemind(inv, today, s.reminderGapDays)) return;
+    const contacts = invoiceContacts(inv, byId.get(inv.familyId));
+    const ch = autoChannels(contacts, s);
+    if (!ch.any) { held.push(Object.assign(base, { why: 'contact' })); return; }
+    ready.push(Object.assign(base, { emails: ch.email ? contacts.emails : [], phone: ch.whatsapp ? contacts.phone : '' }));
+  });
+  // The statement must be recent AND reach past the due date, so on-time payers are on it.
+  const due = [], waiting = [];
+  ready.forEach(r => { if (check.ok && check.to >= r.inv.dueDate) due.push(r); else waiting.push(r); });
+  const byName = (a, b) => String(a.inv.parentName || '').localeCompare(String(b.inv.parentName || ''));
+  due.sort(byName); waiting.sort(byName); held.sort(byName);
+  return {
+    check, due, waiting, held,
+    owed: round2(due.concat(waiting).reduce((t, r) => t + r.owe, 0)),
+    byEmail: due.filter(r => r.emails.length).length,
+    byWhatsapp: due.filter(r => r.phone).length
+  };
+}
+// One line on a reminder's record, whichever way it went.
+export function reminderVia(r) {
+  const v = String((r && r.via) || '');
+  return v === 'email' ? 'email' : v === 'whatsapp' ? 'WhatsApp' : v === 'both' ? 'email and WhatsApp' : v || 'hand';
+}
+// The month the office should be looking ahead to: the next invoice the autopilot prepares.
+export function nextInvoicePeriod(todayKey, settings) {
+  const s = normalizeSettings(settings);
+  const today = todayKey || sgDayKey();
+  let p = today.slice(0, 7);
+  if (Number(today.slice(8, 10)) > s.invoiceDay) p = addMonths(p, 1);
+  for (let i = 0; i < 3 && isCoveredMonth(p, s); i++) p = addMonths(p, 1);
+  return p;
+}
+
 /* ─────────────────────────── 7. Words ─────────────────────────── */
 function linesTableHtml(inv) {
   const row = (l) => '<tr>'
@@ -2248,8 +2368,10 @@ export function qrAttachment(base64Png, reference, cid) {
 
 // WhatsApp texts. The QR itself travels as the invoice IMAGE pasted into the chat;
 // the link lets the parent save it again later from their phone.
-export function whatsappInvoiceText(inv, settings, payUrl) {
+export function whatsappInvoiceText(inv, settings, payUrl, opts) {
   const s = normalizeSettings(settings);
+  // 🤖 The sender phone sends words only: the QR is behind the link, not in a picture.
+  const textOnly = !!(opts && opts.textOnly);
   const owe = invoiceOutstanding(inv);
   const mode = invoiceQrMode(inv);
   const by = isDayKey(inv.dueDate) ? ' Kindly pay by ' + prettyDate(inv.dueDate) + '.' : '';
@@ -2262,9 +2384,10 @@ export function whatsappInvoiceText(inv, settings, payUrl) {
     plainLines(inv).replace(/^ {2}/gm, '• '),
     '',
     mode === 'none' ? 'Invoice ' + (inv.number || '') + '.' + by
+      : textOnly ? 'PayNow to UEN ' + s.uen + ', reference *' + inv.reference + '*' + (mode === 'generic' ? ' (please type the amount).' : '.') + by
       : mode === 'generic' ? 'PayNow ' + money(owe) + ' to UEN ' + s.uen + ' — scan the QR in the picture (the reference *' + inv.reference + '* is filled in) and type the amount.' + by
         : 'PayNow to UEN ' + s.uen + ' — the QR in the picture has the amount and reference *' + inv.reference + '* filled in.' + by,
-    payUrl && mode !== 'none' ? '⬇ Save the QR to your phone: ' + payLinkFrom(payUrl, true) : (payUrl ? '🔗 The invoice online: ' + payUrl : ''),
+    payUrl && mode !== 'none' ? (textOnly ? '📱 The invoice and its PayNow QR: ' + payLinkFrom(payUrl, true) : '⬇ Save the QR to your phone: ' + payLinkFrom(payUrl, true)) : (payUrl ? '🔗 The invoice online: ' + payUrl : ''),
     note ? '\n' + note : '',
     '',
     'Thank you!'
