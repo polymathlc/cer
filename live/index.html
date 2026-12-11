@@ -38,6 +38,13 @@
   PIN — the same checks as before. My Polymath (/student) shows the Live
   button only to approved families, staff and admins, beside Join Zoom.
 
+  🛋 JOIN EARLY AND WAIT (v1.4.0, 11 Dec 2026, Zhi Kai: "always allow students
+  to join early to wait for the live lesson without me starting it"). Ans Key
+  v1.239.0 opens a waiting room for the lesson from an hour before it, with no
+  teacher needed; children wait inside and the lesson starts when the teacher
+  walks in. The mirror's `lobby` says "Waiting room open". A trial link now
+  goes in from an hour before its lesson (EARLY_MS), not 15 minutes.
+
   🎟 TRIAL LESSONS (v1.1.0, 20 Nov 2026, Zhi Kai): a trial booking on
   /trial gets ONE live link of its own,  /live/?trial=<BOOKING>.<mac>. The
   page asks the trial server (trialBooking, action 'live') whose it is and
@@ -226,7 +233,7 @@
       <a class="chip" id="pinButton" href="https://polymathlc.github.io/anskey/?live&amp;pin" rel="noopener">🔢 I have a PIN</a>
       <a class="chip" href="https://polymathlc.com.sg/student/">🏠 My Polymath (Zoom backup is there)</a>
     </div>
-    <p class="hint" id="hint">The lesson opens a little before it starts. If you are early, the page waits and lets you in by itself.</p>
+    <p class="hint" id="hint">You can join up to an hour early and wait inside: the lesson starts by itself when your teacher arrives.</p>
   </section>
 
   <h2>Live lesson or Zoom?</h2>
@@ -265,8 +272,8 @@
     <p>Tap <b>I have a PIN</b> and type the four numbers your teacher gave you. Still stuck? Tell your teacher, or WhatsApp us at <a href="https://wa.me/6596450588">+65 9645 0588</a>. You can also join on Zoom from My Polymath.</p>
   </details>
   <details>
-    <summary>It says the lesson has not started</summary>
-    <p>That is fine: leave the page open. It lets you in by itself when your teacher opens the class.</p>
+    <summary>Can I join before my teacher starts the lesson?</summary>
+    <p>Yes. From an hour before your lesson you can join and wait inside the lesson. When your teacher arrives the lesson simply starts: no refresh, nothing to tap. If you are even earlier, leave the page open: it counts down and lets you in by itself.</p>
   </details>
   <details>
     <summary>Which browser should I use?</summary>
@@ -280,14 +287,14 @@
 
 <footer>
   <span>Polymath Learning Centre · <a href="https://wa.me/6596450588">WhatsApp +65 9645 0588</a></span><br>
-  <span class="version" id="version">v1.3.0</span>
+  <span class="version" id="version">v1.4.0</span>
 </footer>
 
 <script>
 (function () {
   'use strict';
 
-  var VERSION = 'v1.3.0';  // v1.3.0: Live lesson is the main way in, Zoom is the backup (wording). v1.2.0: the yellow Tutorial button (../student/tour.js)
+  var VERSION = 'v1.4.0';  // v1.4.0: students can always join an hour early and wait in the live class's waiting room (no teacher needed). v1.3.0: Live lesson is the main way in, Zoom is the backup (wording). v1.2.0: the yellow Tutorial button (../student/tour.js)
   // Ans Key's own address: the students' sign-in lives on this origin.
   var ANSKEY_LIVE = 'https://polymathlc.github.io/anskey/?live';
   // The public mirror the live class writes ({open, slot, startedAt, letIn}). It decides nothing.
@@ -296,6 +303,8 @@
   var NAME_KEY = 'polymath.live.name.v1';
   // The same shape as Ans Key's personal link code (live-class.js PASS_CODE_RE).
   var CODE_RE = /^[A-Za-z0-9-]{1,60}_[A-Za-z0-9-]{1,60}\.\d{1,6}\.[A-Za-z0-9_-]{16}$/;
+  // 🛋 How early the live class's waiting room opens (Ans Key v1.239.0 JOIN_EARLY_MIN).
+  var EARLY_MS = 60 * 60000;
   // 🎟 A trial booking's own link (v1.1.0): /live/?trial=<BOOKING>.<mac>.
   var TRIAL_RE = /^[A-Z2-9]{6}\.[A-Za-z0-9_-]{16}$/;
   var TRIAL_ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/trialBooking';
@@ -337,7 +346,7 @@
     return null;
   }
   function mirrorState(doc) {
-    return { open: fieldOf(doc, 'open') === true, slot: String(fieldOf(doc, 'slot') || ''), letIn: fieldOf(doc, 'letIn') === true };
+    return { open: fieldOf(doc, 'open') === true, slot: String(fieldOf(doc, 'slot') || ''), letIn: fieldOf(doc, 'letIn') === true, lobby: fieldOf(doc, 'lobby') === true };
   }
   // 'WED-2' → 'Wednesday lesson' (the slot's time is the schedule's; the day is enough here).
   function slotWords(slot) {
@@ -382,9 +391,12 @@
     if (state === 'cancelled') return { mode: 'stop', title: 'This trial lesson was cancelled', text: 'Need another time? WhatsApp us at +65 9645 0588.' };
     if (state === 'ended' || !join) return { mode: 'stop', title: 'This trial lesson has ended', text: 'This link was for ' + (l.sessionLabel || 'your trial lesson') + '. To book another lesson, WhatsApp us at +65 9645 0588.' };
     var opens = Number(l.opensAtMs) || 0, starts = Number(l.startsAtMs) || 0, closes = Number(l.closesAtMs) || 0;
+    // 🛋 v1.4.0: the live class has a waiting room from an hour before the
+    // lesson, so the trial child goes in then (not at the trial's 15 minutes).
+    if (starts) opens = Math.min(opens || starts, starts - EARLY_MS);
     if (closes && nowMs > closes) return { mode: 'stop', title: 'This trial lesson has ended', text: 'This link was for ' + (l.sessionLabel || 'your trial lesson') + '. To book another lesson, WhatsApp us at +65 9645 0588.' };
     if (opens && nowMs < opens) return { mode: 'wait', join: join, left: opens - nowMs,
-      text: 'Your lesson starts at ' + sgTime(starts) + ' (Singapore time). This page opens it for you at ' + sgTime(opens) + ' — leave it open, or come back then.' };
+      text: 'Your lesson starts at ' + sgTime(starts) + ' (Singapore time). From ' + sgTime(opens) + ' this page takes you into the waiting room, where you wait for your teacher — leave it open, or come back then.' };
     return { mode: 'go', join: join, text: 'Your lesson is open. Taking you in…' };
   }
 
@@ -438,11 +450,11 @@
     if (!st) { statusWords.textContent = 'Live lesson'; return; }
     if (st.open) {
       var words = slotWords(st.slot);
-      statusWords.textContent = 'Live now' + (words ? ' · ' + words : '');
-      if (!trialCode) hint.textContent = 'Your class is on. Tap Join live lesson.';
+      statusWords.textContent = (st.lobby ? 'Waiting room open' : 'Live now') + (words ? ' · ' + words : '');
+      if (!trialCode) hint.textContent = st.lobby ? 'Students are waiting for the teacher. Tap Join live lesson to wait with them.' : 'Your class is on. Tap Join live lesson.';
     } else {
       statusWords.textContent = 'Not live yet';
-      if (!trialCode) hint.textContent = 'The lesson opens a little before it starts. If you are early, the page waits and lets you in by itself.';
+      if (!trialCode) hint.textContent = 'You can join up to an hour early and wait inside: the lesson starts by itself when your teacher arrives.';
     }
   }
   function check() {
@@ -466,7 +478,7 @@
     title.textContent = 'Your live trial lesson';
     lead.textContent = 'Checking your lesson…';
     document.getElementById('compareLead').innerHTML = 'Both get you into the same lesson with the same teacher. <b>Use the live lesson link first</b>: it also keeps track of how you do, so your parent gets a progress report after class. Zoom is the backup.';
-    document.getElementById('stepJoin').innerHTML = 'At the lesson time this page opens the lesson for you. Press <b>Join the class</b> there.';
+    document.getElementById('stepJoin').innerHTML = 'From an hour before the lesson this page takes you into the waiting room by itself. Wait there: the lesson starts when the teacher arrives.';
     var joinWords = joinButton.querySelector('span:last-child');
     joinButton.setAttribute('href', '#');
     joinButton.classList.add('is-wait');
