@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.27.0';  // v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.28.0';  // v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -557,6 +557,12 @@
     $('userChip').hidden = !u;
     $('versionTag').hidden = !state.isAdmin;
     $('versionTag').textContent = APP_VERSION;
+    // 🔴 v1.28.0: the ways into class, for anyone signed in and let in.
+    var join = Core.showsJoin(state);
+    $('liveBtn').hidden = !join;
+    $('liveBtn').setAttribute('href', join ? Core.LIVE_LESSON_URL : '#');
+    $('zoomBtn').hidden = !join;
+    $('zoomBtn').setAttribute('href', join ? Core.CLASS_ZOOM_URL : '#');
     if (!u) return;
     $('userAvatar').innerHTML = avatarHtml(u);
     $('userName').textContent = u.displayName || u.email;
@@ -645,6 +651,13 @@
   }
 
   /* ---- The student (and parent) view ---- */
+  // 🔴 v1.28.0: how to join the lesson, first thing on the student view.
+  function joinCardHtml() {
+    return '<div class="join-card" id="joinCard"><div class="join-words"><b>Joining your lesson?</b> Tap the red <b>Live lesson</b> button. ' +
+      'Your worksheet and questions come up on your screen. If it does not work, use <b>Zoom</b>: it is the same lesson.</div>' +
+      '<div class="join-acts"><a class="btn-live" href="' + h(Core.LIVE_LESSON_URL) + '" target="_blank" rel="noopener" aria-label="Join your live lesson"><span class="live-dot" aria-hidden="true"></span><span>Live lesson</span></a>' +
+      '<a class="btn-zoom" href="' + h(Core.CLASS_ZOOM_URL) + '" target="_blank" rel="noopener" aria-label="Backup: join the class on Zoom"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z" fill="currentColor"/></svg><span class="zoom-words">Zoom <span class="zoom-backup">(backup)</span></span></a></div></div>';
+  }
   function studentHtml(member, preview) {
     if (!state.coursesLoaded) return '<div class="loader"><div class="spinner" aria-hidden="true"></div><div>Loading your classes…</div></div>';
     var courses = Core.coursesForMember(state.courses, member);
@@ -669,7 +682,7 @@
         '<h1 class="page-title" style="margin-top:8px">' + (preview ? 'What a ' + h(member.level) + ' student sees' : 'Hello' + (first ? ', ' + h(first) : '') + ' 👋') + '</h1>' +
         '<p class="page-subtitle">' + (parent ? 'Your child\'s worksheets and answer keys, released as the class goes.' : 'New worksheets appear here on their own as your class goes.') + '</p>' +
         '<div class="chips">' + chips + '</div></div>' +
-      '</section>';
+      '</section>' + joinCardHtml();
     if (!pairs.length && !preview) {
       var asked = (state.studentLevels || []).join(', ');
       html += '<div class="card section empty"><div class="big">📚</div><h3>No online worksheets for your level yet</h3><p>Polymath Online has worksheets for Primary 3 to Primary 6' +

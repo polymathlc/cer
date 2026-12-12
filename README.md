@@ -272,7 +272,11 @@ Run `node tools/cover-core-tests.mjs`, `node tools/cover-app-tests.mjs`,
 `node tools/cover-layout-browser-tests.mjs`. Generated assets and their prompts
 are recorded in `assets/worksheet-covers/README-v2.md`.
 
-## Polymath Online, the student portal (online/, v1.6.0)
+## Polymath Online, the student portal (online/, v1.28.0)
+- **🔴 Live lesson and Zoom** (v1.28.0): signed-in students, parents and admins see a red **Live lesson** button
+  (polymathlc.com.sg/live, Ans Key's live class) and a **Zoom (backup)** button in the header, and both again,
+  big, in a "Joining your lesson?" card at the top of the student view. Same links as the student dashboard. On a
+  phone the header keeps Live lesson and the card carries Zoom.
 - **Replace PDF** (v1.6.0) fixes a mistake in a worksheet already uploaded.
   Each worksheet in a class's teaching order has a Replace button; drop in the
   corrected PDF and it takes the old file's place. The answer key, name, place

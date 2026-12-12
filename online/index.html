@@ -195,6 +195,27 @@
   .user-name { font-size: var(--font-size-sm); font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .role-tag { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent-bg); padding: 2px 8px; border-radius: var(--radius-full); }
   .version-tag { font-size: 0.7rem; color: var(--text-tertiary); }
+  /* 🔴 Live lesson (v1.28.0): the same solid red button as the student dashboard, with a pulsing dot. */
+  .btn-live { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: var(--radius-full);
+    background: #D93A30; border: 1px solid #D93A30; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(217,58,48,.28); transition: background .2s ease, box-shadow .25s ease, transform .25s ease; }
+  .btn-live:hover { background: #B92E25; border-color: #B92E25; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(217,58,48,.34); color: #fff; }
+  .btn-live:focus-visible, .btn-zoom:focus-visible { outline: 3px solid #F4A29C; outline-offset: 2px; }
+  .live-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); flex-shrink: 0; animation: live-pulse 1.8s ease-in-out infinite; }
+  @keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(255,255,255,.35); } 50% { box-shadow: 0 0 0 5px rgba(255,255,255,.12); } }
+  .btn-zoom { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: var(--radius-full);
+    background: #fff; border: 1px solid var(--border-medium); color: #2D6CDF; font-weight: 700; font-size: 0.85rem; text-decoration: none; white-space: nowrap;
+    transition: box-shadow .25s ease, transform .25s ease; }
+  .btn-zoom:hover { box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,.08)); transform: translateY(-1px); }
+  .zoom-backup { font-weight: 500; color: var(--text-tertiary); }
+  /* The same two buttons, big, at the top of the student view: what a child sees first. */
+  .join-card { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; margin-top: var(--space-lg);
+    padding: 14px var(--space-lg); border-radius: var(--radius-lg); background: #FFF4F3; border: 1px solid #F6CFCB; }
+  .join-card .join-words { flex: 1 1 260px; min-width: 0; font-size: var(--font-size-sm); color: var(--text-secondary); line-height: 1.5; }
+  .join-card .join-words b { color: var(--text-primary); }
+  .join-card .join-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .join-card .btn-live { height: 44px; padding: 0 20px; font-size: 1rem; }
+  @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } .btn-live:hover, .btn-zoom:hover { transform: none; } }
   /* 📲 The header's Install app button (the install kit shows it; hidden inside the installed app). */
   .install-btn { gap: 6px; font-weight: 700; color: var(--text-primary); }
   .install-btn > span[aria-hidden] { font-size: 1rem; line-height: 1; }
@@ -1224,6 +1245,17 @@
     .polymath-header { padding: var(--space-sm) var(--space-md); }
     .polymath-logo { height: 44px; }
     .brand-text, .user-name, .version-tag, .install-label { display: none; }
+    /* 🔴 v1.28.0: on a phone the header keeps Live lesson and a round Zoom camera; print steps aside. */
+    .header-actions .btn-live { height: 36px; padding: 0 12px; font-size: 0.85rem; gap: 6px; }
+    /* The logo keeps its size; Zoom (backup) waits in the big join card at the top of the page instead. */
+    .header-actions #zoomBtn { display: none; }
+    .polymath-header:has(#liveBtn:not([hidden])) .brand, .polymath-header:has(#liveBtn:not([hidden])) .polymath-logo { flex-shrink: 0; }
+    .polymath-header:has(#liveBtn:not([hidden])) .polymath-logo { height: 34px; }
+    .header-actions:has(#liveBtn:not([hidden])) .avatar { display: none; }
+    .polymath-header:has(#liveBtn:not([hidden])) { padding-left: 12px; padding-right: 12px; gap: 8px; }
+    .header-actions:has(#liveBtn:not([hidden])) #printBtn { display: none; }
+    .header-actions:has(#liveBtn:not([hidden])) .role-tag { display: none; }
+    .header-actions { gap: 6px; }
     .hero h1 { font-size: 1.9rem; }
     .class-top { grid-template-columns: auto 1fr; }
     .class-top > .class-cta { grid-column: 1 / -1; }
@@ -1252,7 +1284,7 @@
   @media print {
     body { background: #fff; color: #000; }
     .polymath-header { position: static; background: #fff; backdrop-filter: none; border-bottom: 1px solid #ccc; }
-    .header-actions, .ws-actions, .tl-actions, .arch-fold, .btn-archive, .tl-legend, .tabs, .preview-bar, .toasts, .btn, .site-footer, .modal-back, .locked-row .btn { display: none !important; }
+    .header-actions, .join-card, .ws-actions, .tl-actions, .arch-fold, .btn-archive, .tl-legend, .tabs, .preview-bar, .toasts, .btn, .site-footer, .modal-back, .locked-row .btn { display: none !important; }
     .card, .next-tile, .up-next { box-shadow: none !important; border-color: #ccc !important; background: #fff !important; }
     .class-card, .up-next, .ws-row, .tl-item { page-break-inside: avoid; break-inside: avoid; }
     .tl-card { box-shadow: none !important; }
@@ -1269,6 +1301,14 @@
   </a>
   <div class="header-actions">
     <span class="version-tag" id="versionTag" hidden></span>
+    <!-- 🔴 Live lesson + Zoom backup (v1.28.0): the same two ways in as the student dashboard. Shown by
+         portal.js renderHeader (Core.showsJoin) to signed-in students, parents and admins only. -->
+    <a class="btn-live" id="liveBtn" href="https://polymathlc.com.sg/live/" target="_blank" rel="noopener" hidden aria-label="Join your live lesson" title="Join your live lesson: the worksheet and questions are on your screen">
+      <span class="live-dot" aria-hidden="true"></span><span>Live lesson</span>
+    </a>
+    <a class="btn-zoom" id="zoomBtn" href="#" target="_blank" rel="noopener" hidden aria-label="Backup: join the class on Zoom" title="Backup: join the class on Zoom if Live lesson does not work">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z" fill="currentColor"/></svg><span class="zoom-words">Zoom <span class="zoom-backup">(backup)</span></span>
+    </a>
     <button class="btn btn-ghost btn-sm install-btn" type="button" data-pwa-install data-pwa-hidden data-tooltip="Install Worksheets as an app — its own icon, no app store needed" title="Install Polymath Worksheets as an app on this computer, phone or tablet — its own icon and window, no app store needed"><span aria-hidden="true">📲</span><span class="install-label">Install app</span></button>
     <button class="btn btn-ghost btn-icon" id="printBtn" type="button" aria-label="Print this page" data-tooltip="Print this page">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -1297,9 +1337,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-<script src="lesson-clock.js?v=1.27.0"></script>
-<script src="portal-core.js?v=1.27.0"></script>
-<script src="portal.js?v=1.27.0"></script>
+<script src="lesson-clock.js?v=1.28.0"></script>
+<script src="portal-core.js?v=1.28.0"></script>
+<script src="portal.js?v=1.28.0"></script>
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Worksheets" data-app-key="online" data-app-icon="assets/app-icons/icon-192.png" data-accent="#00695C" data-sw="sw.js" data-floating="auto"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
@@ -1368,6 +1408,7 @@
       { target: '#st-tab-summary', title: 'Lesson summary', text: 'The **Summary** tab has a short summary of every lesson. Tap a time in it to watch that part of the video.' },
       { target: '#st-tab-worksheets', tap: true, when: function () { return !document.querySelector('#st-tab-worksheets[aria-selected="true"]'); },
         title: 'Back to worksheets', text: 'Tap **Worksheets** to go back to your worksheets.', tapText: 'Tap the glowing Worksheets tab.' },
+      { target: '#joinCard', title: 'Join your lesson', text: 'At lesson time, tap the red **Live lesson** button. If it does not work, tap **Zoom**: it is the same lesson. The red button is also at the top of the page.' },
       { target: '#userChip', title: 'Your account', text: 'This shows who is signed in. **Sign out** is here too, if you share the device.' },
       { target: '.header-actions [data-pwa-install]', title: 'Put it on your phone', text: 'Tap **Install app** to add Worksheets to your home screen.' }
     ]
