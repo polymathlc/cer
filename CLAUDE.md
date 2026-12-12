@@ -2,6 +2,15 @@
 
 Guidance for Claude when working in this repo.
 
+## 🔴 /online: Live lesson and Zoom buttons (online v1.28.0)
+
+Owner (2026-12-12): students could not find how to join class from /online. `portal-core.js` `LIVE_LESSON_URL` /
+`CLASS_ZOOM_URL` (must equal `student/student-account.js`; a test compares them) and `showsJoin(state)` (signed in AND
+admin or member). `renderHeader` shows `#liveBtn` / `#zoomBtn`; `joinCardHtml()` (#joinCard) sits under the welcome in
+`studentHtml`. Phone (≤640px): `#zoomBtn` hidden in the header (the card has it), print, role tag and avatar step aside,
+logo 34px. Never give the header anchors the `.btn` class (it turns Live lesson white). Tests:
+`tools/online-portal-tests.mjs`, `tools/online-portal-browser-check.mjs` (signed out, stranger, phone, computer).
+
 ## 🎟 The access gate lets a name pass straight in (access-gate v1.3.0, v1.496.0)
 
 Owner (2026-12-10, third time): after signing into Ans Key by tapping their name, a child must get in at once with no

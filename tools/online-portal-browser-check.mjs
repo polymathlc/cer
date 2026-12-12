@@ -42,6 +42,7 @@ const pdf = Buffer.from('%PDF-1.4\n%fake\n');
   const { page, context, errors } = await open({ user: null });
   await page.waitForSelector('.hero');
   check('signed out: the Google sign-in screen shows', await page.locator('[data-action="sign-in"]').isVisible());
+  check('signed out: no Live lesson or Zoom buttons for a visitor', (await page.locator('#liveBtn').isHidden()) && (await page.locator('#zoomBtn').isHidden()) && (await page.locator('.join-card').count()) === 0);
   await page.screenshot({ path: path.join(shots, '01-sign-in.png') });
   check('signed out: no script errors', errors.length === 0);
   await context.close();
@@ -423,6 +424,17 @@ for (const width of [1280, 390]) {
   // 🗂 A student lands on the Worksheets tab.
   await page.waitForSelector('.st-row.is-now');
   check('student phone: lands on the Worksheets tab', (await page.getAttribute('#st-tab-worksheets', 'aria-selected')) === 'true');
+  // 🔴 v1.28.0 (Zhi Kai, 12 Dec 2026: "students can't find" how to join): red Live lesson + Zoom backup.
+  const join = await page.evaluate(() => {
+    const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null;  const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, h: b.height, href: e.getAttribute('href'), bg: getComputedStyle(e).backgroundColor }; };
+    return { live: box('#liveBtn'), zoom: box('#zoomBtn'), cardLive: box('.join-card .btn-live'), cardZoom: box('.join-card .btn-zoom'), words: (document.querySelector('.join-card') || {}).textContent || '' };
+  });
+  check('student phone: a red Live lesson button in the header, on screen', join.live && join.live.href === 'https://polymathlc.com.sg/live/' && join.live.bg === 'rgb(217, 58, 48)' && join.live.l >= 0 && join.live.r <= 390, JSON.stringify(join.live));
+  check('student phone: Zoom (backup) is in the join card, so the header keeps the logo', /^https:\/\/us02web\.zoom\.us\/j\//.test(join.cardZoom.href) && join.cardZoom.r <= 390 &&
+    await page.evaluate(() => getComputedStyle(document.getElementById('zoomBtn')).display === 'none' && document.querySelector('.polymath-logo').getBoundingClientRect().width >= 60));
+  check('student phone: the top of the page says how to join, with both buttons big enough to tap', /Joining your lesson\?/.test(join.words) && join.cardLive && join.cardLive.h >= 44 && join.cardZoom && join.cardLive.href === join.live.href && join.cardZoom.href === join.zoom.href);
+  check('student phone: the header still fits with no sideways scroll', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+  await page.screenshot({ path: path.join(shots, '04j-phone-join.png') });
   check('student phone: the five tabs fit across the screen', (await page.$$eval('.st-tab', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.height >= 44; }))));
   check('student phone: Download and Print are big and on the screen', (await page.$$eval('.st-row .st-btn', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 0.5 && b.height >= 44; }))));
   check('student phone: the worksheets fit with no sideways scroll', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
@@ -460,6 +472,7 @@ for (const width of [1280, 390]) {
   const { page, context, errors } = await open({ user: { uid: 'x', email: 'stranger@example.com', displayName: 'Stranger' }, docs: db, width: 390 });
   await page.waitForSelector('.state-card');
   check('stranger: told they have not been invited, nothing else', /not been invited/.test(await page.textContent('.state-card')) && (await page.locator('.class-card, .st-card').count()) === 0);
+  check('stranger: no Live lesson or Zoom buttons', (await page.locator('#liveBtn').isHidden()) && (await page.locator('#zoomBtn').isHidden()));
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check('stranger: no sideways scroll at phone width', !overflow);
   await page.screenshot({ path: path.join(shots, '05-no-access-phone.png') });
@@ -963,6 +976,11 @@ for (const width of [1280, 390]) {
 
   let s = await open({ user: student, docs, width: 1180 });
   await s.page.waitForFunction(() => document.querySelectorAll('.st-card .my-class-box').length === 4, null, { timeout: 8000 });
+  check('computer: the header has the red Live lesson and a labelled Zoom (backup) button', await s.page.evaluate(() => {
+    const live = document.getElementById('liveBtn'), zoom = document.getElementById('zoomBtn');
+    return !live.hidden && getComputedStyle(live).backgroundColor === 'rgb(217, 58, 48)' && !zoom.hidden && getComputedStyle(zoom).display !== 'none' && /Zoom \(backup\)/.test(zoom.textContent) && /Live lesson/.test(live.textContent);
+  }));
+  await s.page.screenshot({ path: path.join(shots, '07a-computer-join.png') });
   check('my class: every maths and science band has a tick box', (await s.page.locator('.day-band .my-class-box').count()) === 4);
   check('my class: before any tick, nothing is greyed and the usual order holds', (await s.page.locator('.is-other-class').count()) === 0 && (await cardIds(s.page)).join() === 'mmon,smon,stue,ssat');
   check('my class: a line tells the student what the box is for', /Tick/.test(await s.page.textContent('.my-class-hint')));

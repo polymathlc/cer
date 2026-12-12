@@ -1499,3 +1499,16 @@ test('🗂 v1.21.0: the admin timetable puts each class in its day and time, and
   assert.deepEqual(tt.unplaced.map((c) => c.id), ['e']);
   assert.equal(tt.count, 4);
 });
+
+test('🔴 v1.28.0: Live lesson and Zoom go to the same places as the student dashboard, for members and admins only', () => {
+  const Core = require('../online/portal-core.js');
+  const dash = fs.readFileSync(new URL('../student/student-account.js', import.meta.url), 'utf8');
+  const url = (name) => (dash.match(new RegExp("var " + name + " = '([^']+)'")) || [])[1];
+  assert.equal(Core.LIVE_LESSON_URL, url('LIVE_LESSON_URL'));
+  assert.equal(Core.CLASS_ZOOM_URL, url('CLASS_ZOOM_URL'));
+  assert.equal(Core.showsJoin({ user: { uid: 'a' }, member: { role: 'student' } }), true);
+  assert.equal(Core.showsJoin({ user: { uid: 'a' }, isAdmin: true }), true);
+  assert.equal(Core.showsJoin({ user: { uid: 'a' } }), false, 'signed in but not let in');
+  assert.equal(Core.showsJoin({ member: { role: 'student' } }), false, 'signed out');
+  assert.equal(Core.showsJoin(null), false);
+});

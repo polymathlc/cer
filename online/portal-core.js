@@ -2007,6 +2007,19 @@
     return failed.length ? text + ' ' + failed.length + ' could not be replaced. ' + failed[0] : text + ' Answer keys are kept.';
   }
 
+  /* ---- 🔴 Joining the lesson (v1.28.0) ----
+     Zhi Kai (12 Dec 2026): students could not find how to join class from
+     /online. The same two ways in as the student dashboard (student/student-account.js
+     LIVE_LESSON_URL and CLASS_ZOOM_URL; keep them equal): the red Live lesson
+     (Ans Key's live class through polymathlc.com.sg/live) first, Zoom as the backup. */
+  var LIVE_LESSON_URL = 'https://polymathlc.com.sg/live/';
+  var CLASS_ZOOM_URL = 'https://us02web.zoom.us/j/3179638363?pwd=htVM9aAllMVNjlLQO06F4How4m4Iml.1';
+  // Signed in and let in (an admin, or a student or parent of the portal): never a visitor.
+  function showsJoin(st) {
+    var s = st || {};
+    return !!(s.user && (s.isAdmin || s.member));
+  }
+
   var api = {
     Clock: Clock, courseNow: courseNow,
     nextChange: function (courses, now) { return Clock ? Clock.nextChange(courses, now) : 0; },
@@ -2052,6 +2065,7 @@
     keepsTyping: keepsTyping, uploadStateLabel: uploadStateLabel, uploadSummary: uploadSummary,
     duplicateCourseData: duplicateCourseData, stripLessonRecordings: stripLessonRecordings, worksheetCopy: worksheetCopy,
     pdfCacheKey: pdfCacheKey, copyRoot: copyRoot, copyFamily: copyFamily, copyTargets: copyTargets,
+    LIVE_LESSON_URL: LIVE_LESSON_URL, CLASS_ZOOM_URL: CLASS_ZOOM_URL, showsJoin: showsJoin,
     replacementUpdate: replacementUpdate, pageChangeNote: pageChangeNote, replaceSummary: replaceSummary,
     SHARE_MODES: SHARE_MODES, shareMode: shareMode, sharedEntries: sharedEntries, followedCourseId: followedCourseId, shareNameKey: shareNameKey,
     shareMatch: shareMatch, shareSourceOf: shareSourceOf, shareSourceIds: shareSourceIds, sharedOpen: sharedOpen, sharedView: sharedView,
