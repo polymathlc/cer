@@ -1512,3 +1512,130 @@ test('🔴 v1.28.0: Live lesson and Zoom go to the same places as the student da
   assert.equal(Core.showsJoin({ member: { role: 'student' } }), false, 'signed out');
   assert.equal(Core.showsJoin(null), false);
 });
+
+/* ---- 📚 v1.29.0: one set of worksheets per level and subject ---- */
+{
+  const courses = {
+    mon: { id: 'mon', level: 'P5', subject: 'science', day: 'Monday', slot: 0, worksheetIds: ['m1', 'm2', 'm3', 'm4'], currentIndex: 1, releasedThrough: 3 },
+    wed: { id: 'wed', level: 'P5', subject: 'science', day: 'Wednesday', slot: 1, worksheetIds: ['w1', 'w3'], currentIndex: 0, releasedThrough: 1 },
+    sat: { id: 'sat', level: 'P5', subject: 'science', day: 'Saturday', slot: 0, worksheetIds: [], currentIndex: -1, releasedThrough: -1 },
+    old: { id: 'old', level: 'P5', subject: 'science', day: 'Friday', slot: 0, worksheetIds: ['o1'], archived: true },
+    p6: { id: 'p6', level: 'P6', subject: 'science', day: 'Monday', slot: 1, worksheetIds: ['x1'] },
+    math: { id: 'math', level: 'P5', subject: 'math', day: 'Monday', slot: 2, worksheetIds: ['y1'] },
+    bare: { id: 'bare', title: 'Holiday revision', worksheetIds: [] }
+  };
+  const docs = {
+    m1: { name: 'Heat 1' }, m2: { name: 'Heat 2' }, m3: { name: 'Heat 3' }, m4: { name: 'Heat 4' },
+    // w1 is a copy of m1 (the family matches); w3 only shares the name.
+    w1: { name: 'Heat 1 (Wed)', onlineCopiedFrom: 'm1' }, w3: { name: 'Heat 3' },
+    o1: { name: 'Heat 1' }, x1: { name: 'Heat 1' }, y1: { name: 'Fractions' }
+  };
+
+  test('📚 a set is every running class of the same level and subject, in class order', () => {
+    assert.equal(Core.setKey(courses.mon), 'P5|science');
+    assert.equal(Core.setKey(courses.bare), '', 'a class with no level or subject is in no set');
+    assert.equal(Core.setLabel(courses.mon), 'P5 Science');
+    assert.deepEqual(Core.setSiblings(courses.mon, courses).map((c) => c.id), ['wed', 'sat'], 'not archived, not P6, not maths, not itself');
+    assert.deepEqual(Core.setSiblings(courses.p6, courses), [], 'the only P6 Science class');
+    assert.deepEqual(Core.setSiblings(courses.bare, courses), []);
+    assert.deepEqual(Core.setSiblings(courses.old, courses), [], 'an archived class shares with nobody');
+    assert.deepEqual(Core.setSiblings(courses.mon, Object.values(courses)).map((c) => c.id), ['wed', 'sat'], 'a list works as well as a map');
+  });
+
+  test('📚 what a class of the set is missing: a copy or the same name counts as having it', () => {
+    assert.deepEqual(Core.setMissing(courses.wed, courses.mon, docs), ['m2', 'm4']);
+    assert.deepEqual(Core.setMissing(courses.sat, courses.mon, docs), ['m1', 'm2', 'm3', 'm4']);
+    assert.deepEqual(Core.setMissing(courses.mon, courses.wed, docs), [], 'Monday has both of Wednesday\'s');
+    assert.deepEqual(Core.setMissing(courses.wed, courses.mon, { ...docs, m4: { missing: true } }), ['m2'], 'a worksheet that cannot be read is not offered');
+  });
+
+  test('📚 the overview from one class: what each other class lacks, and what this one lacks once', () => {
+    const ov = Core.setOverview(courses.sat, courses, docs);
+    assert.equal(ov.label, 'P5 Science');
+    assert.deepEqual(ov.siblings.map((r) => r.course.id), ['mon', 'wed']);
+    assert.equal(ov.missingTotal, 0, 'Saturday has nothing the others lack');
+    // Heat 1 and Heat 3 are in both Monday and Wednesday: offered once each.
+    assert.deepEqual(ov.lacking.map((x) => x.id), ['m1', 'm2', 'm3', 'm4']);
+    assert.equal(ov.lackingTotal, 4);
+    const fromMon = Core.setOverview(courses.mon, courses, docs);
+    assert.equal(fromMon.missingTotal, 2 + 4);
+    assert.deepEqual(fromMon.siblings.find((r) => r.course.id === 'wed').missing, ['m2', 'm4']);
+    assert.equal(fromMon.lackingTotal, 0);
+  });
+
+  test('📚 new copies go in the same place in the teaching order', () => {
+    const match = Core.setMatches(courses.wed, courses.mon, docs);
+    assert.deepEqual(match, { m1: 'w1', m2: '', m3: 'w3', m4: '' });
+    const placed = Core.setPlace(['w1', 'w3'], ['m1', 'm2', 'm3', 'm4'], match, { m2: 'n2', m4: 'n4' });
+    assert.deepEqual(placed, ['w1', 'n2', 'w3', 'n4']);
+    assert.deepEqual(Core.setPlace(['w1', 'w3'], ['m1', 'm2', 'm3', 'm4'], match, { m2: 'n2', m4: 'n4' }, 'end'), ['w1', 'w3', 'n2', 'n4']);
+    // Nothing before it here: it goes before the first worksheet after it.
+    assert.deepEqual(Core.setPlace(['w3'], ['m1', 'm2', 'm3'], { m1: '', m2: '', m3: 'w3' }, { m1: 'n1', m2: 'n2' }), ['n1', 'n2', 'w3']);
+    // An empty class takes the source's order.
+    assert.deepEqual(Core.setPlace([], ['m1', 'm2', 'm3'], {}, { m3: 'c', m1: 'a', m2: 'b' }), ['a', 'b', 'c']);
+    // Already placed copies are not doubled, and the class keeps its own extras.
+    assert.deepEqual(Core.setPlace(['w1', 'extra', 'a'], ['m1', 'm2'], { m1: 'w1', m2: '' }, { m2: 'a' }), ['w1', 'extra', 'a']);
+    assert.deepEqual(Core.setPlace(null, null, null, null), []);
+  });
+
+  test('📚 placing copies keeps the class on the worksheet it was on', () => {
+    const match = Core.setMatches(courses.wed, courses.mon, docs);
+    const ids = Core.setPlace(courses.wed.worksheetIds, courses.mon.worksheetIds, match, { m2: 'n2', m4: 'n4' });
+    const progress = Core.remapProgress(courses.wed, ids);
+    assert.equal(progress.currentDocId, 'w1');
+    assert.equal(progress.currentIndex, 0);
+  });
+
+  test('📚 which classes an upload reaches: every class of the set, less the ones unticked', () => {
+    assert.deepEqual(Core.setUploadTargets(courses.mon, courses, []).map((c) => c.id), ['wed', 'sat']);
+    assert.deepEqual(Core.setUploadTargets(courses.mon, courses, ['sat']).map((c) => c.id), ['wed']);
+    assert.deepEqual(Core.setUploadTargets(courses.mon, courses, null).map((c) => c.id), ['wed', 'sat']);
+    assert.deepEqual(Core.cleanSetOff(['sat', 'sat', 'p6', 7, 'gone'], courses.mon, courses), ['sat'], 'only real classes of the set, once');
+    assert.deepEqual(Core.cleanSetOff('nonsense', courses.mon, courses), []);
+    assert.match(Core.setUploadNote(courses.mon, [courses.wed]), /the other P5 Science class,/);
+    assert.match(Core.setUploadNote(courses.mon, [courses.wed, courses.sat]), /the 2 other P5 Science classes/);
+    assert.match(Core.setUploadNote(courses.mon, [courses.wed]), /stay each class's own/);
+    assert.equal(Core.setUploadNote(courses.mon, []), '');
+  });
+
+  test('📚 an upload\'s copy is the same worksheet, filed clean under the other class', () => {
+    const original = { name: 'Heat 5', level: 'P5', subject: 'science', wsDay: 'Monday', wsSlot: 0, pageCount: 4, ownerUid: 'admin-1', ownerEmail: 'chungzhikai@gmail.com',
+      annotations: '[{"id":"ink"}]', answerKeys: { '2026-12-01': {} }, starPages: [2], onlineCourseId: 'mon', storagePath: 'pdf-annotator/orig.pdf' };
+    const copy = Core.setCopyPayload(original, { id: 'c1', storageDir: 'pdf-annotator', course: courses.wed, seq: 2, fromId: 'orig', by: 'chungzhikai@gmail.com' });
+    assert.equal(copy.name, 'Heat 5');
+    assert.equal(copy.storagePath, 'pdf-annotator/c1.pdf', 'its own PDF file: Ans Key deletes a worksheet\'s file with it');
+    assert.equal(copy.onlineCourseId, 'wed');
+    assert.equal(copy.onlineSeq, 2);
+    assert.equal(copy.wsDay, 'Wednesday');
+    assert.equal(copy.wsSlot, 1);
+    assert.equal(copy.onlineCopiedFrom, 'orig', 'one family: Replace PDF reaches every class');
+    assert.equal(copy.onlineSetCopy, true);
+    assert.equal(copy.annotations, '', 'clean: no answer key from the other class');
+    assert.deepEqual(copy.starPages, []);
+    assert.equal(copy.answerKeys, undefined);
+    assert.equal(copy.pageCount, 4);
+    assert.equal(copy.ownerUid, 'admin-1');
+    assert.equal(copy.hidden, false);
+    const family = { orig: original, c1: copy };
+    assert.equal(Core.copyRoot('c1', family), 'orig');
+    assert.equal(Core.setCopyPayload(original, { id: 'c2', storageDir: 'pdf-annotator', course: courses.sat, seq: 0, fromId: 'orig' }).wsSlot, 0);
+    assert.equal(Core.setCopyPayload(original, { id: 'c3', storageDir: 'pdf-annotator', course: { id: 'z', level: 'P5', subject: 'science' }, seq: 0 }).wsSlot, null);
+  });
+
+  test('📚 the portal wires the set: strip over the upload box, the section, the upload fan-out', () => {
+    const src = fs.readFileSync(new URL('../online/portal.js', import.meta.url), 'utf8');
+    assert.match(src, /setUploadStripHtml\(course\)/);
+    assert.match(src, /html \+= setSectionHtml\(course\)/);
+    assert.match(src, /Core\.setUploadTargets\(course, state\.courses, setOffFor\(course\)\)/);
+    assert.match(src, /Core\.setCopyPayload\(payload,/);
+    assert.match(src, /case 'set-copy':/);
+    assert.match(src, /case 'set-bring':/);
+    assert.match(src, /case 'set-target':/);
+    // The strip sits OUTSIDE the drop zone label, or a tap on a class would open the file picker.
+    const zone = src.indexOf("uploadsHtml() + '</label>' + setUploadStripHtml(course)");
+    assert.ok(zone > 0, 'the strip follows the closed label');
+    // A copy for the set is always clean.
+    const fn = src.slice(src.indexOf('async function setCopyInto'), src.indexOf('async function setCopy('));
+    assert.match(fn, /\{ answers: false, videos: false \}/);
+  });
+}

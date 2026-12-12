@@ -1091,5 +1091,86 @@ for (const width of [1280, 390]) {
   await context.close();
 }
 
+/* ---- 📚 v1.29.0: one worksheet set per level and subject ----
+   Zhi Kai, 12 Dec 2026: "The worksheets for each level and subject will be the
+   same accross all days so when I upload I don't have to upload multiple times
+   just one set for each level and subject the only difference is the progress
+   and videos and summaries". Upload on Monday's P5 Science: Wednesday's P5
+   Science gets its own clean copy, P6 Science gets nothing. */
+{
+  const ws = (id, name, course, extra) => Object.assign({ name, level: course.startsWith('p6') ? 'P6' : 'P5', subject: 'science', storagePath: 'pdf-annotator/seed-' + id + '.pdf', pageCount: 4, annotations: '', onlineCourseId: course }, extra || {});
+  const cls = (level, day, slot, ids, cur) => ({ title: level + ' Science · ' + day, level, subject: 'science', day, slot, worksheetIds: ids, currentIndex: cur, releasedThrough: cur });
+  const docs = {
+    'onlineCourses/p5mon': cls('P5', 'Monday', 1, ['a1', 'a2', 'a3'], 1),
+    'onlineCourses/p5wed': cls('P5', 'Wednesday', 2, ['b1', 'b3'], 0),
+    'onlineCourses/p6tue': cls('P6', 'Tuesday', 1, ['c1'], 0),
+    'pdfAnnotator/a1': ws('a1', 'Heat WS 1', 'p5mon', { annotations: JSON.stringify([{ id: 'k1', type: 'pen', page: 0 }]) }),
+    'pdfAnnotator/a2': ws('a2', 'Heat WS 2', 'p5mon'),
+    'pdfAnnotator/a3': ws('a3', 'Heat WS 3', 'p5mon'),
+    'pdfAnnotator/b1': ws('b1', 'Heat WS 1', 'p5wed'),
+    'pdfAnnotator/b3': ws('b3', 'Heat WS 3', 'p5wed'),
+    'pdfAnnotator/c1': ws('c1', 'Light WS 1', 'p6tue')
+  };
+  const { page, context, errors } = await open({ user: admin, docs, width: 1180 });
+  await page.waitForSelector('.tabs');
+  await page.click('[data-action="open-course"][data-id="p5mon"]');
+  await page.waitForSelector('#dropzone');
+  check('set: the upload box names the other P5 Science class, ticked', (await page.locator('.set-chip.is-on[data-id="p5wed"]').count()) === 1 && (await page.locator('.set-chip[data-id="p6tue"]').count()) === 0);
+  check('set: the strip sits outside the drop box (a tap never opens the file picker)', await page.evaluate(() => !document.querySelector('.set-strip').closest('label')));
+  check('set: the class page has the 📚 The P5 Science set section', /The P5 Science set/.test(await page.textContent('#setSection')));
+  check('set: it says Wednesday is missing one worksheet', /1 missing/.test(await page.textContent('#setSection .set-list')) && /Heat WS 2/.test(await page.textContent('#setSection .set-list')));
+  await page.locator('#setSection').screenshot({ path: path.join(shots, '60-set-section.png') });
+  await page.locator('.set-strip').screenshot({ path: path.join(shots, '61-set-strip.png') });
+
+  // 1. Copy the missing one there, in the same place in the teaching order.
+  await page.click('[data-action="set-copy"][data-id="p5wed"][data-mode="order"]');
+  await page.waitForFunction(() => (window.__fake.db['onlineCourses/p5wed'].worksheetIds || []).length === 3, null, { timeout: 10000 });
+  let fdb = await page.evaluate(() => window.__fake.db);
+  let wed = fdb['onlineCourses/p5wed'];
+  const copy2 = fdb['pdfAnnotator/' + wed.worksheetIds[1]];
+  check('set: Copy there puts Heat WS 2 between 1 and 3, as on Monday', wed.worksheetIds[0] === 'b1' && wed.worksheetIds[2] === 'b3' && copy2 && copy2.name === 'Heat WS 2');
+  check('set: the copy is Wednesday\'s own, clean, in Monday\'s copy family', copy2.onlineCourseId === 'p5wed' && copy2.onlineCopiedFrom === 'a2' && (!copy2.annotations || copy2.annotations === '[]'));
+  check('set: Wednesday\'s progress stays on the worksheet it was on', wed.worksheetIds[wed.currentIndex] === 'b1');
+  await page.waitForFunction(() => /Has every worksheet/.test(document.querySelector('#setSection').textContent));
+  check('set: then Wednesday has every worksheet', true);
+
+  // 2. Upload two PDFs on Monday: Wednesday gets its own copies, P6 nothing.
+  const before = Object.keys(fdb).filter((k) => k.startsWith('pdfAnnotator/')).length;
+  await page.setInputFiles('#fileInput', [{ name: 'Heat WS 4.pdf', mimeType: 'application/pdf', buffer: pdf }, { name: 'Heat WS 5.pdf', mimeType: 'application/pdf', buffer: pdf }]);
+  await page.waitForFunction(() => (window.__fake.db['onlineCourses/p5wed'].worksheetIds || []).length === 5 && (window.__fake.db['onlineCourses/p5mon'].worksheetIds || []).length === 5, null, { timeout: 15000 });
+  fdb = await page.evaluate(() => window.__fake.db);
+  wed = fdb['onlineCourses/p5wed'];
+  const mon = fdb['onlineCourses/p5mon'];
+  const names = (c) => c.worksheetIds.map((id) => (fdb['pdfAnnotator/' + id] || {}).name).join('|');
+  check('set: one upload lands on Monday and Wednesday, in the same order', names(mon) === 'Heat WS 1|Heat WS 2|Heat WS 3|Heat WS 4|Heat WS 5' && names(wed) === names(mon));
+  check('set: each class has its OWN doc for the upload (separate answer keys and videos)', wed.worksheetIds.slice(3).every((id) => mon.worksheetIds.indexOf(id) < 0 && fdb['pdfAnnotator/' + id].onlineCourseId === 'p5wed'));
+  check('set: each copy has its own PDF file and points back to Monday\'s', wed.worksheetIds.slice(3).every((id, i) => { const d = fdb['pdfAnnotator/' + id]; return d.onlineCopiedFrom === mon.worksheetIds[3 + i] && d.storagePath === 'pdf-annotator/' + id + '.pdf' && d.wsDay === 'Wednesday' && (!d.annotations || d.annotations === '[]'); }));
+  check('set: P6 Science gets nothing', fdb['onlineCourses/p6tue'].worksheetIds.join() === 'c1');
+  check('set: 2 uploads made 4 worksheets in all', Object.keys(fdb).filter((k) => k.startsWith('pdfAnnotator/')).length === before + 4);
+
+  // 3. Untick Wednesday: the next upload is Monday's only, and the choice is remembered.
+  await page.click('.set-chip[data-id="p5wed"]');
+  await page.waitForSelector('.set-chip[data-id="p5wed"]:not(.is-on)');
+  check('set: unticking is remembered on this device', await page.evaluate(() => /p5wed/.test(localStorage.getItem('polymathOnline.setOff.p5mon') || '')));
+  await page.setInputFiles('#fileInput', [{ name: 'Monday only.pdf', mimeType: 'application/pdf', buffer: pdf }]);
+  await page.waitForFunction(() => (window.__fake.db['onlineCourses/p5mon'].worksheetIds || []).length === 6, null, { timeout: 15000 });
+  await page.waitForTimeout(400);
+  fdb = await page.evaluate(() => window.__fake.db);
+  check('set: an unticked class gets nothing', fdb['onlineCourses/p5wed'].worksheetIds.length === 5);
+
+  // 4. Wednesday's page: Bring them here puts Monday's extra worksheet in.
+  await page.click('[data-action="close-course"]');
+  await page.click('[data-action="open-course"][data-id="p5wed"]');
+  await page.waitForSelector('#setSection .set-lacking');
+  check('set: Wednesday is told it lacks Monday\'s extra worksheet', /Monday only/.test(await page.textContent('#setSection .set-lacking')));
+  await page.click('[data-action="set-bring"][data-mode="order"]');
+  await page.waitForFunction(() => (window.__fake.db['onlineCourses/p5wed'].worksheetIds || []).length === 6, null, { timeout: 10000 });
+  fdb = await page.evaluate(() => window.__fake.db);
+  check('set: Bring them here adds it at the same place (the end)', (fdb['pdfAnnotator/' + fdb['onlineCourses/p5wed'].worksheetIds[5]] || {}).name === 'Monday only');
+  await page.screenshot({ path: path.join(shots, '62-set-wednesday.png'), fullPage: true });
+  check('set: no script errors', errors.length === 0 || (console.log(errors), false));
+  await context.close();
+}
+
 await browser.close();
 console.log(`Passed ${checks} Polymath Online browser checks.`);

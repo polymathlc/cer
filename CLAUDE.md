@@ -2,6 +2,31 @@
 
 Guidance for Claude when working in this repo.
 
+## 📚 /online: one worksheet set per level and subject (online v1.29.0)
+
+Owner (2026-12-12): "The worksheets for each level and subject will be the same accross all days so when I upload I
+don't have to upload multiple times just one set for each level and subject the only difference is the progress and
+videos and summaries which is derived from the /anskey." Everything a class leaves (writing = answer key, recordings,
+`answerKeys`, summaries) lives on its own `pdfAnnotator` doc, and Ans Key v1.235.0 split shared docs apart on purpose,
+so a set is NOT one shared doc: each class gets its own CLEAN copy, all in one copy family (`onlineCopiedFrom`), which
+Replace PDF (`copyTargets`) and `shareMatch` already follow.
+- **Pure rules** (`portal-core.js`, block `📚 One set per level and subject`): `setKey` ('level|subject'), `setLabel`,
+  `setSiblings` (other non-archived classes of the key), `setMissing` / `setMatches` (by `shareMatch`), `setOverview`
+  (siblings' missing, this class's `lacking` deduped by family/name), `setPlace` (a new copy goes after its nearest
+  placed predecessor, else before the next match, else at the end; `'end'` appends), `setUploadTargets` /
+  `cleanSetOff`, `setCopyPayload` (clean: `annotations:''`, `starPages:[]`, target `wsDay`/`wsSlot`, `onlineSetCopy`),
+  `setUploadNote`; `uploadStateLabel('copying')`.
+- **Upload fans out** (`uploadFiles`): each PDF is put once per ticked sibling (`setCopyPayload`, own Storage file), and
+  each sibling's list gets them appended by its own `saveOrder`. The teal `.set-strip` under the drop box (OUTSIDE the
+  `<label>`, or a tap opens the file picker) has a `.set-chip` per sibling (`set-target`); unticked ids are remembered per
+  class in `localStorage polymathOnline.setOff.<courseId>`.
+- **`#setSection`** ("📚 The P5 Science set", before 🔗 Shared): what this class lacks (`set-bring`, order / end), each
+  sibling's missing ones (`set-copy`, order / end), `set-copy-all`. All through `setCopyInto` = `copyWorksheet(…,
+  {answers:false, videos:false})` 3 at a time + `saveOrder` with `Core.setPlace`, so progress (`currentIndex` /
+  `releasedThrough`) follows `remapProgress`. Never copy writing or recordings here.
+- Tests: `node --test tools/online-portal-tests.mjs` (📚 v1.29.0) and `node tools/online-portal-browser-check.mjs`
+  (📚 section: Copy there in place, upload to Mon lands in Wed as its own doc and not P6, untick, Bring them here).
+
 ## 🔴 /online: Live lesson and Zoom buttons (online v1.28.0)
 
 Owner (2026-12-12): students could not find how to join class from /online. `portal-core.js` `LIVE_LESSON_URL` /
