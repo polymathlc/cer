@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.28.0';  // v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.29.0';  // v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the 📚 section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -1993,7 +1993,7 @@
       '<label class="dropzone" id="dropzone" for="fileInput"><input id="fileInput" type="file" accept="application/pdf,.pdf" multiple class="visually-hidden">' +
         '<div style="font-size:1.6rem">📄</div><div style="margin-top:6px"><b>Drop PDFs here</b>, as many as you like, or click to choose files</div>' +
         '<div class="small muted" style="margin-top:4px">Select several at once with Shift or Ctrl (⌘ on a Mac). Each one becomes a worksheet in Ans Key, ready for you to write its answer key.</div>' +
-        uploadsHtml() + '</label></div>';
+        uploadsHtml() + '</label>' + setUploadStripHtml(course) + '</div>';
     html += '<div class="section"><div class="section-head"><div><h2 class="section-heading">Teaching order</h2><div class="section-note">Rename in place, reorder with the arrows, or open one in Ans Key.</div></div></div>';
     if (!total) html += '<div class="card empty"><p>No worksheets in this class yet.</p></div>';
     else {
@@ -2028,6 +2028,8 @@
       html += '</div>';
     }
     html += '</div>';
+    // 📚 v1.29.0: one set of worksheets for every class of this level and subject.
+    html += setSectionHtml(course);
     // 🔗 v1.17.0: answer keys and videos from another class.
     html += shareSectionHtml(course);
     // 🗄 v1.13.0: everything archived in this class, each with Restore.
@@ -2113,6 +2115,8 @@
       ensureDocs(Core.courseIds(state.courses[state.courseId]));
       // 🔗 v1.17.0: the Shared section counts both classes' videos and keys.
       loadShareRecordings(state.courses[state.courseId], Core.followedCourseId(state.courses[state.courseId]));
+      // 📚 v1.29.0: the set section matches this class's worksheets with the other classes'.
+      Core.setSiblings(state.courses[state.courseId], state.courses).forEach(function (sib) { ensureDocs(Core.courseIds(sib)); });
       var input = $('fileInput'), zone = $('dropzone');
       if (input) input.addEventListener('change', function () {
         var chosen = Array.from(input.files || []);
@@ -2868,6 +2872,165 @@
   // PDF at a time; each batch is still added to the class in name order.
   var UPLOAD_AT_ONCE = 3;
   var uploadKey = 0;
+  /* ---- 📚 One set per level and subject (v1.29.0) ----
+     The rules are Core.setSiblings / setOverview / setPlace / setCopyPayload;
+     this is the strip over the upload box and the 📚 section under the
+     teaching order. Which classes an upload reaches is remembered on this
+     device per class (`polymathOnline.setOff.<class id>` = the unticked ones),
+     so a new class of the set starts ticked. */
+  function setOffKey(courseId) { return 'polymathOnline.setOff.' + courseId; }
+  function setOffFor(course) {
+    if (!course) return [];
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(setOffKey(course.id)) || '[]'); } catch (e) { raw = state.setOff && state.setOff[course.id]; }
+    if (raw == null && state.setOff) raw = state.setOff[course.id];
+    return Core.cleanSetOff(raw, course, state.courses);
+  }
+  function setOffToggle(courseId, otherId) {
+    var course = state.courses[courseId];
+    if (!course || !otherId) return;
+    var off = setOffFor(course);
+    var at = off.indexOf(otherId);
+    if (at >= 0) off.splice(at, 1); else off.push(otherId);
+    state.setOff = state.setOff || {};
+    state.setOff[courseId] = off;
+    try { localStorage.setItem(setOffKey(courseId), JSON.stringify(off)); } catch (e) { /* kept for this visit */ }
+    render();
+  }
+  function setUploadStripHtml(course) {
+    var sibs = Core.setSiblings(course, state.courses);
+    if (!sibs.length) {
+      if (!Core.setKey(course)) return '';
+      return '<div class="set-strip is-alone"><span class="set-strip-icon" aria-hidden="true">📚</span><div class="small muted">This is the only ' + h(Core.setLabel(course)) +
+        ' class. When you add another ' + h(Core.setLabel(course)) + ' class, every PDF uploaded here goes to both, so one upload covers every day.</div></div>';
+    }
+    var off = setOffFor(course);
+    var on = sibs.filter(function (c) { return off.indexOf(c.id) < 0; });
+    return '<div class="set-strip" role="group" aria-label="Other ' + h(Core.setLabel(course)) + ' classes that get these files">' +
+      '<span class="set-strip-icon" aria-hidden="true">📚</span><div class="set-strip-main"><div class="set-strip-head"><b>One upload for every ' + h(Core.setLabel(course)) + ' class</b>' +
+      '<span class="small muted">' + (on.length ? 'Each PDF also goes to:' : 'Ticked classes get each PDF too. None is ticked, so files go to this class only.') + '</span></div>' +
+      '<div class="set-chips">' + sibs.map(function (c) {
+        var isOn = off.indexOf(c.id) < 0;
+        return '<button type="button" class="set-chip' + (isOn ? ' is-on' : '') + '" data-action="set-target" data-id="' + h(c.id) + '" aria-pressed="' + isOn + '" data-tooltip="' +
+          h(isOn ? 'Tap so files dropped here do not go to ' + Core.courseTitle(c) : 'Tap so files dropped here also go to ' + Core.courseTitle(c)) + '">' +
+          '<span class="set-tick" aria-hidden="true">' + (isOn ? '✓' : '') + '</span>' + h(Core.courseTitle(c)) + '</button>';
+      }).join('') + '</div>' +
+      (on.length ? '<div class="small muted set-strip-note">' + h(Core.setUploadNote(course, on)) + '</div>' : '') + '</div></div>';
+  }
+  function setNames(ids, max) {
+    var shown = ids.slice(0, max || 4).map(function (id) { return '“' + h(docName(id)) + '”'; }).join(', ');
+    return shown + (ids.length > (max || 4) ? ' and ' + (ids.length - (max || 4)) + ' more' : '');
+  }
+  function setSectionHtml(course) {
+    if (!Core.setKey(course)) return '';
+    var ov = Core.setOverview(course, state.courses, state.docs);
+    var label = h(ov.label);
+    var html = '<div class="section" id="setSection"><div class="section-head"><div><h2 class="section-heading">📚 The ' + label + ' set' +
+      (ov.siblings.length ? ' <span class="count-pill">' + (ov.siblings.length + 1) + ' classes</span>' : '') + '</h2>' +
+      '<div class="section-note">Every ' + label + ' class teaches the same worksheets. Upload once and each class gets a worksheet of its own, so its progress, answer keys, lesson videos and summaries stay its own. ' +
+      'Replace on a worksheet offers to replace every class\'s copy at once.</div></div></div><div class="card set-card">';
+    if (!ov.siblings.length) {
+      html += '<p class="muted small">No other ' + label + ' class yet. A new ' + label + ' class (or Duplicate class) can take this class\'s worksheets from here in one tap.</p>';
+      return html + '</div></div>';
+    }
+    if (ov.lackingTotal) {
+      var lackIds = ov.lacking.map(function (x) { return x.id; });
+      html += '<div class="set-row set-lacking"><div><b>This class is missing ' + ov.lackingTotal + ' worksheet' + (ov.lackingTotal === 1 ? '' : 's') + ' of the set:</b> ' + setNames(lackIds) + '</div>' +
+        '<div class="row"><button class="btn btn-sm btn-primary" type="button" data-action="set-bring" data-mode="order" data-tooltip="Clean copies, each in the same place in the teaching order as in the class it comes from">Bring them here</button>' +
+        '<button class="btn btn-sm" type="button" data-action="set-bring" data-mode="end" data-tooltip="Clean copies at the end of this class\'s list">At the end</button></div></div>';
+    }
+    html += '<ol class="set-list">' + ov.siblings.map(function (row) {
+      var c = row.course, n = Core.courseIds(c).length;
+      var status = row.missing.length
+        ? '<span class="chip chip-set-miss">' + row.missing.length + ' missing</span>'
+        : '<span class="chip chip-ok">✓ Has every worksheet</span>';
+      var detail = row.missing.length ? '<div class="small muted">Not there yet: ' + setNames(row.missing) + '</div>' : '';
+      var acts = row.missing.length
+        ? '<button class="btn btn-xs btn-primary" type="button" data-action="set-copy" data-id="' + h(c.id) + '" data-mode="order" data-tooltip="Clean copies of this class\'s worksheets, in the same place in its teaching order">Copy ' + row.missing.length + ' there</button>' +
+          '<button class="btn btn-xs" type="button" data-action="set-copy" data-id="' + h(c.id) + '" data-mode="end" data-tooltip="Clean copies at the end of its list">At the end</button>'
+        : '';
+      return '<li class="set-item"><div class="set-main">' + dayChip(c) + ' <b>' + h(Core.courseTitle(c)) + '</b> <span class="small muted">' + n + ' worksheet' + (n === 1 ? '' : 's') +
+        (Core.currentIndex(c) >= 0 ? ' · on worksheet ' + (Core.currentIndex(c) + 1) : ' · not started') + '</span>' + detail + '</div>' +
+        '<div class="set-status">' + status + '</div><div class="set-acts">' + acts +
+        '<button class="btn btn-xs btn-ghost" type="button" data-action="open-course" data-id="' + h(c.id) + '">Open</button></div></li>';
+    }).join('') + '</ol>';
+    if (ov.missingTotal > 0 && ov.siblings.filter(function (r) { return r.missing.length; }).length > 1) {
+      html += '<div class="row set-all"><button class="btn btn-sm btn-primary" type="button" data-action="set-copy-all" data-tooltip="Every class of the set gets the worksheets of this class it is missing, each in the same place in its teaching order">📚 Copy to every ' + label + ' class</button></div>';
+    }
+    return html + '</div></div>';
+  }
+  /* Copy worksheets of `source` into `target` as clean worksheets of its own
+     and put them in its teaching order. Three at a time. Returns
+     { made, failed }. */
+  async function setCopyInto(source, target, ids, mode) {
+    var made = {}, failed = [], next = 0, list = ids.slice();
+    var base = Core.courseIds(target).length;
+    async function one(i) {
+      var id = list[i];
+      try { made[id] = await copyWorksheet(id, target.id, target, base + i, { answers: false, videos: false }); }
+      catch (err) { failed.push(docName(id) + ': ' + ((err && err.message) || err)); console.error('Could not copy for the set', id, err); }
+    }
+    async function worker() { while (next < list.length) await one(next++); }
+    var workers = [];
+    for (var w = 0; w < Math.min(UPLOAD_AT_ONCE, list.length); w++) workers.push(worker());
+    await Promise.all(workers);
+    if (Object.keys(made).length) {
+      var srcIds = Core.courseIds(state.courses[source.id] || source);
+      await saveOrder(target.id, function (ids2, live) {
+        return Core.setPlace(ids2, srcIds, Core.setMatches(live, state.courses[source.id] || source, state.docs), made, mode);
+      }, { quiet: true });
+    }
+    return { made: Object.keys(made).length, failed: failed };
+  }
+  async function setCopy(button, toIds) {
+    var course = state.courses[state.courseId];
+    if (!course) return;
+    var mode = button.dataset.mode === 'end' ? 'end' : 'order';
+    var jobs = toIds.map(function (tid) {
+      var t = state.courses[tid];
+      return t ? { target: t, ids: Core.setMissing(t, course, state.docs) } : null;
+    }).filter(function (j) { return j && j.ids.length; });
+    if (!jobs.length) { toast('Every class already has these worksheets.'); return; }
+    var count = jobs.reduce(function (n, j) { return n + j.ids.length; }, 0);
+    if (!confirm('Copy ' + count + ' worksheet' + (count === 1 ? '' : 's') + ' to ' + (jobs.length === 1 ? Core.courseTitle(jobs[0].target) : jobs.length + ' classes') + '?\n\n' +
+      'Each copy is a clean worksheet of that class: nothing written or recorded here goes with it.' + (mode === 'end' ? ' They go at the end of the list.' : ' Each goes in the same place in the teaching order as here.'))) return;
+    busy(button, true);
+    var made = 0, failed = [];
+    try {
+      for (var i = 0; i < jobs.length; i++) {
+        var r = await setCopyInto(course, jobs[i].target, jobs[i].ids, mode);
+        made += r.made; failed = failed.concat(r.failed);
+      }
+      busy(button, false);
+      if (made) toast(made + ' worksheet' + (made === 1 ? '' : 's') + ' copied to ' + (jobs.length === 1 ? Core.courseTitle(jobs[0].target) : jobs.length + ' classes') + '.', { ms: 6000 });
+      if (failed.length) toast(failed.length + ' could not be copied. ' + failed[0], { error: true, ms: 9000 });
+    } catch (err) { busy(button, false); fail('The copies were made, but a class list could not be saved', err); }
+  }
+  async function setBring(button) {
+    var course = state.courses[state.courseId];
+    if (!course) return;
+    var mode = button.dataset.mode === 'end' ? 'end' : 'order';
+    var ov = Core.setOverview(course, state.courses, state.docs);
+    if (!ov.lacking.length) { toast('This class already has every worksheet of the set.'); return; }
+    if (!confirm('Bring ' + ov.lacking.length + ' worksheet' + (ov.lacking.length === 1 ? '' : 's') + ' into ' + Core.courseTitle(course) + '?\n\n' +
+      'Each one is a clean copy of its own: the other class\'s answer key, recordings and progress stay with that class.')) return;
+    busy(button, true);
+    // Grouped by the class each comes from, so each keeps that class's order.
+    var bySource = {};
+    ov.lacking.forEach(function (x) { (bySource[x.course.id] = bySource[x.course.id] || []).push(x.id); });
+    var made = 0, failed = [];
+    try {
+      var srcIds = Object.keys(bySource);
+      for (var i = 0; i < srcIds.length; i++) {
+        var r = await setCopyInto(state.courses[srcIds[i]], state.courses[course.id] || course, bySource[srcIds[i]], mode);
+        made += r.made; failed = failed.concat(r.failed);
+      }
+      busy(button, false);
+      if (made) toast(made + ' worksheet' + (made === 1 ? '' : 's') + ' brought into this class.', { ms: 6000 });
+      if (failed.length) toast(failed.length + ' could not be copied. ' + failed[0], { error: true, ms: 9000 });
+    } catch (err) { busy(button, false); fail('The copies were made, but the class list could not be saved', err); }
+  }
+
   function startUpload(files) {
     uploadFiles(files).catch(function (err) { fail('The upload stopped', err); });
   }
@@ -2883,6 +3046,12 @@
     }).sort(function (a, b) { return Core.naturalCompare(a.name, b.name); });
     if (!pdfs.length) return;
     var courseId = course.id;
+    // 📚 v1.29.0: the other classes of the set get the same files, decided
+    // now (a tick changed mid-upload applies to the next upload).
+    var targets = Core.setUploadTargets(course, state.courses, setOffFor(course));
+    var copies = {};
+    targets.forEach(function (t) { copies[t.id] = new Array(pdfs.length); });
+    var copyFailed = [];
     var items = pdfs.map(function (f) { return { key: ++uploadKey, name: f.name, pct: 0, state: 'waiting' }; });
     // A second drop while the first is still going joins the same list.
     state.uploads = state.uploads.filter(function (u) { return u.state !== 'added'; }).concat(items);
@@ -2896,13 +3065,20 @@
         var ref = db.collection(WORKSHEETS).doc();
         var path = STORAGE_DIR + '/' + ref.id + '.pdf';
         item.state = 'uploading'; render();
-        await new Promise(function (resolve, reject) {
-          var task = storage.ref(path).put(file, { contentType: 'application/pdf' });
-          task.on('state_changed', function (snap) {
-            item.pct = snap.totalBytes ? Math.round(95 * snap.bytesTransferred / snap.totalBytes) : 50;
-            paintUploadBar(item);
-          }, reject, resolve);
-        });
+        // One file, put once for this class and once for each class of the
+        // set: the bar fills across all of them.
+        var puts = 1 + targets.length;
+        function putFile(where, k) {
+          return new Promise(function (resolve, reject) {
+            var task = storage.ref(where).put(file, { contentType: 'application/pdf' });
+            task.on('state_changed', function (snap) {
+              var part = snap.totalBytes ? snap.bytesTransferred / snap.totalBytes : 0.5;
+              item.pct = Math.round(95 * (k + part) / puts);
+              paintUploadBar(item);
+            }, reject, resolve);
+          });
+        }
+        await putFile(path, 0);
         var teacher = Core.normalizeEmail(state.user.email) === TEACHER_EMAIL;
         var payload = {
           name: Core.worksheetNameFromFile(file.name),
@@ -2926,6 +3102,26 @@
         await ref.set(payload);
         state.docs[ref.id] = payload;
         made[i] = ref.id;
+        // 📚 The same worksheet for every other class of the set: its own
+        // document and file, clean, filed under that class's day and time.
+        if (targets.length) { item.state = 'copying'; render(); }
+        for (var t = 0; t < targets.length; t++) {
+          var target = state.courses[targets[t].id] || targets[t];
+          try {
+            var cref = db.collection(WORKSHEETS).doc();
+            var cpayload = Core.setCopyPayload(payload, { id: cref.id, storageDir: STORAGE_DIR, course: target,
+              seq: Core.courseIds(target).length + i, fromId: ref.id, by: state.user.email, teacherEmail: TEACHER_EMAIL });
+            await putFile(cpayload.storagePath, t + 1);
+            cpayload.createdAt = FieldValue.serverTimestamp();
+            cpayload.updatedAt = FieldValue.serverTimestamp();
+            await cref.set(cpayload);
+            state.docs[cref.id] = cpayload;
+            copies[target.id][i] = cref.id;
+          } catch (cerr) {
+            copyFailed.push(Core.courseTitle(target) + ': ' + Core.worksheetNameFromFile(file.name));
+            console.error('Copy for the set failed', target.id, file.name, cerr);
+          }
+        }
         item.pct = 100; item.state = 'added';
       } catch (err) {
         item.state = 'failed: ' + ((err && err.message) || 'error');
@@ -2942,7 +3138,25 @@
     if (added.length) {
       try {
         await saveOrder(courseId, function (ids) { return ids.concat(added.filter(function (id) { return ids.indexOf(id) < 0; })); }, { quiet: true });
-        toast(added.length + ' worksheet' + (added.length === 1 ? '' : 's') + ' added to the class.' + (failed ? ' ' + failed + ' could not be uploaded.' : ''), failed ? { error: true } : undefined);
+        // 📚 Each class of the set takes its copies at the end of its list,
+        // in the same name order.
+        var reached = [];
+        for (var k = 0; k < targets.length; k++) {
+          var mine = copies[targets[k].id].filter(Boolean);
+          if (!mine.length) continue;
+          try {
+            await saveOrder(targets[k].id, function (ids) { return ids.concat(mine.filter(function (id) { return ids.indexOf(id) < 0; })); }, { quiet: true });
+            reached.push(targets[k]);
+          } catch (oerr) {
+            copyFailed.push(Core.courseTitle(targets[k]) + ': the class list could not be saved');
+            console.error('Set order failed', targets[k].id, oerr);
+          }
+        }
+        var msg = added.length + ' worksheet' + (added.length === 1 ? '' : 's') + ' added to the class';
+        if (reached.length) msg += ' and to ' + (reached.length === 1 ? Core.courseTitle(reached[0]) : reached.length + ' other ' + Core.setLabel(course) + ' classes');
+        msg += '.' + (failed ? ' ' + failed + ' could not be uploaded.' : '');
+        if (copyFailed.length) msg += ' ' + copyFailed.length + ' cop' + (copyFailed.length === 1 ? 'y' : 'ies') + ' for the other classes failed (' + copyFailed[0] + '); 📚 below can copy them again.';
+        toast(msg, failed || copyFailed.length ? { error: true, ms: 9000 } : (reached.length ? { ms: 6000 } : undefined));
       } catch (err) { fail('The files uploaded, but the class list could not be updated', err); }
     } else if (failed) toast('The upload failed. Check the connection and try again.', { error: true });
     // Finished rows clear by themselves; a failed one stays so it can be seen.
@@ -3389,6 +3603,10 @@
       case 'share-clear': shareClear(id, el); break;
       case 'share-pick': sharePick(id); break;
       case 'share-add-missing': shareAddMissing(el); break;
+      case 'set-target': setOffToggle(state.courseId, id); break;
+      case 'set-copy': setCopy(el, [id]); break;
+      case 'set-copy-all': setCopy(el, Core.setSiblings(state.courses[state.courseId], state.courses).map(function (c) { return c.id; })); break;
+      case 'set-bring': setBring(el); break;
       case 'step': {
         var input = $(el.dataset.target);
         if (input) input.value = Math.max(Number(input.min || 0), Math.min(Number(input.max || 999), Number(input.value || 0) + Number(el.dataset.delta)));

@@ -1664,6 +1664,7 @@
     if (s === 'waiting') return 'queued';
     if (s === 'reading') return 'reading…';
     if (s === 'uploading') return 'uploading…';
+    if (s === 'copying') return 'adding to the other classes of the set…';
     if (s === 'added') return '✓ added';
     return s;
   }
@@ -2020,6 +2021,188 @@
     return !!(s.user && (s.isAdmin || s.member));
   }
 
+  /* ---- 📚 One set per level and subject (portal v1.29.0) ----
+     Zhi Kai, 12 Dec 2026: "The worksheets for each level and subject will be
+     the same across all days so when I upload I don't have to upload
+     multiple times just one set for each level and subject; the only
+     difference is the progress and videos and summaries which is derived
+     from /anskey."
+
+     A SET is every class still running (not archived) with the same level
+     and the same subject: P5 Science on Monday 3pm, Wednesday 5pm and
+     Saturday 9am are one set. A PDF uploaded to any class of the set goes
+     to EVERY class of it (the teacher can untick a class), each as a
+     worksheet of its own — its own `pdfAnnotator` document with its own
+     PDF file, carrying `onlineCopiedFrom` = the first class's worksheet.
+
+     Why one document per class and never one shared document: everything a
+     class leaves on a worksheet is kept ON that document — the teacher's
+     writing (the answer key), the lesson recordings and live class videos,
+     the answer key PDF of every class day, the summaries — and Ans Key
+     v1.235.0 had to split shared documents apart because Wednesday saw
+     Monday's answer key ("why is the wed worksheet synced with monday"). So
+     the WORKSHEET is uploaded once and the class's own record stays its
+     own: progress on `onlineCourses`, videos, keys and summaries on its own
+     document. Every copy starts clean.
+
+     The copies are one family (`copyRoot`), so Replace PDF already offers
+     to replace every class's copy at once, and the 🔗 sharing match finds
+     them. The 📚 section lists what each other class of the set is missing
+     and copies it across in the same place in the teaching order. */
+  function setKey(course) {
+    if (!course || !course.level || !course.subject) return '';
+    return String(course.level) + '|' + String(course.subject);
+  }
+  function setLabel(course) {
+    if (!course || !course.level) return '';
+    return String(course.level) + ' ' + subjectLabel(course.subject);
+  }
+  // Every other running class of the same set, in the classes' own order.
+  function setSiblings(course, courses) {
+    var key = setKey(course);
+    if (!key || (course && course.archived)) return [];
+    var list = Array.isArray(courses) ? courses.slice() : Object.keys(courses || {}).map(function (k) { return courseById(courses, k); });
+    return list.filter(function (c) { return c && c.id && c.id !== course.id && !c.archived && setKey(c) === key; })
+      .sort(compareCourses);
+  }
+  // The worksheets of `source` that `target` has no worksheet for (the same
+  // copy family, else the same name), in the source's teaching order.
+  function setMissing(target, source, docs) {
+    if (!target || !source) return [];
+    var d = docs || {};
+    return courseIds(source).filter(function (id) {
+      if (!d[id] || d[id].missing) return false;
+      return !shareMatch(source, id, target, d);
+    });
+  }
+  /* The whole set, seen from one class:
+       { label, key, siblings: [{ course, missing: [this class's ids the
+         other lacks], lacking: [the other's ids this class lacks] }],
+         missingTotal, lackingTotal, lacking: [{ id, course }] (each worksheet
+         of the set this class lacks, once, from the first class holding it) } */
+  function setOverview(course, courses, docs) {
+    var sibs = setSiblings(course, courses);
+    var out = { label: setLabel(course), key: setKey(course), siblings: [], missingTotal: 0, lackingTotal: 0, lacking: [] };
+    var seenRoots = {};
+    var d = docs || {};
+    sibs.forEach(function (sib) {
+      var missing = setMissing(sib, course, d);
+      var lacking = setMissing(course, sib, d);
+      out.siblings.push({ course: sib, missing: missing, lacking: lacking });
+      out.missingTotal += missing.length;
+      lacking.forEach(function (id) {
+        var root = d[id] ? copyRoot(id, d) : id;
+        var nameKey = d[id] ? shareNameKey(d[id].name) : '';
+        var k = nameKey ? 'n:' + nameKey : 'r:' + root;
+        if (seenRoots['r:' + root] || seenRoots[k]) return;
+        seenRoots['r:' + root] = true;
+        if (nameKey) seenRoots[k] = true;
+        out.lacking.push({ id: id, course: sib });
+      });
+    });
+    out.lackingTotal = out.lacking.length;
+    return out;
+  }
+  /* Where new copies go in a class's teaching order, so the set keeps ONE
+     order: each new worksheet goes right after the worksheet that comes
+     before it in the source class (its match here, or a copy placed a
+     moment ago); with nothing before it, right before the first worksheet
+     after it that is here; with neither, at the end.
+       targetIds — the class's list now
+       sourceIds — the source class's list
+       matchOf   — source id → the target's worksheet for it ('' if none)
+       newOf     — source id → the new copy's id (only the ones being added)
+       mode      — 'order' (default) or 'end' (every new one at the end,
+                   in the source's order)
+     → the new list. Pure. */
+  function setPlace(targetIds, sourceIds, matchOf, newOf, mode) {
+    var out = (Array.isArray(targetIds) ? targetIds : []).slice();
+    var src = Array.isArray(sourceIds) ? sourceIds : [];
+    var match = matchOf || {}, made = newOf || {};
+    var adds = src.filter(function (s) { return made[s] && out.indexOf(made[s]) < 0; });
+    if (mode === 'end') {
+      adds.forEach(function (s) { if (out.indexOf(made[s]) < 0) out.push(made[s]); });
+      return out;
+    }
+    function placedOf(s) {
+      var m = match[s];
+      if (m && out.indexOf(m) >= 0) return m;
+      var n = made[s];
+      if (n && out.indexOf(n) >= 0) return n;
+      return '';
+    }
+    adds.forEach(function (s) {
+      var id = made[s];
+      if (out.indexOf(id) >= 0) return;
+      var at = src.indexOf(s);
+      for (var b = at - 1; b >= 0; b--) {
+        var before = placedOf(src[b]);
+        if (before) { out.splice(out.indexOf(before) + 1, 0, id); return; }
+      }
+      for (var f = at + 1; f < src.length; f++) {
+        if (made[src[f]]) continue;
+        var after = placedOf(src[f]);
+        if (after) { out.splice(out.indexOf(after), 0, id); return; }
+      }
+      out.push(id);
+    });
+    return out;
+  }
+  // The matches setPlace needs: every source worksheet → the target's one.
+  function setMatches(target, source, docs) {
+    var m = {};
+    courseIds(source).forEach(function (id) { m[id] = shareMatch(source, id, target, docs || {}); });
+    return m;
+  }
+  /* Which classes an upload goes to besides the one it was dropped on: every
+     class of the set except those the teacher unticked for this class
+     (`off`, a list of class ids remembered on the device). A class added to
+     the set later starts ticked. */
+  function setUploadTargets(course, courses, off) {
+    var skip = Array.isArray(off) ? off : [];
+    return setSiblings(course, courses).filter(function (c) { return skip.indexOf(c.id) < 0; });
+  }
+  function cleanSetOff(value, course, courses) {
+    var ids = setSiblings(course, courses).map(function (c) { return c.id; });
+    var list = Array.isArray(value) ? value : [];
+    var out = [];
+    list.forEach(function (id) { if (typeof id === 'string' && ids.indexOf(id) >= 0 && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  /* The fields of an upload's copy for another class of the set: the same
+     worksheet (name, pages), filed under THAT class (its day, its lesson
+     time, its place) with nothing written on it. */
+  function setCopyPayload(original, opts) {
+    var d = original || {}, o = opts || {};
+    var c = o.course || {};
+    var out = {
+      name: String(d.name || 'Worksheet').slice(0, 120),
+      level: c.level || d.level || '', subject: c.subject || d.subject || '',
+      wsDay: c.day || '',
+      wsSlot: (c.slot === 0 || c.slot === 1 || c.slot === 2) ? c.slot : null,
+      hidden: false,
+      storagePath: o.storageDir + '/' + o.id + '.pdf',
+      annotations: '',
+      starPages: [],
+      onlineCourseId: c.id || '',
+      onlineSeq: Number(o.seq) || 0,
+      onlineCopiedFrom: o.fromId || '',
+      onlineSetCopy: true,
+      onlineUploadedBy: o.by || d.onlineUploadedBy || '',
+      ownerEmail: d.ownerEmail || o.teacherEmail || ''
+    };
+    if (d.ownerUid) out.ownerUid = d.ownerUid;
+    if (d.pageCount) out.pageCount = d.pageCount;
+    return out;
+  }
+  // One sentence for the 📚 strip over the upload box.
+  function setUploadNote(course, targets) {
+    var n = (targets || []).length;
+    if (!n) return '';
+    return 'Each PDF also goes to ' + (n === 1 ? 'the other ' : 'the ' + n + ' other ') + setLabel(course) + ' class' + (n === 1 ? '' : 'es') +
+      ', as a clean worksheet of its own: one upload, every day\'s class. Progress, answer keys, videos and summaries stay each class\'s own.';
+  }
+
   var api = {
     Clock: Clock, courseNow: courseNow,
     nextChange: function (courses, now) { return Clock ? Clock.nextChange(courses, now) : 0; },
@@ -2069,7 +2252,9 @@
     replacementUpdate: replacementUpdate, pageChangeNote: pageChangeNote, replaceSummary: replaceSummary,
     SHARE_MODES: SHARE_MODES, shareMode: shareMode, sharedEntries: sharedEntries, followedCourseId: followedCourseId, shareNameKey: shareNameKey,
     shareMatch: shareMatch, shareSourceOf: shareSourceOf, shareSourceIds: shareSourceIds, sharedOpen: sharedOpen, sharedView: sharedView,
-    shareRows: shareRows, shareMissing: shareMissing, shareChoices: shareChoices, shareUpdate: shareUpdate, shareAllows: shareAllows
+    shareRows: shareRows, shareMissing: shareMissing, shareChoices: shareChoices, shareUpdate: shareUpdate, shareAllows: shareAllows,
+    setKey: setKey, setLabel: setLabel, setSiblings: setSiblings, setMissing: setMissing, setOverview: setOverview, setPlace: setPlace,
+    setMatches: setMatches, setUploadTargets: setUploadTargets, cleanSetOff: cleanSetOff, setCopyPayload: setCopyPayload, setUploadNote: setUploadNote
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.PolymathOnlineCore = api;
