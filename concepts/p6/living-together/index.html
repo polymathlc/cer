@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Living Together: Environment and Adaptations | P6 Science | Polymath Learning Centre</title>
+<meta name="description" content="An interactive P6 Science lesson on environments, the factors that affect survival, populations and communities, and the structural and behavioural adaptations of organisms.">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --accent-light: #B2DFDB;
+  --accent-base: #4DB6AC;
+  --accent-dark: #26A69A;
+  --accent-ink: #00695C;
+  --accent-bg: #E0F2F1;
+  --warm-ink: #C62828;
+  --warm-light: #FFCDD2;
+  --warm-bg: #FFF1F0;
+  --good-ink: #2E7D32;
+  --good-bg: #EDF7EE;
+  --good-border: #A5D6A7;
+  --bad-ink: #C62828;
+  --bad-bg: #FFF1F0;
+  --bad-border: #EF9A9A;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', sans-serif;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-family); color: var(--text-primary); background: var(--bg-primary); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+input, button, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--text-primary); color: #fff; padding: 8px 14px; border-radius: 0 0 8px 0; z-index: 50; }
+.skip-link:focus { left: 0; }
+
+/* ===== Header ===== */
+.page-header { padding: var(--space-lg) var(--space-md) var(--space-md); border-bottom: 1px solid var(--border-subtle); animation: fadeInUp 0.5s ease both; }
+.header-inner { max-width: 860px; margin: 0 auto; }
+.header-row { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.brand-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); }
+.level-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; padding: 3px 10px; border-radius: var(--radius-full); background: var(--accent-bg); color: var(--accent-ink); white-space: nowrap; }
+.print-button { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-primary); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-xs); transition: box-shadow var(--transition-base), transform var(--transition-base); }
+@media (hover: hover) { .print-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.page-title { font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-bottom: var(--space-sm); }
+.tagline { font-size: 1.05rem; color: var(--text-secondary); max-width: 640px; }
+.progress-row { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-lg); }
+.progress-track { flex: 1; height: 8px; background: var(--bg-tertiary); border-radius: var(--radius-full); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--accent-base); border-radius: var(--radius-full); transition: width 0.5s ease; }
+.progress-text { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ===== Section nav ===== */
+.section-nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border-subtle); }
+.section-nav-inner { max-width: 892px; margin: 0 auto; display: flex; gap: 8px; padding: 10px var(--space-md); overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.nav-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius-full); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); color: var(--text-secondary); font-size: 0.82rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast); }
+@media (hover: hover) { .nav-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.nav-chip.is-active { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip .chip-number { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.nav-chip.is-done .chip-number { color: var(--good-ink); }
+.nav-chip.is-done .chip-number::before { content: "\2713\00a0"; }
+
+/* ===== Sections ===== */
+main { padding: 0 var(--space-md); }
+.lesson-section { max-width: 860px; margin: 0 auto; padding: var(--space-2xl) 0 var(--space-lg); scroll-margin-top: 56px; border-bottom: 1px solid var(--border-subtle); }
+.lesson-section:last-of-type { border-bottom: none; }
+.section-head { display: flex; align-items: center; gap: 14px; max-width: 700px; margin: 0 auto var(--space-lg); }
+.section-number { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-light); color: var(--text-primary); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.section-heading { font-size: clamp(1.3rem, 4vw, 1.6rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
+.section-done-tag { display: none; margin-left: auto; font-size: 0.75rem; font-weight: 700; color: var(--good-ink); background: var(--good-bg); border-radius: var(--radius-full); padding: 4px 10px; white-space: nowrap; }
+.lesson-section.is-done .section-done-tag { display: inline-block; }
+.prose { max-width: 700px; margin: 0 auto var(--space-lg); font-size: 1.06rem; line-height: 1.75; color: var(--text-secondary); }
+.prose p + p { margin-top: var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.prose ul { margin: var(--space-sm) 0 0 1.2em; }
+.prose li { margin-bottom: 6px; }
+.term { padding: 1px 7px; background: var(--accent-bg); color: var(--accent-ink); border-radius: 5px; font-weight: 700; white-space: nowrap; }
+.term-warm { background: var(--warm-bg); color: var(--warm-ink); }
+.takeaway { max-width: 700px; margin: var(--space-lg) auto; padding: var(--space-md) var(--space-lg); background: var(--accent-bg); border-left: 4px solid var(--accent-base); border-radius: 0 var(--radius-md) var(--radius-md) 0; line-height: 1.7; }
+.takeaway-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.next-row { max-width: 700px; margin: var(--space-lg) auto 0; display: flex; justify-content: flex-end; }
+
+/* ===== Widget card ===== */
+.widget-card { max-width: 860px; margin: var(--space-lg) auto var(--space-xl); padding: var(--space-lg); background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.widget-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.widget-title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+.widget-hint { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: var(--space-md); }
+.widget-note { font-size: 0.92rem; color: var(--text-secondary); margin-top: var(--space-md); }
+.panel { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-md); }
+.live-message { background: var(--bg-primary); border: 1px solid var(--accent-light); border-radius: var(--radius-md); padding: 12px var(--space-md); font-size: 0.98rem; line-height: 1.6; margin-top: var(--space-md); }
+.live-message strong { font-weight: 700; }
+.split { display: grid; grid-template-columns: 1fr; gap: var(--space-lg); align-items: center; }
+@media (min-width: 700px) { .split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } .split.split-wide-left { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } .split.split-narrow-left { grid-template-columns: 220px minmax(0, 1fr); } }
+
+/* ===== Buttons ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 24px; min-height: 44px; border-radius: var(--radius-full); font-size: 0.98rem; font-weight: 700; border: none; text-decoration: none; color: var(--text-primary); transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); user-select: none; -webkit-user-select: none; }
+.btn-primary { background: var(--accent-light); box-shadow: var(--shadow-button); }
+@media (hover: hover) { .btn-primary:hover { background: #80CBC4; box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+@media (hover: hover) { .btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); } }
+.btn-small { padding: 7px 16px; min-height: 38px; font-size: 0.88rem; }
+.btn[disabled] { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--bg-tertiary); padding: 4px; border-radius: var(--radius-full); }
+.segmented button { border: none; background: transparent; padding: 8px 16px; min-height: 38px; border-radius: var(--radius-full); font-weight: 700; font-size: 0.9rem; color: var(--text-secondary); transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast); }
+.segmented button[aria-pressed="true"] { background: var(--bg-primary); color: var(--text-primary); box-shadow: var(--shadow-button); }
+/* ===== Sliders ===== */
+.slider-group { display: flex; flex-direction: column; gap: 6px; }
+.slider-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 0.88rem; font-weight: 700; color: var(--text-secondary); }
+.slider-value { font-size: 0.98rem; font-weight: 700; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+/* ===== Quick check and quiz ===== */
+.quick-check { max-width: 700px; margin: var(--space-xl) auto 0; padding: var(--space-lg); background: var(--bg-primary); border: 1.5px solid var(--accent-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quick-check-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 6px; }
+.question-text { font-size: 1.05rem; font-weight: 700; line-height: 1.45; margin-bottom: var(--space-md); }
+.option-list { display: grid; gap: 10px; }
+.option-button { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 12px 16px; min-height: 48px; background: var(--bg-primary); border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); font-size: 0.98rem; line-height: 1.45; transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .option-button:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); } }
+.option-button .option-letter { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.option-button.is-correct { border-color: var(--good-border); background: var(--good-bg); color: var(--text-primary); opacity: 1; }
+.option-button.is-correct .option-letter { background: var(--good-ink); color: #fff; }
+.option-button.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+.option-button.is-wrong .option-letter { background: var(--bad-ink); color: #fff; }
+.option-button[disabled] { cursor: default; }
+.option-button[disabled]:not(.is-correct):not(.is-wrong) { opacity: 0.6; }
+.feedback { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--space-md); padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.55; animation: fadeInUp 0.3s ease both; }
+.feedback.is-good { background: var(--good-bg); border: 1px solid var(--good-border); }
+.feedback.is-bad { background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.feedback-icon { flex: 0 0 auto; width: 24px; height: 24px; margin-top: 1px; }
+.feedback-icon path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawStroke 0.45s ease forwards 0.1s; }
+.feedback.is-good .feedback-icon path { stroke: var(--good-ink); }
+.feedback.is-bad .feedback-icon path { stroke: var(--bad-ink); }
+.shake { animation: shake 0.35s ease; }
+.quiz-item { max-width: 700px; margin: 0 auto var(--space-lg); padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quiz-number { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 6px; }
+.quiz-result { max-width: 700px; margin: 0 auto; padding: var(--space-lg); text-align: center; background: var(--accent-bg); border-radius: var(--radius-lg); }
+.quiz-score { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0 0 var(--space-md); }
+.mini-table th, .mini-table td { border: 1px solid var(--border-medium); padding: 6px 8px; text-align: center; font-weight: 400; }
+.mini-table th { background: var(--bg-tertiary); font-weight: 700; }
+
+/* ===== Sorter ===== */
+.sorter-pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; margin-bottom: var(--space-md); }
+.sort-card { padding: 9px 14px; min-height: 42px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.92rem; font-weight: 600; text-align: left; line-height: 1.35; box-shadow: var(--shadow-xs); transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .sort-card:hover { border-color: var(--accent-base); } }
+.sort-card[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); box-shadow: var(--shadow-button-hover); transform: translateY(-2px); }
+.sorter-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sort-bin { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left; padding: 12px; min-height: 96px; border-radius: var(--radius-md); border: 2px dashed var(--border-medium); background: var(--bg-primary); transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .sort-bin:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.sort-bin-title { font-weight: 700; font-size: 0.95rem; }
+.sort-bin-sub { font-size: 0.78rem; color: var(--text-tertiary); font-weight: 600; }
+.sort-bin-items { display: flex; flex-direction: column; gap: 5px; }
+.sort-placed { font-size: 0.84rem; line-height: 1.35; padding: 5px 9px; border-radius: 7px; background: var(--good-bg); border: 1px solid var(--good-border); animation: scaleIn 0.25s ease both; }
+.sorter-status { margin-top: var(--space-md); font-size: 0.95rem; min-height: 1.6em; }
+.sorter-status.is-bad { color: var(--bad-ink); }
+.sorter-status.is-good { color: var(--good-ink); font-weight: 700; }
+.choice-group { margin-top: 12px; }
+.choice-group-label { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-chip { padding: 8px 14px; min-height: 40px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-weight: 700; font-size: 0.9rem; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .choice-chip:hover { border-color: var(--accent-base); } }
+.choice-chip[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); }
+.choice-chip.is-correct { border-color: var(--good-border); background: var(--good-bg); }
+.choice-chip.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+/* ===== Summary ===== */
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; max-width: 860px; margin: 0 auto var(--space-lg); }
+.summary-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow-xs); font-size: 0.94rem; line-height: 1.55; color: var(--text-secondary); }
+.summary-card h3 { font-size: 1rem; color: var(--text-primary); margin-bottom: 6px; }
+.summary-card strong { color: var(--text-primary); }
+
+.page-footer { max-width: 860px; margin: var(--space-xl) auto 0; padding: var(--space-lg) var(--space-md) var(--space-xl); text-align: center; font-size: 0.82rem; color: var(--text-tertiary); border-top: 1px solid var(--border-subtle); }
+
+/* ===== Animations ===== */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* ===== Scenes and shared bits ===== */
+.scene { width: 100%; height: auto; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: #fff; }
+.scene text { font-family: var(--font-family); }
+.scene .hotspot { cursor: pointer; }
+.card-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px var(--space-md); margin-bottom: var(--space-md); }
+.card-head .widget-title { margin-bottom: 0; }
+.counter-text { font-size: 0.85rem; font-weight: 700; color: var(--text-tertiary); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-chip.is-found::after { content: "\2713"; margin-left: 6px; color: var(--good-ink); }
+.tag { display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 9px; border-radius: var(--radius-full); background: var(--accent-bg); color: var(--accent-ink); white-space: nowrap; }
+.tag-warm { background: #FFF3E0; color: #B45309; }
+.tag-violet { background: #EDE7F6; color: #4527A0; }
+
+/* ===== Section 1: garden explorer ===== */
+.factor-columns { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: var(--space-md); }
+@media (min-width: 700px) { .factor-columns { grid-template-columns: 2.1fr 1fr 1.3fr; } }
+.factor-column { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; }
+.factor-column-title { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 8px; }
+
+/* ===== Section 2: pond, habitats ===== */
+.habitat-panel { margin-top: var(--space-md); display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .habitat-panel { grid-template-columns: 1fr 1fr; } }
+.habitat-box { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.95rem; line-height: 1.55; }
+.habitat-box-title { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-ink); margin-bottom: 4px; }
+.organism-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.organism-pill { font-size: 0.86rem; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-full); background: var(--bg-tertiary); }
+
+/* ===== Section 3: tank ===== */
+.control-group { margin-bottom: 12px; }
+.control-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.stat { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px 12px; }
+.stat-label { font-size: 0.72rem; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { font-size: 1.2rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.stat.is-good .stat-value { color: var(--good-ink); }
+.stat.is-bad .stat-value { color: var(--bad-ink); }
+.reason-list { margin: 6px 0 0 1.1em; }
+.reason-list li { margin-bottom: 4px; }
+
+/* ===== Section 4: choice chamber ===== */
+.chamber-side { display: grid; gap: 12px; }
+.chamber-time { font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); }
+.chamber-time strong { font-size: 1.3rem; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.count-row { display: grid; grid-template-columns: 78px 1fr 26px; gap: 8px; align-items: center; font-size: 0.86rem; font-weight: 700; margin-bottom: 6px; }
+.count-track { height: 16px; background: var(--bg-tertiary); border-radius: 999px; overflow: hidden; }
+.count-fill { height: 100%; width: 0; border-radius: 999px; background: var(--accent-base); }
+.count-number { text-align: right; font-variant-numeric: tabular-nums; }
+.fair-list { list-style: none; display: grid; gap: 6px; font-size: 0.86rem; line-height: 1.45; }
+.fair-list li { display: block; }
+.fair-list .tag { margin-right: 4px; }
+.chamber-table { margin: 0; font-size: 0.84rem; }
+.chamber-table td, .chamber-table th { padding: 4px 6px; }
+.chamber-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: var(--space-md); }
+
+/* ===== Section 5: drying pond ===== */
+.status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: var(--space-md); }
+@media (min-width: 620px) { .status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.status-item { display: flex; flex-direction: column; gap: 3px; background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 8px 10px; font-size: 0.88rem; font-weight: 700; }
+.status-pill { align-self: flex-start; font-size: 0.74rem; font-weight: 700; padding: 2px 9px; border-radius: var(--radius-full); background: var(--good-bg); color: var(--good-ink); }
+.status-pill.is-warn { background: #FFF3E0; color: #B45309; }
+.status-pill.is-moved { background: #E3F2FD; color: #1565C0; }
+.status-pill.is-dead { background: var(--bad-bg); color: var(--bad-ink); }
+.status-pill.is-adapt { background: #EDE7F6; color: #4527A0; }
+.pond-controls { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: center; margin-top: var(--space-md); }
+@media (min-width: 700px) { .pond-controls { grid-template-columns: 1fr 270px; } }
+.slider-ticks { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--text-tertiary); padding: 0 4px; }
+
+/* ===== Section 6: adaptation explorer ===== */
+.feature-list { display: grid; gap: 8px; margin-top: 12px; }
+.feature-button { display: flex; gap: 10px; align-items: center; text-align: left; width: 100%; padding: 9px 12px; min-height: 46px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-weight: 700; font-size: 0.95rem; line-height: 1.3; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .feature-button:hover { border-color: var(--accent-base); } }
+.feature-button[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); }
+.feature-number { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-light); display: inline-flex; align-items: center; justify-content: center; font-size: 0.82rem; }
+.feature-button.is-seen .feature-number { background: var(--good-ink); color: #fff; }
+.place-box { font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); }
+.place-box strong { color: var(--text-primary); }
+
+/* ===== Section 7: beaks and matcher ===== */
+.bird-bin { display: block; width: 108px; height: 72px; margin-bottom: 2px; }
+.match-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-md); }
+.match-organism { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--accent-ink); letter-spacing: 0.05em; }
+.match-text { font-size: 1.08rem; font-weight: 700; line-height: 1.4; margin: 2px 0 4px; }
+.match-dots { display: flex; gap: 6px; margin-bottom: 12px; }
+.match-dot { width: 22px; height: 6px; border-radius: 999px; background: var(--bg-tertiary); }
+.match-dot.is-done { background: var(--good-ink); }
+.match-dot.is-current { background: var(--accent-base); }
+.purpose-grid { display: grid; grid-template-columns: 1fr; gap: 10px; max-width: 860px; margin: var(--space-lg) auto; }
+@media (min-width: 620px) { .purpose-grid { grid-template-columns: 1fr 1fr; } }
+.purpose-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-xs); font-size: 0.94rem; line-height: 1.55; color: var(--text-secondary); }
+.purpose-card h3 { font-size: 1rem; color: var(--text-primary); margin-bottom: 4px; }
+.purpose-card strong { color: var(--text-primary); }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.5; max-width: 700px; margin: var(--space-lg) auto; }
+.compare-table th, .compare-table td { border: 1px solid var(--border-medium); padding: 10px 12px; text-align: left; vertical-align: top; }
+.compare-table th { background: var(--accent-bg); color: var(--accent-ink); font-weight: 700; }
+
+.page-footer a { color: var(--accent-ink); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .feedback-icon path { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 420px) {
+  main { padding: 0 12px; }
+  .widget-card { padding: 16px 14px; }
+  .quick-check, .quiz-item { padding: 18px 14px; }
+  .lesson-section { padding-top: 48px; }
+  .segmented { border-radius: 22px; }
+  .segmented button { padding: 8px 12px; font-size: 0.86rem; }
+  .compare-table { font-size: 0.88rem; }
+  .compare-table th, .compare-table td { padding: 8px; }
+}
+
+@media print {
+  @page { size: A4; margin: 15mm 18mm; }
+  body { background: #fff; color: #000; }
+  .section-nav, .print-button, .next-row, .skip-link, .chamber-controls, .pond-controls, input[type="range"], .button-row { display: none !important; }
+  .widget-card, .quick-check, .quiz-item, .takeaway, .summary-card, .purpose-card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+  .lesson-section { padding-top: 24px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+
+<header class="page-header" id="top">
+  <div class="header-inner">
+    <div class="header-row">
+      <span class="brand-label">Polymath Learning Centre</span>
+      <span class="level-tag">P6 Science</span>
+      <button class="print-button" type="button" id="printButton" aria-label="Print this page" title="Print this page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F4F4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+      </button>
+    </div>
+    <h1 class="page-title">Living Together: Environment and Adaptations</h1>
+    <p class="tagline">Find out what organisms need from their surroundings, and how their bodies and behaviour help them to survive.</p>
+    <div class="progress-row" aria-live="polite">
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 of 8 done</span>
+    </div>
+  </div>
+</header>
+
+<nav class="section-nav" aria-label="Sections">
+  <div class="section-nav-inner" id="sectionNav">
+    <a class="nav-chip" href="#environment" data-nav="environment"><span class="chip-number">1</span>Environment</a>
+    <a class="nav-chip" href="#populations" data-nav="populations"><span class="chip-number">2</span>Populations and communities</a>
+    <a class="nav-chip" href="#survival-factors" data-nav="survival-factors"><span class="chip-number">3</span>Factors for survival</a>
+    <a class="nav-chip" href="#choice-chamber" data-nav="choice-chamber"><span class="chip-number">4</span>Woodlice investigation</a>
+    <a class="nav-chip" href="#unfavourable" data-nav="unfavourable"><span class="chip-number">5</span>Adapt, move or die</a>
+    <a class="nav-chip" href="#adaptations" data-nav="adaptations"><span class="chip-number">6</span>Adaptations</a>
+    <a class="nav-chip" href="#adaptation-uses" data-nav="adaptation-uses"><span class="chip-number">7</span>What adaptations do</a>
+    <a class="nav-chip" href="#check-yourself" data-nav="check-yourself"><span class="chip-number">8</span>Check yourself</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ================= 1 ================= -->
+<section class="lesson-section" id="environment" data-section="environment">
+  <div class="section-head"><span class="section-number">1</span><h2 class="section-heading">An organism and its environment</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Lift a rotting log in a garden and you may find woodlice hiding underneath. Look for them on a sunny path and you will find none. Why do they live in one place and not the other?</p>
+    <p>Every living thing is called an <span class="term">organism</span>. The surroundings of an organism are called its <span class="term">environment</span>. An environment is made up of <strong>living things</strong> and <strong>non-living things</strong>.</p>
+    <p>An organism can live only where its environment gives it what it needs to <strong>survive</strong>. Explore the environment of a garden snail to see what matters to it.</p>
+  </div>
+
+  <article class="widget-card" id="gardenCard">
+    <div class="card-head">
+      <div>
+        <div class="widget-label">Explore</div>
+        <h3 class="widget-title">What is in a garden snail's environment?</h3>
+      </div>
+      <span class="counter-text" id="gardenCount" aria-live="polite">0 of 6 found</span>
+    </div>
+    <p class="widget-hint">Tap each of the six buttons, or tap the things in the picture, to see how each one affects the snail.</p>
+    <svg class="scene" id="gardenScene" viewBox="0 0 640 280" role="img" aria-label="A garden with a snail, a plant, a puddle, a bird, the Sun and a thermometer"></svg>
+    <div class="factor-columns" id="gardenFactors">
+      <div class="factor-column">
+        <div class="factor-column-title">Physical factors</div>
+        <div class="chip-row">
+          <button class="choice-chip" type="button" data-factor="temperature" aria-pressed="false">Temperature</button>
+          <button class="choice-chip" type="button" data-factor="light" aria-pressed="false">Amount of light</button>
+          <button class="choice-chip" type="button" data-factor="water" aria-pressed="false">Amount of water</button>
+          <button class="choice-chip" type="button" data-factor="air" aria-pressed="false">Air</button>
+        </div>
+      </div>
+      <div class="factor-column">
+        <div class="factor-column-title">Food</div>
+        <div class="chip-row">
+          <button class="choice-chip" type="button" data-factor="food" aria-pressed="false">Food</button>
+        </div>
+      </div>
+      <div class="factor-column">
+        <div class="factor-column-title">Other living things</div>
+        <div class="chip-row">
+          <button class="choice-chip" type="button" data-factor="organisms" aria-pressed="false">Other organisms</button>
+        </div>
+      </div>
+    </div>
+    <div class="live-message" id="gardenMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>The things in an environment that decide whether an organism can survive there are called <strong>factors</strong>. There are three groups:</p>
+    <ul>
+      <li><span class="term">physical factors</span>: the <strong>temperature</strong>, the <strong>amount of light</strong>, the <strong>amount of water</strong> and the <strong>air</strong> (which contains oxygen)</li>
+      <li>the <strong>availability of food</strong>: how much food there is for the organism</li>
+      <li><strong>other organisms</strong>: for example, the animals that eat it and the organisms that need the same food and space</li>
+    </ul>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    The <strong>environment</strong> of an organism is its <strong>surroundings</strong>. Whether the organism survives depends on the <strong>physical factors</strong> (temperature, light, water, air), the <strong>availability of food</strong> and the <strong>other organisms</strong> around it.
+  </div>
+
+  <div class="quick-check" data-quick-check="environment"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#populations">Next: Populations and communities</a></div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="lesson-section" id="populations" data-section="populations">
+  <div class="section-head"><span class="section-number">2</span><h2 class="section-heading">Organisms, populations and communities</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>The place where an organism lives is called its <span class="term">habitat</span>. A pond is a habitat. So is a garden, a field or a tree.</p>
+    <p>An organism does not live alone in its habitat. Scientists use three words to describe who lives there:</p>
+    <ul>
+      <li>an <span class="term">organism</span> is <strong>one</strong> living thing</li>
+      <li>a <span class="term">population</span> is a group of organisms of the <strong>same kind</strong> living together in a place at the same time</li>
+      <li>a <span class="term">community</span> is made up of all the <strong>different populations</strong> living together in the same habitat</li>
+    </ul>
+  </div>
+
+  <article class="widget-card" id="pondCard" data-shot="1">
+    <div class="card-head">
+      <div>
+        <div class="widget-label">Look closely</div>
+        <h3 class="widget-title">Who lives in this pond?</h3>
+      </div>
+      <div class="segmented" id="pondMode" role="group" aria-label="Choose what to show">
+        <button type="button" data-mode="organism" aria-pressed="false">Organism</button>
+        <button type="button" data-mode="population" aria-pressed="true">Population</button>
+        <button type="button" data-mode="community" aria-pressed="false">Community</button>
+        <button type="button" data-mode="habitat" aria-pressed="false">Habitat</button>
+      </div>
+    </div>
+    <svg class="scene" id="pondScene" viewBox="0 0 640 330" role="img" aria-label="A pond with dragonflies, water lilies, frogs, guppies, hydrilla plants and water snails"></svg>
+    <div class="live-message" id="pondMessage" aria-live="polite"></div>
+  </article>
+
+  <article class="widget-card" id="groupSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Organism, population, community or habitat?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs in.</p>
+    <div id="groupSorter"></div>
+  </article>
+
+  <div class="prose">
+    <p>Different habitats have different physical factors. On a seashore, the water is salty and the sea covers the shore at high tide. A field is open, dry and sunny. So <strong>different habitats support different communities</strong>.</p>
+  </div>
+
+  <article class="widget-card" id="habitatCard">
+    <div class="widget-label">Explore</div>
+    <h3 class="widget-title">Six habitats, six different communities</h3>
+    <p class="widget-hint">Tap a habitat to see what the place is like and which populations may live there.</p>
+    <div class="chip-row" id="habitatChips" role="group" aria-label="Choose a habitat"></div>
+    <div class="habitat-panel" id="habitatPanel" aria-live="polite"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    Same kind of organisms living together in a place = one <strong>population</strong>. All the different populations in the same habitat = one <strong>community</strong>. To count the populations, count the <strong>kinds</strong> of organisms, not the number of organisms.
+  </div>
+
+  <div class="quick-check" data-quick-check="populations"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#survival-factors">Next: Factors for survival</a></div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="lesson-section" id="survival-factors" data-section="survival-factors">
+  <div class="section-head"><span class="section-number">3</span><h2 class="section-heading">Factors that affect survival</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>When the factors in an environment suit an organism, we say the environment is <strong>favourable</strong> for it. The organism can survive, grow and reproduce there.</p>
+    <p>What happens when just <strong>one</strong> factor is wrong? This tank holds six guppies and some water plants. Right now, everything is favourable. Change one factor at a time and watch.</p>
+  </div>
+
+  <article class="widget-card" id="tankCard">
+    <div class="card-head">
+      <div>
+        <div class="widget-label">Try it</div>
+        <h3 class="widget-title">Change one factor in the tank</h3>
+      </div>
+      <span class="counter-text" id="tankCount" aria-live="polite">0 of 5 factors tested</span>
+    </div>
+    <p class="widget-hint">The picture shows the tank one month after you choose the settings.</p>
+    <div class="split">
+      <div>
+        <svg class="scene" id="tankScene" viewBox="0 0 420 300" role="img" aria-label="A fish tank with guppies and water plants"></svg>
+        <div class="stat-row">
+          <div class="stat" id="tankFishStat"><div class="stat-label">Guppies alive</div><div class="stat-value" id="tankFishValue">6 of 6</div></div>
+          <div class="stat" id="tankPlantStat"><div class="stat-label">Water plants</div><div class="stat-value" id="tankPlantValue">Healthy</div></div>
+        </div>
+      </div>
+      <div id="tankControls">
+        <div class="control-group">
+          <div class="control-label"><span>Temperature of the water</span><span class="tag">physical factor</span></div>
+          <div class="chip-row" data-control="temperature">
+            <button class="choice-chip" type="button" data-value="cold" aria-pressed="false">5°C</button>
+            <button class="choice-chip" type="button" data-value="warm" aria-pressed="true">26°C</button>
+            <button class="choice-chip" type="button" data-value="hot" aria-pressed="false">40°C</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Amount of light</span><span class="tag">physical factor</span></div>
+          <div class="chip-row" data-control="light">
+            <button class="choice-chip" type="button" data-value="dark" aria-pressed="false">No light</button>
+            <button class="choice-chip" type="button" data-value="bright" aria-pressed="true">Bright</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Oxygen dissolved in the water</span><span class="tag">physical factor</span></div>
+          <div class="chip-row" data-control="oxygen">
+            <button class="choice-chip" type="button" data-value="low" aria-pressed="false">Very little</button>
+            <button class="choice-chip" type="button" data-value="enough" aria-pressed="true">Enough</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>Food for the guppies</span><span class="tag tag-warm">food</span></div>
+          <div class="chip-row" data-control="food">
+            <button class="choice-chip" type="button" data-value="none" aria-pressed="false">None</button>
+            <button class="choice-chip" type="button" data-value="enough" aria-pressed="true">Enough</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <div class="control-label"><span>A bigger fish that eats guppies</span><span class="tag tag-violet">other organisms</span></div>
+          <div class="chip-row" data-control="predator">
+            <button class="choice-chip" type="button" data-value="none" aria-pressed="true">Not in the tank</button>
+            <button class="choice-chip" type="button" data-value="present" aria-pressed="false">Put it in</button>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-small" type="button" id="tankReset">Make everything favourable again</button>
+      </div>
+    </div>
+    <div class="live-message" id="tankMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    An organism needs <strong>all</strong> the factors in its environment to be favourable. If even one factor becomes unfavourable (too hot, too cold, too little light, water, oxygen or food, or too many predators), the organism may not survive.
+  </div>
+
+  <div class="quick-check" data-quick-check="survival-factors"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#choice-chamber">Next: Woodlice investigation</a></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="lesson-section" id="choice-chamber" data-section="choice-chamber">
+  <div class="section-head"><span class="section-number">4</span><h2 class="section-heading">Investigate: where do woodlice go?</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Back to the woodlice under the rotting log. Under a log it is <strong>dark</strong> and <strong>damp</strong>. Do woodlice really prefer these conditions? We can find out with a <strong>choice chamber</strong>: a container with two halves that differ in only <strong>one</strong> way. The woodlice are free to move to the half they prefer.</p>
+    <p>For a <span class="term">fair test</span>, we change only one variable at a time and keep all the other variables the same.</p>
+  </div>
+
+  <article class="widget-card" id="chamberCard" data-shot="2">
+    <div class="card-head">
+      <div>
+        <div class="widget-label">Experiment</div>
+        <h3 class="widget-title" id="chamberTitle">Do woodlice prefer a bright place or a dark place?</h3>
+      </div>
+      <div class="segmented" id="chamberTest" role="group" aria-label="Choose the test">
+        <button type="button" data-test="light" aria-pressed="true">Test A: light</button>
+        <button type="button" data-test="damp" aria-pressed="false">Test B: dampness</button>
+      </div>
+    </div>
+    <div class="split split-wide-left">
+      <div>
+        <svg class="scene" id="chamberScene" viewBox="0 0 520 300" role="img" aria-label="Top view of a choice chamber with ten woodlice"></svg>
+      </div>
+      <div class="chamber-side">
+        <div>
+          <div class="chamber-time">Time: <strong id="chamberTime">10 min</strong></div>
+          <div style="margin-top:8px">
+            <div class="count-row"><span id="chamberLeftName">Bright half</span><span class="count-track"><span class="count-fill" id="chamberLeftBar" style="display:block"></span></span><span class="count-number" id="chamberLeftCount">0</span></div>
+            <div class="count-row"><span id="chamberRightName">Dark half</span><span class="count-track"><span class="count-fill" id="chamberRightBar" style="display:block"></span></span><span class="count-number" id="chamberRightCount">0</span></div>
+          </div>
+        </div>
+        <ul class="fair-list" id="chamberFair"></ul>
+        <table class="mini-table chamber-table" id="chamberTable" aria-label="Results"></table>
+      </div>
+    </div>
+    <div class="chamber-controls">
+      <button class="btn btn-primary" type="button" id="chamberRun">Run the test</button>
+      <span class="counter-text" id="chamberRuns">You have not run this test yet. The picture shows an example result.</span>
+    </div>
+    <div class="live-message" id="chamberMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p><strong>Why dark and damp?</strong> A woodlouse loses water from its body easily. In a damp place, its body does not dry out. In a dark place, it is hidden from the animals that eat it. So a dark, damp place is a favourable environment for woodlice.</p>
+    <p>Earthworms behave in a similar way. They move away from bright, dry places and into dark, damp soil.</p>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    Woodlice move to <strong>dark</strong> and <strong>damp</strong> places. In a fair test, change <strong>only one variable</strong> (light <em>or</em> dampness) and keep the others the same. <strong>Repeat</strong> the experiment to make sure the results are reliable.
+  </div>
+
+  <div class="quick-check" data-quick-check="choice-chamber"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#unfavourable">Next: Adapt, move or die</a></div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="lesson-section" id="unfavourable" data-section="unfavourable">
+  <div class="section-head"><span class="section-number">5</span><h2 class="section-heading">When the environment becomes unfavourable</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Environments change. A pond can dry up. A place can become much colder or hotter. Food can run out. When this happens, the environment becomes <strong>unfavourable</strong> for the organisms living there.</p>
+    <p>An organism in an unfavourable environment may:</p>
+    <ul>
+      <li><strong>adapt</strong> to the change and survive,</li>
+      <li><strong>move</strong> to another place where the environment is favourable, or</li>
+      <li><strong>die</strong>.</li>
+    </ul>
+    <p>Watch what happens to six pond organisms when the rain stops.</p>
+  </div>
+
+  <article class="widget-card" id="dryPondCard">
+    <div class="widget-label">What happens next?</div>
+    <h3 class="widget-title">The pond dries up</h3>
+    <p class="widget-hint">Drag the slider, or tap the button, to go through six weeks without rain.</p>
+    <svg class="scene" id="dryPondScene" viewBox="0 0 640 300" role="img" aria-label="A pond that is drying up"></svg>
+    <div class="pond-controls">
+      <div class="slider-group">
+        <label class="slider-label" for="dryPondSlider"><span>Weeks without rain</span><span class="slider-value" id="dryPondWeeks">0 weeks</span></label>
+        <input type="range" id="dryPondSlider" min="0" max="3" step="1" value="0">
+        <div class="slider-ticks" aria-hidden="true"><span>0</span><span>2</span><span>4</span><span>6</span></div>
+      </div>
+      <button class="btn btn-primary" type="button" id="dryPondNext">2 more weeks without rain</button>
+    </div>
+    <div class="status-grid" id="dryPondStatus"></div>
+    <div class="live-message" id="dryPondMessage" aria-live="polite"></div>
+  </article>
+
+  <article class="widget-card" id="responseSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Adapt, move or die?</h3>
+    <p class="widget-hint">The pond has dried up. Read each card, tap it, then tap the box that shows what happens to the organism.</p>
+    <div id="responseSorter"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    When an environment becomes unfavourable, organisms may <strong>adapt and survive</strong>, <strong>move to another place</strong>, or <strong>die</strong>. When organisms move away or die, the <strong>population</strong> of that organism in the habitat <strong>decreases</strong>.
+  </div>
+
+  <div class="quick-check" data-quick-check="unfavourable"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#adaptations">Next: Adaptations</a></div>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="lesson-section" id="adaptations" data-section="adaptations">
+  <div class="section-head"><span class="section-number">6</span><h2 class="section-heading">Adaptations: structural and behavioural</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>A camel lives in a hot, dry desert. A polar bear lives on freezing ice. How do they survive where most organisms cannot?</p>
+    <p>Organisms have <span class="term">adaptations</span>. An adaptation is a special <strong>body part</strong> or <strong>behaviour</strong> that helps an organism to survive in its environment. There are two kinds:</p>
+  </div>
+
+  <table class="compare-table">
+    <tr><th scope="col">Structural adaptation</th><th scope="col">Behavioural adaptation</th></tr>
+    <tr><td>A <strong>body part</strong> or body covering that the organism <strong>has</strong>.</td><td>An <strong>action</strong>: something the organism <strong>does</strong>.</td></tr>
+    <tr><td>Example: a polar bear <strong>has</strong> thick fur.</td><td>Example: penguins <strong>huddle</strong> together to keep warm.</td></tr>
+  </table>
+
+  <article class="widget-card" id="survivorCard">
+    <div class="card-head">
+      <div>
+        <div class="widget-label">Explore</div>
+        <h3 class="widget-title">Structural adaptations for harsh places</h3>
+      </div>
+      <span class="counter-text" id="survivorCount" aria-live="polite">0 of 11 found</span>
+    </div>
+    <p class="widget-hint">Choose an organism. Then tap each numbered body part to find out how it helps.</p>
+    <div class="segmented" id="survivorTabs" role="group" aria-label="Choose an organism" style="margin-bottom:16px"></div>
+    <div class="split">
+      <div><svg class="scene" id="survivorScene" viewBox="0 0 360 260" role="img" aria-label="Drawing of the organism"></svg></div>
+      <div>
+        <div class="place-box" id="survivorPlace"></div>
+        <div class="feature-list" id="survivorFeatures"></div>
+      </div>
+    </div>
+    <div class="live-message" id="survivorMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>All the adaptations above are <strong>structural</strong>: they are body parts. Many organisms also have <strong>behavioural</strong> adaptations. Can you tell the two kinds apart? Ask yourself: is it something the organism <strong>has</strong>, or something it <strong>does</strong>?</p>
+  </div>
+
+  <article class="widget-card" id="kindSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Structural or behavioural?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs in.</p>
+    <div id="kindSorter"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    A <strong>structural adaptation</strong> is a body part (what the organism <strong>has</strong>). A <strong>behavioural adaptation</strong> is an action (what the organism <strong>does</strong>). Both help the organism to survive in its environment.
+  </div>
+
+  <div class="quick-check" data-quick-check="adaptations"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#adaptation-uses">Next: What adaptations do</a></div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="lesson-section" id="adaptation-uses" data-section="adaptation-uses">
+  <div class="section-head"><span class="section-number">7</span><h2 class="section-heading">What do adaptations help organisms to do?</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Every adaptation has a job. Adaptations help organisms to do four things:</p>
+  </div>
+
+  <div class="purpose-grid">
+    <div class="purpose-card"><h3>Cope with physical factors</h3>Thick fur and fat keep a polar bear warm. Cactus spines reduce water loss. Breathing roots take in air above the mud.</div>
+    <div class="purpose-card"><h3>Obtain food</h3>Beaks of different shapes suit different foods. A frog has a <strong>long, sticky tongue</strong> to catch insects. A spider spins a <strong>web</strong> to trap them.</div>
+    <div class="purpose-card"><h3>Escape from predators</h3><strong>Camouflage</strong>: blending in with the surroundings. <strong>Mimicry</strong>: looking like a dangerous organism. Hard <strong>shells</strong>, <strong>playing dead</strong> and <strong>moving in groups</strong> also help.</div>
+    <div class="purpose-card"><h3>Reproduce</h3>Flowers have <strong>brightly coloured petals</strong> to attract insects that pollinate them. Birds <strong>build nests</strong> to keep their eggs and young safe.</div>
+  </div>
+
+  <div class="prose">
+    <p>A <span class="term">predator</span> is an animal that hunts and eats other animals. Start with food: the shape of a bird's beak tells you what the bird eats.</p>
+  </div>
+
+  <article class="widget-card" id="beakCard">
+    <div class="widget-label">Match it</div>
+    <h3 class="widget-title">Which beak for which food?</h3>
+    <p class="widget-hint">Tap a food card, then tap the bird whose beak is best for getting that food.</p>
+    <div id="beakSorter"></div>
+  </article>
+
+  <div class="prose">
+    <p>Now put both ideas together. For each adaptation, decide <strong>what kind</strong> it is and <strong>what it helps the organism to do</strong>.</p>
+  </div>
+
+  <article class="widget-card" id="matcherCard">
+    <div class="card-head">
+      <div>
+        <div class="widget-label">Challenge</div>
+        <h3 class="widget-title">Adaptation matcher</h3>
+      </div>
+      <span class="counter-text" id="matcherCount" aria-live="polite">1 of 8</span>
+    </div>
+    <div class="match-dots" id="matcherDots" aria-hidden="true"></div>
+    <div class="match-card" id="matcherBody"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    <strong>Camouflage</strong> makes an organism <strong>hard to see</strong> because it blends in with its surroundings. <strong>Mimicry</strong> makes an organism <strong>look like another organism</strong> that predators avoid. When you explain an adaptation, always say <strong>how it helps the organism to survive</strong>.
+  </div>
+
+  <div class="quick-check" data-quick-check="adaptation-uses"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#check-yourself">Next: Check yourself</a></div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="lesson-section" id="check-yourself" data-section="check-yourself">
+  <div class="section-head"><span class="section-number">8</span><h2 class="section-heading">Check yourself</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose"><p>Eight mixed questions. You get one try for each, so think before you tap.</p></div>
+  <div id="quizList"></div>
+  <div class="quiz-result" id="quizResult" hidden>
+    <div class="quiz-score" id="quizScore"></div>
+    <p id="quizComment" style="margin:6px 0 16px"></p>
+    <button class="btn btn-primary" type="button" id="quizRetry">Try the quiz again</button>
+  </div>
+
+  <div class="prose" style="margin-top:40px"><p><strong>Key ideas to remember</strong></p></div>
+  <div class="summary-grid">
+    <div class="summary-card"><h3>Environment</h3>The <strong>surroundings</strong> of an organism. Survival depends on <strong>physical factors</strong> (temperature, light, water, air), <strong>food</strong> and <strong>other organisms</strong>.</div>
+    <div class="summary-card"><h3>Who lives there</h3><strong>Population</strong>: same kind of organisms living together in a place. <strong>Community</strong>: all the different populations in the same <strong>habitat</strong>.</div>
+    <div class="summary-card"><h3>Fair test</h3>Woodlice move to <strong>dark, damp</strong> places. Change <strong>one variable</strong> only, keep the rest the same, and <strong>repeat</strong> the experiment.</div>
+    <div class="summary-card"><h3>Unfavourable environment</h3>Organisms may <strong>adapt and survive</strong>, <strong>move</strong> to another place, or <strong>die</strong>.</div>
+    <div class="summary-card"><h3>Two kinds of adaptation</h3><strong>Structural</strong>: a body part (what it has). <strong>Behavioural</strong>: an action (what it does).</div>
+    <div class="summary-card"><h3>Four jobs of adaptations</h3>Cope with <strong>physical factors</strong>, obtain <strong>food</strong>, escape from <strong>predators</strong>, and <strong>reproduce</strong>.</div>
+  </div>
+</section>
+
+</main>
+
+<footer class="page-footer">Polymath Learning Centre · polymathlc.com.sg · <a href="../../">All concept apps</a> · <span id="versionText">v1.0.0</span></footer>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   Core: data, models, progress, shared components
+   ============================================================ */
+const SLUG = 'living-together';
+const STORAGE_KEY = 'polymath_concept_p6_living-together';
+const VERSION = 'v1.0.0';
+const SECTION_IDS = ['environment', 'populations', 'survival-factors', 'choice-chamber', 'unfavourable', 'adaptations', 'adaptation-uses', 'check-yourself'];
+const startErrors = [];
+const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+const INK = '#00695C';
+
+/* Section 1: the factors in a garden snail's environment. */
+const FACTORS = [
+  { id: 'temperature', kind: 'physical', label: 'temperature', ring: [70, 92, 56, 58], pill: [96, 168],
+    message: `<strong>Temperature</strong> is a physical factor. A garden snail is active when it is cool. On a very hot day, it stays inside its shell in a shady place.` },
+  { id: 'light', kind: 'physical', label: 'amount of light', ring: [572, 54, 46, 44], pill: [556, 118],
+    message: `The <strong>amount of light</strong> is a physical factor. Strong sunlight dries up the snail's moist body, so the snail hides in shady places during the day. The plants need light too: they use it to make food.` },
+  { id: 'water', kind: 'physical', label: 'amount of water', ring: [130, 246, 78, 22], pill: [130, 206],
+    message: `The <strong>amount of water</strong> is a physical factor. A snail needs a damp place so that its soft body stays moist. After rain, many snails come out.` },
+  { id: 'air', kind: 'physical', label: 'air', ring: [400, 78, 66, 30], pill: [400, 128],
+    message: `<strong>Air</strong> is a physical factor. The snail takes in oxygen from the air to stay alive.` },
+  { id: 'food', kind: 'food', label: 'food: leaves', ring: [262, 168, 62, 56], pill: [262, 96],
+    message: `<strong>Food.</strong> The snail feeds on leaves. If there are too few leaves, there is not enough food and fewer snails can survive.` },
+  { id: 'organisms', kind: 'organisms', label: 'other organisms', ring: [508, 196, 52, 40], pill: [520, 252],
+    message: `<strong>Other organisms</strong> matter too. Birds eat snails. Plants give the snail food and places to hide. Other snails need the same food and space.` }
+];
+
+/* Section 2: the six populations in the pond picture. */
+const POND_POPULATIONS = [
+  { id: 'dragonflies', name: 'dragonflies', count: 2, ring: [290, 47, 76, 27], pill: [444, 47] },
+  { id: 'lilies', name: 'water lilies', count: 4, ring: [205, 105, 140, 23], pill: [150, 151] },
+  { id: 'frogs', name: 'frogs', count: 3, ring: [577, 82, 57, 28], pill: [577, 134] },
+  { id: 'guppies', name: 'guppies', count: 6, ring: [375, 196, 92, 44], pill: [408, 138] },
+  { id: 'hydrilla', name: 'hydrilla plants', count: 4, ring: [196, 252, 100, 50], pill: [196, 316] },
+  { id: 'snails', name: 'water snails', count: 3, ring: [356, 285, 72, 19], pill: [384, 316] }
+];
+
+const HABITATS = [
+  { id: 'garden', name: 'Garden', place: 'Soil, flowering plants and some shade. People water the plants, so the soil stays damp.', organisms: ['flowering plants', 'butterflies', 'bees', 'snails', 'earthworms'] },
+  { id: 'field', name: 'Field', place: 'An open, sunny place covered with grass. There is little shade.', organisms: ['grass', 'mimosa plants', 'grasshoppers', 'ants', 'mynahs'] },
+  { id: 'pond', name: 'Pond', place: 'A small body of still, fresh water.', organisms: ['water lilies', 'duckweed', 'guppies', 'frogs', 'dragonflies'] },
+  { id: 'seashore', name: 'Seashore', place: 'Sand and rocks. The salty sea covers them at high tide and leaves them uncovered at low tide.', organisms: ['seaweeds', 'crabs', 'barnacles', 'sea stars', 'sea snails'] },
+  { id: 'tree', name: 'Tree', place: 'A trunk, branches and leaves that give food and shelter high above the ground.', organisms: ['bird\'s nest ferns', 'squirrels', 'birds', 'ants', 'caterpillars'] },
+  { id: 'mangrove', name: 'Mangrove swamp', place: 'Soft, muddy ground near the sea. Salty water floods it at high tide. The mud has very little air.', organisms: ['mangrove trees', 'mudskippers', 'crabs', 'mud lobsters', 'herons'] }
+];
+
+/* Section 3: the tank. */
+const TANK_FAVOURABLE = { temperature: 'warm', light: 'bright', oxygen: 'enough', food: 'enough', predator: 'none' };
+const TANK_TEMPERATURES = { cold: 5, warm: 26, hot: 40 };
+
+/* Section 4: the choice chamber. */
+const CHAMBER = { width: 460, height: 210, steps: 120, minutes: 10, count: 10 };
+const CHAMBER_TESTS = {
+  light: {
+    title: 'Do woodlice prefer a bright place or a dark place?',
+    left: 'Bright half', right: 'Dark half', leftSub: 'covered with clear plastic', rightSub: 'covered with black paper',
+    favourable: 'dark', unfavourable: 'bright', exampleSeed: 8,
+    fair: [['Changed', 'the amount of light (bright or dark)'], ['Kept the same', 'damp paper in both halves, the temperature, the size of each half'], ['Measured', 'the number of woodlice in each half after 10 minutes']]
+  },
+  damp: {
+    title: 'Do woodlice prefer a dry place or a damp place?',
+    left: 'Dry half', right: 'Damp half', leftSub: 'dry paper towel', rightSub: 'damp paper towel',
+    favourable: 'damp', unfavourable: 'dry', exampleSeed: 3,
+    fair: [['Changed', 'the dampness (dry or damp paper towel)'], ['Kept the same', 'the same dim light on both halves, the temperature, the size of each half'], ['Measured', 'the number of woodlice in each half after 10 minutes']]
+  }
+};
+
+/* Section 5: the pond that dries up. */
+const DRY_POND_ORGANISMS = [
+  { id: 'guppy', name: 'Guppies', response: 'die' },
+  { id: 'tadpole', name: 'Tadpoles', response: 'die' },
+  { id: 'frog', name: 'Frog', response: 'move' },
+  { id: 'dragonfly', name: 'Dragonfly', response: 'move' },
+  { id: 'kingfisher', name: 'Kingfisher', response: 'move' },
+  { id: 'snail', name: 'Apple snail', response: 'adapt' }
+];
+const DRY_POND_STATUS = {
+  guppy: ['alive', 'crowded', 'crowded', 'dead'],
+  tadpole: ['alive', 'crowded', 'crowded', 'dead'],
+  frog: ['alive', 'alive', 'moved', 'moved'],
+  dragonfly: ['alive', 'alive', 'moved', 'moved'],
+  kingfisher: ['alive', 'alive', 'alive', 'moved'],
+  snail: ['alive', 'alive', 'alive', 'inactive']
+};
+
+/* Sections 6 and 7: adaptations. */
+const ADAPTATIONS = [
+  { id: 'sunbird-beak', organism: 'Sunbird', text: 'It has a long, thin, curved beak that reaches the nectar deep inside flowers.', kind: 'structural', purpose: 'food',
+    why: 'The beak is a body part, so it is a structural adaptation. It helps the sunbird to obtain food (nectar).' },
+  { id: 'spider-web', organism: 'Spider', text: 'It spins a sticky web and waits for insects to fly into it.', kind: 'behavioural', purpose: 'food',
+    why: 'Spinning a web is something the spider does, so it is a behavioural adaptation. The web traps insects, which are its food.' },
+  { id: 'leaf-insect', organism: 'Leaf insect', text: 'Its green, flat body is shaped like a leaf, so it is hard to see among leaves.', kind: 'structural', purpose: 'predators',
+    why: 'The shape and colour of its body are structural. This is camouflage: predators cannot spot it easily.' },
+  { id: 'hoverfly', organism: 'Hoverfly', text: 'It cannot sting, but its body has yellow and black stripes like a wasp.', kind: 'structural', purpose: 'predators',
+    why: 'The stripes are part of its body, so this is structural. It is mimicry: predators think it is a wasp that can sting, so they leave it alone.' },
+  { id: 'opossum', organism: 'Opossum', text: 'When a predator comes near, it lies still and plays dead.', kind: 'behavioural', purpose: 'predators',
+    why: 'Playing dead is an action, so it is behavioural. Many predators lose interest in an animal that looks dead.' },
+  { id: 'desert-fox', organism: 'Desert fox', text: 'It stays in its cool burrow during the hot day and comes out at night.', kind: 'behavioural', purpose: 'physical',
+    why: 'Staying in a burrow is an action, so it is behavioural. It helps the fox to cope with a physical factor: the high temperature in the day.' },
+  { id: 'hibiscus', organism: 'Hibiscus plant', text: 'Its flowers have large, brightly coloured petals.', kind: 'structural', purpose: 'reproduce',
+    why: 'Petals are parts of the plant, so this is structural. The bright colours attract insects, which pollinate the flowers. This helps the plant to reproduce.' },
+  { id: 'weaver-bird', organism: 'Weaver bird', text: 'It weaves a nest from grass to hold its eggs and young.', kind: 'behavioural', purpose: 'reproduce',
+    why: 'Building a nest is an action, so it is behavioural. The nest keeps the eggs and young safe, which helps the bird to reproduce.' }
+];
+const PURPOSES = [
+  { id: 'physical', label: 'Cope with physical factors' },
+  { id: 'food', label: 'Obtain food' },
+  { id: 'predators', label: 'Escape from predators' },
+  { id: 'reproduce', label: 'Reproduce' }
+];
+
+/* A small seeded random number generator, so that an experiment can be replayed exactly. */
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return function () {
+    state = (state + 0x6D2B79F5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const models = {
+  /* Which group a factor belongs to: 'physical', 'food' or 'organisms'. */
+  factorKind: function (factorId) {
+    const factor = FACTORS.filter(function (item) { return item.id === factorId; })[0];
+    return factor ? factor.kind : null;
+  },
+  /* The pond picture: how many populations and how many organisms it shows. */
+  pondCounts: function () {
+    return {
+      populations: POND_POPULATIONS.length,
+      organisms: POND_POPULATIONS.reduce(function (total, population) { return total + population.count; }, 0)
+    };
+  },
+  /* The tank after one month. Guppies need a suitable temperature, oxygen and food, and no predator.
+     The water plants need light. */
+  tankOutcome: function (settings) {
+    const reasons = [];
+    let guppies = 6;
+    if (settings.temperature === 'cold') { guppies = 0; reasons.push('temperature-cold'); }
+    if (settings.temperature === 'hot') { guppies = 0; reasons.push('temperature-hot'); }
+    if (settings.oxygen === 'low') { guppies = 0; reasons.push('oxygen'); }
+    if (settings.food === 'none') { guppies = 0; reasons.push('food'); }
+    if (settings.predator === 'present') { guppies = Math.min(guppies, 1); reasons.push('predator'); }
+    const plantsHealthy = settings.light === 'bright';
+    if (!plantsHealthy) reasons.push('light');
+    return { guppies: guppies, plantsHealthy: plantsHealthy, reasons: reasons };
+  },
+  /* Which tank factors are not at their favourable setting. */
+  tankChanged: function (settings) {
+    return Object.keys(TANK_FAVOURABLE).filter(function (key) { return settings[key] !== TANK_FAVOURABLE[key]; });
+  },
+  /* One run of the choice chamber. The right half is the half woodlice prefer (dark, or damp).
+     A woodlouse moves quickly and keeps turning in the half it does not like, and slows down in the half it likes.
+     Returns the position of every woodlouse at every step. */
+  chamberRun: function (seed) {
+    const random = makeRandom(seed);
+    const width = CHAMBER.width;
+    const height = CHAMBER.height;
+    const margin = 14;
+    const starts = [[55, 52], [165, 52], [110, 105], [55, 158], [165, 158], [295, 52], [405, 52], [350, 105], [295, 158], [405, 158]];
+    const lice = starts.map(function (start) { return { x: start[0], y: start[1], angle: random() * Math.PI * 2 }; });
+    const frames = [lice.map(function (louse) { return { x: louse.x, y: louse.y, angle: louse.angle }; })];
+    for (let step = 0; step < CHAMBER.steps; step += 1) {
+      lice.forEach(function (louse) {
+        const inPreferredHalf = louse.x > width / 2;
+        const speed = inPreferredHalf ? 6 : 12;
+        louse.angle += (random() - 0.5) * (inPreferredHalf ? 2.4 : 1.8);
+        let nextX = louse.x + Math.cos(louse.angle) * speed;
+        let nextY = louse.y + Math.sin(louse.angle) * speed;
+        if (inPreferredHalf && nextX < width / 2 + 6 && random() < 0.5) {
+          louse.angle = Math.PI - louse.angle;
+          nextX = louse.x + Math.cos(louse.angle) * speed;
+        }
+        if (nextX < margin || nextX > width - margin) {
+          louse.angle = Math.PI - louse.angle;
+          nextX = Math.max(margin, Math.min(width - margin, nextX));
+        }
+        if (nextY < margin || nextY > height - margin) {
+          louse.angle = -louse.angle;
+          nextY = Math.max(margin, Math.min(height - margin, nextY));
+        }
+        /* At the end, a woodlouse sitting on the dividing line is counted in the half most of its body is in. */
+        if (step === CHAMBER.steps - 1 && Math.abs(nextX - width / 2) < 16) nextX = width / 2 + (nextX > width / 2 ? 16 : -16);
+        louse.x = nextX;
+        louse.y = nextY;
+      });
+      frames.push(lice.map(function (louse) { return { x: louse.x, y: louse.y, angle: louse.angle }; }));
+    }
+    return frames;
+  },
+  /* Number of woodlice in the left half and in the right half of one frame. */
+  chamberCounts: function (frame) {
+    let right = 0;
+    frame.forEach(function (louse) { if (louse.x > CHAMBER.width / 2) right += 1; });
+    return { left: frame.length - right, right: right };
+  },
+  /* What has happened to a pond organism after 0, 2, 4 or 6 weeks without rain (stage 0 to 3). */
+  dryPondStatus: function (organismId, stage) {
+    const list = DRY_POND_STATUS[organismId];
+    return list ? list[Math.max(0, Math.min(3, stage))] : null;
+  },
+  /* 'adapt', 'move' or 'die' for each organism when the pond has dried up. */
+  dryPondResponse: function (organismId) {
+    const organism = DRY_POND_ORGANISMS.filter(function (item) { return item.id === organismId; })[0];
+    return organism ? organism.response : null;
+  },
+  /* The kind ('structural' or 'behavioural') and purpose of an adaptation in the matcher. */
+  adaptation: function (adaptationId) {
+    const item = ADAPTATIONS.filter(function (entry) { return entry.id === adaptationId; })[0];
+    return item ? { kind: item.kind, purpose: item.purpose } : null;
+  }
+};
+
+window.ConceptApp = { slug: SLUG, version: VERSION, sections: SECTION_IDS.slice(), startErrors: startErrors, models: models };
+
+function startWidget(name, startFunction) {
+  try {
+    startFunction();
+  } catch (error) {
+    startErrors.push({ widget: name, message: String((error && error.message) || error) });
+  }
+}
+
+function byId(id) { return document.getElementById(id); }
+function shakeElement(element) {
+  if (reducedMotion || !element) return;
+  element.classList.remove('shake');
+  void element.offsetWidth;
+  element.classList.add('shake');
+}
+const TICK_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+function feedbackHtml(isGood, html) {
+  return '<div class="feedback ' + (isGood ? 'is-good' : 'is-bad') + '" role="status">' + (isGood ? TICK_ICON : CROSS_ICON) + '<div>' + html + '</div></div>';
+}
+function setPressed(container, attribute, value) {
+  Array.prototype.forEach.call(container.querySelectorAll('[' + attribute + ']'), function (button) {
+    button.setAttribute('aria-pressed', button.getAttribute(attribute) === value ? 'true' : 'false');
+  });
+}
+
+/* ---------- Progress ---------- */
+let progress = { done: {}, quizBest: null };
+function loadProgress() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      progress.done = (parsed.done && typeof parsed.done === 'object') ? parsed.done : {};
+      progress.quizBest = typeof parsed.quizBest === 'number' ? parsed.quizBest : null;
+    }
+  } catch (error) { /* storage not available: carry on without saving */ }
+}
+function saveProgress() {
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (error) { /* ignore */ }
+}
+function refreshProgress() {
+  let doneCount = 0;
+  SECTION_IDS.forEach(function (sectionId) {
+    const isDone = !!progress.done[sectionId];
+    if (isDone) doneCount += 1;
+    const section = byId(sectionId);
+    if (section) section.classList.toggle('is-done', isDone);
+    const chip = document.querySelector('[data-nav="' + sectionId + '"]');
+    if (chip) chip.classList.toggle('is-done', isDone);
+  });
+  const fill = byId('progressFill');
+  const text = byId('progressText');
+  if (fill) fill.style.width = (doneCount / SECTION_IDS.length * 100) + '%';
+  if (text) text.textContent = doneCount + ' of ' + SECTION_IDS.length + ' done';
+}
+function markSectionDone(sectionId) {
+  if (!progress.done[sectionId]) {
+    progress.done[sectionId] = true;
+    saveProgress();
+  }
+  refreshProgress();
+}
+
+/* ---------- Quick check (retry until correct) ---------- */
+function renderQuickCheck(container, config, onCorrect) {
+  const letters = ['A', 'B', 'C', 'D'];
+  container.innerHTML = '<div class="quick-check-label">Quick check</div>' +
+    '<p class="question-text">' + config.question + '</p>' +
+    '<div class="option-list">' + config.options.map(function (option, index) {
+      return '<button class="option-button" type="button" data-index="' + index + '"><span class="option-letter">' + letters[index] + '</span><span>' + option.text + '</span></button>';
+    }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div>';
+  const feedbackSlot = container.querySelector('.feedback-slot');
+  const buttons = Array.prototype.slice.call(container.querySelectorAll('.option-button'));
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const option = config.options[Number(button.dataset.index)];
+      if (option.correct) {
+        button.classList.add('is-correct');
+        buttons.forEach(function (other) { other.disabled = true; });
+        feedbackSlot.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + option.feedback);
+        if (onCorrect) onCorrect();
+      } else {
+        button.classList.add('is-wrong');
+        button.disabled = true;
+        shakeElement(button);
+        feedbackSlot.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + option.feedback + ' Try again.');
+      }
+    });
+  });
+}
+
+/* ---------- Sorter (tap a card, then tap a box) ---------- */
+function createSorter(root, config) {
+  root.innerHTML = '<div class="sorter-pool" role="group" aria-label="Cards to sort"></div><div class="sorter-bins"></div><p class="sorter-status" aria-live="polite"></p>';
+  const pool = root.querySelector('.sorter-pool');
+  const binsElement = root.querySelector('.sorter-bins');
+  const status = root.querySelector('.sorter-status');
+  const placed = {};
+  let selectedIndex = 0;
+  let placedCount = 0;
+
+  config.cards.forEach(function (card, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-card';
+    button.dataset.index = String(index);
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = card.text;
+    button.addEventListener('click', function () { selectCard(index); });
+    pool.appendChild(button);
+  });
+  config.bins.forEach(function (bin) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-bin';
+    button.dataset.bin = bin.id;
+    button.innerHTML = (bin.picture || '') + '<span class="sort-bin-title">' + bin.title + '</span>' + (bin.sub ? '<span class="sort-bin-sub">' + bin.sub + '</span>' : '') + '<span class="sort-bin-items"></span>';
+    button.addEventListener('click', function () { dropInto(bin.id, button); });
+    binsElement.appendChild(button);
+  });
+
+  function cardButton(index) { return pool.querySelector('[data-index="' + index + '"]'); }
+  function selectCard(index) {
+    selectedIndex = index;
+    Array.prototype.forEach.call(pool.children, function (child) {
+      child.setAttribute('aria-pressed', child.dataset.index === String(index) ? 'true' : 'false');
+    });
+  }
+  function selectNext() {
+    for (let index = 0; index < config.cards.length; index += 1) {
+      if (!placed[index]) { selectCard(index); return; }
+    }
+    selectedIndex = -1;
+  }
+  function dropInto(binId, binButton) {
+    if (selectedIndex < 0 || placed[selectedIndex]) {
+      status.className = 'sorter-status';
+      status.textContent = placedCount === config.cards.length ? config.doneText : 'Tap a card first.';
+      return;
+    }
+    const card = config.cards[selectedIndex];
+    if (card.bin === binId) {
+      placed[selectedIndex] = true;
+      placedCount += 1;
+      const chosenButton = cardButton(selectedIndex);
+      if (chosenButton) chosenButton.remove();
+      const item = document.createElement('span');
+      item.className = 'sort-placed';
+      item.innerHTML = card.placedText || card.text;
+      binButton.querySelector('.sort-bin-items').appendChild(item);
+      status.className = 'sorter-status is-good';
+      status.innerHTML = '✓ ' + (card.why || 'Correct.');
+      selectNext();
+      if (placedCount === config.cards.length) {
+        pool.hidden = true;
+        status.innerHTML = '✓ ' + (card.why ? card.why + ' ' : '') + config.doneText;
+        if (config.onDone) config.onDone();
+      }
+    } else {
+      status.className = 'sorter-status is-bad';
+      status.innerHTML = card.hint || 'Not that box. Try another one.';
+      shakeElement(cardButton(selectedIndex));
+    }
+  }
+  selectNext();
+  return { placedCount: function () { return placedCount; } };
+}
+
+/* ============================================================
+   Drawing helpers (inline SVG)
+   ============================================================ */
+function num(value) { return (Math.round(value * 10) / 10).toString(); }
+function place(x, y, scale, flip, inner) {
+  const scaleX = (flip ? -1 : 1) * (scale || 1);
+  return '<g transform="translate(' + num(x) + ' ' + num(y) + ') scale(' + num(scaleX) + ' ' + num(scale || 1) + ')">' + inner + '</g>';
+}
+function pillSvg(x, y, text, colour) {
+  const ink = colour || INK;
+  const width = text.length * 8.3 + 22;
+  return '<g><rect x="' + num(x - width / 2) + '" y="' + num(y - 13) + '" width="' + num(width) + '" height="26" rx="13" fill="#FFFFFF" stroke="' + ink + '" stroke-width="1.5"/>' +
+    '<text x="' + num(x) + '" y="' + num(y + 5) + '" text-anchor="middle" font-size="14.5" font-weight="700" fill="' + ink + '">' + text + '</text></g>';
+}
+function ringSvg(ring, colour) {
+  return '<ellipse cx="' + ring[0] + '" cy="' + ring[1] + '" rx="' + ring[2] + '" ry="' + ring[3] + '" fill="rgba(255,255,255,0.18)" stroke="' + (colour || INK) + '" stroke-width="2.5" stroke-dasharray="7 5"/>';
+}
+function guppySvg(x, y, scale, flip, bodyColour, finColour) {
+  const body = bodyColour || '#FFB74D';
+  const fin = finColour || '#FF8A65';
+  return place(x, y, scale, flip,
+    '<path d="M-12 0 L-27 -9 Q-23 0 -27 9 Z" fill="' + fin + '"/>' +
+    '<path d="M-3 -6 Q4 -13 8 -5 Z" fill="' + fin + '"/>' +
+    '<ellipse cx="0" cy="0" rx="15" ry="7.5" fill="' + body + '"/>' +
+    '<circle cx="9" cy="-1.5" r="1.8" fill="#263238"/>');
+}
+function frogSvg(x, y, scale, flip) {
+  return place(x, y, scale, flip,
+    '<ellipse cx="-9" cy="6" rx="10" ry="5.5" fill="#558B2F"/>' +
+    '<ellipse cx="0" cy="0" rx="16" ry="10" fill="#7CB342"/>' +
+    '<circle cx="12" cy="-7" r="8" fill="#7CB342"/>' +
+    '<circle cx="12" cy="-14" r="4" fill="#FFFFFF" stroke="#558B2F" stroke-width="1.5"/><circle cx="13" cy="-14" r="1.8" fill="#263238"/>' +
+    '<path d="M8 8 L12 12 H17" stroke="#558B2F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+    '<path d="M14 -4 Q18 -3 20 -6" stroke="#33691E" stroke-width="1.2" fill="none" stroke-linecap="round"/>');
+}
+function dragonflySvg(x, y, scale, flip) {
+  return place(x, y, scale, flip,
+    '<ellipse cx="-3" cy="-7" rx="13" ry="4" transform="rotate(-20 -3 -7)" fill="#B3E5FC" stroke="#4FC3F7" stroke-width="1"/>' +
+    '<ellipse cx="5" cy="-7" rx="13" ry="4" transform="rotate(20 5 -7)" fill="#B3E5FC" stroke="#4FC3F7" stroke-width="1"/>' +
+    '<path d="M-20 0 H8" stroke="#5E35B1" stroke-width="3.2" stroke-linecap="round"/><circle cx="11" cy="0" r="3.8" fill="#4527A0"/>');
+}
+function lilySvg(x, y, hasFlower) {
+  let html = '<path d="M0 5 q5 14 -2 30" stroke="#81C784" stroke-width="2" fill="none" opacity="0.75"/>' +
+    '<ellipse cx="0" cy="0" rx="27" ry="6.5" fill="#66BB6A" stroke="#43A047" stroke-width="1"/>';
+  if (hasFlower) {
+    [-56, -28, 0, 28, 56].forEach(function (angle) {
+      html += '<path d="M0 -3 Q-5 -13 0 -21 Q5 -13 0 -3 Z" transform="rotate(' + angle + ' 0 -3)" fill="' + (angle === 0 ? '#F8BBD0' : '#F48FB1') + '" stroke="#EC407A" stroke-width="0.6"/>';
+    });
+  }
+  return place(x, y, 1, false, html);
+}
+function snailSvg(x, y, scale, flip, shellOnly) {
+  const shell = '<circle cx="-1" cy="-3" r="10" fill="#A1887F" stroke="#6D4C41" stroke-width="1.5"/>' +
+    '<path d="M-6 -3 a5 5 0 1 1 5 5 M-3.5 -3 a2.5 2.5 0 1 1 2.5 2.5" fill="none" stroke="#6D4C41" stroke-width="1.3" stroke-linecap="round"/>';
+  if (shellOnly) return place(x, y, scale, flip, shell);
+  return place(x, y, scale, flip,
+    '<path d="M19 -4 L22 -11 M16.5 -4 L15.5 -11" stroke="#8D6E63" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<path d="M-15 9 Q-12 3 -2 3 H9 Q16 3 16 -4 Q22 -5 22 2 Q22 9 12 9 Z" fill="#D7CCC8" stroke="#8D6E63" stroke-width="1"/>' + shell);
+}
+function hydrillaSvg(x, y, height, colour) {
+  const stem = colour || '#43A047';
+  let path = 'M0 0';
+  let leaves = '';
+  for (let level = 6; level <= height; level += 6) {
+    const sway = Math.sin(level / 15) * 4;
+    path += ' L' + num(sway) + ' ' + (-level);
+    if (level % 12 === 0) leaves += 'M' + num(sway - 8) + ' ' + (-level - 5) + ' L' + num(sway) + ' ' + (-level) + ' L' + num(sway + 8) + ' ' + (-level - 5) + ' ';
+  }
+  return place(x, y, 1, false,
+    '<path d="' + path + '" fill="none" stroke="' + stem + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="' + leaves + '" fill="none" stroke="' + stem + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>');
+}
+function tadpoleSvg(x, y, scale, flip, colour) {
+  return place(x, y, scale, flip,
+    '<path d="M-5 0 q-5 -5 -10 0 t-9 0" fill="none" stroke="' + (colour || '#455A64') + '" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<ellipse cx="0" cy="0" rx="6.5" ry="4.8" fill="' + (colour || '#455A64') + '"/>');
+}
+function kingfisherSvg(x, y, scale, flip) {
+  return place(x, y, scale, flip,
+    '<path d="M-6 10 L-11 26 L-1 13 Z" fill="#1565C0"/>' +
+    '<ellipse cx="0" cy="0" rx="11" ry="15" fill="#1E88E5"/>' +
+    '<ellipse cx="4" cy="3" rx="6" ry="10" fill="#FFAB91"/>' +
+    '<circle cx="2" cy="-17" r="9" fill="#1565C0"/>' +
+    '<path d="M9 -20 L31 -15 L9 -12 Z" fill="#37474F"/>' +
+    '<circle cx="5" cy="-19" r="2" fill="#FFFFFF"/><circle cx="5.5" cy="-19" r="1" fill="#263238"/>');
+}
+function birdSvg(x, y, scale, flip) {
+  return place(x, y, scale, flip,
+    '<path d="M-4 12 V24 M6 12 V24" stroke="#5D4037" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M-16 -2 L-36 -10 L-30 6 Z" fill="#6D4C41"/>' +
+    '<ellipse cx="0" cy="0" rx="20" ry="13" fill="#8D6E63"/>' +
+    '<path d="M-10 -3 Q2 -8 10 2 Q0 8 -12 4 Z" fill="#6D4C41"/>' +
+    '<circle cx="17" cy="-12" r="9.5" fill="#8D6E63"/>' +
+    '<path d="M25 -14 L37 -10 L25 -7 Z" fill="#FBC02D"/>' +
+    '<circle cx="20" cy="-14" r="2" fill="#263238"/>');
+}
+function sunSvg(x, y, radius) {
+  let rays = '';
+  for (let index = 0; index < 8; index += 1) {
+    const angle = index * Math.PI / 4;
+    rays += 'M' + num(x + Math.cos(angle) * (radius + 6)) + ' ' + num(y + Math.sin(angle) * (radius + 6)) + ' L' + num(x + Math.cos(angle) * (radius + 15)) + ' ' + num(y + Math.sin(angle) * (radius + 15)) + ' ';
+  }
+  return '<path d="' + rays + '" stroke="#FFCA28" stroke-width="3.5" stroke-linecap="round"/><circle cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="#FFD54F"/>';
+}
+function arrowSvg(x1, y1, x2, y2, colour) {
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const size = 9;
+  const left = [x2 - Math.cos(angle - 0.5) * size, y2 - Math.sin(angle - 0.5) * size];
+  const right = [x2 - Math.cos(angle + 0.5) * size, y2 - Math.sin(angle + 0.5) * size];
+  return '<path d="M' + num(x1) + ' ' + num(y1) + ' L' + num(x2) + ' ' + num(y2) + '" stroke="' + colour + '" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round" fill="none"/>' +
+    '<path d="M' + num(left[0]) + ' ' + num(left[1]) + ' L' + num(x2) + ' ' + num(y2) + ' L' + num(right[0]) + ' ' + num(right[1]) + '" stroke="' + colour + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+}
+
+/* ============================================================
+   Section 1: the garden snail's environment
+   ============================================================ */
+function startGarden() {
+  const scene = byId('gardenScene');
+  const message = byId('gardenMessage');
+  const counter = byId('gardenCount');
+  const chipsRoot = byId('gardenFactors');
+  const found = {};
+  let selected = null;
+
+  function draw() {
+    let html = '<rect width="640" height="280" fill="#F1F9FE"/>' + sunSvg(572, 54, 24);
+    /* thermometer */
+    html += '<rect x="52" y="44" width="14" height="78" rx="7" fill="#FFFFFF" stroke="#90A4AE" stroke-width="2"/><rect x="56.5" y="74" width="5" height="46" fill="#E53935"/><circle cx="59" cy="128" r="11" fill="#E53935" stroke="#90A4AE" stroke-width="2"/>' +
+      '<text x="76" y="84" font-size="16" font-weight="700" fill="#4F4F4F">28°C</text>';
+    /* moving air */
+    html += '<path d="M346 68 q18 -14 36 0 t36 0 t36 0 M362 90 q18 -14 36 0 t36 0" fill="none" stroke="#B0BEC5" stroke-width="3.5" stroke-linecap="round"/>';
+    /* ground and puddle */
+    html += '<path d="M0 222 Q160 208 320 220 T640 214 V280 H0 Z" fill="#C5E1A5"/><path d="M0 256 Q200 244 400 258 T640 250 V280 H0 Z" fill="#AED581"/>' +
+      '<ellipse cx="130" cy="246" rx="62" ry="10" fill="#90CAF9" stroke="#64B5F6" stroke-width="1.5"/><path d="M96 244 q10 -4 20 0 M134 248 q12 -4 24 0" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+    /* leafy plant */
+    html += '<path d="M262 226 Q258 180 264 120" stroke="#558B2F" stroke-width="5" fill="none" stroke-linecap="round"/>';
+    [[236, 196, -18], [290, 188, 20], [234, 160, -28], [292, 150, 26], [264, 122, -84]].forEach(function (leaf) {
+      html += '<ellipse cx="' + leaf[0] + '" cy="' + leaf[1] + '" rx="30" ry="12" transform="rotate(' + leaf[2] + ' ' + leaf[0] + ' ' + leaf[1] + ')" fill="#66BB6A" stroke="#43A047" stroke-width="1.2"/>';
+    });
+    /* snail and bird */
+    html += snailSvg(372, 204, 1.9, true) + '<text x="372" y="244" text-anchor="middle" font-size="14" font-weight="700" fill="#4F4F4F">garden snail</text>';
+    html += birdSvg(510, 190, 1, true);
+    /* tap areas */
+    FACTORS.forEach(function (factor) {
+      html += '<ellipse class="hotspot" data-factor="' + factor.id + '" cx="' + factor.ring[0] + '" cy="' + factor.ring[1] + '" rx="' + factor.ring[2] + '" ry="' + factor.ring[3] + '" fill="rgba(255,255,255,0.001)"/>';
+    });
+    const chosen = FACTORS.filter(function (factor) { return factor.id === selected; })[0];
+    if (chosen) html += '<g pointer-events="none">' + ringSvg(chosen.ring) + pillSvg(chosen.pill[0], chosen.pill[1], chosen.label) + '</g>';
+    scene.innerHTML = html;
+  }
+  function choose(factorId) {
+    const factor = FACTORS.filter(function (item) { return item.id === factorId; })[0];
+    if (!factor) return;
+    selected = factorId;
+    found[factorId] = true;
+    Array.prototype.forEach.call(chipsRoot.querySelectorAll('[data-factor]'), function (chip) {
+      chip.setAttribute('aria-pressed', chip.dataset.factor === factorId ? 'true' : 'false');
+      chip.classList.toggle('is-found', !!found[chip.dataset.factor]);
+    });
+    const foundCount = Object.keys(found).length;
+    counter.textContent = foundCount + ' of 6 found';
+    message.innerHTML = factor.message + (foundCount === FACTORS.length ? ' <strong>You have found all six.</strong> Four are physical factors, one is food and one is other organisms.' : '');
+    draw();
+  }
+  chipsRoot.addEventListener('click', function (event) {
+    const chip = event.target.closest('[data-factor]');
+    if (chip) choose(chip.dataset.factor);
+  });
+  scene.addEventListener('click', function (event) {
+    const spot = event.target.closest('[data-factor]');
+    if (spot) choose(spot.getAttribute('data-factor'));
+  });
+  message.innerHTML = 'The snail is in the middle of the picture. Everything around it is part of its environment. Tap a button to begin.';
+  draw();
+}
+
+/* ============================================================
+   Section 2: the pond, the sorter and the habitats
+   ============================================================ */
+function startPond() {
+  const scene = byId('pondScene');
+  const message = byId('pondMessage');
+  const modeRoot = byId('pondMode');
+  const counts = models.pondCounts();
+  const WATER_PATH = 'M61 114 Q84 286 170 298 L400 298 Q478 288 492 114 Z';
+  const MESSAGES = {
+    organism: 'Each single living thing is one <strong>organism</strong>. One frog is an organism. So is one guppy, and so is one water lily plant. This pond has ' + counts.organisms + ' organisms that we can see.',
+    population: 'Organisms of the <strong>same kind</strong> living together in a place form a <strong>population</strong>. The six guppies form one population. This pond has <strong>' + counts.populations + ' populations</strong>: dragonflies, water lilies, frogs, guppies, hydrilla plants and water snails.',
+    community: 'All the <strong>different populations</strong> living together in the pond form the pond <strong>community</strong>. This community is made up of ' + counts.populations + ' populations.',
+    habitat: 'The pond is the <strong>habitat</strong>: the place where these organisms live. It gives them water, food, air and shelter.'
+  };
+
+  function organismsSvg() {
+    let html = dragonflySvg(256, 46, 1.1, false) + dragonflySvg(324, 58, 1.1, true);
+    html += lilySvg(105, 112, true) + lilySvg(170, 112, false) + lilySvg(240, 112, true) + lilySvg(305, 112, false);
+    html += frogSvg(540, 89, 0.92, true) + frogSvg(578, 89, 0.92, true) + frogSvg(614, 89, 0.92, true);
+    html += hydrillaSvg(130, 281, 62) + hydrillaSvg(172, 297, 84) + hydrillaSvg(215, 298, 72) + hydrillaSvg(260, 298, 86);
+    [[312, 182, false], [368, 166, true], [428, 186, false], [336, 216, true], [396, 222, false], [440, 212, true]].forEach(function (guppy) {
+      html += guppySvg(guppy[0], guppy[1], 1, guppy[2]);
+    });
+    html += snailSvg(312, 288, 0.9, false) + snailSvg(356, 288, 0.9, true) + snailSvg(400, 288, 0.9, false);
+    return html;
+  }
+  function draw(mode) {
+    let html = '<rect width="640" height="330" fill="#F3FAFD"/>' + sunSvg(52, 44, 18) +
+      '<path d="M0 100 L36 100 Q56 100 64 122 Q84 286 170 298 L400 298 Q478 288 490 122 Q496 100 516 100 L640 100 L640 330 L0 330 Z" fill="#C8B49A"/>' +
+      '<rect x="0" y="96" width="40" height="8" rx="4" fill="#9CCC65"/><rect x="512" y="96" width="128" height="8" rx="4" fill="#9CCC65"/>' +
+      '<path d="' + WATER_PATH + '" fill="#B3E5FC"/><path d="M61 114 H492" stroke="#4FC3F7" stroke-width="3"/>';
+    if (mode === 'habitat') {
+      html += '<path d="' + WATER_PATH + '" fill="rgba(77,182,172,0.18)" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/>';
+    }
+    html += '<g opacity="' + (mode === 'habitat' ? '0.4' : '1') + '">' + organismsSvg() + '</g>';
+    if (mode === 'organism') {
+      [[578, 85, 25, 543, 132], [312, 182, 25, 236, 182], [105, 104, 31, 112, 152], [356, 287, 17, 356, 317]].forEach(function (ring, index) {
+        html += '<circle cx="' + ring[0] + '" cy="' + ring[1] + '" r="' + ring[2] + '" fill="rgba(255,255,255,0.18)" stroke="' + INK + '" stroke-width="2.5"/>' +
+          pillSvg(ring[3], ring[4], ['1 frog = 1 organism', '1 guppy', '1 water lily', '1 water snail'][index]);
+      });
+    } else if (mode === 'population') {
+      POND_POPULATIONS.forEach(function (population) {
+        html += ringSvg(population.ring) + pillSvg(population.pill[0], population.pill[1], population.name + ': ' + population.count);
+      });
+    } else if (mode === 'community') {
+      html += '<rect x="60" y="14" width="574" height="290" rx="34" fill="rgba(255,255,255,0.12)" stroke="' + INK + '" stroke-width="3" stroke-dasharray="9 6"/>' +
+        pillSvg(347, 314, 'pond community: ' + counts.populations + ' populations living together');
+    } else {
+      html += pillSvg(276, 190, 'habitat: the pond');
+    }
+    scene.innerHTML = html;
+    message.innerHTML = MESSAGES[mode];
+  }
+  modeRoot.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-mode]');
+    if (!button) return;
+    setPressed(modeRoot, 'data-mode', button.dataset.mode);
+    draw(button.dataset.mode);
+  });
+  draw('population');
+}
+
+function startGroupSorter() {
+  createSorter(byId('groupSorter'), {
+    cards: [
+      { text: 'One dragonfly resting on a leaf', bin: 'organism', why: 'One living thing is an organism.', hint: 'How many living things are there? Just one.' },
+      { text: 'All the guppies in a pond', bin: 'population', why: 'Organisms of the same kind living together form a population.', hint: 'They are all the same kind of organism, living in the same place.' },
+      { text: 'All the plants and animals living in a pond', bin: 'community', why: 'Many different populations living together form a community.', hint: 'There are many different kinds of organisms here.' },
+      { text: 'A rotting log where woodlice live', bin: 'habitat', why: 'The place where an organism lives is its habitat.', hint: 'The log is a place, not a living thing.' },
+      { text: 'All the mimosa plants in a field', bin: 'population', why: 'Plants of the same kind living in the same place form a population.', hint: 'They are all the same kind of plant.' },
+      { text: 'A single water lily plant', bin: 'organism', why: 'One plant is one organism.', hint: 'It is one living thing.' },
+      { text: 'The crabs, barnacles, sea stars and seaweeds on a seashore', bin: 'community', why: 'Different populations in the same habitat form a community.', hint: 'Count the kinds of organisms: there are several populations.' },
+      { text: 'A mangrove swamp', bin: 'habitat', why: 'A mangrove swamp is a habitat: a place where organisms live.', hint: 'It is a place where organisms live.' }
+    ],
+    bins: [
+      { id: 'organism', title: 'Organism', sub: 'one living thing' },
+      { id: 'population', title: 'Population', sub: 'same kind, same place' },
+      { id: 'community', title: 'Community', sub: 'different populations together' },
+      { id: 'habitat', title: 'Habitat', sub: 'the place where they live' }
+    ],
+    doneText: 'All sorted. Organisms of the same kind make a population. Different populations make a community.'
+  });
+}
+
+function startHabitats() {
+  const chips = byId('habitatChips');
+  const panel = byId('habitatPanel');
+  chips.innerHTML = HABITATS.map(function (habitat, index) {
+    return '<button class="choice-chip" type="button" data-habitat="' + habitat.id + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '">' + habitat.name + '</button>';
+  }).join('');
+  function show(habitatId) {
+    const habitat = HABITATS.filter(function (item) { return item.id === habitatId; })[0];
+    if (!habitat) return;
+    setPressed(chips, 'data-habitat', habitatId);
+    panel.innerHTML = '<div class="habitat-box"><div class="habitat-box-title">What the place is like</div>' + habitat.place + '</div>' +
+      '<div class="habitat-box"><div class="habitat-box-title">Some populations in its community</div><div class="organism-pills">' +
+      habitat.organisms.map(function (organism) { return '<span class="organism-pill">' + organism + '</span>'; }).join('') + '</div></div>';
+  }
+  chips.addEventListener('click', function (event) {
+    const chip = event.target.closest('[data-habitat]');
+    if (chip) show(chip.dataset.habitat);
+  });
+  show(HABITATS[0].id);
+}
+
+/* ============================================================
+   Section 3: the tank
+   ============================================================ */
+function startTank() {
+  const scene = byId('tankScene');
+  const controls = byId('tankControls');
+  const message = byId('tankMessage');
+  const counter = byId('tankCount');
+  const settings = Object.assign({}, TANK_FAVOURABLE);
+  const tested = {};
+  const REASON_TEXT = {
+    'temperature-cold': '<strong>Temperature:</strong> the water is too cold. Guppies can survive only within a certain range of temperatures.',
+    'temperature-hot': '<strong>Temperature:</strong> the water is too hot. Guppies can survive only within a certain range of temperatures.',
+    'oxygen': '<strong>Oxygen:</strong> guppies take in oxygen that is dissolved in the water. With very little oxygen, they cannot survive.',
+    'food': '<strong>Food:</strong> with no food for a month, the guppies starve.',
+    'predator': '<strong>Other organisms:</strong> the bigger fish is a predator. It eats guppies.',
+    'light': '<strong>Light:</strong> plants need light to make food. With no light, the water plants cannot make food, so they die.'
+  };
+
+  function draw(outcome) {
+    const isBright = settings.light === 'bright';
+    const waterColour = { cold: '#DCEEFB', warm: '#B3E5FC', hot: '#FBDCCB' }[settings.temperature];
+    const plantColour = outcome.plantsHealthy ? '#43A047' : '#A1887F';
+    let html = '<rect width="420" height="300" fill="#FBFBF8"/>';
+    html += '<rect x="186" y="4" width="8" height="14" fill="#90A4AE"/><path d="M150 18 H230 L246 46 H134 Z" fill="' + (isBright ? '#FFD54F' : '#B0BEC5') + '"/>';
+    if (isBright) html += '<path d="M134 46 L58 92 H322 L246 46 Z" fill="#FFF59D" opacity="0.5"/>';
+    html += '<rect x="42" y="92" width="296" height="166" fill="' + waterColour + '"/>';
+    html += '<rect x="42" y="240" width="296" height="18" fill="#D7CCC8"/>';
+    for (let index = 0; index < 20; index += 1) html += '<circle cx="' + (50 + index * 14.6) + '" cy="' + (index % 2 ? 246 : 251) + '" r="3" fill="#BCAAA4"/>';
+    html += hydrillaSvg(74, 241, outcome.plantsHealthy ? 112 : 52, plantColour) + hydrillaSvg(102, 241, outcome.plantsHealthy ? 90 : 40, plantColour) + hydrillaSvg(128, 241, outcome.plantsHealthy ? 60 : 30, plantColour);
+    /* air stone */
+    html += '<path d="M301 232 V60" stroke="#B0BEC5" stroke-width="2.5"/><rect x="291" y="230" width="20" height="9" rx="3" fill="#90A4AE"/>';
+    if (settings.oxygen === 'enough') {
+      [[301, 214, 4], [296, 190, 3.2], [305, 166, 4], [299, 142, 3], [304, 118, 3.6], [298, 102, 2.6]].forEach(function (bubble) {
+        html += '<circle cx="' + bubble[0] + '" cy="' + bubble[1] + '" r="' + bubble[2] + '" fill="#FFFFFF" stroke="#4FC3F7" stroke-width="1.4"/>';
+      });
+    }
+    if (settings.food === 'enough') {
+      [150, 163, 174, 188, 199, 213, 224].forEach(function (x, index) {
+        html += '<circle cx="' + x + '" cy="' + (index % 2 ? 99 : 103) + '" r="2.3" fill="#8D6E63"/>';
+      });
+    }
+    const spots = [[168, 134, false], [236, 150, true], [262, 118, false], [176, 190, true], [246, 208, false], [188, 222, true]];
+    if (settings.predator === 'present') {
+      html += guppySvg(224, 168, 2.7, true, '#78909C', '#546E7A');
+      if (outcome.guppies > 0) html += guppySvg(96, 212, 0.9, false);
+    } else {
+      for (let index = 0; index < outcome.guppies; index += 1) html += guppySvg(spots[index][0], spots[index][1], 1, spots[index][2]);
+    }
+    html += '<path d="M42 92 H338" stroke="#4FC3F7" stroke-width="3"/><rect x="40" y="70" width="300" height="190" rx="6" fill="none" stroke="#90A4AE" stroke-width="3"/>';
+    if (!isBright) html += '<rect x="0" y="0" width="420" height="300" fill="#263238" opacity="0.3"/>';
+    /* thermometer */
+    const mercury = { cold: 22, warm: 62, hot: 100 }[settings.temperature];
+    html += '<rect x="366" y="96" width="14" height="124" rx="7" fill="#FFFFFF" stroke="#90A4AE" stroke-width="2"/><rect x="370.5" y="' + (214 - mercury) + '" width="5" height="' + mercury + '" fill="#E53935"/><circle cx="373" cy="224" r="10" fill="#E53935" stroke="#90A4AE" stroke-width="2"/>' +
+      '<text x="373" y="258" text-anchor="middle" font-size="16" font-weight="700" fill="' + (isBright ? '#1A1A1A' : '#FFFFFF') + '">' + TANK_TEMPERATURES[settings.temperature] + '°C</text>';
+    scene.innerHTML = html;
+  }
+  function refresh() {
+    const outcome = models.tankOutcome(settings);
+    const changed = models.tankChanged(settings);
+    changed.forEach(function (key) { tested[key] = true; });
+    const testedCount = Object.keys(tested).length;
+    Array.prototype.forEach.call(controls.querySelectorAll('[data-control]'), function (group) {
+      setPressed(group, 'data-value', settings[group.dataset.control]);
+    });
+    byId('tankFishValue').textContent = outcome.guppies + ' of 6';
+    byId('tankFishStat').className = 'stat ' + (outcome.guppies === 6 ? 'is-good' : 'is-bad');
+    byId('tankPlantValue').textContent = outcome.plantsHealthy ? 'Healthy' : 'Died';
+    byId('tankPlantStat').className = 'stat ' + (outcome.plantsHealthy ? 'is-good' : 'is-bad');
+    counter.textContent = testedCount + ' of 5 factors tested';
+    if (!changed.length) {
+      message.innerHTML = '<strong>Every factor is favourable.</strong> After one month, all six guppies are alive and the water plants are healthy.' +
+        (testedCount === 5 ? ' You have tested all five factors. Each one, on its own, was enough to harm the organisms in the tank.' : ' Now change <strong>one</strong> factor and see what happens.');
+    } else {
+      message.innerHTML = '<strong>After one month:</strong> ' + outcome.guppies + ' of 6 guppies are alive and the water plants ' + (outcome.plantsHealthy ? 'are healthy' : 'have died') + '.' +
+        '<ul class="reason-list">' + outcome.reasons.map(function (reason) { return '<li>' + REASON_TEXT[reason] + '</li>'; }).join('') + '</ul>' +
+        (changed.length > 1 ? 'You have changed ' + changed.length + ' factors at once. To see the effect of one factor clearly, change only one at a time.' : '');
+    }
+    draw(outcome);
+  }
+  controls.addEventListener('click', function (event) {
+    const chip = event.target.closest('[data-value]');
+    if (!chip) return;
+    const group = chip.closest('[data-control]');
+    settings[group.dataset.control] = chip.dataset.value;
+    refresh();
+  });
+  byId('tankReset').addEventListener('click', function () {
+    Object.assign(settings, TANK_FAVOURABLE);
+    refresh();
+  });
+  refresh();
+}
+
+/* ============================================================
+   Section 4: the choice chamber
+   ============================================================ */
+function woodlouseSvg(x, y, angle) {
+  return '<g transform="translate(' + num(x) + ' ' + num(y) + ') rotate(' + num(angle * 180 / Math.PI) + ')">' +
+    '<path d="M10 -2.5 L15 -6 M10 2.5 L15 6" stroke="#263238" stroke-width="1.2" stroke-linecap="round"/>' +
+    '<ellipse cx="0" cy="0" rx="11" ry="6.5" fill="#B0BEC5" stroke="#263238" stroke-width="1.5"/>' +
+    '<path d="M-5 -5.8 V5.8 M-1 -6.4 V6.4 M3 -6.2 V6.2 M7 -5 V5" stroke="#263238" stroke-width="1"/></g>';
+}
+function chamberSceneSvg(testId, frame) {
+  const test = CHAMBER_TESTS[testId];
+  const left = 30;
+  const top = 66;
+  let html = '<defs><clipPath id="chamberClip"><rect x="' + left + '" y="' + top + '" width="' + CHAMBER.width + '" height="' + CHAMBER.height + '" rx="16"/></clipPath></defs>' +
+    '<rect width="520" height="300" fill="#FBFBF8"/>';
+  [[145, test.left, test.leftSub], [375, test.right, test.rightSub]].forEach(function (label) {
+    html += '<text x="' + label[0] + '" y="28" text-anchor="middle" font-size="18" font-weight="700" fill="#1A1A1A">' + label[1] + '</text>' +
+      '<text x="' + label[0] + '" y="50" text-anchor="middle" font-size="14.5" fill="#4F4F4F">' + label[2] + '</text>';
+  });
+  html += '<g clip-path="url(#chamberClip)">';
+  if (testId === 'light') {
+    html += '<rect x="30" y="66" width="230" height="210" fill="#FFF8C4"/><rect x="260" y="66" width="230" height="210" fill="#4E6570"/>';
+  } else {
+    html += '<rect x="30" y="66" width="230" height="210" fill="#F4E9D4"/><rect x="260" y="66" width="230" height="210" fill="#CBE6F7"/>';
+    for (let row = 0; row < 5; row += 1) {
+      for (let column = 0; column < 6; column += 1) {
+        const x = 282 + column * 38 + (row % 2 ? 16 : 0);
+        const y = 90 + row * 42;
+        html += '<path d="M' + x + ' ' + (y - 7) + ' q6 8 0 12 q-6 -4 0 -12 Z" fill="#8CC8F0"/>';
+      }
+    }
+  }
+  html += '</g>';
+  html += '<path d="M260 66 V276" stroke="#78909C" stroke-width="2" stroke-dasharray="6 5"/>' +
+    '<rect x="' + left + '" y="' + top + '" width="' + CHAMBER.width + '" height="' + CHAMBER.height + '" rx="16" fill="none" stroke="#607D8B" stroke-width="3"/>';
+  frame.forEach(function (louse) { html += woodlouseSvg(left + louse.x, top + louse.y, louse.angle); });
+  return html;
+}
+
+function startChamber() {
+  const scene = byId('chamberScene');
+  const message = byId('chamberMessage');
+  const runButton = byId('chamberRun');
+  const runsText = byId('chamberRuns');
+  const testRoot = byId('chamberTest');
+  const RUN_MILLISECONDS = 7000;
+  const state = { test: 'light', runs: { light: [], damp: [] }, lastFrames: { light: null, damp: null }, running: false, cancelled: false, runNumber: 0 };
+  const examples = {
+    light: models.chamberRun(CHAMBER_TESTS.light.exampleSeed),
+    damp: models.chamberRun(CHAMBER_TESTS.damp.exampleSeed)
+  };
+
+  function showFrame(frame, minutes) {
+    const test = CHAMBER_TESTS[state.test];
+    const counts = models.chamberCounts(frame);
+    scene.innerHTML = chamberSceneSvg(state.test, frame);
+    scene.setAttribute('aria-label', 'Top view of the choice chamber: ' + counts.left + ' woodlice in the ' + test.unfavourable + ' half and ' + counts.right + ' in the ' + test.favourable + ' half');
+    byId('chamberTime').textContent = minutes + ' min';
+    byId('chamberLeftCount').textContent = counts.left;
+    byId('chamberRightCount').textContent = counts.right;
+    byId('chamberLeftBar').style.width = (counts.left * 10) + '%';
+    byId('chamberRightBar').style.width = (counts.right * 10) + '%';
+  }
+  function renderStatic() {
+    const test = CHAMBER_TESTS[state.test];
+    byId('chamberTitle').textContent = test.title;
+    byId('chamberLeftName').textContent = test.left;
+    byId('chamberRightName').textContent = test.right;
+    byId('chamberFair').innerHTML = test.fair.map(function (row) { return '<li><span class="tag">' + row[0] + '</span><span>' + row[1] + '</span></li>'; }).join('');
+    renderTable();
+  }
+  function renderTable() {
+    const test = CHAMBER_TESTS[state.test];
+    const runs = state.runs[state.test];
+    let rows = '';
+    if (!runs.length) {
+      const exampleCounts = models.chamberCounts(examples[state.test][CHAMBER.steps]);
+      rows = '<tr><td>Example</td><td>' + exampleCounts.left + '</td><td>' + exampleCounts.right + '</td></tr>';
+    } else {
+      const firstShown = Math.max(0, runs.length - 4);
+      runs.slice(firstShown).forEach(function (counts, index) {
+        rows += '<tr><td>Run ' + (firstShown + index + 1) + '</td><td>' + counts.left + '</td><td>' + counts.right + '</td></tr>';
+      });
+    }
+    byId('chamberTable').innerHTML = '<tr><th scope="col">After 10 min</th><th scope="col">' + test.left.replace(' half', '') + '</th><th scope="col">' + test.right.replace(' half', '') + '</th></tr>' + rows;
+    runsText.textContent = runs.length ? 'Runs of this test: ' + runs.length : 'You have not run this test yet. The picture shows an example result.';
+    runButton.textContent = runs.length ? 'Run the test again' : 'Run the test';
+  }
+  function finalMessage() {
+    const test = CHAMBER_TESTS[state.test];
+    const runs = state.runs[state.test];
+    const frames = state.lastFrames[state.test] || examples[state.test];
+    const counts = models.chamberCounts(frames[CHAMBER.steps]);
+    let html = (runs.length ? '' : 'Example result: ') + 'After 10 minutes, <strong>' + counts.right + ' of the 10 woodlice</strong> are in the ' + test.favourable + ' half and ' + counts.left + ' ' + (counts.left === 1 ? 'is' : 'are') + ' in the ' + test.unfavourable + ' half. ';
+    if (!runs.length) {
+      html += 'At the start, there were 5 woodlice in each half. Press <strong>Run the test</strong> to watch them move.';
+    } else if (runs.length < 3) {
+      html += 'One result is not enough. <strong>Repeat</strong> the test to check that the results are reliable.';
+    } else {
+      const consistent = runs.every(function (run) { return run.right > run.left; });
+      html += consistent ? 'You have repeated the test ' + runs.length + ' times. Each time, more woodlice ended up in the ' + test.favourable + ' half, so the results are reliable.' : 'You have repeated the test ' + runs.length + ' times. In most runs, more woodlice ended up in the ' + test.favourable + ' half.';
+    }
+    if (state.runs.light.length && state.runs.damp.length) {
+      html += ' <strong>Conclusion:</strong> woodlice prefer dark places to bright places, and damp places to dry places.';
+    } else if (runs.length >= 1) {
+      html += ' Then try ' + (state.test === 'light' ? 'Test B (dampness)' : 'Test A (light)') + '.';
+    }
+    message.innerHTML = html;
+  }
+  function showResult() {
+    const frames = state.lastFrames[state.test] || examples[state.test];
+    showFrame(frames[CHAMBER.steps], CHAMBER.minutes);
+    renderStatic();
+    finalMessage();
+  }
+  function finishRun(frames) {
+    state.running = false;
+    runButton.disabled = false;
+    state.lastFrames[state.test] = frames;
+    state.runs[state.test].push(models.chamberCounts(frames[CHAMBER.steps]));
+    showResult();
+  }
+  function run() {
+    if (state.running) return;
+    const test = CHAMBER_TESTS[state.test];
+    /* Pick a typical run: now and then a real run gives an unclear result, which would only confuse here. */
+    let frames = models.chamberRun(Math.floor(Math.random() * 1000000000));
+    for (let attempt = 0; attempt < 10 && models.chamberCounts(frames[CHAMBER.steps]).right < 7; attempt += 1) {
+      frames = models.chamberRun(Math.floor(Math.random() * 1000000000));
+    }
+    state.runNumber += 1;
+    const thisRun = state.runNumber;
+    if (reducedMotion || !window.requestAnimationFrame) { finishRun(frames); return; }
+    state.running = true;
+    runButton.disabled = true;
+    message.innerHTML = 'Ten woodlice start with 5 in each half. Watch: in the ' + test.unfavourable + ' half they keep moving about quickly. When they reach the ' + test.favourable + ' half, they slow down and stay there.';
+    const startTime = performance.now();
+    function step(now) {
+      if (thisRun !== state.runNumber || !state.running) return;
+      const fraction = Math.max(0, Math.min(1, (now - startTime) / RUN_MILLISECONDS));
+      const position = fraction * CHAMBER.steps;
+      const index = Math.min(CHAMBER.steps - 1, Math.floor(position));
+      const part = position - index;
+      const frame = frames[index].map(function (louse, louseIndex) {
+        const next = frames[index + 1][louseIndex];
+        return { x: louse.x + (next.x - louse.x) * part, y: louse.y + (next.y - louse.y) * part, angle: next.angle };
+      });
+      showFrame(frame, Math.floor(fraction * CHAMBER.minutes));
+      if (fraction < 1) window.requestAnimationFrame(step);
+      else finishRun(frames);
+    }
+    window.requestAnimationFrame(step);
+  }
+  testRoot.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-test]');
+    if (!button || button.dataset.test === state.test) return;
+    state.running = false;
+    state.runNumber += 1;
+    runButton.disabled = false;
+    state.test = button.dataset.test;
+    setPressed(testRoot, 'data-test', state.test);
+    showResult();
+  });
+  runButton.addEventListener('click', run);
+  showResult();
+}
+
+/* ============================================================
+   Section 5: the pond dries up
+   ============================================================ */
+function startDryPond() {
+  const scene = byId('dryPondScene');
+  const slider = byId('dryPondSlider');
+  const nextButton = byId('dryPondNext');
+  const statusRoot = byId('dryPondStatus');
+  const message = byId('dryPondMessage');
+  const BASIN = 'M96 118 Q123 257 210 267 L430 267 Q515 257 544 118 Z';
+  const WATER_LEVEL = [127, 180, 237, null];
+  const FISH = [
+    [[230, 168, false], [332, 198, true], [420, 164, false]],
+    [[262, 206, false], [338, 228, true], [404, 204, false]],
+    [[286, 250, false], [350, 253, true], [414, 250, false]]
+  ];
+  const TADPOLES = [
+    [[190, 216, true], [296, 238, false], [442, 226, true]],
+    [[236, 238, true], [300, 250, false], [424, 240, true]],
+    [[318, 260, true], [382, 261, false], [448, 257, true]]
+  ];
+  const MESSAGES = [
+    '<strong>The pond is full.</strong> It is a favourable environment. There is enough water, food and oxygen for the organisms that live in it.',
+    '<strong>No rain for 2 weeks.</strong> The water level has fallen. The guppies and tadpoles are crowded into less water, so there is less food, oxygen and space for each of them.',
+    '<strong>No rain for 4 weeks.</strong> Only a puddle is left. The environment has become unfavourable. The frog hops away and the dragonfly flies off. They <strong>move</strong> to look for another pond.',
+    '<strong>No rain for 6 weeks.</strong> The pond is dry. The guppies and tadpoles could not leave the water, so they <strong>die</strong>. The kingfisher has no more fish to eat, so it <strong>moves</strong> away. The apple snail <strong>adapts</strong>: it closes its shell tightly and stays inactive in the damp mud until the rain returns.'
+  ];
+  const STATUS_TEXT = {
+    alive: ['Doing well', ''],
+    crowded: ['Crowded, less food', 'is-warn'],
+    moved: ['Moved away', 'is-moved'],
+    dead: ['Died', 'is-dead'],
+    inactive: ['Adapted: inactive in the mud', 'is-adapt']
+  };
+
+  function draw(stage) {
+    let html = '<defs><clipPath id="dryPondClip"><path d="' + BASIN + '"/></clipPath></defs>' +
+      '<rect width="640" height="300" fill="' + (stage === 3 ? '#FFF8E7' : '#F1F9FE') + '"/>' + sunSvg(500, 36, 20);
+    /* branch for the kingfisher */
+    html += '<path d="M0 78 Q70 66 150 80" stroke="#6D4C41" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="140" cy="70" rx="15" ry="6" transform="rotate(-25 140 70)" fill="#66BB6A"/><ellipse cx="36" cy="64" rx="15" ry="6" transform="rotate(20 36 64)" fill="#66BB6A"/>';
+    /* ground */
+    html += '<path d="M0 112 L70 112 Q92 112 100 132 Q125 257 210 267 L430 267 Q515 257 540 132 Q548 112 570 112 L640 112 L640 300 L0 300 Z" fill="#C8B49A"/>' +
+      '<rect x="0" y="108" width="74" height="8" rx="4" fill="' + (stage === 3 ? '#C5B358' : '#9CCC65') + '"/><rect x="566" y="108" width="74" height="8" rx="4" fill="' + (stage === 3 ? '#C5B358' : '#9CCC65') + '"/>';
+    if (WATER_LEVEL[stage] !== null) {
+      html += '<g clip-path="url(#dryPondClip)"><rect x="0" y="' + WATER_LEVEL[stage] + '" width="640" height="300" fill="#B3E5FC"/><path d="M0 ' + WATER_LEVEL[stage] + ' H640" stroke="#4FC3F7" stroke-width="3"/></g>';
+      FISH[stage].forEach(function (fish) { html += guppySvg(fish[0], fish[1], 1, fish[2]); });
+      TADPOLES[stage].forEach(function (tadpole) { html += tadpoleSvg(tadpole[0], tadpole[1], 1, tadpole[2]); });
+      html += snailSvg(232, 258, 1, false);
+    } else {
+      html += '<path d="M236 262 l14 -9 l12 7 l16 -8 M318 263 l10 -11 l15 6 M392 262 l12 -8 l11 7 l10 -6" fill="none" stroke="#A1887F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+      html += '<g opacity="0.45">' + guppySvg(300, 260, 1, false, '#B0BEC5', '#90A4AE') + guppySvg(408, 260, 1, true, '#B0BEC5', '#90A4AE') + tadpoleSvg(352, 262, 1, false, '#90A4AE') + '</g>';
+      html += snailSvg(232, 262, 1, false, true) + '<path d="M210 268 Q232 257 254 268 Z" fill="#B59F84"/>';
+      html += '<text x="232" y="288" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4527A0">apple snail: shell closed, in the damp mud</text>';
+      html += '<text x="354" y="246" text-anchor="middle" font-size="13.5" font-weight="700" fill="#C62828">guppies and tadpoles: died</text>';
+    }
+    /* frog */
+    if (stage <= 1) html += frogSvg(578, 100, 1, true);
+    else if (stage === 2) html += frogSvg(596, 100, 1, false) + arrowSvg(618, 86, 636, 70, '#1565C0');
+    else html += arrowSvg(598, 80, 634, 62, '#1565C0') + '<text x="632" y="100" text-anchor="end" font-size="13.5" font-weight="700" fill="#1565C0">frog: moved away</text>';
+    /* dragonfly */
+    if (stage <= 1) html += dragonflySvg(330, 84, 1.15, false);
+    else if (stage === 2) html += dragonflySvg(384, 56, 1.15, false) + arrowSvg(406, 48, 448, 30, '#1565C0');
+    else html += arrowSvg(398, 40, 442, 22, '#1565C0') + '<text x="390" y="46" text-anchor="end" font-size="13.5" font-weight="700" fill="#1565C0">dragonfly: moved away</text>';
+    /* kingfisher */
+    if (stage <= 2) html += kingfisherSvg(88, 56, 1, false);
+    else html += arrowSvg(60, 54, 16, 28, '#1565C0') + '<text x="74" y="100" font-size="13.5" font-weight="700" fill="#1565C0">kingfisher: moved away</text>';
+    scene.innerHTML = html;
+  }
+  function refresh() {
+    const stage = Number(slider.value);
+    byId('dryPondWeeks').textContent = (stage * 2) + ' weeks';
+    slider.setAttribute('aria-valuetext', (stage * 2) + ' weeks without rain');
+    nextButton.textContent = stage === 3 ? 'It rains: start again' : '2 more weeks without rain';
+    statusRoot.innerHTML = DRY_POND_ORGANISMS.map(function (organism) {
+      const status = STATUS_TEXT[models.dryPondStatus(organism.id, stage)];
+      return '<div class="status-item"><span>' + organism.name + '</span><span class="status-pill ' + status[1] + '">' + status[0] + '</span></div>';
+    }).join('');
+    message.innerHTML = MESSAGES[stage];
+    draw(stage);
+  }
+  slider.addEventListener('input', refresh);
+  nextButton.addEventListener('click', function () {
+    const stage = Number(slider.value);
+    slider.value = String(stage === 3 ? 0 : stage + 1);
+    refresh();
+  });
+  refresh();
+}
+
+function startResponseSorter() {
+  createSorter(byId('responseSorter'), {
+    cards: [
+      { text: '<strong>Guppy.</strong> It takes in oxygen from the water through its gills. It cannot move over land.', placedText: 'Guppy', bin: 'die', why: 'The guppy cannot leave the pond and cannot live out of water, so it dies.', hint: 'Can a guppy leave the pond? Can it live without water?' },
+      { text: '<strong>Frog.</strong> It has lungs and strong legs for hopping on land.', placedText: 'Frog', bin: 'move', why: 'The frog can breathe air and hop to another pond.', hint: 'The frog can breathe air and travel over land.' },
+      { text: '<strong>Apple snail.</strong> It can close its shell tightly and stay inactive in damp mud for a long time.', placedText: 'Apple snail', bin: 'adapt', why: 'The apple snail stays where it is and survives until the water returns.', hint: 'This organism can cope with the dry pond without leaving it.' },
+      { text: '<strong>Dragonfly.</strong> The adult has wings.', placedText: 'Dragonfly', bin: 'move', why: 'The dragonfly flies off to find another pond.', hint: 'An organism with wings can leave quickly.' },
+      { text: '<strong>Tadpole.</strong> It has gills and has not grown legs yet.', placedText: 'Tadpole', bin: 'die', why: 'The tadpole cannot leave the water or breathe air, so it dies.', hint: 'It has gills and no legs. Can it leave the pond?' },
+      { text: '<strong>Kingfisher.</strong> It feeds on the fish in the pond. It can fly.', placedText: 'Kingfisher', bin: 'move', why: 'With no fish left, there is no food for the kingfisher, so it flies to another pond.', hint: 'Its food is gone, but it can fly.' }
+    ],
+    bins: [
+      { id: 'adapt', title: 'Adapts and survives', sub: 'stays and copes with the change' },
+      { id: 'move', title: 'Moves to another place', sub: 'finds a favourable environment' },
+      { id: 'die', title: 'Dies', sub: 'cannot cope and cannot leave' }
+    ],
+    doneText: 'All sorted. The same change affects different organisms in different ways.'
+  });
+}
+
+/* ============================================================
+   Section 6: structural adaptations explorer and sorter
+   ============================================================ */
+function camelSceneSvg() {
+  return '<rect width="360" height="260" fill="#FFF8E7"/>' + sunSvg(52, 46, 20) +
+    '<path d="M0 214 Q90 200 180 212 T360 206 V260 H0 Z" fill="#F3DDAA"/><path d="M0 238 Q120 228 240 240 T360 234 V260 H0 Z" fill="#EBCF94"/>' +
+    '<path d="M100 138 q-14 14 -9 34" stroke="#B8935A" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+    '<rect x="112" y="160" width="13" height="60" fill="#C9A56B"/><rect x="199" y="160" width="13" height="60" fill="#C9A56B"/>' +
+    '<ellipse cx="119" cy="222" rx="12" ry="4.5" fill="#A9844E"/><ellipse cx="206" cy="222" rx="12" ry="4.5" fill="#A9844E"/>' +
+    '<rect x="129" y="160" width="14" height="64" fill="#D9B77E"/><rect x="216" y="160" width="14" height="64" fill="#D9B77E"/>' +
+    '<ellipse cx="136" cy="227" rx="14" ry="5.5" fill="#B8935A"/><ellipse cx="223" cy="227" rx="14" ry="5.5" fill="#B8935A"/>' +
+    '<path d="M224 128 Q262 122 258 72 L279 70 Q290 132 238 168 Z" fill="#D9B77E"/>' +
+    '<ellipse cx="170" cy="146" rx="72" ry="34" fill="#D9B77E"/>' +
+    '<path d="M124 128 Q168 46 214 126 Z" fill="#D9B77E"/>' +
+    '<ellipse cx="262" cy="52" rx="5" ry="8" transform="rotate(-20 262 52)" fill="#C9A56B"/>' +
+    '<ellipse cx="284" cy="66" rx="25" ry="13" transform="rotate(12 284 66)" fill="#D9B77E"/>' +
+    '<circle cx="280" cy="60" r="2.8" fill="#3E2723"/><path d="M276 56 l-3 -4 M280 55 l0 -5 M284 56 l3 -4" stroke="#3E2723" stroke-width="1.3" stroke-linecap="round"/>' +
+    '<path d="M302 68 q3 -3 5 0" stroke="#5D4037" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M294 76 q7 3 12 -1" stroke="#8D6E63" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+}
+function cactusSceneSvg() {
+  let spines = '';
+  for (let y = 62; y <= 178; y += 13) spines += 'M152 ' + y + ' l-8 -4 M208 ' + y + ' l8 -4 M180 ' + (y + 4) + ' l0 -6 ';
+  for (let y = 100; y <= 128; y += 12) spines += 'M100 ' + y + ' l-8 -3 ';
+  for (let y = 84; y <= 108; y += 12) spines += 'M260 ' + y + ' l8 -3 ';
+  spines += 'M180 50 l0 -9 M166 54 l-5 -8 M194 54 l5 -8 M112 88 l0 -8 M248 72 l0 -8';
+  return '<rect width="360" height="260" fill="#FFF8E7"/>' + sunSvg(52, 46, 20) +
+    '<rect x="0" y="186" width="360" height="74" fill="#EBCF94"/><path d="M0 186 H360" stroke="#D4B676" stroke-width="3"/>' +
+    '<path d="M180 188 Q120 196 34 204 M180 188 Q140 206 76 232 M180 188 Q240 196 326 204 M180 188 Q224 206 288 232 M180 188 Q177 212 183 240" stroke="#8D6E63" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<path d="M152 140 H128 Q112 140 112 124 V100" stroke="#7CB342" stroke-width="24" stroke-linecap="round" fill="none"/>' +
+    '<path d="M208 120 H232 Q248 120 248 104 V84" stroke="#7CB342" stroke-width="24" stroke-linecap="round" fill="none"/>' +
+    '<path d="M152 190 V78 a28 28 0 0 1 56 0 V190 Z" fill="#7CB342"/>' +
+    '<path d="M166 62 V188 M194 62 V188" stroke="#689F38" stroke-width="2"/>' +
+    '<path d="' + spines + '" stroke="#5D4037" stroke-width="1.6" stroke-linecap="round"/>';
+}
+function polarBearSceneSvg() {
+  const outline = ' stroke="#B0BEC5" stroke-width="2"';
+  return '<rect width="360" height="260" fill="#DDEFFB"/>' +
+    '<path d="M0 160 L46 112 L92 158 L140 96 L204 160 Z" fill="#F5FBFF"/>' +
+    '<path d="M0 200 Q100 186 200 198 T360 192 V260 H0 Z" fill="#FFFFFF"/><path d="M0 232 Q130 220 250 234 T360 228 V260 H0 Z" fill="#EEF6FC"/>' +
+    '<rect x="122" y="162" width="27" height="48" rx="11" fill="#ECEFF1"' + outline + '/><rect x="212" y="162" width="27" height="48" rx="11" fill="#ECEFF1"' + outline + '/>' +
+    '<circle cx="92" cy="140" r="8" fill="#FDFDFD"' + outline + '/>' +
+    '<ellipse cx="175" cy="146" rx="84" ry="42" fill="#FDFDFD"' + outline + '/>' +
+    '<rect x="98" y="158" width="31" height="58" rx="13" fill="#FDFDFD"' + outline + '/><rect x="232" y="158" width="31" height="58" rx="13" fill="#FDFDFD"' + outline + '/>' +
+    '<circle cx="252" cy="94" r="8.5" fill="#FDFDFD"' + outline + '/>' +
+    '<ellipse cx="270" cy="118" rx="35" ry="27" fill="#FDFDFD"' + outline + '/>' +
+    '<ellipse cx="301" cy="127" rx="16" ry="11" fill="#FDFDFD"' + outline + '/>' +
+    '<ellipse cx="313" cy="122" rx="5" ry="4" fill="#263238"/><circle cx="282" cy="109" r="2.8" fill="#263238"/>' +
+    '<path d="M300 134 q7 3 12 -1" stroke="#90A4AE" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+}
+function mangroveSceneSvg() {
+  let sticks = '';
+  [[196, 30], [210, 22], [224, 34], [238, 26], [292, 30], [306, 22], [320, 36], [334, 26], [348, 32]].forEach(function (stick) {
+    sticks += 'M' + stick[0] + ' 214 V' + (214 - stick[1]) + ' ';
+  });
+  return '<rect width="360" height="260" fill="#EEF7F0"/>' +
+    '<rect x="0" y="198" width="360" height="16" fill="#B3E5FC"/>' +
+    '<path d="M0 210 Q90 203 180 210 T360 208 V260 H0 Z" fill="#8D7B6A"/>' +
+    /* left tree: prop roots */
+    '<path d="M100 122 Q66 138 50 216 M100 134 Q82 152 76 218 M100 142 Q98 172 100 218 M100 134 Q124 152 126 218 M100 122 Q138 138 152 216 M80 84 Q40 124 30 216" stroke="#6D4C41" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M100 62 V146" stroke="#6D4C41" stroke-width="12" stroke-linecap="round"/>' +
+    '<ellipse cx="100" cy="50" rx="62" ry="34" fill="#43A047"/><ellipse cx="64" cy="66" rx="30" ry="18" fill="#4CAF50"/><ellipse cx="138" cy="64" rx="30" ry="18" fill="#4CAF50"/>' +
+    /* right tree: breathing roots */
+    '<path d="' + sticks + '" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M266 70 V214" stroke="#795548" stroke-width="13" stroke-linecap="round"/>' +
+    '<ellipse cx="266" cy="54" rx="60" ry="34" fill="#558B2F"/><ellipse cx="232" cy="70" rx="28" ry="17" fill="#689F38"/><ellipse cx="300" cy="68" rx="28" ry="17" fill="#689F38"/>' +
+    '<text x="100" y="250" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">soft, wet mud</text><text x="266" y="250" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">little air in the mud</text>';
+}
+
+const SURVIVORS = [
+  { id: 'camel', name: 'Camel', place: 'a hot, dry desert', problem: 'There is very little water and food. The sand is soft and the wind blows it about.', scene: camelSceneSvg,
+    features: [
+      { label: 'Hump', spot: [170, 96], text: 'The <strong>hump stores fat</strong>. The camel uses this fat when it cannot find food for many days. (The hump does not store water.)' },
+      { label: 'Long eyelashes, nostrils that close', spot: [318, 42], line: [308, 48, 290, 58], text: '<strong>Long eyelashes</strong> and <strong>nostrils that can close</strong> keep blowing sand out of the camel\'s eyes and nose.' },
+      { label: 'Wide, flat feet', spot: [180, 240], line: [170, 236, 148, 229], text: '<strong>Wide, flat feet</strong> spread out the camel\'s weight, so it does not sink into the soft sand.' }
+    ] },
+  { id: 'cactus', name: 'Cactus', place: 'a hot, dry desert', problem: 'Rain seldom falls, so there is very little water.', scene: cactusSceneSvg,
+    features: [
+      { label: 'Spines', spot: [246, 44], line: [236, 50, 214, 62], text: 'The leaves of a cactus are <strong>needle-like spines</strong>. A plant loses much less water through spines than through broad leaves. The spines also stop animals from eating the cactus.' },
+      { label: 'Thick, fleshy stem', spot: [180, 124], text: 'The <strong>thick, fleshy stem stores water</strong> for the long dry periods. The stem is green, so it also makes food for the plant.' },
+      { label: 'Long, spreading roots', spot: [306, 228], line: [296, 224, 284, 226], text: '<strong>Long roots spread out widely</strong> just below the ground. They take in as much water as possible when it rains.' }
+    ] },
+  { id: 'polar-bear', name: 'Polar bear', place: 'the freezing Arctic', problem: 'The temperature is far below 0°C. The land and sea are covered with snow and ice.', scene: polarBearSceneSvg,
+    features: [
+      { label: 'Thick fur', spot: [150, 124], text: '<strong>Thick fur</strong> covers its body. The fur reduces the heat lost from its body to the cold surroundings, so the bear stays warm.' },
+      { label: 'Thick layer of fat under the skin', spot: [196, 166], text: 'A <strong>thick layer of fat</strong> under its skin is a poor conductor of heat. It reduces heat loss, even when the bear swims in icy water.' },
+      { label: 'White fur', spot: [226, 96], text: 'Its <strong>white fur</strong> blends in with the snow and ice. This is <strong>camouflage</strong>. The seals it hunts cannot see it easily, so it can get close to them.' }
+    ] },
+  { id: 'mangrove', name: 'Mangrove trees', place: 'a mangrove swamp', problem: 'The mud is soft and waterlogged, with very little air. The tides move in and out every day.', scene: mangroveSceneSvg,
+    features: [
+      { label: 'Prop roots', spot: [38, 150], line: [46, 160, 56, 178], text: 'Some mangrove trees have <strong>prop roots</strong> that grow from the trunk and branches down into the mud. They <strong>support the tree firmly</strong> in the soft mud, so the tides do not wash it away.' },
+      { label: 'Breathing roots', spot: [322, 160], line: [320, 172, 318, 180], text: 'Some mangrove trees have <strong>breathing roots</strong> that stick up out of the mud. The mud has very little air, so these roots <strong>take in air</strong> from above the mud.' }
+    ] }
+];
+
+function startSurvivors() {
+  const tabs = byId('survivorTabs');
+  const scene = byId('survivorScene');
+  const placeBox = byId('survivorPlace');
+  const featureRoot = byId('survivorFeatures');
+  const message = byId('survivorMessage');
+  const counter = byId('survivorCount');
+  const seen = {};
+  const total = SURVIVORS.reduce(function (sum, survivor) { return sum + survivor.features.length; }, 0);
+  let current = SURVIVORS[0];
+  let selected = -1;
+
+  tabs.innerHTML = SURVIVORS.map(function (survivor, index) {
+    return '<button type="button" data-survivor="' + survivor.id + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '">' + survivor.name + '</button>';
+  }).join('');
+
+  function draw() {
+    let html = current.scene();
+    current.features.forEach(function (feature, index) {
+      const isSelected = index === selected;
+      if (feature.line) html += '<path d="M' + feature.line[0] + ' ' + feature.line[1] + ' L' + feature.line[2] + ' ' + feature.line[3] + '" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>';
+      html += '<g class="hotspot" data-feature="' + index + '">' +
+        (isSelected ? '<circle cx="' + feature.spot[0] + '" cy="' + feature.spot[1] + '" r="19" fill="none" stroke="' + INK + '" stroke-width="2.5"/>' : '') +
+        '<circle cx="' + feature.spot[0] + '" cy="' + feature.spot[1] + '" r="14" fill="' + (isSelected ? INK : '#FFFFFF') + '" stroke="' + INK + '" stroke-width="2.5"/>' +
+        '<text x="' + feature.spot[0] + '" y="' + (feature.spot[1] + 5.5) + '" text-anchor="middle" font-size="15" font-weight="700" fill="' + (isSelected ? '#FFFFFF' : INK) + '">' + (index + 1) + '</text></g>';
+    });
+    scene.innerHTML = html;
+    scene.setAttribute('aria-label', 'Drawing of ' + current.name.toLowerCase() + ' with ' + current.features.length + ' numbered body parts');
+  }
+  function renderFeatures() {
+    placeBox.innerHTML = (current.id === 'mangrove' ? '<strong>Mangrove trees</strong> live in ' : 'The <strong>' + current.name.toLowerCase() + '</strong> lives in ') + '<strong>' + current.place + '</strong>. ' + current.problem;
+    featureRoot.innerHTML = current.features.map(function (feature, index) {
+      const key = current.id + ':' + index;
+      return '<button class="feature-button' + (seen[key] ? ' is-seen' : '') + '" type="button" data-feature="' + index + '" aria-pressed="' + (index === selected ? 'true' : 'false') + '"><span class="feature-number">' + (index + 1) + '</span><span>' + feature.label + '</span></button>';
+    }).join('');
+  }
+  function chooseFeature(index) {
+    const feature = current.features[index];
+    if (!feature) return;
+    selected = index;
+    seen[current.id + ':' + index] = true;
+    const seenCount = Object.keys(seen).length;
+    counter.textContent = seenCount + ' of ' + total + ' found';
+    message.innerHTML = '<span class="tag">structural adaptation</span> ' + feature.text + (seenCount === total ? ' <strong>You have found all ' + total + '.</strong>' : '');
+    renderFeatures();
+    draw();
+  }
+  function chooseSurvivor(survivorId) {
+    const survivor = SURVIVORS.filter(function (item) { return item.id === survivorId; })[0];
+    if (!survivor) return;
+    current = survivor;
+    selected = -1;
+    setPressed(tabs, 'data-survivor', survivorId);
+    message.innerHTML = 'Tap a numbered body part to see how it helps the organism to survive.';
+    renderFeatures();
+    draw();
+  }
+  tabs.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-survivor]');
+    if (button) chooseSurvivor(button.dataset.survivor);
+  });
+  featureRoot.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-feature]');
+    if (button) chooseFeature(Number(button.dataset.feature));
+  });
+  scene.addEventListener('click', function (event) {
+    const spot = event.target.closest('[data-feature]');
+    if (spot) chooseFeature(Number(spot.getAttribute('data-feature')));
+  });
+  chooseSurvivor(SURVIVORS[0].id);
+  chooseFeature(0);
+}
+
+function startKindSorter() {
+  createSorter(byId('kindSorter'), {
+    cards: [
+      { text: 'A polar bear has a thick layer of fat under its skin.', bin: 'structural', why: 'Fat is part of its body: structural.', hint: 'Is the fat something the bear has, or something it does?' },
+      { text: 'Penguins huddle together in a group to keep warm.', bin: 'behavioural', why: 'Huddling is an action: behavioural.', hint: 'Huddling is something the penguins do.' },
+      { text: 'An eagle has a sharp, hooked beak.', bin: 'structural', why: 'A beak is a body part: structural.', hint: 'A beak is a body part.' },
+      { text: 'A snail pulls its body into its shell when it is touched.', bin: 'behavioural', why: 'Pulling its body in is an action: behavioural. (The shell itself is structural.)', hint: 'Pulling its body in is something the snail does.' },
+      { text: 'A stick insect has a body shaped like a twig.', bin: 'structural', why: 'The shape of its body is structural.', hint: 'The shape of the body is something it has.' },
+      { text: 'An opossum plays dead when a predator comes near.', bin: 'behavioural', why: 'Playing dead is an action: behavioural.', hint: 'Playing dead is something the opossum does.' },
+      { text: 'A cactus has spines.', bin: 'structural', why: 'Spines are parts of the plant: structural.', hint: 'Spines are parts of the plant.' },
+      { text: 'Small fish swim together in a large group.', bin: 'behavioural', why: 'Swimming in a group is an action: behavioural.', hint: 'Swimming in a group is something the fish do.' }
+    ],
+    bins: [
+      { id: 'structural', title: 'Structural adaptation', sub: 'a body part: what it has' },
+      { id: 'behavioural', title: 'Behavioural adaptation', sub: 'an action: what it does' }
+    ],
+    doneText: 'All sorted. Structural: what it has. Behavioural: what it does.'
+  });
+}
+
+/* ============================================================
+   Section 7: beaks and the adaptation matcher
+   ============================================================ */
+function birdHeadSvg(kind) {
+  const heads = {
+    eagle: '<circle cx="34" cy="30" r="19" fill="#F5F5F5" stroke="#BDBDBD" stroke-width="1.5"/><path d="M50 21 Q72 18 73 38 Q69 31 62 34 L50 37 Z" fill="#FBC02D" stroke="#F57F17" stroke-width="1"/><circle cx="40" cy="25" r="3" fill="#263238"/><path d="M33 20 L45 21" stroke="#5D4037" stroke-width="2" stroke-linecap="round"/>',
+    sunbird: '<circle cx="34" cy="30" r="19" fill="#FDD835" stroke="#F9A825" stroke-width="1.5"/><path d="M52 26 Q72 26 88 42 Q70 34 52 32 Z" fill="#37474F"/><circle cx="41" cy="25" r="3" fill="#263238"/>',
+    sparrow: '<circle cx="34" cy="30" r="19" fill="#A1887F" stroke="#795548" stroke-width="1.5"/><path d="M51 21 L68 31 L51 39 Z" fill="#6D4C41"/><circle cx="41" cy="25" r="3" fill="#263238"/>',
+    duck: '<circle cx="34" cy="30" r="19" fill="#388E3C" stroke="#2E7D32" stroke-width="1.5"/><path d="M51 26 Q72 22 84 30 Q86 37 72 38 L51 38 Z" fill="#FFB300" stroke="#FB8C00" stroke-width="1"/><circle cx="41" cy="24" r="3" fill="#FFFFFF"/><circle cx="41.5" cy="24" r="1.6" fill="#263238"/>'
+  };
+  return '<svg class="bird-bin" viewBox="0 0 90 60" aria-hidden="true">' + heads[kind] + '</svg>';
+}
+function startBeaks() {
+  createSorter(byId('beakSorter'), {
+    cards: [
+      { text: 'Nectar deep inside flowers', bin: 'sunbird', why: 'A long, thin beak can reach the nectar deep inside a flower.', hint: 'Which beak is long and thin enough to reach deep into a flower?' },
+      { text: 'Flesh of small animals', bin: 'eagle', why: 'A sharp, hooked beak tears flesh into pieces.', hint: 'Which beak is sharp enough to tear flesh?' },
+      { text: 'Hard seeds', bin: 'sparrow', why: 'A short, strong beak cracks seeds open.', hint: 'Which beak is short and strong, like a nutcracker?' },
+      { text: 'Tiny plants and animals in pond water', bin: 'duck', why: 'A broad, flat beak scoops up food from the water.', hint: 'Which beak is broad and flat, like a scoop?' }
+    ],
+    bins: [
+      { id: 'eagle', title: 'Eagle', sub: 'sharp, hooked beak', picture: birdHeadSvg('eagle') },
+      { id: 'sunbird', title: 'Sunbird', sub: 'long, thin, curved beak', picture: birdHeadSvg('sunbird') },
+      { id: 'sparrow', title: 'Sparrow', sub: 'short, strong beak', picture: birdHeadSvg('sparrow') },
+      { id: 'duck', title: 'Duck', sub: 'broad, flat beak', picture: birdHeadSvg('duck') }
+    ],
+    doneText: 'All matched. The shape of a beak is a structural adaptation for obtaining food.'
+  });
+}
+
+function startMatcher() {
+  const body = byId('matcherBody');
+  const dots = byId('matcherDots');
+  const counter = byId('matcherCount');
+  let index = 0;
+  let chosenKind = null;
+  let chosenPurpose = null;
+  let solved = false;
+
+  function renderDots() {
+    dots.innerHTML = ADAPTATIONS.map(function (item, itemIndex) {
+      return '<span class="match-dot' + (itemIndex < index || (itemIndex === index && solved) ? ' is-done' : (itemIndex === index ? ' is-current' : '')) + '"></span>';
+    }).join('');
+    counter.textContent = Math.min(index + 1, ADAPTATIONS.length) + ' of ' + ADAPTATIONS.length;
+  }
+  function render() {
+    if (index >= ADAPTATIONS.length) {
+      renderDots();
+      body.innerHTML = feedbackHtml(true, '<strong>All eight matched.</strong> For any adaptation, you can now say what kind it is and what it helps the organism to do.') +
+        '<div class="button-row" style="margin-top:16px"><button class="btn btn-secondary btn-small" type="button" data-action="restart">Start again</button></div>';
+      return;
+    }
+    const item = ADAPTATIONS[index];
+    renderDots();
+    body.innerHTML = '<div class="match-organism">' + item.organism + '</div><div class="match-text">' + item.text + '</div>' +
+      '<div class="choice-group"><div class="choice-group-label">1. What kind of adaptation is it?</div><div class="choice-chips" data-group="kind">' +
+      '<button class="choice-chip" type="button" data-value="structural" aria-pressed="false">Structural</button><button class="choice-chip" type="button" data-value="behavioural" aria-pressed="false">Behavioural</button></div></div>' +
+      '<div class="choice-group"><div class="choice-group-label">2. What does it help the organism to do?</div><div class="choice-chips" data-group="purpose">' +
+      PURPOSES.map(function (purpose) { return '<button class="choice-chip" type="button" data-value="' + purpose.id + '" aria-pressed="false">' + purpose.label + '</button>'; }).join('') + '</div></div>' +
+      '<div class="button-row" style="margin-top:16px"><button class="btn btn-primary" type="button" data-action="check">Check</button></div><div class="feedback-slot" aria-live="polite"></div>';
+  }
+  function check() {
+    const item = ADAPTATIONS[index];
+    const slot = body.querySelector('.feedback-slot');
+    if (!chosenKind || !chosenPurpose) {
+      slot.innerHTML = feedbackHtml(false, 'Choose one answer for step 1 and one answer for step 2.');
+      return;
+    }
+    const kindRight = chosenKind === item.kind;
+    const purposeRight = chosenPurpose === item.purpose;
+    const kindChip = body.querySelector('[data-group="kind"] [data-value="' + chosenKind + '"]');
+    const purposeChip = body.querySelector('[data-group="purpose"] [data-value="' + chosenPurpose + '"]');
+    Array.prototype.forEach.call(body.querySelectorAll('.choice-chip'), function (chip) { chip.classList.remove('is-correct', 'is-wrong'); });
+    kindChip.classList.add(kindRight ? 'is-correct' : 'is-wrong');
+    purposeChip.classList.add(purposeRight ? 'is-correct' : 'is-wrong');
+    if (kindRight && purposeRight) {
+      solved = true;
+      Array.prototype.forEach.call(body.querySelectorAll('.choice-chip'), function (chip) { chip.disabled = true; });
+      renderDots();
+      slot.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + item.why);
+      const actionButton = body.querySelector('[data-action="check"]');
+      actionButton.dataset.action = 'next';
+      actionButton.textContent = index === ADAPTATIONS.length - 1 ? 'Finish' : 'Next adaptation';
+    } else {
+      let hint = '';
+      if (!kindRight) hint += 'Step 1: is it a body part that the organism has, or something that the organism does? ';
+      if (!purposeRight) hint += 'Step 2: read the card again. What does the organism gain from this adaptation?';
+      shakeElement(kindRight ? purposeChip : kindChip);
+      slot.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + hint);
+    }
+  }
+  body.addEventListener('click', function (event) {
+    const chip = event.target.closest('.choice-chip');
+    if (chip && !chip.disabled) {
+      const group = chip.closest('[data-group]');
+      setPressed(group, 'data-value', chip.dataset.value);
+      Array.prototype.forEach.call(group.querySelectorAll('.choice-chip'), function (other) { other.classList.remove('is-correct', 'is-wrong'); });
+      if (group.dataset.group === 'kind') chosenKind = chip.dataset.value;
+      else chosenPurpose = chip.dataset.value;
+      return;
+    }
+    const action = event.target.closest('[data-action]');
+    if (!action) return;
+    if (action.dataset.action === 'check') { check(); return; }
+    if (action.dataset.action === 'next') index += 1;
+    if (action.dataset.action === 'restart') index = 0;
+    chosenKind = null;
+    chosenPurpose = null;
+    solved = false;
+    render();
+  });
+  render();
+}
+
+/* ============================================================
+   Quick checks, quiz, navigation
+   ============================================================ */
+const QUICK_CHECKS = {
+  'environment': {
+    question: 'Which of these is a <u>physical factor</u> in the environment of a garden snail?',
+    options: [
+      { text: 'The birds that eat snails', feedback: 'Birds are other organisms, not a physical factor.' },
+      { text: 'The leaves that the snail feeds on', feedback: 'Leaves are the snail\'s food. Food is a different group of factors.' },
+      { text: 'The temperature of the garden', correct: true, feedback: 'Temperature is a physical factor. So are the amount of light, the amount of water and the air.' },
+      { text: 'The other snails in the garden', feedback: 'Other snails are other organisms, not a physical factor.' }
+    ]
+  },
+  'populations': {
+    question: 'A pond has 12 guppies, 3 frogs and 20 duckweed plants living in it. Which statement is correct?',
+    options: [
+      { text: 'There are 35 populations in the pond.', feedback: '35 is the number of organisms. A population is a whole group of the same kind of organism.' },
+      { text: 'There are 3 populations in the pond community.', correct: true, feedback: 'There are three kinds of organisms, so there are three populations: guppies, frogs and duckweed. Together they form the pond community.' },
+      { text: 'There are 3 communities in the pond.', feedback: 'All the different populations in the pond make up one community.' },
+      { text: 'The 12 guppies form a community.', feedback: 'The guppies are all the same kind of organism, so they form a population.' }
+    ]
+  },
+  'survival-factors': {
+    question: 'Some guppies are kept in clean water at 26°C and are fed every day. However, there is very little oxygen dissolved in the water. What is most likely to happen?',
+    options: [
+      { text: 'The guppies survive because they have enough food.', feedback: 'Food alone is not enough. All the factors must be favourable.' },
+      { text: 'The guppies survive because the temperature is suitable.', feedback: 'A suitable temperature alone is not enough. All the factors must be favourable.' },
+      { text: 'The guppies grow faster because they eat more.', feedback: 'Without enough oxygen, the guppies cannot survive, so they cannot grow.' },
+      { text: 'The guppies die because they cannot get enough oxygen.', correct: true, feedback: 'Even with enough food and a suitable temperature, the guppies cannot survive without enough oxygen. One unfavourable factor is enough.' }
+    ]
+  },
+  'choice-chamber': {
+    question: 'Mei wants to find out whether earthworms prefer <u>damp</u> soil or <u>dry</u> soil. She puts 10 earthworms in the middle of a tray. Which set-up gives a fair test?',
+    options: [
+      { text: 'One half has dry soil and the other half has damp soil. The whole tray is covered, so both halves are dark.', correct: true, feedback: 'Only the dampness of the soil is changed. The amount of light is kept the same, so the test is fair.' },
+      { text: 'One half has dry soil in bright light. The other half has damp soil in the dark.', feedback: 'Two variables are changed here: dampness and light. Mei cannot tell which one the earthworms respond to.' },
+      { text: 'Both halves have damp soil. One half is in bright light and the other half is in the dark.', feedback: 'This is a fair test for light, but Mei wants to find out about dampness.' },
+      { text: 'Both halves have dry soil and both halves are dark.', feedback: 'Nothing is different between the two halves, so the earthworms have nothing to choose between.' }
+    ]
+  },
+  'unfavourable': {
+    question: 'There is no rain for a long time and most of the grass in a field dies. Grasshoppers feed on grass. What is most likely to happen to the population of grasshoppers in the field?',
+    options: [
+      { text: 'It increases, because there is more space in the field.', feedback: 'With less food, fewer grasshoppers can survive there.' },
+      { text: 'It stays the same, because grasshoppers do not need water.', feedback: 'The grasshoppers have lost most of their food, so the environment is now unfavourable for them.' },
+      { text: 'It decreases, because some grasshoppers move away and some die.', correct: true, feedback: 'With little food left, the environment is unfavourable. Some grasshoppers move to another place and some die, so the population decreases.' },
+      { text: 'It decreases, because the grasshoppers change into another kind of animal.', feedback: 'An organism cannot change into another kind of organism. It may adapt, move away or die.' }
+    ]
+  },
+  'adaptations': {
+    question: 'When a fox comes near, a hedgehog curls up into a ball so that only its sharp spines face the fox. Which statement is correct?',
+    options: [
+      { text: 'Curling up and the spines are both structural adaptations.', feedback: 'Curling up is an action, not a body part.' },
+      { text: 'Curling up is a behavioural adaptation. The spines are a structural adaptation.', correct: true, feedback: 'Curling up is something the hedgehog does (behavioural). The spines are something it has (structural).' },
+      { text: 'Curling up is a structural adaptation. The spines are a behavioural adaptation.', feedback: 'It is the other way round. Ask: which one is a body part, and which one is an action?' },
+      { text: 'Curling up and the spines are both behavioural adaptations.', feedback: 'The spines are body parts, not actions.' }
+    ]
+  },
+  'adaptation-uses': {
+    question: 'A green grasshopper is very hard to see among blades of grass. What is this adaptation called, and how does it help the grasshopper?',
+    options: [
+      { text: 'Camouflage. It helps the grasshopper to escape from predators.', correct: true, feedback: 'The grasshopper blends in with its surroundings, so predators such as birds cannot spot it easily.' },
+      { text: 'Mimicry. It helps the grasshopper to obtain more food.', feedback: 'Mimicry means looking like another organism. Here, the grasshopper blends in with the grass.' },
+      { text: 'Camouflage. It helps the grasshopper to reproduce.', feedback: 'It is camouflage, but think about what being hard to see protects the grasshopper from.' },
+      { text: 'Mimicry. It helps the grasshopper to cope with high temperatures.', feedback: 'Its colour does not change the temperature, and blending in with the surroundings is not mimicry.' }
+    ]
+  }
+};
+
+const QUIZ_ITEMS = [
+  { question: 'Which of these is a <u>population</u>?', options: ['All the organisms living in a garden', 'All the frogs living in a pond', 'One mango tree', 'A rotting log'], answer: 1,
+    explain: 'A population is a group of organisms of the same kind living together in a place. All the organisms in a garden form a community, one mango tree is an organism and a rotting log is a habitat.' },
+  { question: 'Which of these is <u>not</u> a physical factor of an environment?', options: ['The temperature', 'The amount of light', 'The number of predators', 'The amount of water'], answer: 2,
+    explain: 'Predators are other organisms. The physical factors are temperature, the amount of light, the amount of water and air.' },
+  { question: 'Ravi put 20 woodlice in a choice chamber. Both halves had damp paper. One half was bright and the other half was dark. After 10 minutes, 17 woodlice were in the dark half. What can Ravi conclude?', options: ['Woodlice prefer dark places to bright places.', 'Woodlice prefer damp places to dry places.', 'Woodlice prefer warm places to cold places.', 'Woodlice cannot survive in bright places.'], answer: 0,
+    explain: 'Only the amount of light was changed, so Ravi can only draw a conclusion about light. The test does not tell him about dampness or temperature.' },
+  { question: 'Why should Ravi repeat his experiment a few times?', options: ['To make it a fair test', 'To change more variables', 'To make sure his results are reliable', 'To give the woodlice more exercise'], answer: 2,
+    explain: 'Repeating an experiment and getting similar results shows that the results are reliable. A fair test is about changing only one variable.' },
+  { question: 'A stream dries up for many months. The deer that drank from it walk a long way to a river. What did the deer do when their environment became unfavourable?', options: ['They adapted and stayed.', 'They moved to another place.', 'They died.', 'They became a different kind of organism.'], answer: 1,
+    explain: 'When an environment becomes unfavourable, organisms may adapt and survive, move to another place or die. The deer moved to a place with water.' },
+  { question: 'Which of these is a <u>behavioural</u> adaptation?', options: ['The thick layer of fat of a polar bear', 'The spines of a cactus', 'The hard shell of a tortoise', 'Zebras moving together in a large group'], answer: 3,
+    explain: 'Moving in a group is an action, so it is behavioural. Fat, spines and a shell are body parts, so they are structural adaptations.' },
+  { question: 'The mud in a mangrove swamp is waterlogged and has very little air. Which adaptation helps some mangrove trees to take in air?', options: ['Prop roots', 'Breathing roots', 'Thick, fleshy stems', 'Brightly coloured flowers'], answer: 1,
+    explain: 'Breathing roots stick up out of the mud and take in air. Prop roots support the tree firmly in the soft mud.' },
+  { question: 'How do the spines of a cactus help it to survive in a desert?', options: ['They store water for the plant.', 'They take in water from the ground.', 'They reduce the amount of water the plant loses.', 'They attract insects to the plant.'], answer: 2,
+    explain: 'Much less water is lost through spines than through broad leaves. The thick stem stores water, and the roots take in water.' }
+];
+
+function startQuickChecks() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-quick-check]'), function (container) {
+    const sectionId = container.dataset.quickCheck;
+    const config = QUICK_CHECKS[sectionId];
+    if (!config) return;
+    startWidget('quick-check:' + sectionId, function () {
+      renderQuickCheck(container, config, function () { markSectionDone(sectionId); });
+    });
+  });
+}
+
+function startQuiz() {
+  const list = byId('quizList');
+  const result = byId('quizResult');
+  const scoreText = byId('quizScore');
+  const comment = byId('quizComment');
+  const letters = ['A', 'B', 'C', 'D'];
+  let answered = 0;
+  let score = 0;
+
+  function build() {
+    answered = 0;
+    score = 0;
+    result.hidden = true;
+    list.innerHTML = QUIZ_ITEMS.map(function (item, itemIndex) {
+      return '<div class="quiz-item" data-item="' + itemIndex + '"><div class="quiz-number">Question ' + (itemIndex + 1) + ' of ' + QUIZ_ITEMS.length + '</div>' +
+        '<div class="question-text">' + item.question + '</div><div class="option-list">' + item.options.map(function (option, optionIndex) {
+          return '<button class="option-button" type="button" data-option="' + optionIndex + '"><span class="option-letter">' + letters[optionIndex] + '</span><span>' + option + '</span></button>';
+        }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div></div>';
+    }).join('');
+  }
+  list.addEventListener('click', function (event) {
+    const button = event.target.closest('.option-button');
+    if (!button || button.disabled) return;
+    const itemElement = button.closest('[data-item]');
+    const item = QUIZ_ITEMS[Number(itemElement.dataset.item)];
+    const chosen = Number(button.dataset.option);
+    const buttons = itemElement.querySelectorAll('.option-button');
+    Array.prototype.forEach.call(buttons, function (other) { other.disabled = true; });
+    buttons[item.answer].classList.add('is-correct');
+    const isRight = chosen === item.answer;
+    if (isRight) { score += 1; } else { button.classList.add('is-wrong'); shakeElement(button); }
+    itemElement.querySelector('.feedback-slot').innerHTML = feedbackHtml(isRight, (isRight ? '<strong>Correct!</strong> ' : '<strong>The answer is ' + letters[item.answer] + '.</strong> ') + item.explain);
+    answered += 1;
+    if (answered === QUIZ_ITEMS.length) {
+      scoreText.textContent = score + ' / ' + QUIZ_ITEMS.length;
+      comment.textContent = score === QUIZ_ITEMS.length ? 'Full marks! You really know how organisms live together.' : (score >= 6 ? 'Well done. Read the explanations for the ones you missed.' : 'Good effort. Go back to the sections for the questions you missed, then try again.');
+      result.hidden = false;
+      if (progress.quizBest === null || score > progress.quizBest) progress.quizBest = score;
+      markSectionDone('check-yourself');
+      saveProgress();
+    }
+  });
+  byId('quizRetry').addEventListener('click', function () {
+    build();
+    const section = byId('check-yourself');
+    if (section && section.scrollIntoView) section.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  });
+  build();
+}
+
+function startNavigation() {
+  const nav = byId('sectionNav');
+  const chips = {};
+  Array.prototype.forEach.call(nav.querySelectorAll('[data-nav]'), function (chip) { chips[chip.dataset.nav] = chip; });
+  function setActive(sectionId) {
+    Object.keys(chips).forEach(function (id) {
+      const isActive = id === sectionId;
+      chips[id].classList.toggle('is-active', isActive);
+      if (isActive) {
+        chips[id].setAttribute('aria-current', 'true');
+        const target = chips[id].offsetLeft - (nav.clientWidth - chips[id].offsetWidth) / 2;
+        if (nav.scrollTo) nav.scrollTo({ left: Math.max(0, target), behavior: reducedMotion ? 'auto' : 'smooth' });
+        else nav.scrollLeft = Math.max(0, target);
+      } else {
+        chips[id].removeAttribute('aria-current');
+      }
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { if (entry.isIntersecting) setActive(entry.target.id); });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    SECTION_IDS.forEach(function (sectionId) { const section = byId(sectionId); if (section) observer.observe(section); });
+  }
+  byId('printButton').addEventListener('click', function () { window.print(); });
+  const versionText = byId('versionText');
+  if (versionText) versionText.textContent = VERSION;
+}
+
+/* ============================================================
+   Start everything
+   ============================================================ */
+function startApp() {
+  loadProgress();
+  startWidget('progress', refreshProgress);
+  startWidget('navigation', startNavigation);
+  startWidget('garden', startGarden);
+  startWidget('pond', startPond);
+  startWidget('group-sorter', startGroupSorter);
+  startWidget('habitats', startHabitats);
+  startWidget('tank', startTank);
+  startWidget('choice-chamber', startChamber);
+  startWidget('dry-pond', startDryPond);
+  startWidget('response-sorter', startResponseSorter);
+  startWidget('survivors', startSurvivors);
+  startWidget('kind-sorter', startKindSorter);
+  startWidget('beaks', startBeaks);
+  startWidget('matcher', startMatcher);
+  startWidget('quick-checks', startQuickChecks);
+  startWidget('quiz', startQuiz);
+  startWidget('hash-jump', jumpToHash);
+}
+function jumpToHash() {
+  const sectionId = decodeURIComponent((window.location.hash || '').slice(1));
+  if (SECTION_IDS.indexOf(sectionId) < 0) return;
+  const target = byId(sectionId);
+  const jump = function () { try { target.scrollIntoView({ behavior: 'instant', block: 'start' }); } catch (error) { target.scrollIntoView(true); } };
+  jump();
+  if (window.requestAnimationFrame) window.requestAnimationFrame(jump);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startApp);
+else startApp();
+})();
+</script>
+</body>
+</html>

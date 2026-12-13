@@ -1,0 +1,2083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Humans and the Environment | P6 Science | Polymath Learning Centre</title>
+<meta name="description" content="An interactive P6 Science lesson on how humans depend on the environment, how we harm it through deforestation, pollution and global warming, and how we can care for it.">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-ink: #1565C0;
+  --accent-bg: #E3F2FD;
+  --warm-ink: #C62828;
+  --warm-light: #FFCDD2;
+  --warm-bg: #FFF1F0;
+  --cool-ink: #1565C0;
+  --cool-bg: #E3F2FD;
+  --good-ink: #2E7D32;
+  --good-bg: #EDF7EE;
+  --good-border: #A5D6A7;
+  --bad-ink: #C62828;
+  --bad-bg: #FFF1F0;
+  --bad-border: #EF9A9A;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', sans-serif;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-family); color: var(--text-primary); background: var(--bg-primary); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+input, button, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--text-primary); color: #fff; padding: 8px 14px; border-radius: 0 0 8px 0; z-index: 50; }
+.skip-link:focus { left: 0; }
+
+/* ===== Header ===== */
+.page-header { padding: var(--space-lg) var(--space-md) var(--space-md); border-bottom: 1px solid var(--border-subtle); animation: fadeInUp 0.5s ease both; }
+.header-inner { max-width: 860px; margin: 0 auto; }
+.header-row { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.brand-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); }
+.level-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; padding: 3px 10px; border-radius: var(--radius-full); background: var(--accent-bg); color: var(--accent-ink); white-space: nowrap; }
+.print-button { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-primary); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-xs); transition: box-shadow var(--transition-base), transform var(--transition-base); }
+@media (hover: hover) { .print-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.page-title { font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-bottom: var(--space-sm); }
+.tagline { font-size: 1.05rem; color: var(--text-secondary); max-width: 640px; }
+.progress-row { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-lg); }
+.progress-track { flex: 1; height: 8px; background: var(--bg-tertiary); border-radius: var(--radius-full); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--accent-base); border-radius: var(--radius-full); transition: width 0.5s ease; }
+.progress-text { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ===== Section nav ===== */
+.section-nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border-subtle); }
+.section-nav-inner { max-width: 892px; margin: 0 auto; display: flex; gap: 8px; padding: 10px var(--space-md); overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.nav-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius-full); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); color: var(--text-secondary); font-size: 0.82rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast); }
+@media (hover: hover) { .nav-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.nav-chip.is-active { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip .chip-number { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.nav-chip.is-done .chip-number { color: var(--good-ink); }
+.nav-chip.is-done .chip-number::before { content: "\2713\00a0"; }
+
+/* ===== Sections ===== */
+main { padding: 0 var(--space-md); }
+.lesson-section { max-width: 860px; margin: 0 auto; padding: var(--space-2xl) 0 var(--space-lg); scroll-margin-top: 56px; border-bottom: 1px solid var(--border-subtle); }
+.lesson-section:last-of-type { border-bottom: none; }
+.section-head { display: flex; align-items: center; gap: 14px; max-width: 700px; margin: 0 auto var(--space-lg); }
+.section-number { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-light); color: var(--text-primary); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.section-heading { font-size: clamp(1.3rem, 4vw, 1.6rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
+.section-done-tag { display: none; margin-left: auto; font-size: 0.75rem; font-weight: 700; color: var(--good-ink); background: var(--good-bg); border-radius: var(--radius-full); padding: 4px 10px; white-space: nowrap; }
+.lesson-section.is-done .section-done-tag { display: inline-block; }
+.prose { max-width: 700px; margin: 0 auto var(--space-lg); font-size: 1.06rem; line-height: 1.75; color: var(--text-secondary); }
+.prose p + p { margin-top: var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.prose ul { margin: var(--space-sm) 0 0 1.2em; }
+.prose li { margin-bottom: 6px; }
+.term { padding: 1px 7px; background: var(--accent-bg); color: var(--accent-ink); border-radius: 5px; font-weight: 700; white-space: nowrap; }
+.term-warm { background: var(--warm-bg); color: var(--warm-ink); }
+.takeaway { max-width: 700px; margin: var(--space-lg) auto; padding: var(--space-md) var(--space-lg); background: var(--accent-bg); border-left: 4px solid var(--accent-base); border-radius: 0 var(--radius-md) var(--radius-md) 0; line-height: 1.7; }
+.takeaway-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.next-row { max-width: 700px; margin: var(--space-lg) auto 0; display: flex; justify-content: flex-end; }
+
+/* ===== Widget card ===== */
+.widget-card { max-width: 860px; margin: var(--space-lg) auto var(--space-xl); padding: var(--space-lg); background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.widget-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.widget-title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+.widget-hint { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: var(--space-md); }
+.widget-note { font-size: 0.92rem; color: var(--text-secondary); margin-top: var(--space-md); }
+.panel { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-md); }
+.live-message { background: var(--bg-primary); border: 1px solid var(--accent-light); border-radius: var(--radius-md); padding: 12px var(--space-md); font-size: 0.98rem; line-height: 1.6; margin-top: var(--space-md); }
+.live-message strong { font-weight: 700; }
+.split { display: grid; grid-template-columns: 1fr; gap: var(--space-lg); align-items: center; }
+@media (min-width: 700px) { .split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } .split.split-wide-left { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } .split.split-narrow-left { grid-template-columns: 220px minmax(0, 1fr); } }
+
+/* ===== Buttons ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 24px; min-height: 44px; border-radius: var(--radius-full); font-size: 0.98rem; font-weight: 700; border: none; text-decoration: none; color: var(--text-primary); transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); user-select: none; -webkit-user-select: none; }
+.btn-primary { background: var(--accent-light); box-shadow: var(--shadow-button); }
+@media (hover: hover) { .btn-primary:hover { background: #90CAF9; box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+@media (hover: hover) { .btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); } }
+.btn-small { padding: 7px 16px; min-height: 38px; font-size: 0.88rem; }
+.btn[disabled] { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--bg-tertiary); padding: 4px; border-radius: var(--radius-full); }
+.segmented button { border: none; background: transparent; padding: 8px 16px; min-height: 38px; border-radius: var(--radius-full); font-weight: 700; font-size: 0.9rem; color: var(--text-secondary); transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast); }
+.segmented button[aria-pressed="true"] { background: var(--bg-primary); color: var(--text-primary); box-shadow: var(--shadow-button); }
+
+/* ===== Sliders ===== */
+.slider-group { display: flex; flex-direction: column; gap: 6px; }
+.slider-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 0.88rem; font-weight: 700; color: var(--text-secondary); }
+.slider-value { font-size: 0.98rem; font-weight: 700; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.slider-temperature { --slider-track: linear-gradient(90deg, #90CAF9 0%, #BBDEFB 30%, #FFE0B2 65%, #EF9A9A 100%); }
+
+/* ===== Toggle switch ===== */
+.switch-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.switch { position: relative; flex: 0 0 auto; width: 52px; height: 30px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch .switch-track { position: absolute; inset: 0; border-radius: 999px; background: var(--border-medium); transition: background var(--transition-base); }
+.switch .switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-button); transition: transform var(--transition-base); }
+.switch input:checked + .switch-track { background: var(--accent-dark); }
+.switch input:checked + .switch-track::after { transform: translateX(22px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.switch-text { font-size: 0.95rem; line-height: 1.4; }
+.switch-text small { display: block; color: var(--text-tertiary); font-size: 0.82rem; }
+
+/* ===== Quick check and quiz ===== */
+.quick-check { max-width: 700px; margin: var(--space-xl) auto 0; padding: var(--space-lg); background: var(--bg-primary); border: 1.5px solid var(--accent-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quick-check-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 6px; }
+.question-text { font-size: 1.05rem; font-weight: 700; line-height: 1.45; margin-bottom: var(--space-md); }
+.option-list { display: grid; gap: 10px; }
+.option-button { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 12px 16px; min-height: 48px; background: var(--bg-primary); border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); font-size: 0.98rem; line-height: 1.45; transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .option-button:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); } }
+.option-button .option-letter { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.option-button.is-correct { border-color: var(--good-border); background: var(--good-bg); color: var(--text-primary); opacity: 1; }
+.option-button.is-correct .option-letter { background: var(--good-ink); color: #fff; }
+.option-button.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+.option-button.is-wrong .option-letter { background: var(--bad-ink); color: #fff; }
+.option-button[disabled] { cursor: default; }
+.option-button[disabled]:not(.is-correct):not(.is-wrong) { opacity: 0.6; }
+.feedback { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--space-md); padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.55; animation: fadeInUp 0.3s ease both; }
+.feedback.is-good { background: var(--good-bg); border: 1px solid var(--good-border); }
+.feedback.is-bad { background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.feedback-icon { flex: 0 0 auto; width: 24px; height: 24px; margin-top: 1px; }
+.feedback-icon path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawStroke 0.45s ease forwards 0.1s; }
+.feedback.is-good .feedback-icon path { stroke: var(--good-ink); }
+.feedback.is-bad .feedback-icon path { stroke: var(--bad-ink); }
+.shake { animation: shake 0.35s ease; }
+.quiz-item { max-width: 700px; margin: 0 auto var(--space-lg); padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quiz-number { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 6px; }
+.quiz-result { max-width: 700px; margin: 0 auto; padding: var(--space-lg); text-align: center; background: var(--accent-bg); border-radius: var(--radius-lg); }
+.quiz-score { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0 0 var(--space-md); }
+.mini-table th, .mini-table td { border: 1px solid var(--border-medium); padding: 6px 8px; text-align: center; font-weight: 400; }
+.mini-table th { background: var(--bg-tertiary); font-weight: 700; }
+
+/* ===== Sorter ===== */
+.sorter-pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; margin-bottom: var(--space-md); }
+.sort-card { padding: 9px 14px; min-height: 42px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.92rem; font-weight: 600; text-align: left; line-height: 1.35; box-shadow: var(--shadow-xs); transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .sort-card:hover { border-color: var(--accent-base); } }
+.sort-card[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); box-shadow: var(--shadow-button-hover); transform: translateY(-2px); }
+.sorter-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sort-bin { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left; padding: 12px; min-height: 96px; border-radius: var(--radius-md); border: 2px dashed var(--border-medium); background: var(--bg-primary); transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .sort-bin:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.sort-bin-title { font-weight: 700; font-size: 0.95rem; }
+.sort-bin-sub { font-size: 0.78rem; color: var(--text-tertiary); font-weight: 600; }
+.sort-bin-items { display: flex; flex-direction: column; gap: 5px; }
+.sort-placed { font-size: 0.84rem; line-height: 1.35; padding: 5px 9px; border-radius: 7px; background: var(--good-bg); border: 1px solid var(--good-border); animation: scaleIn 0.25s ease both; }
+.sorter-status { margin-top: var(--space-md); font-size: 0.95rem; min-height: 1.6em; }
+.sorter-status.is-bad { color: var(--bad-ink); }
+.sorter-status.is-good { color: var(--good-ink); font-weight: 700; }
+
+.big-reading { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.state-chip { display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: var(--radius-full); background: var(--accent-bg); color: var(--accent-ink); font-weight: 700; font-size: 0.98rem; }
+.choice-group { margin-top: 12px; }
+.choice-group-label { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-chip { padding: 8px 14px; min-height: 40px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-weight: 700; font-size: 0.9rem; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .choice-chip:hover { border-color: var(--accent-base); } }
+.choice-chip[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); }
+.choice-chip.is-correct { border-color: var(--good-border); background: var(--good-bg); }
+.choice-chip.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+.fair-badge { margin-top: var(--space-md); padding: 10px 14px; border-radius: var(--radius-md); font-size: 0.95rem; line-height: 1.5; }
+.fair-badge.is-fair { background: var(--good-bg); border: 1px solid var(--good-border); }
+.fair-badge.is-unfair { background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.fair-badge.is-same { background: var(--bg-tertiary); border: 1px solid var(--border-subtle); }
+.order-slots { list-style: none; display: grid; gap: 8px; margin-bottom: var(--space-md); counter-reset: orderSlot; }
+.order-slots li { counter-increment: orderSlot; display: flex; gap: 10px; align-items: center; min-height: 46px; padding: 8px 12px; border-radius: var(--radius-md); border: 2px dashed var(--border-medium); background: var(--bg-primary); font-size: 0.92rem; line-height: 1.4; color: var(--text-tertiary); }
+.order-slots li::before { content: counter(orderSlot); flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); color: var(--text-secondary); font-weight: 700; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; }
+.order-slots li.is-filled { border-style: solid; border-color: var(--good-border); background: var(--good-bg); color: var(--text-primary); }
+.order-slots li.is-filled::before { background: var(--good-ink); color: #fff; }
+.need-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; max-width: 700px; margin: 0 auto var(--space-lg); }
+.need-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; box-shadow: var(--shadow-xs); font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); }
+.need-card svg { width: 40px; height: 40px; margin-bottom: 6px; }
+.need-card strong { display: block; color: var(--text-primary); margin-bottom: 2px; }
+.meter-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 62px; gap: 10px; align-items: center; font-size: 0.88rem; font-weight: 700; margin-top: 8px; }
+.meter-track { height: 18px; border-radius: 999px; background: var(--bg-tertiary); overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+.meter-fill.is-before { background: #B0BEC5; }
+.meter-fill.is-now { background: var(--accent-base); }
+.meter-value { text-align: right; font-variant-numeric: tabular-nums; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; max-width: 860px; margin: 0 auto var(--space-lg); }
+.summary-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow-xs); font-size: 0.94rem; line-height: 1.55; color: var(--text-secondary); }
+.summary-card h3 { font-size: 1rem; color: var(--text-primary); margin-bottom: 6px; }
+.summary-card strong { color: var(--text-primary); }
+.page-footer { max-width: 860px; margin: var(--space-xl) auto 0; padding: var(--space-lg) var(--space-md) var(--space-xl); text-align: center; font-size: 0.82rem; color: var(--text-tertiary); border-top: 1px solid var(--border-subtle); }
+
+/* ===== Animations ===== */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes dashFlow { to { stroke-dashoffset: -28; } }
+@keyframes rainFall { from { transform: translateY(-10px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(46px); opacity: 0; } }
+@keyframes cloudDrift { from { transform: translateX(0); } to { transform: translateX(-14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .feedback-icon path { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 420px) {
+  main { padding: 0 12px; }
+  .widget-card { padding: 16px 14px; }
+  .quick-check, .quiz-item { padding: 18px 14px; }
+  .lesson-section { padding-top: 48px; }
+}
+
+@media print {
+  @page { size: A4; margin: 15mm 18mm; }
+  body { background: #fff; color: #000; }
+  .section-nav, .print-button, .next-row, .skip-link, .lab-controls, .cycle-controls, input[type="range"], .button-row { display: none !important; }
+  .widget-card, .quick-check, .quiz-item, .takeaway, .summary-card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+  .lesson-section { padding-top: 24px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ===== Humans and the Environment: shared bits ===== */
+:root { --leaf-ink: #2E7D32; --leaf-bg: #EDF7EE; --leaf-border: #A5D6A7; --soil-ink: #8D5A2B; }
+.term-green { background: var(--leaf-bg); color: var(--leaf-ink); }
+.scene-frame { position: relative; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle); background: #F4FAFF; }
+.scene-frame svg { width: 100%; height: auto; }
+.scene-frame text { font-family: var(--font-family); }
+.scene-tag { position: absolute; font-size: 0.72rem; font-weight: 700; color: #455A64; white-space: nowrap; pointer-events: none; background: rgba(255,255,255,0.82); border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
+@media (max-width: 480px) { .scene-tag { font-size: 0.62rem; padding: 0 6px; } }
+.effect-list { list-style: none; display: grid; gap: 10px; }
+.effect-list li { display: flex; gap: 10px; align-items: flex-start; }
+.effect-dot { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-light); color: var(--text-primary); font-size: 0.82rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
+.prose .effect-list { margin: var(--space-md) 0 0; }
+.prose .effect-list li { margin-bottom: 0; }
+
+/* eco meters */
+.eco-meters { display: grid; gap: 12px; }
+.eco-meter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.84rem; font-weight: 700; color: var(--text-secondary); line-height: 1.3; }
+.eco-meter-value { color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.eco-track { height: 12px; border-radius: 999px; background: var(--bg-tertiary); overflow: hidden; margin-top: 4px; }
+.eco-fill { height: 100%; border-radius: 999px; background: #81C784; transition: width 0.35s ease, background 0.35s ease; }
+.eco-fill.is-soil { background: #C49A6C; }
+.eco-fill.is-warm { background: #EF9A9A; }
+.eco-fill.is-blue { background: var(--accent-base); }
+.slider-forest { --slider-track: linear-gradient(90deg, #81C784 0%, #C8E6C9 45%, #E6D3B8 75%, #C9A77A 100%); }
+.slider-fish { --slider-track: linear-gradient(90deg, #BBDEFB 0%, #90CAF9 40%, #FFCC80 70%, #EF9A9A 100%); }
+.slider-ends { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--text-tertiary); margin-top: -2px; }
+.control-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: var(--space-md); }
+.control-row .slider-group { flex: 1 1 240px; min-width: 0; }
+
+/* fishing */
+.fish-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: stretch; }
+@media (min-width: 700px) { .fish-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
+.fish-chart text { font-family: var(--font-family); }
+.stat-tile { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px 12px; min-width: 0; }
+.stat-tile-label { font-size: 0.74rem; font-weight: 700; color: var(--text-tertiary); line-height: 1.3; }
+.stat-tile-value { font-size: 1.05rem; font-weight: 700; line-height: 1.3; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.stat-tile .level-dots { display: flex; gap: 3px; margin-top: 6px; }
+.stat-tile .level-dots i { flex: 1 1 0; height: 6px; border-radius: 999px; background: var(--bg-tertiary); transition: background 0.3s ease; }
+.stat-tile .level-dots i.is-on { background: #EF9A9A; }
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: var(--space-md); }
+@media (min-width: 700px) { .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* soil erosion test */
+.tray-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-md); }
+@media (min-width: 640px) { .tray-grid { grid-template-columns: 1fr 1fr; } }
+.tray-setup { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; min-width: 0; }
+.tray-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+.tray-result { font-size: 0.86rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; }
+.tray-scene { width: 100%; }
+.tray-fixed { list-style: none; display: grid; gap: 6px; margin-top: 12px; font-size: 0.9rem; color: var(--text-secondary); }
+.tray-fixed li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-subtle); min-height: 40px; align-items: center; }
+.tray-fixed li b { color: var(--text-primary); }
+.tray-setup .choice-group { margin-top: 10px; }
+.tray-setup .choice-chip { padding: 6px 12px; min-height: 38px; font-size: 0.86rem; }
+.tray-setup .choice-group-label.is-different { color: var(--accent-ink); }
+
+/* pollution */
+.pol-part { transition: opacity 0.3s ease; }
+.scene-frame[data-focus="air"] .pol-part:not(.pol-air), .scene-frame[data-focus="water"] .pol-part:not(.pol-water), .scene-frame[data-focus="land"] .pol-part:not(.pol-land) { opacity: 0.22; }
+.scene-frame[data-focus="air"] .scene-tag:not(.pol-air), .scene-frame[data-focus="water"] .scene-tag:not(.pol-water), .scene-frame[data-focus="land"] .scene-tag:not(.pol-land) { opacity: 0.3; }
+.pol-info { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: var(--space-md); }
+@media (min-width: 640px) { .pol-info { grid-template-columns: 1fr 1fr; } }
+.pol-box { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.92rem; line-height: 1.5; }
+.pol-box h4 { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.pol-box.is-cause h4 { color: var(--bad-ink); }
+.pol-box.is-effect h4 { color: var(--accent-ink); }
+.pol-box ul { margin-left: 1.1em; }
+.pol-box li { margin-bottom: 4px; }
+.smoke-puff { animation: smokeRise 4s ease-in-out infinite alternate; }
+
+/* warming */
+.warm-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: start; }
+@media (min-width: 760px) { .warm-layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } }
+.arrow-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
+.arrow-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.arrow-legend svg { width: 30px; height: 12px; }
+.warm-choices { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 6px 14px; }
+.warm-choices-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); padding: 8px 0 2px; }
+.warm-choices .switch-row { border-top: 1px solid var(--border-subtle); }
+.warm-choices .switch-row:first-of-type { border-top: none; }
+
+/* food chain */
+.chain { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr); gap: 6px; align-items: center; }
+.chain-tile { background: var(--bg-primary); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 10px; text-align: center; box-shadow: var(--shadow-xs); transition: border-color 0.3s ease, background 0.3s ease; min-width: 0; }
+.chain-tile.is-hit { border-color: var(--bad-border); background: var(--bad-bg); }
+.chain-tile svg { width: 56px; height: 56px; margin: 0 auto 4px; }
+.chain-name { font-weight: 700; font-size: 0.98rem; line-height: 1.2; }
+.chain-role { font-size: 0.76rem; color: var(--text-tertiary); font-weight: 700; margin-bottom: 8px; }
+.chain-pop { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; color: var(--text-secondary); }
+.chain-arrow { color: var(--text-tertiary); width: 30px; height: 30px; }
+.chain-text { min-width: 0; }
+@media (max-width: 660px) {
+  .chain { grid-template-columns: 1fr; }
+  .chain-arrow { transform: rotate(90deg); margin: 0 auto; width: 24px; height: 24px; }
+  .chain-tile { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; padding: 8px 12px; }
+  .chain-tile svg { width: 48px; height: 48px; margin: 0; }
+  .chain-role { margin-bottom: 4px; }
+}
+
+/* map */
+.map-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: start; }
+@media (min-width: 720px) { .map-layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.map-pin { cursor: pointer; }
+.map-pin circle { transition: r 0.2s ease, fill 0.2s ease; }
+.map-pin:focus-visible { outline: none; }
+.map-pin:focus-visible circle { stroke: var(--accent-ink); stroke-width: 3; }
+.map-caption { font-size: 0.76rem; color: var(--text-tertiary); font-weight: 700; padding: 6px 10px; background: #fff; border-top: 1px solid var(--border-subtle); }
+.site-buttons { display: grid; gap: 8px; }
+.site-button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 9px 12px; min-height: 46px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); font-size: 0.9rem; font-weight: 700; line-height: 1.3; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .site-button:hover { border-color: var(--accent-base); } }
+.site-button[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); }
+.site-button b { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--leaf-ink); color: #fff; font-size: 0.78rem; display: inline-flex; align-items: center; justify-content: center; }
+.site-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: start; background: var(--bg-primary); border: 1px solid var(--leaf-border); border-radius: var(--radius-md); padding: 14px; margin-top: var(--space-md); }
+.site-card svg { width: 64px; height: 64px; }
+.site-card h4 { font-size: 1.02rem; line-height: 1.3; margin-bottom: 4px; }
+.site-card dl { font-size: 0.9rem; line-height: 1.5; color: var(--text-secondary); }
+.site-card dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--leaf-ink); margin-top: 8px; }
+.site-card dt:first-child { margin-top: 0; }
+@media (max-width: 420px) { .site-card { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; padding: 12px; } .site-card svg { width: 48px; height: 48px; } }
+
+/* energy */
+.energy-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: center; margin-top: var(--space-md); }
+@media (min-width: 700px) { .energy-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+.fact-list { list-style: none; display: grid; gap: 8px; }
+.fact-list li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px 12px; font-size: 0.92rem; line-height: 1.45; }
+.fact-list small { display: block; font-size: 0.74rem; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+.fact-mark { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.86rem; }
+.fact-mark.is-good { background: var(--good-bg); color: var(--good-ink); }
+.fact-mark.is-bad { background: var(--bad-bg); color: var(--bad-ink); }
+.fact-mark.is-info { background: var(--accent-bg); color: var(--accent-ink); }
+.turbine-blades { transform-box: fill-box; transform-origin: center; animation: spin 5s linear infinite; }
+.order-pool { display: grid; gap: 8px; }
+.order-pool .sort-card { width: 100%; }
+
+@media (max-width: 520px) {
+  .sorter-bins { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sort-bin { min-height: 76px; padding: 10px; }
+  .sort-bin-title { font-size: 0.9rem; }
+  .segmented button { padding: 8px 13px; }
+}
+@keyframes smokeRise { from { transform: translate(0, 0); } to { transform: translate(6px, -6px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media print { .control-row, .segmented { display: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+
+<header class="page-header" id="top">
+  <div class="header-inner">
+    <div class="header-row">
+      <span class="brand-label">Polymath Learning Centre</span>
+      <span class="level-tag">P6 Science</span>
+      <button class="print-button" type="button" id="printButton" aria-label="Print this page" title="Print this page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F4F4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+      </button>
+    </div>
+    <h1 class="page-title">Humans and the Environment</h1>
+    <p class="tagline">We depend on the environment for everything we need. What we do can harm it, or help it.</p>
+    <div class="progress-row" aria-live="polite">
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 of 8 done</span>
+    </div>
+  </div>
+</header>
+
+<nav class="section-nav" aria-label="Sections">
+  <div class="section-nav-inner" id="sectionNav">
+    <a class="nav-chip" href="#we-depend" data-nav="we-depend"><span class="chip-number">1</span>We depend on it</a>
+    <a class="nav-chip" href="#natural-resources" data-nav="natural-resources"><span class="chip-number">2</span>Using up resources</a>
+    <a class="nav-chip" href="#deforestation" data-nav="deforestation"><span class="chip-number">3</span>Deforestation</a>
+    <a class="nav-chip" href="#pollution" data-nav="pollution"><span class="chip-number">4</span>Pollution</a>
+    <a class="nav-chip" href="#global-warming" data-nav="global-warming"><span class="chip-number">5</span>Global warming</a>
+    <a class="nav-chip" href="#conservation" data-nav="conservation"><span class="chip-number">6</span>Conservation</a>
+    <a class="nav-chip" href="#three-rs" data-nav="three-rs"><span class="chip-number">7</span>The 3Rs</a>
+    <a class="nav-chip" href="#check-yourself" data-nav="check-yourself"><span class="chip-number">8</span>Check yourself</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ================= 1 ================= -->
+<section class="lesson-section" id="we-depend" data-section="we-depend">
+  <div class="section-head"><span class="section-number">1</span><h2 class="section-heading">We depend on the environment</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Think about this morning. You breathed in air, drank some water, ate breakfast, put on your uniform and switched on a light. <strong>Every one of these things came from the environment.</strong></p>
+    <p>The <span class="term">environment</span> is everything around us: the air, the water, the land and all the living things. Humans <strong>depend on the environment</strong> for five things.</p>
+  </div>
+
+  <div class="need-grid" id="needGrid"></div>
+
+  <article class="widget-card" id="needSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">What does the environment give us?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs in.</p>
+    <div id="needSorter"></div>
+  </article>
+
+  <div class="prose">
+    <p>The useful things we take from the environment are called <span class="term">natural resources</span>. As the number of people on Earth grows, we take more and more of them. What we do to get them can change the environment, for better or for worse.</p>
+  </div>
+
+  <div class="quick-check" data-quick-check="we-depend"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#natural-resources">Next: Using up resources</a></div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="lesson-section" id="natural-resources" data-section="natural-resources">
+  <div class="section-head"><span class="section-number">2</span><h2 class="section-heading">Using up natural resources</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Fish, fresh water, forests and <span class="term">fossil fuels</span> (coal, oil and natural gas) are natural resources. When we use a resource <strong>faster than it can be replaced</strong>, there is less and less of it left. We say the resource is being <span class="term term-warm">depleted</span>.</p>
+    <p>Take fish. Fish reproduce, so young fish replace the ones we catch. But what if we catch too many each year?</p>
+  </div>
+
+  <article class="widget-card" id="fishCard">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">How many fish can we catch each year?</h3>
+    <p class="widget-hint">A fishing ground starts with 100 fish. Each year, the fish that are left reproduce: every 4 fish add 1 young fish. The sea has enough food for only 100 fish.</p>
+    <div class="fish-layout">
+      <div class="scene-frame"><svg id="fishScene" viewBox="0 0 320 220" role="img" aria-label="Fish left in the sea after ten years"></svg></div>
+      <div class="panel"><svg class="fish-chart" id="fishChart" viewBox="0 0 420 230" role="img" aria-label="Bar chart of the number of fish at the start of each year"></svg></div>
+    </div>
+    <div class="control-row">
+      <div class="slider-group">
+        <label class="slider-label" for="fishSlider"><span>Fish caught each year</span><span class="slider-value" id="fishValue">30</span></label>
+        <input type="range" class="slider-fish" id="fishSlider" min="0" max="50" step="5" value="30">
+        <div class="slider-ends" aria-hidden="true"><span>0</span><span>50</span></div>
+      </div>
+    </div>
+    <div class="live-message" id="fishMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>Catching fish faster than they can reproduce is called <span class="term term-warm">overfishing</span>. The same thing happens to other natural resources.</p>
+    <ul class="effect-list">
+      <li><span class="effect-dot">1</span><span><strong>Fossil fuels</strong> take millions of years to form. We burn them for energy far faster than they form, so one day they will run out.</span></li>
+      <li><span class="effect-dot">2</span><span><strong>Fresh water</strong> is limited. If we waste it, there is less clean water for people, plants and animals.</span></li>
+      <li><span class="effect-dot">3</span><span><strong>Forests</strong> take many years to grow. If trees are cut down faster than new trees grow, the forests disappear.</span></li>
+    </ul>
+  </div>
+
+  <div class="quick-check" data-quick-check="natural-resources"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#deforestation">Next: Deforestation</a></div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="lesson-section" id="deforestation" data-section="deforestation">
+  <div class="section-head"><span class="section-number">3</span><h2 class="section-heading">Cutting down forests</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Humans clear forests to get wood and to make space for farms, roads, houses and factories. Cutting down large areas of forest is called <span class="term term-warm">deforestation</span>.</p>
+    <p>A forest is the <span class="term">habitat</span> of many plants and animals. It gives them food and shelter. Clear the forest below and watch what changes.</p>
+  </div>
+
+  <article class="widget-card" id="forestCard" data-shot="1">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">From forest to town: what happens when land is cleared?</h3>
+    <p class="widget-hint">Drag the slider to cut down more of the forest, or to replant it.</p>
+    <div class="split split-wide-left" style="align-items:stretch">
+      <div class="scene-frame" id="forestFrame">
+        <svg id="forestScene" viewBox="0 0 520 300" role="img" aria-label="A forest being cleared for a town"></svg>
+        <span class="scene-tag" style="left:2%;top:3%">carbon dioxide in the air</span>
+      </div>
+      <div class="panel eco-meters" id="forestMeters"></div>
+    </div>
+    <div class="control-row">
+      <div class="slider-group">
+        <label class="slider-label" for="forestSlider"><span>Forest cleared</span><span class="slider-value" id="forestValue">50%</span></label>
+        <input type="range" class="slider-forest" id="forestSlider" min="0" max="100" step="5" value="50">
+        <div class="slider-ends" aria-hidden="true"><span>all forest</span><span>all cleared</span></div>
+      </div>
+      <div class="button-row">
+        <button class="btn btn-secondary btn-small" type="button" id="forestReplant">Replant trees</button>
+        <button class="btn btn-secondary btn-small" type="button" id="forestClear">Cut more trees</button>
+      </div>
+    </div>
+    <div class="live-message" id="forestMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>Deforestation harms the environment in four ways.</p>
+    <ul class="effect-list">
+      <li><span class="effect-dot">1</span><span><strong>Loss of habitats and food.</strong> Animals lose their shelter and their food. Their populations decrease, and some kinds of animals may die out.</span></li>
+      <li><span class="effect-dot">2</span><span><strong>More carbon dioxide stays in the air.</strong> Trees take in carbon dioxide to make food. Fewer trees take in less carbon dioxide.</span></li>
+      <li><span class="effect-dot">3</span><span><strong>Less oxygen is given out.</strong> Trees give out oxygen when they make food. Fewer trees give out less oxygen.</span></li>
+      <li><span class="effect-dot">4</span><span><strong>Soil erosion.</strong> The roots of trees hold the soil together. Without roots, rain washes the soil away. This is called <span class="term term-warm">soil erosion</span>.</span></li>
+    </ul>
+    <p style="margin-top:16px">Is it really the plants that keep the soil in place? Test it.</p>
+  </div>
+
+  <article class="widget-card" id="erosionCard">
+    <div class="widget-label">Experiment</div>
+    <h3 class="widget-title">Do plants reduce soil erosion?</h3>
+    <p class="widget-hint">Water is poured over two trays of soil. The water that runs off is collected in a beaker. Set up Tray B so that the test is fair, then pour.</p>
+    <div class="tray-grid" id="trayGrid"></div>
+    <div class="fair-badge" id="erosionBadge" aria-live="polite"></div>
+    <div class="button-row" style="margin-top:16px">
+      <button class="btn btn-primary" type="button" id="erosionPour">Pour the water</button>
+      <button class="btn btn-secondary" type="button" id="erosionReset">Reset</button>
+    </div>
+    <div class="live-message" id="erosionMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="quick-check" data-quick-check="deforestation"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#pollution">Next: Pollution</a></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="lesson-section" id="pollution" data-section="pollution">
+  <div class="section-head"><span class="section-number">4</span><h2 class="section-heading">Pollution</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p><span class="term term-warm">Pollution</span> happens when harmful substances are added to the environment. Human activities can pollute the <strong>air</strong>, the <strong>water</strong> and the <strong>land</strong>.</p>
+    <p>For each kind of pollution, learn the <strong>cause</strong> and then the <strong>effect</strong> on living things.</p>
+  </div>
+
+  <article class="widget-card" id="pollutionCard">
+    <div class="widget-label">Explore</div>
+    <h3 class="widget-title">Three kinds of pollution</h3>
+    <p class="widget-hint">Tap air, water or land to find that kind of pollution in the picture.</p>
+    <div class="segmented" id="pollutionTabs" role="group" aria-label="Kind of pollution">
+      <button type="button" data-kind="air" aria-pressed="true">Air</button>
+      <button type="button" data-kind="water" aria-pressed="false">Water</button>
+      <button type="button" data-kind="land" aria-pressed="false">Land</button>
+    </div>
+    <div class="scene-frame" id="pollutionFrame" data-focus="air" style="margin-top:12px">
+      <svg id="pollutionScene" viewBox="0 0 640 280" role="img" aria-label="A town by the sea with air, water and land pollution"></svg>
+      <span class="scene-tag pol-air" style="left:18%;top:6%">smoke and harmful gases</span>
+      <span class="scene-tag pol-land" style="left:36%;top:92%">litter and chemicals</span>
+      <span class="scene-tag pol-water" style="left:76%;top:77%">oil spill</span>
+    </div>
+    <div class="pol-info" id="pollutionInfo" aria-live="polite"></div>
+  </article>
+
+  <article class="widget-card" id="pollutionSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Which kind of pollution does it cause?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs in. Read the effect each time.</p>
+    <div id="pollutionSorter"></div>
+  </article>
+
+  <div class="quick-check" data-quick-check="pollution"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#global-warming">Next: Global warming</a></div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="lesson-section" id="global-warming" data-section="global-warming">
+  <div class="section-head"><span class="section-number">5</span><h2 class="section-heading">A warmer Earth</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p><strong>Carbon dioxide</strong> in the air <strong>traps heat</strong>. Two human activities increase the amount of carbon dioxide in the air.</p>
+    <ul class="effect-list">
+      <li><span class="effect-dot">1</span><span><strong>Burning fuels.</strong> Burning fossil fuels in power stations, factories and vehicles gives out carbon dioxide.</span></li>
+      <li><span class="effect-dot">2</span><span><strong>Cutting down forests.</strong> Fewer trees take in less carbon dioxide, so more of it stays in the air.</span></li>
+    </ul>
+    <p style="margin-top:16px">With more carbon dioxide in the air, more heat is trapped and the Earth becomes warmer. This is called <span class="term term-warm">global warming</span>.</p>
+  </div>
+
+  <article class="widget-card" id="warmingCard" data-shot="2">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">The warming Earth: our choices matter</h3>
+    <p class="widget-hint">Switch on the choices. Watch the carbon dioxide, the ice and the sea level.</p>
+    <div class="warm-layout">
+      <div>
+        <div class="scene-frame" id="warmingFrame">
+          <svg id="warmingScene" viewBox="0 0 480 300" role="img" aria-label="The Earth with carbon dioxide in the air trapping heat"></svg>
+          <span class="scene-tag" style="left:2%;top:1.5%">carbon dioxide in the air</span>
+          <span class="scene-tag" style="left:2%;top:66%">ice on land</span>
+          <span class="scene-tag" style="left:47%;top:80%">sea</span>
+          <span class="scene-tag" style="left:71%;top:90%">low-lying land</span>
+        </div>
+        <div class="arrow-legend" aria-hidden="true">
+          <span><svg viewBox="0 0 30 12"><path d="M2 6 H22" stroke="#E53935" stroke-width="2.6" stroke-linecap="round"/><path d="M20 1 L28 6 L20 11 Z" fill="#E53935"/></svg>heat that is trapped</span>
+          <span><svg viewBox="0 0 30 12"><path d="M2 6 H22" stroke="#FFA726" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="4 4"/><path d="M20 1 L28 6 L20 11 Z" fill="#FFA726"/></svg>heat that escapes</span>
+        </div>
+      </div>
+      <div class="warm-choices" id="warmingChoices"></div>
+    </div>
+    <div class="stat-grid" id="warmingStats"></div>
+    <div class="live-message" id="warmingMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>A warmer Earth changes habitats.</p>
+    <ul class="effect-list">
+      <li><span class="effect-dot">1</span><span><strong>Ice melts.</strong> Animals that live on the ice, such as polar bears, lose their habitat.</span></li>
+      <li><span class="effect-dot">2</span><span><strong>Sea levels rise.</strong> Water from the melted ice flows into the sea. Low-lying land near the coast may be flooded, so the plants, animals and people there lose their homes.</span></li>
+    </ul>
+  </div>
+
+  <article class="widget-card" id="warmOrderCard">
+    <div class="widget-label">Build the explanation</div>
+    <h3 class="widget-title">How do human activities lead to rising sea levels?</h3>
+    <p class="widget-hint">Tap the steps in the correct order, starting with the cause.</p>
+    <div id="warmOrder"></div>
+  </article>
+
+  <div class="quick-check" data-quick-check="global-warming"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#conservation">Next: Conservation</a></div>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="lesson-section" id="conservation" data-section="conservation">
+  <div class="section-head"><span class="section-number">6</span><h2 class="section-heading">Protecting habitats</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Why does one lost habitat matter so much? The living things in a habitat are linked by <strong>food chains</strong>. When a habitat is destroyed, the harm is passed along the food chain.</p>
+  </div>
+
+  <article class="widget-card" id="chainCard">
+    <div class="widget-label">Step through</div>
+    <h3 class="widget-title">A forest food chain when the forest is cleared</h3>
+    <p class="widget-hint">Each arrow means "is eaten by". Press the button and follow the effect along the food chain.</p>
+    <div class="chain" id="chainRow"></div>
+    <div class="live-message" id="chainMessage" aria-live="polite"></div>
+    <div class="button-row" style="margin-top:16px">
+      <button class="btn btn-primary" type="button" id="chainNext">Clear the forest</button>
+      <button class="btn btn-secondary" type="button" id="chainReset">Start again</button>
+    </div>
+  </article>
+
+  <div class="prose">
+    <p>Humans can have a <strong>positive impact</strong> too. <span class="term term-green">Conservation</span> means protecting living things and their habitats so that they are not lost.</p>
+    <ul class="effect-list">
+      <li><span class="effect-dot">1</span><span><strong>Nature reserves.</strong> A nature reserve is an area where plants and animals are protected. No one may cut down the trees, hunt the animals or build there.</span></li>
+      <li><span class="effect-dot">2</span><span><strong>Protecting endangered animals.</strong> An <span class="term term-green">endangered</span> animal is one with very few of its kind left. Laws stop people from hunting it or destroying its habitat, so it can reproduce and its population can increase.</span></li>
+      <li><span class="effect-dot">3</span><span><strong>Reforestation.</strong> Planting new trees to replace the ones that were cut down is called <span class="term term-green">reforestation</span>. The new trees give animals food and shelter, take in carbon dioxide and hold the soil.</span></li>
+    </ul>
+  </div>
+
+  <article class="widget-card" id="mapCard">
+    <div class="widget-label">Explore</div>
+    <h3 class="widget-title">Conservation in Singapore: our four nature reserves</h3>
+    <p class="widget-hint">Tap a number on the map, or a name in the list.</p>
+    <div class="map-layout">
+      <div class="scene-frame">
+        <svg id="mapScene" viewBox="0 0 400 236" role="group" aria-label="A simple map of Singapore showing four nature reserves"></svg>
+        <div class="map-caption">A simple drawing of Singapore. It is not drawn to scale.</div>
+      </div>
+      <div class="site-buttons" id="siteButtons"></div>
+    </div>
+    <div class="site-card" id="siteCard" aria-live="polite"></div>
+  </article>
+
+  <div class="quick-check" data-quick-check="conservation"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#three-rs">Next: The 3Rs</a></div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="lesson-section" id="three-rs" data-section="three-rs">
+  <div class="section-head"><span class="section-number">7</span><h2 class="section-heading">The 3Rs, saving and renewable energy</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Everything we use is made from natural resources, and making it uses energy. When we use less, fewer natural resources are depleted, less rubbish is thrown away and there is less pollution. Remember the <span class="term term-green">3Rs</span>.</p>
+    <ul class="effect-list">
+      <li><span class="effect-dot">1</span><span><strong>Reduce:</strong> use less of something, so less is wasted.</span></li>
+      <li><span class="effect-dot">2</span><span><strong>Reuse:</strong> use something again instead of throwing it away.</span></li>
+      <li><span class="effect-dot">3</span><span><strong>Recycle:</strong> collect used materials so that they can be made into new things.</span></li>
+    </ul>
+  </div>
+
+  <article class="widget-card" id="threeRsCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Reduce, reuse or recycle?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs in.</p>
+    <div id="threeRsSorter"></div>
+  </article>
+
+  <div class="prose">
+    <p>We can also <strong>save water and electricity</strong>. Much of our electricity comes from burning fossil fuels. When we use less electricity, less fossil fuel is burnt, so less carbon dioxide is given out.</p>
+  </div>
+  <div class="need-grid" id="saveGrid"></div>
+  <div class="prose">
+    <p>Better still, we can use <span class="term term-green">renewable energy</span>. This is energy from sources that <strong>will not run out</strong>, such as the Sun and the wind. Compare the three sources of energy below.</p>
+  </div>
+
+  <article class="widget-card" id="energyCard">
+    <div class="widget-label">Compare</div>
+    <h3 class="widget-title">Where should our electricity come from?</h3>
+    <p class="widget-hint">Tap each source of energy: fossil fuels, solar energy and wind energy.</p>
+    <div class="segmented" id="energyTabs" role="group" aria-label="Source of energy">
+      <button type="button" data-source="fossil" aria-pressed="true">Fossil fuels</button>
+      <button type="button" data-source="solar" aria-pressed="false">Solar</button>
+      <button type="button" data-source="wind" aria-pressed="false">Wind</button>
+    </div>
+    <div class="energy-layout">
+      <div class="scene-frame"><svg id="energyScene" viewBox="0 0 360 210" role="img" aria-label="A source of energy"></svg></div>
+      <ul class="fact-list" id="energyFacts" aria-live="polite"></ul>
+    </div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Show care for the environment</div>
+    Small actions add up. Use less, waste less, and protect the habitats of living things. The environment gives us everything we need, so we must take care of it.
+  </div>
+
+  <div class="quick-check" data-quick-check="three-rs"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#check-yourself">Next: Check yourself</a></div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="lesson-section" id="check-yourself" data-section="check-yourself">
+  <div class="section-head"><span class="section-number">8</span><h2 class="section-heading">Check yourself</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose"><p>Eight mixed questions. You get one try for each, so think before you tap.</p></div>
+  <div id="quizList"></div>
+  <div class="quiz-result" id="quizResult" hidden>
+    <div class="quiz-score" id="quizScore"></div>
+    <p id="quizComment" style="margin:6px 0 16px"></p>
+    <button class="btn btn-primary" type="button" id="quizRetry">Try the quiz again</button>
+  </div>
+</section>
+
+</main>
+
+<footer class="page-footer">Polymath Learning Centre · <a href="../../" style="color:inherit">All concept apps</a> · polymathlc.com.sg · <span id="versionText">v1.0.0</span></footer>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   Core: models, progress, shared components
+   ============================================================ */
+const SLUG = 'humans-environment';
+const STORAGE_KEY = 'polymath_concept_p6_humans-environment';
+const SECTION_IDS = ['we-depend', 'natural-resources', 'deforestation', 'pollution', 'global-warming', 'conservation', 'three-rs', 'check-yourself'];
+const startErrors = [];
+const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+const FISH_START = 100;
+const FISH_YEARS = 10;
+const FOREST_TREES = 20;
+/* Trees (numbered in the order they are cut down) that have an animal living in them. */
+const ANIMAL_TREES = [1, 2, 4, 6, 7, 9, 11, 12, 14, 16, 17, 19];
+const TRAY_A = { plants: true, moreWater: false, steep: false };
+const TRAY_VARIABLES = { plants: 'whether the soil has plants', moreWater: 'the amount of water poured', steep: 'the slope of the tray' };
+const WARM_CHOICES = [
+  { id: 'energy', title: 'Use solar and wind energy', sub: 'instead of burning fossil fuels for electricity' },
+  { id: 'travel', title: 'Take the bus or train, walk or cycle', sub: 'instead of going by car for every trip' },
+  { id: 'forest', title: 'Replant forests', sub: 'instead of cutting more trees down' },
+  { id: 'home', title: 'Save electricity at home', sub: 'switch off lights, fans and air-conditioners when not in use' }
+];
+
+const models = {
+  /* Number of fish at the start of years 0 to 10 when the same number is caught every year. */
+  fishYears: function (catchPerYear) {
+    const populations = [FISH_START];
+    let population = FISH_START;
+    for (let year = 1; year <= FISH_YEARS; year += 1) {
+      const left = Math.max(0, population - catchPerYear);
+      population = Math.min(FISH_START, left + Math.round(left / 4));
+      populations.push(population);
+    }
+    return populations;
+  },
+  /* The first year with no fish left, or -1 if there are always fish. */
+  fishGoneYear: function (catchPerYear) {
+    return models.fishYears(catchPerYear).indexOf(0);
+  },
+  /* What is left of a forest of 20 trees when a percentage of it is cleared. */
+  forestEffects: function (clearedPercent) {
+    const percent = Math.max(0, Math.min(100, clearedPercent));
+    const clearedTrees = Math.round(percent / 100 * FOREST_TREES);
+    const treesLeft = FOREST_TREES - clearedTrees;
+    const animals = ANIMAL_TREES.filter(function (tree) { return tree >= clearedTrees; }).length;
+    return { clearedTrees: clearedTrees, treesLeft: treesLeft, animals: animals, animalsAtStart: ANIMAL_TREES.length, gasFraction: treesLeft / FOREST_TREES, soilFraction: clearedTrees / FOREST_TREES };
+  },
+  /* Grams of soil washed into the beaker for one tray. */
+  erosionSoil: function (setup) {
+    return 4 * (setup.plants ? 1 : 8) * (setup.moreWater ? 2 : 1) * (setup.steep ? 2 : 1);
+  },
+  /* Which variables are different between two trays. */
+  differentVariables: function (trayA, trayB) {
+    return Object.keys(TRAY_VARIABLES).filter(function (key) { return !!trayA[key] !== !!trayB[key]; });
+  },
+  /* 0 (all four good choices made) to 4 (none made): how fast carbon dioxide is being added to the air. */
+  warmingLevel: function (choicesOn) {
+    const on = WARM_CHOICES.filter(function (choice) { return choicesOn.indexOf(choice.id) >= 0; }).length;
+    return WARM_CHOICES.length - on;
+  },
+  /* Population (percentage of the start) of each link of the food chain after each step. */
+  chainPopulations: function (step) {
+    const after = [25, 25, 30, 30];
+    return after.map(function (value, index) { return step > index ? value : 100; });
+  }
+};
+
+window.ConceptApp = { slug: SLUG, version: 'v1.0.0', sections: SECTION_IDS.slice(), startErrors: startErrors, models: models };
+
+function startWidget(name, startFunction) {
+  try {
+    startFunction();
+  } catch (error) {
+    startErrors.push({ widget: name, message: String((error && error.message) || error) });
+  }
+}
+
+function byId(id) { return document.getElementById(id); }
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function shakeElement(element) {
+  if (reducedMotion || !element) return;
+  element.classList.remove('shake');
+  void element.offsetWidth;
+  element.classList.add('shake');
+}
+function mixColour(fromHex, toHex, amount) {
+  const t = Math.max(0, Math.min(1, amount));
+  const from = [1, 3, 5].map(function (i) { return parseInt(fromHex.slice(i, i + 2), 16); });
+  const to = [1, 3, 5].map(function (i) { return parseInt(toHex.slice(i, i + 2), 16); });
+  return 'rgb(' + from.map(function (value, index) { return Math.round(value + (to[index] - value) * t); }).join(',') + ')';
+}
+function num(value) { return (Math.round(value * 10) / 10).toString(); }
+const TICK_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+function feedbackHtml(isGood, html) {
+  return '<div class="feedback ' + (isGood ? 'is-good' : 'is-bad') + '" role="status">' + (isGood ? TICK_ICON : CROSS_ICON) + '<div>' + html + '</div></div>';
+}
+function setPressed(container, attribute, value) {
+  Array.prototype.forEach.call(container.querySelectorAll('[' + attribute + ']'), function (button) {
+    button.setAttribute('aria-pressed', button.getAttribute(attribute) === value ? 'true' : 'false');
+  });
+}
+
+/* ---------- Progress ---------- */
+let progress = { done: {}, quizBest: null, sitesSeen: [] };
+function loadProgress() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      progress.done = (parsed.done && typeof parsed.done === 'object') ? parsed.done : {};
+      progress.quizBest = typeof parsed.quizBest === 'number' ? parsed.quizBest : null;
+      progress.sitesSeen = Array.isArray(parsed.sitesSeen) ? parsed.sitesSeen : [];
+    }
+  } catch (error) { /* storage not available: carry on without saving */ }
+}
+function saveProgress() {
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (error) { /* ignore */ }
+}
+function refreshProgress() {
+  let doneCount = 0;
+  SECTION_IDS.forEach(function (sectionId) {
+    const isDone = !!progress.done[sectionId];
+    if (isDone) doneCount += 1;
+    const section = byId(sectionId);
+    if (section) section.classList.toggle('is-done', isDone);
+    const chip = document.querySelector('[data-nav="' + sectionId + '"]');
+    if (chip) chip.classList.toggle('is-done', isDone);
+  });
+  const fill = byId('progressFill');
+  const text = byId('progressText');
+  if (fill) fill.style.width = (doneCount / SECTION_IDS.length * 100) + '%';
+  if (text) text.textContent = doneCount + ' of ' + SECTION_IDS.length + ' done';
+}
+function markSectionDone(sectionId) {
+  if (!progress.done[sectionId]) {
+    progress.done[sectionId] = true;
+    saveProgress();
+  }
+  refreshProgress();
+}
+
+/* ---------- Quick check (retry until correct) ---------- */
+function renderQuickCheck(container, config, onCorrect) {
+  const letters = ['A', 'B', 'C', 'D'];
+  container.innerHTML = '<div class="quick-check-label">Quick check</div>' +
+    '<p class="question-text">' + config.question + '</p>' +
+    '<div class="option-list">' + config.options.map(function (option, index) {
+      return '<button class="option-button" type="button" data-index="' + index + '"><span class="option-letter">' + letters[index] + '</span><span>' + option.text + '</span></button>';
+    }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div>';
+  const feedbackSlot = container.querySelector('.feedback-slot');
+  const buttons = Array.prototype.slice.call(container.querySelectorAll('.option-button'));
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const option = config.options[Number(button.dataset.index)];
+      if (option.correct) {
+        button.classList.add('is-correct');
+        buttons.forEach(function (other) { other.disabled = true; });
+        feedbackSlot.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + option.feedback);
+        if (onCorrect) onCorrect();
+      } else {
+        button.classList.add('is-wrong');
+        button.disabled = true;
+        shakeElement(button);
+        feedbackSlot.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + option.feedback + ' Try again.');
+      }
+    });
+  });
+}
+
+/* ---------- Sorter (tap a card, then tap a box) ---------- */
+function createSorter(root, config) {
+  root.innerHTML = '<div class="sorter-pool" role="group" aria-label="Cards to sort"></div><div class="sorter-bins"></div><p class="sorter-status" aria-live="polite"></p>';
+  const pool = root.querySelector('.sorter-pool');
+  const binsElement = root.querySelector('.sorter-bins');
+  const status = root.querySelector('.sorter-status');
+  const placed = {};
+  let selectedIndex = 0;
+  let placedCount = 0;
+
+  config.cards.forEach(function (card, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-card';
+    button.dataset.index = String(index);
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = card.text;
+    button.addEventListener('click', function () { selectCard(index); });
+    pool.appendChild(button);
+  });
+  config.bins.forEach(function (bin) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-bin';
+    button.dataset.bin = bin.id;
+    button.innerHTML = '<span class="sort-bin-title">' + bin.title + '</span>' + (bin.sub ? '<span class="sort-bin-sub">' + bin.sub + '</span>' : '') + '<span class="sort-bin-items"></span>';
+    button.addEventListener('click', function () { dropInto(bin.id, button); });
+    binsElement.appendChild(button);
+  });
+
+  function cardButton(index) { return pool.querySelector('[data-index="' + index + '"]'); }
+  function selectCard(index) {
+    selectedIndex = index;
+    Array.prototype.forEach.call(pool.children, function (child) {
+      child.setAttribute('aria-pressed', child.dataset.index === String(index) ? 'true' : 'false');
+    });
+  }
+  function selectNext() {
+    for (let index = 0; index < config.cards.length; index += 1) {
+      if (!placed[index]) { selectCard(index); return; }
+    }
+    selectedIndex = -1;
+  }
+  function dropInto(binId, binButton) {
+    if (selectedIndex < 0 || placed[selectedIndex]) {
+      status.className = 'sorter-status';
+      status.textContent = placedCount === config.cards.length ? config.doneText : 'Tap a card first.';
+      return;
+    }
+    const card = config.cards[selectedIndex];
+    if (card.bin === binId) {
+      placed[selectedIndex] = true;
+      placedCount += 1;
+      const chosenButton = cardButton(selectedIndex);
+      if (chosenButton) chosenButton.remove();
+      const item = document.createElement('span');
+      item.className = 'sort-placed';
+      item.innerHTML = card.text;
+      binButton.querySelector('.sort-bin-items').appendChild(item);
+      status.className = 'sorter-status is-good';
+      status.innerHTML = '✓ ' + (card.why || 'Correct.');
+      selectNext();
+      if (placedCount === config.cards.length) {
+        pool.hidden = true;
+        status.innerHTML = '✓ ' + (card.why ? card.why + ' ' : '') + config.doneText;
+        if (config.onDone) config.onDone();
+      }
+    } else {
+      status.className = 'sorter-status is-bad';
+      status.innerHTML = card.hint || 'Not that box. Try another one.';
+      shakeElement(cardButton(selectedIndex));
+    }
+  }
+  selectNext();
+  return { placedCount: function () { return placedCount; } };
+}
+
+/* ---------- Order builder (tap the steps in order) ---------- */
+function createOrderBuilder(root, config) {
+  root.innerHTML = '<ol class="order-slots"></ol><div class="order-pool" role="group" aria-label="Steps to put in order"></div><p class="sorter-status" aria-live="polite"></p>';
+  const slots = root.querySelector('.order-slots');
+  const pool = root.querySelector('.order-pool');
+  const status = root.querySelector('.sorter-status');
+  let nextStep = 0;
+  config.steps.forEach(function () {
+    const slot = document.createElement('li');
+    slot.textContent = '…';
+    slots.appendChild(slot);
+  });
+  config.shuffle.forEach(function (stepIndex) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-card';
+    button.dataset.step = String(stepIndex);
+    button.innerHTML = config.steps[stepIndex];
+    button.addEventListener('click', function () {
+      if (stepIndex === nextStep) {
+        const slot = slots.children[nextStep];
+        slot.classList.add('is-filled');
+        slot.innerHTML = config.steps[stepIndex];
+        button.remove();
+        nextStep += 1;
+        status.className = 'sorter-status is-good';
+        status.textContent = nextStep === config.steps.length ? '✓ ' + config.doneText : '✓ Correct. What happens next?';
+        if (nextStep === config.steps.length) { pool.hidden = true; if (config.onDone) config.onDone(); }
+      } else {
+        status.className = 'sorter-status is-bad';
+        status.textContent = nextStep === 0 ? 'Not yet. Start with the cause: what do humans do?' : 'Not yet. Something else must happen before this.';
+        shakeElement(button);
+      }
+    });
+    pool.appendChild(button);
+  });
+  return { filled: function () { return nextStep; } };
+}
+
+/* ---------- Small animation helper ---------- */
+function animateValue(from, to, durationMs, onUpdate, onDone) {
+  if (reducedMotion || durationMs <= 0 || !window.requestAnimationFrame) {
+    onUpdate(to);
+    if (onDone) onDone();
+    return function () {};
+  }
+  let cancelled = false;
+  const startTime = performance.now();
+  function frame(now) {
+    if (cancelled) return;
+    const fraction = Math.max(0, Math.min(1, (now - startTime) / durationMs));
+    onUpdate(from + (to - from) * fraction);
+    if (fraction < 1) window.requestAnimationFrame(frame);
+    else if (onDone) onDone();
+  }
+  window.requestAnimationFrame(frame);
+  return function () { cancelled = true; };
+}
+
+/* ---------- Small drawings shared by several widgets ---------- */
+function treeSvg(x, y, scale) {
+  const s = scale || 1;
+  return '<g transform="translate(' + num(x) + ' ' + num(y) + ') scale(' + s + ')"><rect x="-3" y="-20" width="6" height="20" fill="#8D6E63"/>' +
+    '<circle cx="-10" cy="-27" r="11" fill="#81C784"/><circle cx="10" cy="-27" r="11" fill="#4CAF50"/><circle cx="0" cy="-36" r="14" fill="#66BB6A"/></g>';
+}
+function stumpSvg(x, y) {
+  return '<rect x="' + num(x - 5) + '" y="' + num(y - 7) + '" width="10" height="7" fill="#8D6E63"/><ellipse cx="' + num(x) + '" cy="' + num(y - 7) + '" rx="5" ry="2" fill="#D7CCC8"/>';
+}
+function birdSvg(x, y, colour, flip) {
+  return '<g transform="translate(' + num(x) + ' ' + num(y) + ')' + (flip ? ' scale(-1 1)' : '') + '"><path d="M-7 1 L-14 -3 L-13 4 Z" fill="' + colour + '"/><ellipse cx="0" cy="0" rx="8" ry="5.5" fill="' + colour + '"/><circle cx="7" cy="-4" r="4.2" fill="' + colour + '"/><path d="M10.5 -5 L15 -3.5 L10.5 -2 Z" fill="#FB8C00"/><circle cx="8" cy="-5" r="1" fill="#1A1A1A"/><path d="M-3 -1 Q1 4 5 0" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/></g>';
+}
+function butterflySvg(x, y, colour) {
+  return '<g transform="translate(' + num(x) + ' ' + num(y) + ')"><path d="M0 0 L-7 -6 L-8 2 Z M0 0 L7 -6 L8 2 Z M0 1 L-5 6 L-1 5 Z M0 1 L5 6 L1 5 Z" fill="' + colour + '"/><rect x="-0.8" y="-3" width="1.6" height="8" rx="0.8" fill="#5D4037"/></g>';
+}
+function fishSvg(x, y, scale, colour, dead) {
+  return '<g transform="translate(' + num(x) + ' ' + num(y) + ') scale(' + scale + (dead ? ' -' + scale : '') + ')"><path d="M-9 0 L-17 -6 L-17 6 Z" fill="' + colour + '"/><ellipse cx="0" cy="0" rx="11" ry="6" fill="' + colour + '"/>' +
+    (dead ? '<path d="M4.5 -3 l3 3 m0 -3 l-3 3" stroke="#37474F" stroke-width="1.1" stroke-linecap="round"/>' : '<circle cx="6" cy="-1.5" r="1.3" fill="#1A1A1A"/>') + '</g>';
+}
+function houseSvg(x, y, roof) {
+  return '<rect x="' + num(x - 14) + '" y="' + num(y - 18) + '" width="28" height="18" fill="#FAFAFA" stroke="#B0BEC5" stroke-width="1.2"/><path d="M' + num(x - 18) + ' ' + num(y - 18) + ' L' + num(x) + ' ' + num(y - 32) + ' L' + num(x + 18) + ' ' + num(y - 18) + ' Z" fill="' + (roof || '#EF9A9A') + '"/><rect x="' + num(x - 3) + '" y="' + num(y - 10) + '" width="6" height="10" fill="#A1887F"/>';
+}
+function flatsSvg(x, y) {
+  let windows = '';
+  for (let row = 0; row < 4; row += 1) for (let col = 0; col < 2; col += 1) windows += '<rect x="' + num(x - 9 + col * 11) + '" y="' + num(y - 44 + row * 10) + '" width="7" height="6" fill="#BBDEFB"/>';
+  return '<rect x="' + num(x - 14) + '" y="' + num(y - 50) + '" width="28" height="50" fill="#F5F5F5" stroke="#B0BEC5" stroke-width="1.2"/>' + windows;
+}
+function factorySvg(x, y) {
+  return '<rect x="' + num(x + 4) + '" y="' + num(y - 46) + '" width="9" height="26" fill="#B0BEC5"/><g class="smoke-puff"><circle cx="' + num(x + 10) + '" cy="' + num(y - 54) + '" r="7" fill="#9E9E9E" opacity="0.75"/><circle cx="' + num(x + 18) + '" cy="' + num(y - 66) + '" r="10" fill="#9E9E9E" opacity="0.6"/><circle cx="' + num(x + 30) + '" cy="' + num(y - 80) + '" r="13" fill="#9E9E9E" opacity="0.45"/></g>' +
+    '<path d="M' + num(x - 18) + ' ' + num(y) + ' V' + num(y - 20) + ' l12 -8 v8 l12 -8 v8 h12 V' + num(y) + ' Z" fill="#ECEFF1" stroke="#90A4AE" stroke-width="1.2"/>';
+}
+function co2Badge(x, y) {
+  return '<g transform="translate(' + num(x) + ' ' + num(y) + ')"><rect x="-15" y="-9" width="30" height="18" rx="9" fill="#fff" stroke="#90A4AE" stroke-width="1.2"/><text x="-2" y="4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#546E7A">CO<tspan dy="3" font-size="7.5">2</tspan></text></g>';
+}
+
+/* ============================================================
+   Section 1: what the environment gives us
+   ============================================================ */
+const NEEDS = [
+  { name: 'Food', text: 'Plants and animals give us food.', icon: '<path d="M6 20h28a14 14 0 0 1-28 0z" fill="#BBDEFB" stroke="#42A5F5" stroke-width="2"/><path d="M9 20a11 9 0 0 1 22 0z" fill="#fff" stroke="#B0BEC5" stroke-width="1.5"/><path d="M26 6l-4 12M31 8l-6 10" stroke="#8D6E63" stroke-width="2" stroke-linecap="round"/>' },
+  { name: 'Water', text: 'Rain fills rivers and reservoirs. We drink the water and wash with it.', icon: '<path d="M20 4C14 13 9 19 9 25a11 11 0 0 0 22 0c0-6-5-12-11-21z" fill="#BBDEFB" stroke="#42A5F5" stroke-width="2"/><path d="M14 25a6 6 0 0 0 5 6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' },
+  { name: 'Air', text: 'We breathe in oxygen from the air.', icon: '<path d="M5 14h18a5 5 0 1 0-5-5M5 21h26a5 5 0 1 1-5 5M5 28h12" fill="none" stroke="#42A5F5" stroke-width="2.4" stroke-linecap="round"/>' },
+  { name: 'Materials', text: 'Wood, cotton, metals and sand are made into the things we use.', icon: '<rect x="5" y="13" width="26" height="16" rx="8" fill="#D7B899" stroke="#8D6E63" stroke-width="2"/><ellipse cx="28" cy="21" rx="6" ry="8" fill="#EFDCC3" stroke="#8D6E63" stroke-width="2"/><ellipse cx="28" cy="21" rx="2.5" ry="3.5" fill="none" stroke="#8D6E63" stroke-width="1.5"/>' },
+  { name: 'Energy', text: 'Fuels such as coal, oil and natural gas are burnt to give us energy. The Sun and the wind give us energy too.', icon: '<path d="M23 3L9 23h9l-2 14 15-21h-9z" fill="#FFE082" stroke="#F9A825" stroke-width="2" stroke-linejoin="round"/>' }
+];
+function startNeeds() {
+  byId('needGrid').innerHTML = NEEDS.map(function (need) {
+    return '<div class="need-card"><svg viewBox="0 0 40 40" aria-hidden="true">' + need.icon + '</svg><strong>' + need.name + '</strong>' + need.text + '</div>';
+  }).join('');
+  createSorter(byId('needSorter'), {
+    bins: [
+      { id: 'food', title: 'Food' }, { id: 'water', title: 'Water' }, { id: 'air', title: 'Air' },
+      { id: 'materials', title: 'Materials', sub: 'to make things' }, { id: 'energy', title: 'Energy' }
+    ],
+    cards: [
+      { text: 'Rice and vegetables for lunch', bin: 'food', why: 'Rice and vegetables come from plants. Plants are part of the environment.', hint: 'Rice and vegetables are eaten. Which box is for things we eat?' },
+      { text: 'Wood for tables and paper', bin: 'materials', why: 'Wood from trees is a material. We make furniture and paper from it.', hint: 'Wood is not eaten or burnt here. It is made into things.' },
+      { text: 'Oxygen that we breathe in', bin: 'air', why: 'Oxygen is a gas in the air. Plants give out oxygen when they make food.', hint: 'Oxygen is a gas. Where do we get it from?' },
+      { text: 'Petrol for cars and buses', bin: 'energy', why: 'Petrol is made from oil, a fossil fuel. It is burnt to give energy to move vehicles.', hint: 'Petrol is burnt in the engine. What does the vehicle get from it?' },
+      { text: 'Rainwater collected in reservoirs', bin: 'water', why: 'Rain collected in reservoirs is treated so that we can drink it.', hint: 'What do reservoirs store?' },
+      { text: 'Fish caught from the sea', bin: 'food', why: 'Fish from the sea are food for humans.', hint: 'Why do fishermen catch fish?' },
+      { text: 'Cotton for our clothes', bin: 'materials', why: 'Cotton comes from cotton plants. It is a material made into cloth.', hint: 'Cotton is made into cloth. Which box is for making things?' },
+      { text: 'Natural gas burnt to make electricity', bin: 'energy', why: 'Natural gas is a fossil fuel. Burning it in power stations gives us electricity.', hint: 'Electricity is a form of what?' }
+    ],
+    doneText: 'All sorted. Humans depend on the environment for food, water, air, materials and energy.'
+  });
+}
+
+/* ============================================================
+   Section 2: fishing
+   ============================================================ */
+function startFishing() {
+  const slider = byId('fishSlider');
+  const scene = byId('fishScene');
+  const chart = byId('fishChart');
+  const message = byId('fishMessage');
+  const valueText = byId('fishValue');
+
+  function sceneSvg(catchPerYear, populations) {
+    const left = populations[FISH_YEARS];
+    const fishCount = Math.round(left / 5);
+    let fish = '';
+    for (let index = 0; index < fishCount; index += 1) {
+      const col = index % 5;
+      const row = Math.floor(index / 5);
+      const flip = (index + row) % 3 === 0;
+      const x = 42 + col * 58 + (row % 2) * 14;
+      const y = 104 + row * 28 + ((col * 7) % 9);
+      fish += '<g' + (flip ? ' transform="translate(' + (2 * x) + ' 0) scale(-1 1)"' : '') + '>' + fishSvg(x, y, 1, ['#42A5F5', '#FFB74D', '#4DB6AC'][index % 3]) + '</g>';
+    }
+    const netDepth = 20 + catchPerYear * 0.9;
+    return '<rect width="320" height="220" fill="#EAF6FF"/><rect y="74" width="320" height="146" fill="#CFE8FC"/>' +
+      '<path d="M0 74 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V84 H0 Z" fill="#CFE8FC"/>' +
+      '<text x="160" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1A1A1A">After 10 years: ' + left + ' fish left</text>' +
+      '<text x="160" y="41" text-anchor="middle" font-size="11" fill="#4F4F4F">Each fish in the picture stands for 5 fish.</text>' +
+      '<path d="M226 60 h62 l-9 16 h-44 z" fill="#8D6E63"/><rect x="252" y="46" width="16" height="14" fill="#ECEFF1" stroke="#90A4AE"/><path d="M244 60 V50" stroke="#5D4037" stroke-width="2"/>' +
+      (catchPerYear > 0 ? '<path d="M236 76 l-10 ' + num(netDepth) + ' h34 l-6 -' + num(netDepth) + ' z" fill="none" stroke="#607D8B" stroke-width="1.3" stroke-dasharray="3 3"/>' : '') +
+      fish +
+      (left === 0 ? '<text x="160" y="156" text-anchor="middle" font-size="14" font-weight="700" fill="#C62828">No fish left</text>' : '') +
+      '<path d="M0 214 q30 -10 60 -2 t60 -2 t70 2 t70 -2 t60 2 V220 H0 Z" fill="#E6D3B8"/>';
+  }
+  function chartSvg(populations) {
+    const left = 46, right = 412, top = 40, bottom = 186;
+    const step = (right - left) / populations.length;
+    let bars = '';
+    populations.forEach(function (population, year) {
+      const height = (bottom - top) * population / 100;
+      const x = left + year * step + step * 0.16;
+      bars += '<rect x="' + num(x) + '" y="' + num(bottom - height) + '" width="' + num(step * 0.68) + '" height="' + num(height) + '" rx="3" fill="' + (population === 0 ? '#EF9A9A' : '#64B5F6') + '"/>' +
+        '<text x="' + num(x + step * 0.34) + '" y="' + num(bottom - height - 5) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + (population === 0 ? '#C62828' : '#1A1A1A') + '">' + population + '</text>' +
+        '<text x="' + num(x + step * 0.34) + '" y="' + (bottom + 17) + '" text-anchor="middle" font-size="13.5" fill="#4F4F4F">' + year + '</text>';
+    });
+    let grid = '';
+    [0, 50, 100].forEach(function (value) {
+      const y = bottom - (bottom - top) * value / 100;
+      grid += '<line x1="' + left + '" x2="' + right + '" y1="' + num(y) + '" y2="' + num(y) + '" stroke="#E8E8E4"/><text x="' + (left - 8) + '" y="' + num(y + 4) + '" text-anchor="end" font-size="13.5" fill="#4F4F4F">' + value + '</text>';
+    });
+    return '<text x="' + ((left + right) / 2) + '" y="16" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1A1A">Number of fish at the start of each year</text>' +
+      grid + bars + '<line x1="' + left + '" x2="' + right + '" y1="' + bottom + '" y2="' + bottom + '" stroke="#767676" stroke-width="1.5"/>' +
+      '<text x="' + ((left + right) / 2) + '" y="224" text-anchor="middle" font-size="13.5" font-weight="700" fill="#4F4F4F">Year</text>';
+  }
+  function render() {
+    const catchPerYear = Number(slider.value);
+    const populations = models.fishYears(catchPerYear);
+    const goneYear = populations.indexOf(0);
+    valueText.textContent = catchPerYear + ' fish';
+    slider.setAttribute('aria-valuetext', catchPerYear + ' fish caught each year');
+    scene.innerHTML = sceneSvg(catchPerYear, populations);
+    chart.innerHTML = chartSvg(populations);
+    if (catchPerYear === 0) {
+      message.innerHTML = '<strong>No fish are caught.</strong> The population stays at 100, the largest number this sea can feed.';
+    } else if (goneYear < 0 && populations[FISH_YEARS] === FISH_START) {
+      message.innerHTML = '<strong>The population stays the same.</strong> The fish that are left reproduce fast enough to replace the ' + catchPerYear + ' fish caught each year. There will be fish to catch every year.';
+    } else if (goneYear < 0) {
+      message.innerHTML = '<strong>The population is decreasing.</strong> Fish are caught faster than they can reproduce. If this goes on, there will be no fish left.';
+    } else {
+      message.innerHTML = '<strong>This is overfishing.</strong> Fish are caught faster than they can reproduce, so the population decreases every year. By year ' + goneYear + ', there are no fish left to catch.';
+    }
+  }
+  slider.addEventListener('input', render);
+  render();
+}
+
+/* ============================================================
+   Section 3: forest to town
+   ============================================================ */
+const BUILDING_KINDS = ['flats', 'house', 'factory', 'house', 'flats', 'house', 'house', 'flats', 'house', 'factory'];
+const CO2_SPOTS = [[196, 40], [356, 30], [272, 66], [430, 58], [120, 72], [486, 28], [318, 100], [404, 104]];
+function forestTreePosition(order) {
+  const column = 9 - Math.floor(order / 2);
+  const isFront = order % 2 === 0;
+  return { column: column, isFront: isFront, x: 28 + column * 49 + (isFront ? 20 : 0), y: isFront ? 242 : 200 };
+}
+function forestSceneSvg(clearedPercent) {
+  const effects = models.forestEffects(clearedPercent);
+  const cleared = effects.clearedTrees;
+  let back = '', front = '', animals = '', soil = '';
+  for (let order = 0; order < FOREST_TREES; order += 1) {
+    const spot = forestTreePosition(order);
+    const isCut = order < cleared;
+    const columnCleared = cleared >= (10 - spot.column) * 2;
+    let drawing;
+    if (!isCut) drawing = treeSvg(spot.x, spot.y, 1.05);
+    else if (!spot.isFront && columnCleared) {
+      const kind = BUILDING_KINDS[spot.column];
+      drawing = kind === 'flats' ? flatsSvg(spot.x, spot.y) : (kind === 'factory' ? factorySvg(spot.x, spot.y) : houseSvg(spot.x, spot.y, spot.column % 4 === 1 ? '#FFCC80' : '#EF9A9A'));
+    } else drawing = stumpSvg(spot.x, spot.y);
+    if (spot.isFront) front += drawing; else back += drawing;
+    if (spot.isFront && isCut && columnCleared) soil += '<path d="M' + num(spot.x - 16) + ' 250 q6 6 0 12 t2 10" fill="none" stroke="#B08D57" stroke-width="3" stroke-linecap="round" opacity="0.75"/>';
+  }
+  ANIMAL_TREES.forEach(function (order, index) {
+    if (order < cleared) return;
+    const spot = forestTreePosition(order);
+    if (index % 3 === 2) animals += butterflySvg(spot.x + 17, spot.y - 52, ['#FFB300', '#AB47BC'][index % 2]);
+    else animals += birdSvg(spot.x + (index % 2 ? 6 : -4), spot.y - 54, ['#1E88E5', '#E53935', '#FB8C00', '#8E24AA'][index % 4], index % 2 === 1);
+  });
+  const clearedColumns = Math.ceil(cleared / 2);
+  const bareX = cleared === 0 ? 520 : (cleared >= FOREST_TREES ? 0 : 28 + (10 - clearedColumns) * 49 - 6);
+  const co2Count = 2 + Math.round(6 * effects.soilFraction);
+  let co2 = '';
+  for (let index = 0; index < co2Count; index += 1) co2 += co2Badge(CO2_SPOTS[index][0], CO2_SPOTS[index][1]);
+  return '<rect width="520" height="300" fill="#EEF7FF"/>' +
+    '<path d="M0 168 Q80 128 170 160 T340 150 T520 162 V190 H0 Z" fill="#DDEFD9"/>' +
+    '<rect y="180" width="520" height="84" fill="#CDE8C5"/>' +
+    '<rect x="' + num(bareX) + '" y="180" width="' + num(520 - bareX) + '" height="84" fill="#EAD9BE"/>' +
+    co2 + back + front + animals +
+    '<path d="M0 262 q26 -7 52 0 t52 0 t52 0 t52 0 t52 0 t52 0 t52 0 t52 0 t52 0 t52 0 V300 H0 Z" fill="' + mixColour('#A9D4F5', '#C4A06C', effects.soilFraction) + '"/>' + soil;
+}
+function startForest() {
+  const slider = byId('forestSlider');
+  const scene = byId('forestScene');
+  const meters = byId('forestMeters');
+  const message = byId('forestMessage');
+  const valueText = byId('forestValue');
+
+  function treeWord(fraction) { return fraction >= 1 ? 'a lot' : (fraction >= 0.5 ? 'less' : (fraction >= 0.2 ? 'much less' : (fraction > 0 ? 'very little' : 'none'))); }
+  function soilWord(fraction) { return fraction <= 0 ? 'very little' : (fraction <= 0.3 ? 'some' : (fraction <= 0.7 ? 'more' : 'a lot')); }
+  function meter(label, value, fraction, kind) {
+    return '<div><div class="eco-meter-head"><span>' + label + '</span><span class="eco-meter-value">' + value + '</span></div><div class="eco-track"><div class="eco-fill' + (kind ? ' ' + kind : '') + '" style="width:' + Math.round(fraction * 100) + '%"></div></div></div>';
+  }
+  function render() {
+    const percent = Number(slider.value);
+    const effects = models.forestEffects(percent);
+    valueText.textContent = percent + '%';
+    slider.setAttribute('aria-valuetext', percent + ' per cent of the forest cleared');
+    scene.innerHTML = forestSceneSvg(percent);
+    meters.innerHTML =
+      meter('Trees left', effects.treesLeft + ' of ' + FOREST_TREES, effects.gasFraction) +
+      meter('Animals living here', effects.animals + ' of ' + effects.animalsAtStart, effects.animals / effects.animalsAtStart, 'is-blue') +
+      meter('Carbon dioxide taken in by trees', treeWord(effects.gasFraction), effects.gasFraction) +
+      meter('Oxygen given out by trees', treeWord(effects.gasFraction), effects.gasFraction) +
+      meter('Soil washed away by rain', soilWord(effects.soilFraction), Math.max(0.04, effects.soilFraction), 'is-soil');
+    if (percent === 0) {
+      message.innerHTML = '<strong>The whole forest is standing.</strong> It is a habitat that gives animals food and shelter. The trees take in carbon dioxide and give out oxygen. Their roots hold the soil.';
+    } else if (percent < 100) {
+      message.innerHTML = '<strong>' + percent + '% of the forest is cleared.</strong> Animals lose their habitat and food, so fewer animals can live here. Fewer trees take in less carbon dioxide and give out less oxygen. Rain washes the bare soil into the river.';
+    } else {
+      message.innerHTML = '<strong>The whole forest is cleared.</strong> The animals have lost their habitat. No trees are left to take in carbon dioxide, give out oxygen or hold the soil. The river is brown with soil.';
+    }
+  }
+  function nudge(change) {
+    slider.value = String(Math.max(0, Math.min(100, Number(slider.value) + change)));
+    render();
+  }
+  slider.addEventListener('input', render);
+  byId('forestClear').addEventListener('click', function () { nudge(10); });
+  byId('forestReplant').addEventListener('click', function () { nudge(-10); });
+  render();
+}
+
+/* ============================================================
+   Section 3: soil erosion fair test
+   ============================================================ */
+function traySvg(setup, fraction, soilGrams) {
+  const rise = setup.steep ? 62 : 26;
+  const x1 = 92, x2 = 268, yLow = 132;
+  const topAt = function (x) { return yLow - 12 - rise * (x - x1) / (x2 - x1); };
+  let plants = '';
+  if (setup.plants) {
+    for (let x = x1 + 8; x < x2 - 2; x += 9) {
+      const y = topAt(x);
+      plants += '<path d="M' + num(x) + ' ' + num(y + 1) + ' l-3 -10 M' + num(x) + ' ' + num(y + 1) + ' l3 -9 M' + num(x) + ' ' + num(y + 1) + ' l0 -12" stroke="#43A047" stroke-width="1.8" stroke-linecap="round" fill="none"/>' +
+        '<path d="M' + num(x) + ' ' + num(y + 1) + ' l-2 7 M' + num(x) + ' ' + num(y + 1) + ' l2 8" stroke="#EFE0C8" stroke-width="1" stroke-linecap="round" fill="none"/>';
+    }
+  }
+  const canX = x2 - 34, canY = topAt(x2) - 48;
+  let drops = '';
+  if (fraction > 0 && fraction < 1) {
+    for (let index = 0; index < 4; index += 1) {
+      const t = (fraction * 5 + index * 0.25) % 1;
+      drops += '<circle cx="' + num(canX - 12 - index * 5) + '" cy="' + num(canY + 22 + t * 22) + '" r="2" fill="#42A5F5"/>';
+    }
+    drops += '<path d="M' + num(x2 - 40) + ' ' + num(topAt(x2 - 40) - 1) + ' L' + num(x1) + ' ' + num(topAt(x1) - 1) + ' L78 144" fill="none" stroke="' + mixColour('#64B5F6', '#8D5A2B', Math.min(1, soilGrams / 64)) + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 5"/>';
+  }
+  const waterHeight = fraction * (setup.moreWater ? 30 : 18);
+  const waterColour = mixColour('#D6EBFB', '#8D5A2B', Math.min(1, soilGrams / 64) * (0.35 + 0.65 * fraction));
+  return '<rect width="300" height="190" fill="#fff"/><line x1="10" x2="290" y1="180" y2="180" stroke="#B0BEC5" stroke-width="2"/>' +
+    '<rect x="' + (x1 + 6) + '" y="' + (yLow + 8) + '" width="8" height="' + (172 - yLow) + '" fill="#CFD8DC"/>' +
+    '<rect x="' + (x2 - 14) + '" y="' + num(yLow + 8 - rise) + '" width="8" height="' + num(172 - yLow + rise) + '" fill="#CFD8DC"/>' +
+    '<path d="M' + x1 + ' ' + (yLow - 12) + ' L' + x2 + ' ' + (yLow - 12 - rise) + ' L' + x2 + ' ' + (yLow + 8 - rise) + ' L' + x1 + ' ' + (yLow + 8) + ' Z" fill="' + (setup.plants ? '#A9825A' : '#B98B5E') + '" stroke="#6D4C41" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<path d="M' + x1 + ' ' + (yLow + 6) + ' L76 142" stroke="#6D4C41" stroke-width="2.5" stroke-linecap="round"/>' + plants +
+    '<g transform="translate(' + num(canX) + ' ' + num(canY) + ')"><rect x="0" y="0" width="30" height="22" rx="3" fill="#90A4AE"/><path d="M0 14 L-14 22" stroke="#90A4AE" stroke-width="5" stroke-linecap="round"/><path d="M30 5 q10 6 0 13" fill="none" stroke="#90A4AE" stroke-width="3"/></g>' + drops +
+    '<rect x="46" y="' + num(178 - waterHeight) + '" width="36" height="' + num(waterHeight) + '" fill="' + waterColour + '"/>' +
+    '<path d="M44 140 V178 H84 V140" fill="none" stroke="#78909C" stroke-width="2.2" stroke-linejoin="round"/>';
+}
+function startErosion() {
+  const grid = byId('trayGrid');
+  const badge = byId('erosionBadge');
+  const message = byId('erosionMessage');
+  const pourButton = byId('erosionPour');
+  const trayB = { plants: false, moreWater: false, steep: false };
+  let fraction = 0;
+  let cancelRun = function () {};
+  let fairRuns = 0;
+
+  const CHOICES = [
+    { key: 'plants', label: 'Soil', options: [{ value: true, text: 'with grass' }, { value: false, text: 'bare soil' }] },
+    { key: 'moreWater', label: 'Water poured', options: [{ value: false, text: '500 ml' }, { value: true, text: '1000 ml' }] },
+    { key: 'steep', label: 'Slope of tray', options: [{ value: false, text: 'gentle' }, { value: true, text: 'steep' }] }
+  ];
+  grid.innerHTML =
+    '<div class="tray-setup"><div class="tray-title"><span>Tray A</span><span class="tray-result" id="trayResultA"></span></div><svg class="tray-scene" id="trayA" viewBox="0 0 300 190" role="img" aria-label="Tray A: soil with grass on a gentle slope"></svg>' +
+    '<ul class="tray-fixed"><li><span>Soil</span><b>with grass</b></li><li><span>Water poured</span><b>500 ml</b></li><li><span>Slope of tray</span><b>gentle</b></li></ul></div>' +
+    '<div class="tray-setup"><div class="tray-title"><span>Tray B</span><span class="tray-result" id="trayResultB"></span></div><svg class="tray-scene" id="trayB" viewBox="0 0 300 190" role="img" aria-label="Tray B"></svg>' +
+    CHOICES.map(function (choice) {
+      return '<div class="choice-group"><div class="choice-group-label" data-label="' + choice.key + '">' + choice.label + '</div><div class="choice-chips" role="group" aria-label="Tray B: ' + choice.label + '">' + choice.options.map(function (option) {
+        return '<button class="choice-chip" type="button" data-key="' + choice.key + '" data-value="' + option.value + '" aria-pressed="false">' + option.text + '</button>';
+      }).join('') + '</div></div>';
+    }).join('') + '</div>';
+
+  function resultText(setup) { return fraction >= 1 ? 'Soil in the beaker: ' + models.erosionSoil(setup) + ' g' : 'Soil in the beaker: ?'; }
+  function renderScenes() {
+    byId('trayA').innerHTML = traySvg(TRAY_A, fraction, models.erosionSoil(TRAY_A));
+    byId('trayB').innerHTML = traySvg(trayB, fraction, models.erosionSoil(trayB));
+    byId('trayResultA').textContent = resultText(TRAY_A);
+    byId('trayResultB').textContent = resultText(trayB);
+  }
+  function renderControls() {
+    const different = models.differentVariables(TRAY_A, trayB);
+    Array.prototype.forEach.call(grid.querySelectorAll('.choice-chip'), function (chip) {
+      chip.setAttribute('aria-pressed', String(trayB[chip.dataset.key]) === chip.dataset.value ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(grid.querySelectorAll('[data-label]'), function (label) {
+      label.classList.toggle('is-different', different.indexOf(label.dataset.label) >= 0);
+    });
+    if (different.length === 0) {
+      badge.className = 'fair-badge is-same';
+      badge.innerHTML = '<strong>Nothing is being tested.</strong> Tray A and Tray B are exactly the same. Change one variable.';
+    } else if (different.length === 1 && different[0] === 'plants') {
+      badge.className = 'fair-badge is-fair';
+      badge.innerHTML = '<strong>Fair test.</strong> Only one variable is changed: whether the soil has plants. The amount of water and the slope are kept the same.';
+    } else if (different.length === 1) {
+      badge.className = 'fair-badge is-same';
+      badge.innerHTML = '<strong>Fair, but it tests the wrong variable.</strong> Only ' + TRAY_VARIABLES[different[0]] + ' is changed, so this test cannot tell us about plants.';
+    } else {
+      badge.className = 'fair-badge is-unfair';
+      badge.innerHTML = '<strong>Not a fair test.</strong> ' + different.length + ' variables are changed: ' + different.map(function (key) { return TRAY_VARIABLES[key]; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. We cannot tell which one caused the result.';
+    }
+  }
+  function resetRun() {
+    cancelRun();
+    fraction = 0;
+    pourButton.disabled = false;
+    message.innerHTML = 'Aim: to find out if plants reduce soil erosion. Press <strong>Pour the water</strong> to run the test.';
+    renderScenes();
+  }
+  function finish() {
+    const different = models.differentVariables(TRAY_A, trayB);
+    const soilA = models.erosionSoil(TRAY_A), soilB = models.erosionSoil(trayB);
+    const results = '<strong>Tray A: ' + soilA + ' g of soil. Tray B: ' + soilB + ' g of soil.</strong> ';
+    if (different.length === 1 && different[0] === 'plants') {
+      fairRuns += 1;
+      message.innerHTML = results + 'Much less soil is washed away from the tray with grass. The roots of the plants hold the soil together, so plants reduce soil erosion.';
+    } else if (different.length === 0) {
+      message.innerHTML = results + 'The trays are the same, so the results are the same. Make Tray B bare soil to test the plants.';
+    } else if (different.length === 1) {
+      message.innerHTML = results + 'This shows the effect of ' + TRAY_VARIABLES[different[0]] + ', not of plants. Change only the soil in Tray B.';
+    } else {
+      message.innerHTML = results + 'More than one variable was changed, so we cannot tell which one caused the difference. Change only the soil in Tray B.';
+    }
+    pourButton.disabled = false;
+  }
+  grid.addEventListener('click', function (event) {
+    const chip = event.target.closest('.choice-chip');
+    if (!chip) return;
+    trayB[chip.dataset.key] = chip.dataset.value === 'true';
+    renderControls();
+    resetRun();
+  });
+  pourButton.addEventListener('click', function () {
+    cancelRun();
+    pourButton.disabled = true;
+    message.innerHTML = 'Pouring… The water runs down the slope into the beaker.';
+    cancelRun = animateValue(0, 1, 2200, function (value) { fraction = value; renderScenes(); }, finish);
+  });
+  byId('erosionReset').addEventListener('click', function () {
+    trayB.plants = false; trayB.moreWater = false; trayB.steep = false;
+    renderControls();
+    resetRun();
+  });
+  renderControls();
+  resetRun();
+  window.ConceptApp.erosion = { fairRuns: function () { return fairRuns; }, trayB: function () { return { plants: trayB.plants, moreWater: trayB.moreWater, steep: trayB.steep }; } };
+}
+
+/* ============================================================
+   Section 4: pollution
+   ============================================================ */
+const POLLUTION_INFO = {
+  air: {
+    causes: ['Burning fuels in factories, power stations and vehicles gives out smoke and harmful gases.', 'Burning forests to clear land gives out a lot of smoke. The smoke causes <strong>haze</strong>.'],
+    effects: ['Breathing in the dirty air harms the lungs. People and animals may find it hard to breathe.', 'Haze makes it hard to see far.', 'Soot settles on leaves. Less sunlight reaches the leaves, so the plants make less food.']
+  },
+  water: {
+    causes: ['<strong>Oil spills</strong> from ships.', 'Chemical waste from factories poured into rivers and the sea.', 'Rubbish thrown into the water.'],
+    effects: ['Oil floats on the water and blocks sunlight. Water plants cannot make food, so they die.', 'Oil coats the feathers of sea birds, so they cannot fly.', 'Chemicals poison fish and other water animals, so they die.', 'Animals may swallow plastic rubbish or get trapped in it.']
+  },
+  land: {
+    causes: ['<strong>Litter</strong> and rubbish left on the ground.', 'Chemicals spilt or dumped on the soil.'],
+    effects: ['Chemicals in the soil harm plants and the animals that live in the soil.', 'Animals may eat the litter and die.', 'Rain can wash the rubbish and chemicals into rivers, so the water is polluted too.']
+  }
+};
+function pollutionSceneSvg() {
+  const smoke = function (x, y, r, o) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#8E8E8E" opacity="' + o + '"/>'; };
+  return '<rect width="640" height="280" fill="#EEF7FF"/>' +
+    '<path d="M372 198 Q440 190 500 197 T640 194 V280 H372 Z" fill="#BBDEFB"/>' +
+    '<path d="M0 176 H388 Q402 214 392 280 H0 Z" fill="#DCEBCF"/>' +
+    '<rect x="0" y="186" width="386" height="20" fill="#CFD8DC"/><path d="M10 196 H380" stroke="#fff" stroke-width="2" stroke-dasharray="14 12"/>' +
+    /* air */
+    '<g class="pol-part pol-air"><rect width="640" height="120" fill="#9E9E9E" opacity="0.13"/>' +
+    '<rect x="54" y="72" width="16" height="60" fill="#B0BEC5"/><rect x="92" y="88" width="14" height="44" fill="#B0BEC5"/>' +
+    '<g class="smoke-puff">' + smoke(64, 60, 11, 0.8) + smoke(78, 44, 15, 0.7) + smoke(100, 28, 19, 0.55) + smoke(134, 18, 22, 0.4) + smoke(100, 78, 9, 0.8) + smoke(114, 62, 12, 0.65) + smoke(136, 50, 15, 0.5) + '</g>' +
+    '<path d="M34 176 V132 l22 -14 v14 l22 -14 v14 l22 -14 v14 h34 V176 Z" fill="#ECEFF1" stroke="#90A4AE" stroke-width="1.5"/><rect x="48" y="146" width="14" height="12" fill="#CFD8DC"/><rect x="74" y="146" width="14" height="12" fill="#CFD8DC"/><rect x="100" y="146" width="14" height="12" fill="#CFD8DC"/>' +
+    '<g><path d="M214 190 h64 a6 6 0 0 0 6 -6 v-6 h-14 l-9 -12 h-28 l-9 12 h-10 z" fill="#EF9A9A" stroke="#C62828" stroke-width="1.2"/><path d="M224 177 l6 -8 h10 v8 z M244 177 v-8 h8 l6 8 z" fill="#E3F2FD"/><circle cx="230" cy="191" r="6" fill="#455A64"/><circle cx="266" cy="191" r="6" fill="#455A64"/>' +
+    '<g class="smoke-puff">' + smoke(206, 184, 5, 0.8) + smoke(196, 178, 7, 0.6) + smoke(182, 170, 9, 0.45) + '</g></g></g>' +
+    /* land */
+    '<g class="pol-part pol-land"><ellipse cx="318" cy="246" rx="42" ry="6" fill="#B39DDB" opacity="0.75"/>' +
+    '<rect x="318" y="216" width="20" height="28" rx="3" fill="#7E57C2"/><rect x="318" y="224" width="20" height="3" fill="#5E35B1"/><rect x="318" y="234" width="20" height="3" fill="#5E35B1"/>' +
+    '<circle cx="246" cy="238" r="13" fill="#616161"/><circle cx="266" cy="242" r="10" fill="#757575"/><path d="M242 226 l4 -7 l4 7" fill="#616161"/>' +
+    '<rect x="282" y="236" width="7" height="14" rx="2" fill="#66BB6A"/><rect x="284" y="231" width="3" height="6" fill="#66BB6A"/><rect x="226" y="246" width="14" height="7" rx="2" fill="#E57373" transform="rotate(-12 233 250)"/>' +
+    '<path d="M360 250 q-2 -16 8 -22" fill="none" stroke="#8D6E63" stroke-width="2.4" stroke-linecap="round"/><path d="M368 228 q8 0 9 7 q-7 1 -9 -7" fill="#A1887F"/></g>' +
+    /* water */
+    '<g class="pol-part pol-water"><rect x="376" y="212" width="30" height="9" fill="#90A4AE"/><path d="M406 216 q10 2 10 16 q-2 16 8 30" fill="none" stroke="#9CCC65" stroke-width="6" stroke-linecap="round" opacity="0.85"/>' +
+    '<path d="M474 172 h132 l-14 24 h-106 z" fill="#78909C"/><rect x="540" y="150" width="36" height="22" fill="#ECEFF1" stroke="#90A4AE"/><rect x="552" y="134" width="10" height="16" fill="#B0BEC5"/>' +
+    '<ellipse cx="520" cy="201" rx="74" ry="8" fill="#263238" opacity="0.88"/><ellipse cx="470" cy="206" rx="22" ry="4" fill="#263238" opacity="0.8"/>' +
+    fishSvg(456, 246, 1.2, '#B0BEC5', true) + fishSvg(566, 256, 1.1, '#B0BEC5', true) +
+    '<rect x="606" y="218" width="7" height="14" rx="2" fill="#66BB6A" transform="rotate(40 610 225)"/><path d="M596 238 q8 -8 14 0 q-2 12 -8 12 q-6 0 -6 -12" fill="#fff" stroke="#B0BEC5" opacity="0.9"/></g>';
+}
+function startPollution() {
+  const frame = byId('pollutionFrame');
+  const tabs = byId('pollutionTabs');
+  const info = byId('pollutionInfo');
+  byId('pollutionScene').innerHTML = pollutionSceneSvg();
+  function show(kind) {
+    const data = POLLUTION_INFO[kind];
+    frame.dataset.focus = kind;
+    setPressed(tabs, 'data-kind', kind);
+    info.innerHTML = '<div class="pol-box is-cause"><h4>Causes of ' + kind + ' pollution</h4><ul>' + data.causes.map(function (text) { return '<li>' + text + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="pol-box is-effect"><h4>Effects on living things</h4><ul>' + data.effects.map(function (text) { return '<li>' + text + '</li>'; }).join('') + '</ul></div>';
+  }
+  tabs.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-kind]');
+    if (button) show(button.dataset.kind);
+  });
+  show('air');
+  createSorter(byId('pollutionSorter'), {
+    bins: [{ id: 'air', title: 'Air pollution' }, { id: 'water', title: 'Water pollution' }, { id: 'land', title: 'Land pollution' }],
+    cards: [
+      { text: 'Smoke from factory chimneys', bin: 'air', why: 'Air pollution. Breathing in the smoke harms the lungs of people and animals.', hint: 'Where does the smoke from a chimney go?' },
+      { text: 'Oil leaking from a ship', bin: 'water', why: 'Water pollution. The oil blocks sunlight from water plants and coats the feathers of sea birds.', hint: 'Where is the ship when the oil leaks out?' },
+      { text: 'Litter left behind at a park', bin: 'land', why: 'Land pollution. Animals may eat the litter and die.', hint: 'The litter stays on the ground.' },
+      { text: 'Smoke from burning forests', bin: 'air', why: 'Air pollution. The smoke causes haze, which makes it hard to breathe and to see far.', hint: 'Think of the haze. What becomes dirty?' },
+      { text: 'Factory chemicals poured into a river', bin: 'water', why: 'Water pollution. The chemicals poison the fish in the river, so they die.', hint: 'What do the chemicals mix with?' },
+      { text: 'Exhaust gases from cars and lorries', bin: 'air', why: 'Air pollution. Vehicles burn fuel and give out harmful gases.', hint: 'Gases from an exhaust pipe mix with the…' },
+      { text: 'Chemicals dumped on the soil', bin: 'land', why: 'Land pollution. The chemicals harm plants and the animals living in the soil.', hint: 'Soil is part of the…' },
+      { text: 'Plastic bags thrown into the sea', bin: 'water', why: 'Water pollution. Sea animals may swallow the plastic bags or get trapped in them.', hint: 'Where do the plastic bags end up?' }
+    ],
+    doneText: 'All sorted. For every kind of pollution, be ready to state the cause and the effect.'
+  });
+}
+
+/* ============================================================
+   Section 5: the warming Earth
+   ============================================================ */
+const WARM_WORDS = {
+  co2: ['very little', 'a little', 'some', 'a lot', 'very much'],
+  speed: ['very slowly', 'slowly', 'steadily', 'quickly', 'very quickly']
+};
+const TRAP_ORDER = [2, 4, 1, 5, 3, 0];
+function warmingSceneSvg(level) {
+  const seaY = 212 - level * 4.5;
+  const iceThickness = 46 - level * 9;
+  const iceEnd = 150 - level * 16;
+  const iceTop = 190 - iceThickness;
+  let dots = '';
+  const dotCount = 6 + level * 7;
+  for (let index = 0; index < dotCount; index += 1) {
+    dots += '<circle cx="' + (14 + (index * 197 + 61) % 452) + '" cy="' + (27 + (index * index * 31 + index * 17) % 43) + '" r="3.4" fill="#78909C" opacity="0.85"/>';
+  }
+  let arrows = '';
+  for (let slot = 0; slot < 6; slot += 1) {
+    const x = 170 + slot * 33;
+    const trapped = TRAP_ORDER.indexOf(slot) <= level;
+    if (trapped) {
+      arrows += '<path d="M' + x + ' 180 C' + x + ' 130 ' + x + ' 92 ' + (x + 10) + ' 92 S' + (x + 20) + ' 130 ' + (x + 20) + ' 166" fill="none" stroke="#E53935" stroke-width="2.6" stroke-linecap="round"/><path d="M' + (x + 14) + ' 164 L' + (x + 20) + ' 176 L' + (x + 26) + ' 164 Z" fill="#E53935"/>';
+    } else {
+      arrows += '<path d="M' + (x + 10) + ' 180 V16" fill="none" stroke="#FFB74D" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 5"/><path d="M' + (x + 4) + ' 18 L' + (x + 10) + ' 6 L' + (x + 16) + ' 18 Z" fill="#FFB74D"/>';
+    }
+  }
+  let melt = '';
+  for (let index = 0; index < level; index += 1) {
+    melt += '<path d="M' + num(iceEnd - 4 + index * 5) + ' ' + num(192 + index * 2) + ' q5 8 2 16" fill="none" stroke="#42A5F5" stroke-width="2.2" stroke-linecap="round"/>';
+  }
+  const bear = '<g transform="translate(' + num(Math.min(52, iceEnd - 62)) + ' ' + num(iceTop) + ')"><rect x="-13" y="-8" width="5" height="9" rx="2" fill="#FFFDF7" stroke="#90A4AE"/><rect x="7" y="-8" width="5" height="9" rx="2" fill="#FFFDF7" stroke="#90A4AE"/><ellipse cx="0" cy="-13" rx="17" ry="9" fill="#FFFDF7" stroke="#90A4AE"/><circle cx="18" cy="-18" r="7" fill="#FFFDF7" stroke="#90A4AE"/><circle cx="14" cy="-24" r="2.4" fill="#FFFDF7" stroke="#90A4AE"/><circle cx="24.5" cy="-17" r="1.4" fill="#263238"/><circle cx="19.5" cy="-20" r="1" fill="#263238"/></g>';
+  return '<rect width="480" height="300" fill="' + mixColour('#EAF6FF', '#FFEFD9', level / 4) + '"/>' +
+    '<rect y="18" width="480" height="60" fill="#B0BEC5" opacity="' + num(0.08 + level * 0.06) + '"/>' +
+    '<circle cx="424" cy="110" r="16" fill="#FFD54F"/><g stroke="#FFD54F" stroke-width="3" stroke-linecap="round"><path d="M424 88 V82 M424 132 V138 M402 110 H396 M446 110 H452 M408 94 L404 90 M440 94 L444 90 M408 126 L404 130 M440 126 L444 130"/></g>' +
+    dots + arrows +
+    /* low-lying land */
+    '<path d="M262 300 Q322 290 342 226 Q352 201 380 198 H452 Q470 200 480 204 V300 Z" fill="#DCC88E" stroke="#BFA76A" stroke-width="1.2"/>' +
+    '<rect x="390" y="178" width="32" height="20" fill="#FAFAFA" stroke="#B0BEC5" stroke-width="1.2"/><path d="M386 178 L406 164 L426 178 Z" fill="#EF9A9A"/><rect x="402" y="186" width="7" height="12" fill="#A1887F"/>' +
+    '<path d="M450 198 q-2 -20 4 -36" fill="none" stroke="#8D6E63" stroke-width="3.2" stroke-linecap="round"/><path d="M454 162 q-14 -8 -22 2 M454 162 q-4 -14 -16 -14 M454 162 q8 -12 20 -8 M454 162 q14 -2 18 10" fill="none" stroke="#43A047" stroke-width="3.2" stroke-linecap="round"/>' +
+    '<rect x="352" y="176" width="7" height="60" fill="#fff" stroke="#78909C" stroke-width="1.2"/><path d="M352 188 h4 M352 198 h4 M352 208 h4 M352 218 h4" stroke="#78909C" stroke-width="1.2"/>' +
+    /* land covered with ice */
+    '<path d="M0 300 V190 H128 Q156 192 172 226 Q186 268 214 300 Z" fill="#B0BEC5" stroke="#90A4AE" stroke-width="1.2"/>' +
+    '<path d="M0 ' + num(iceTop) + ' H' + num(iceEnd - 26) + ' Q' + num(iceEnd) + ' ' + num(iceTop) + ' ' + num(iceEnd) + ' 190 H0 Z" fill="#FFFFFF" stroke="#90CAF9" stroke-width="1.6" stroke-linejoin="round"/>' + melt + bear +
+    /* sea */
+    '<rect y="' + num(seaY) + '" width="480" height="' + num(300 - seaY) + '" fill="#64B5F6" opacity="0.62"/>' +
+    '<path d="M0 ' + num(seaY) + ' q12 -4 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#1E88E5" stroke-width="1.6" opacity="0.7"/>';
+}
+function startWarming() {
+  const scene = byId('warmingScene');
+  const choices = byId('warmingChoices');
+  const stats = byId('warmingStats');
+  const message = byId('warmingMessage');
+  choices.innerHTML = '<div class="warm-choices-title">Choices that add less carbon dioxide</div>' + WARM_CHOICES.map(function (choice) {
+    return '<label class="switch-row"><span class="switch"><input type="checkbox" data-choice="' + choice.id + '"><span class="switch-track"></span></span><span class="switch-text">' + choice.title + '<small>' + choice.sub + '</small></span></label>';
+  }).join('');
+  function statTile(label, word, level) {
+    let dots = '';
+    for (let index = 0; index < 5; index += 1) dots += '<i' + (index <= level ? ' class="is-on"' : '') + '></i>';
+    return '<div class="stat-tile"><div class="stat-tile-label">' + label + '</div><div class="stat-tile-value">' + word + '</div><div class="level-dots" aria-hidden="true">' + dots + '</div></div>';
+  }
+  function render() {
+    const on = Array.prototype.filter.call(choices.querySelectorAll('input'), function (input) { return input.checked; }).map(function (input) { return input.dataset.choice; });
+    const level = models.warmingLevel(on);
+    scene.innerHTML = warmingSceneSvg(level);
+    stats.innerHTML = statTile('Carbon dioxide added', WARM_WORDS.co2[level], level) + statTile('The Earth is warming', WARM_WORDS.speed[level], level) + statTile('The ice is melting', WARM_WORDS.speed[level], level) + statTile('The sea level is rising', WARM_WORDS.speed[level], level);
+    if (level === 4) {
+      message.innerHTML = '<strong>We burn fossil fuels and cut down forests.</strong> A lot of carbon dioxide is added to the air. It traps more heat (red arrows), so the Earth becomes warmer. The ice melts and the sea level rises.';
+    } else if (level > 0) {
+      message.innerHTML = '<strong>' + on.length + ' of 4 choices switched on.</strong> Less carbon dioxide is added to the air, so less heat is trapped and more heat escapes (orange arrows). Switch on the other choices too.';
+    } else {
+      message.innerHTML = '<strong>All 4 choices switched on.</strong> Much less carbon dioxide is added to the air, so less heat is trapped. The Earth warms much more slowly, more ice stays frozen and the sea level rises more slowly.';
+    }
+  }
+  choices.addEventListener('change', render);
+  render();
+  createOrderBuilder(byId('warmOrder'), {
+    steps: [
+      'Humans burn more fossil fuels and cut down more forests.',
+      'The amount of carbon dioxide in the air increases.',
+      'More heat is trapped.',
+      'The Earth becomes warmer.',
+      'Ice melts and sea levels rise.'
+    ],
+    shuffle: [3, 0, 4, 2, 1],
+    doneText: 'That is the full explanation. In an exam, write every step in this order.'
+  });
+}
+
+/* ============================================================
+   Section 6: food chain and the map of nature reserves
+   ============================================================ */
+const CHAIN_LINKS = [
+  { name: 'Forest plants', role: 'make their own food', icon: '<path d="M28 52 V26" stroke="#6D4C41" stroke-width="3" stroke-linecap="round"/><path d="M28 34 C12 34 8 22 10 12 C24 12 30 22 28 34 Z" fill="#66BB6A"/><path d="M28 28 C44 28 48 16 46 6 C32 6 26 16 28 28 Z" fill="#81C784"/><path d="M28 46 C18 46 14 40 14 36 C22 36 28 40 28 46 Z" fill="#4CAF50"/>' },
+  { name: 'Caterpillars', role: 'eat the leaves', icon: '<circle cx="12" cy="36" r="7" fill="#9CCC65"/><circle cx="22" cy="32" r="7" fill="#8BC34A"/><circle cx="32" cy="34" r="7" fill="#9CCC65"/><circle cx="43" cy="30" r="8" fill="#7CB342"/><circle cx="46" cy="28" r="1.5" fill="#1A1A1A"/><path d="M44 22 l-2 -6 M48 23 l3 -5" stroke="#33691E" stroke-width="1.6" stroke-linecap="round"/><path d="M10 43 v4 M20 39 v5 M31 41 v5" stroke="#558B2F" stroke-width="2" stroke-linecap="round"/>' },
+  { name: 'Small birds', role: 'eat the caterpillars', icon: '<path d="M16 32 L4 24 L6 38 Z" fill="#1E88E5"/><ellipse cx="26" cy="32" rx="15" ry="10" fill="#42A5F5"/><circle cx="40" cy="22" r="8" fill="#42A5F5"/><path d="M47 20 L55 23 L47 26 Z" fill="#FB8C00"/><circle cx="42" cy="20" r="1.6" fill="#1A1A1A"/><path d="M18 30 Q26 40 34 30" fill="#1E88E5"/><path d="M24 42 v7 M30 42 v7" stroke="#FB8C00" stroke-width="2" stroke-linecap="round"/>' },
+  { name: 'Eagles', role: 'eat the small birds', icon: '<path d="M28 26 C18 10 8 10 2 16 C10 18 14 26 22 32 Z" fill="#6D4C41"/><path d="M28 26 C38 10 48 10 54 16 C46 18 42 26 34 32 Z" fill="#6D4C41"/><ellipse cx="28" cy="34" rx="8" ry="12" fill="#8D6E63"/><circle cx="28" cy="20" r="6.5" fill="#FAFAFA" stroke="#BDBDBD"/><path d="M26 22 L28 28 L30 22 Z" fill="#FBC02D"/><circle cx="25.5" cy="19" r="1.1" fill="#1A1A1A"/><circle cx="30.5" cy="19" r="1.1" fill="#1A1A1A"/><path d="M24 46 l-2 5 M32 46 l2 5" stroke="#FBC02D" stroke-width="2" stroke-linecap="round"/>' }
+];
+const CHAIN_STEPS = [
+  { button: 'Clear the forest', message: '<strong>The forest is healthy.</strong> There are many plants, so there is enough food for every animal in this food chain.' },
+  { button: 'Next: the caterpillars', message: '<strong>Most of the forest is cut down.</strong> There are far fewer plants.' },
+  { button: 'Next: the small birds', message: '<strong>The population of caterpillars decreases.</strong> They have fewer leaves to eat and fewer plants to live on.' },
+  { button: 'Next: the eagles', message: '<strong>The population of small birds decreases.</strong> They have fewer caterpillars to eat.' },
+  { button: 'Done', message: '<strong>The population of eagles decreases too.</strong> They have fewer small birds to eat. Destroying one habitat harms every living thing in the food chain.' }
+];
+const ARROW_ICON = '<svg class="chain-arrow" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 15 H23 M17 8 L24 15 L17 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function startChain() {
+  const row = byId('chainRow');
+  const message = byId('chainMessage');
+  const nextButton = byId('chainNext');
+  let step = 0;
+  row.innerHTML = CHAIN_LINKS.map(function (link, index) {
+    return (index ? ARROW_ICON : '') + '<div class="chain-tile" data-link="' + index + '"><svg viewBox="0 0 56 56" aria-hidden="true">' + link.icon + '</svg><div class="chain-text"><div class="chain-name">' + link.name + '</div><div class="chain-role">' + link.role + '</div>' +
+      '<div class="chain-pop"><span>Population</span><span data-word></span></div><div class="eco-track"><div class="eco-fill" data-fill></div></div></div></div>';
+  }).join('');
+  function render() {
+    const populations = models.chainPopulations(step);
+    Array.prototype.forEach.call(row.querySelectorAll('.chain-tile'), function (tile, index) {
+      const low = populations[index] < 100;
+      tile.classList.toggle('is-hit', low);
+      tile.querySelector('[data-fill]').style.width = populations[index] + '%';
+      tile.querySelector('[data-fill]').classList.toggle('is-warm', low);
+      tile.querySelector('[data-word]').textContent = low ? 'decreased' : 'large';
+    });
+    message.innerHTML = CHAIN_STEPS[step].message;
+    nextButton.textContent = CHAIN_STEPS[step].button;
+    nextButton.disabled = step >= CHAIN_STEPS.length - 1;
+  }
+  nextButton.addEventListener('click', function () { if (step < CHAIN_STEPS.length - 1) { step += 1; render(); } });
+  byId('chainReset').addEventListener('click', function () { step = 0; render(); });
+  render();
+  window.ConceptApp.chain = { step: function () { return step; } };
+}
+
+const MAP_OUTLINE = [[2, 36], [8, 27], [15, 19], [21, 13], [28, 9], [36, 6], [43, 4], [50, 7], [58, 9], [66, 11], [74, 13], [84, 16], [92, 20], [96, 26], [91, 32], [82, 35], [73, 38], [65, 41], [59, 44], [52, 47], [45, 45], [37, 42], [29, 40], [22, 42], [14, 45], [6, 46], [2, 41]];
+const SITES = [
+  { id: 'buloh', name: 'Sungei Buloh Wetland Reserve', at: [26, 12],
+    habitat: 'Mangrove swamps and mudflats on the north-west coast.',
+    living: 'Mudskippers, crabs and monitor lizards live here. Birds that fly very long distances stop here to rest and feed.',
+    help: 'The mangrove trees are not cut down, so the animals keep their food and shelter.',
+    icon: '<ellipse cx="30" cy="30" rx="15" ry="10" fill="#B0BEC5"/><circle cx="44" cy="18" r="6" fill="#B0BEC5"/><path d="M49 17 L62 21 L49 21 Z" fill="#5D4037"/><circle cx="45" cy="17" r="1.2" fill="#1A1A1A"/><path d="M26 39 V56 M34 39 V56" stroke="#8D6E63" stroke-width="2.2" stroke-linecap="round"/><path d="M16 28 L4 24 L8 34 Z" fill="#90A4AE"/><path d="M2 58 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="#64B5F6" stroke-width="2"/>' },
+  { id: 'timah', name: 'Bukit Timah Nature Reserve', at: [41, 28],
+    habitat: 'Rainforest on the highest hill in Singapore.',
+    living: 'Tall forest trees, squirrels, monkeys and many kinds of insects. The Sunda pangolin, an endangered animal, is found here.',
+    help: 'No one may cut down the trees or catch the animals, so their habitat is not lost.',
+    icon: '<path d="M4 58 Q32 22 60 58 Z" fill="#C8E6C9"/><rect x="29" y="34" width="6" height="22" fill="#8D6E63"/><circle cx="32" cy="22" r="14" fill="#66BB6A"/><circle cx="21" cy="31" r="10" fill="#81C784"/><circle cx="43" cy="31" r="10" fill="#4CAF50"/>' },
+  { id: 'catchment', name: 'Central Catchment Nature Reserve', at: [52, 21],
+    habitat: 'The largest nature reserve in Singapore. It is the forest around our reservoirs.',
+    living: 'The Raffles\' banded langur lives in these trees. It is an endangered monkey with very few left in Singapore.',
+    help: 'The forest is protected, so the langurs have trees to live in and leaves and fruits to eat.',
+    icon: '<circle cx="15" cy="22" r="7" fill="#424242"/><circle cx="49" cy="22" r="7" fill="#424242"/><circle cx="32" cy="30" r="20" fill="#424242"/><ellipse cx="32" cy="34" rx="13" ry="14" fill="#E0E0E0"/><circle cx="26" cy="29" r="2.2" fill="#1A1A1A"/><circle cx="38" cy="29" r="2.2" fill="#1A1A1A"/><path d="M27 40 q5 4 10 0" fill="none" stroke="#1A1A1A" stroke-width="1.8" stroke-linecap="round"/><path d="M30 34 h4" stroke="#1A1A1A" stroke-width="1.8" stroke-linecap="round"/>' },
+  { id: 'labrador', name: 'Labrador Nature Reserve', at: [49, 44],
+    habitat: 'A rocky shore and a coastal forest in the south.',
+    living: 'Crabs and sea snails live among the rocks. Birds and squirrels live in the forest.',
+    help: 'The rocky shore is kept natural instead of being built over, so the living things there keep their habitat.',
+    icon: '<ellipse cx="32" cy="38" rx="17" ry="11" fill="#EF9A9A" stroke="#E57373" stroke-width="1.5"/><path d="M17 32 L6 22 M47 32 L58 22" stroke="#E57373" stroke-width="3" stroke-linecap="round"/><circle cx="6" cy="19" r="5.5" fill="#EF9A9A" stroke="#E57373" stroke-width="1.5"/><circle cx="58" cy="19" r="5.5" fill="#EF9A9A" stroke="#E57373" stroke-width="1.5"/><path d="M18 44 l-9 6 M21 48 l-7 8 M46 44 l9 6 M43 48 l7 8" stroke="#E57373" stroke-width="2.4" stroke-linecap="round"/><path d="M27 28 v-6 M37 28 v-6" stroke="#E57373" stroke-width="2"/><circle cx="27" cy="21" r="2" fill="#1A1A1A"/><circle cx="37" cy="21" r="2" fill="#1A1A1A"/>' }
+];
+function mapPoint(point) { return [10 + point[0] * 3.8, 16 + point[1] * 3.9]; }
+function smoothClosedPath(points) {
+  const count = points.length;
+  let path = 'M' + num(points[0][0]) + ' ' + num(points[0][1]);
+  for (let index = 0; index < count; index += 1) {
+    const p0 = points[(index - 1 + count) % count], p1 = points[index], p2 = points[(index + 1) % count], p3 = points[(index + 2) % count];
+    path += ' C' + num(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + num(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + num(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + num(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + num(p2[0]) + ' ' + num(p2[1]);
+  }
+  return path + ' Z';
+}
+function startMap() {
+  const scene = byId('mapScene');
+  const buttons = byId('siteButtons');
+  const card = byId('siteCard');
+  let selected = 0;
+  function draw() {
+    const outline = smoothClosedPath(MAP_OUTLINE.map(mapPoint));
+    let patches = '', pins = '';
+    SITES.forEach(function (site, index) {
+      const at = mapPoint(site.at);
+      const isSelected = index === selected;
+      patches += '<ellipse cx="' + num(at[0]) + '" cy="' + num(at[1]) + '" rx="' + (index === 2 ? 30 : 20) + '" ry="' + (index === 2 ? 20 : 13) + '" fill="#A5D6A7" opacity="0.9"/>';
+      pins += '<g class="map-pin" data-site="' + index + '" tabindex="0" role="button" aria-label="' + escapeHtml(site.name) + '" aria-pressed="' + (isSelected ? 'true' : 'false') + '"><circle cx="' + num(at[0]) + '" cy="' + num(at[1]) + '" r="24" fill="transparent"/><circle cx="' + num(at[0]) + '" cy="' + num(at[1]) + '" r="' + (isSelected ? 15 : 12) + '" fill="' + (isSelected ? '#1565C0' : '#2E7D32') + '" stroke="#fff" stroke-width="2.5"/><text x="' + num(at[0]) + '" y="' + num(at[1] + 5) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">' + (index + 1) + '</text></g>';
+    });
+    scene.innerHTML = '<rect width="400" height="236" fill="#E3F2FD"/>' +
+      '<path d="M0 0 H400 V14 Q330 34 262 20 T150 12 T60 44 T0 86 Z" fill="#F1EFE6"/>' +
+      '<path d="' + outline + '" fill="#F4F8EC" stroke="#A5D6A7" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="318" cy="52" rx="26" ry="7" fill="#F4F8EC" stroke="#A5D6A7" stroke-width="2" transform="rotate(-8 318 52)"/><ellipse cx="374" cy="64" rx="14" ry="10" fill="#F4F8EC" stroke="#A5D6A7" stroke-width="2"/><ellipse cx="212" cy="214" rx="18" ry="6" fill="#F4F8EC" stroke="#A5D6A7" stroke-width="2"/>' +
+      patches + pins;
+  }
+  function show(index) {
+    selected = index;
+    const site = SITES[index];
+    if (progress.sitesSeen.indexOf(site.id) < 0) { progress.sitesSeen.push(site.id); saveProgress(); }
+    draw();
+    Array.prototype.forEach.call(buttons.children, function (button, buttonIndex) {
+      button.setAttribute('aria-pressed', buttonIndex === index ? 'true' : 'false');
+    });
+    card.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true">' + site.icon + '</svg><div><h4>' + (index + 1) + '. ' + escapeHtml(site.name) + '</h4><dl><dt>The habitat</dt><dd>' + escapeHtml(site.habitat) + '</dd><dt>Living things</dt><dd>' + escapeHtml(site.living) + '</dd><dt>How protecting it helps</dt><dd>' + escapeHtml(site.help) + '</dd></dl></div>';
+  }
+  buttons.innerHTML = SITES.map(function (site, index) {
+    return '<button class="site-button" type="button" data-site="' + index + '" aria-pressed="false"><b>' + (index + 1) + '</b><span>' + escapeHtml(site.name) + '</span></button>';
+  }).join('');
+  buttons.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-site]');
+    if (button) show(Number(button.dataset.site));
+  });
+  scene.addEventListener('click', function (event) {
+    const pin = event.target.closest('[data-site]');
+    if (pin) show(Number(pin.dataset.site));
+  });
+  scene.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const pin = event.target.closest('[data-site]');
+    if (!pin) return;
+    event.preventDefault();
+    const index = Number(pin.dataset.site);
+    show(index);
+    const again = scene.querySelector('[data-site="' + index + '"]');
+    if (again) again.focus();
+  });
+  show(0);
+  window.ConceptApp.map = { selected: function () { return selected; } };
+}
+
+/* ============================================================
+   Section 7: the 3Rs and sources of energy
+   ============================================================ */
+const SAVE_TIPS = [
+  { name: 'Save water', text: 'Turn off the tap while you brush your teeth. Take shorter showers. Use the water from washing rice to water the plants.', icon: NEEDS[1].icon },
+  { name: 'Save electricity', text: 'Switch off the lights, fans and air-conditioners when no one is in the room.', icon: NEEDS[4].icon },
+  { name: 'Burn less fuel', text: 'Walk, cycle, or take the bus or train instead of going by car.', icon: '<circle cx="11" cy="28" r="6" fill="none" stroke="#42A5F5" stroke-width="2.4"/><circle cx="29" cy="28" r="6" fill="none" stroke="#42A5F5" stroke-width="2.4"/><path d="M11 28 L17 16 H26 L29 28 M17 16 L22 28 H11 M24 11 h5" fill="none" stroke="#1565C0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' }
+];
+const ENERGY_SOURCES = {
+  fossil: {
+    label: 'Burning fossil fuels in a power station',
+    facts: [
+      { mark: 'i', kind: 'is-info', title: 'How it works', text: 'Coal, oil or natural gas is burnt in a power station to make electricity.' },
+      { mark: '✗', kind: 'is-bad', title: 'Will it run out?', text: 'Yes. Fossil fuels are being used up much faster than they form.' },
+      { mark: '✗', kind: 'is-bad', title: 'Carbon dioxide given out?', text: 'Yes. Burning the fuel gives out carbon dioxide and smoke. This adds to global warming and air pollution.' }
+    ]
+  },
+  solar: {
+    label: 'Solar panels on the roof of a block of flats',
+    facts: [
+      { mark: 'i', kind: 'is-info', title: 'How it works', text: 'Solar panels use light from the Sun to make electricity.' },
+      { mark: '✓', kind: 'is-good', title: 'Will it run out?', text: 'No. The Sun keeps shining, so solar energy is renewable.' },
+      { mark: '✓', kind: 'is-good', title: 'Carbon dioxide given out?', text: 'No. Nothing is burnt, so no carbon dioxide is given out when the panels make electricity.' }
+    ]
+  },
+  wind: {
+    label: 'Wind turbines on a hill',
+    facts: [
+      { mark: 'i', kind: 'is-info', title: 'How it works', text: 'The wind turns the blades of a wind turbine to make electricity.' },
+      { mark: '✓', kind: 'is-good', title: 'Will it run out?', text: 'No. The wind keeps blowing, so wind energy is renewable.' },
+      { mark: '✓', kind: 'is-good', title: 'Carbon dioxide given out?', text: 'No. Nothing is burnt, so no carbon dioxide is given out when the turbines make electricity.' }
+    ]
+  }
+};
+function energySceneSvg(source) {
+  if (source === 'fossil') {
+    return '<rect width="360" height="210" fill="#F1F3F4"/><rect y="170" width="360" height="40" fill="#DDE3D5"/>' +
+      '<g class="smoke-puff"><circle cx="120" cy="62" r="13" fill="#8E8E8E" opacity="0.8"/><circle cx="140" cy="42" r="18" fill="#8E8E8E" opacity="0.65"/><circle cx="170" cy="26" r="22" fill="#8E8E8E" opacity="0.5"/><circle cx="176" cy="70" r="12" fill="#8E8E8E" opacity="0.8"/><circle cx="198" cy="52" r="17" fill="#8E8E8E" opacity="0.6"/><circle cx="230" cy="38" r="21" fill="#8E8E8E" opacity="0.45"/></g>' +
+      '<rect x="106" y="70" width="22" height="100" fill="#B0BEC5"/><rect x="106" y="70" width="22" height="9" fill="#E57373"/><rect x="164" y="80" width="22" height="90" fill="#B0BEC5"/><rect x="164" y="80" width="22" height="9" fill="#E57373"/>' +
+      '<rect x="60" y="118" width="170" height="52" fill="#ECEFF1" stroke="#90A4AE" stroke-width="1.5"/><rect x="76" y="132" width="20" height="14" fill="#CFD8DC"/><rect x="134" y="132" width="20" height="14" fill="#CFD8DC"/><rect x="194" y="132" width="20" height="14" fill="#CFD8DC"/>' +
+      '<path d="M250 170 q30 -44 62 0 z" fill="#424242"/><circle cx="270" cy="160" r="4" fill="#616161"/><circle cx="292" cy="156" r="4" fill="#616161"/><circle cx="282" cy="146" r="4" fill="#616161"/>' +
+      co2Badge(266, 40) + co2Badge(300, 76) + co2Badge(60, 44);
+  }
+  if (source === 'solar') {
+    let rays = '';
+    for (let index = 0; index < 4; index += 1) rays += '<path d="M' + (278 - index * 10) + ' ' + (62 + index * 6) + ' L' + (190 - index * 30) + ' ' + (98 - index * 1) + '" stroke="#FBC02D" stroke-width="2.2" stroke-dasharray="6 5" stroke-linecap="round"/>';
+    let windows = '';
+    for (let row = 0; row < 3; row += 1) for (let col = 0; col < 6; col += 1) windows += '<rect x="' + (74 + col * 30) + '" y="' + (122 + row * 17) + '" width="16" height="10" fill="#BBDEFB"/>';
+    let panels = '';
+    for (let index = 0; index < 5; index += 1) panels += '<path d="M' + (70 + index * 36) + ' 108 l8 -14 h26 l-8 14 z" fill="#1E88E5" stroke="#0D47A1" stroke-width="1.2"/><path d="M' + (87 + index * 36) + ' 94 l-8 14" stroke="#90CAF9" stroke-width="1"/>';
+    return '<rect width="360" height="210" fill="#EAF6FF"/><rect y="174" width="360" height="36" fill="#DCEBCF"/>' +
+      '<circle cx="304" cy="46" r="24" fill="#FFD54F"/><g stroke="#FFD54F" stroke-width="3.5" stroke-linecap="round"><path d="M304 10 V2 M340 46 H348 M330 20 L336 14 M330 72 L336 78 M304 82 V90 M278 20 L272 14"/></g>' + rays +
+      '<rect x="60" y="108" width="196" height="66" fill="#FAFAFA" stroke="#B0BEC5" stroke-width="1.5"/>' + windows + panels;
+  }
+  const turbine = function (x, baseY, height) {
+    const hubY = baseY - height;
+    return '<path d="M' + (x - 3) + ' ' + baseY + ' L' + (x - 1.5) + ' ' + hubY + ' h3 L' + (x + 3) + ' ' + baseY + ' Z" fill="#CFD8DC" stroke="#90A4AE"/>' +
+      '<g class="turbine-blades"><circle cx="' + x + '" cy="' + hubY + '" r="38" fill="none"/><path d="M' + x + ' ' + hubY + ' l-4 -36 q4 -4 8 0 z" fill="#FAFAFA" stroke="#90A4AE"/><path d="M' + x + ' ' + hubY + ' l-4 -36 q4 -4 8 0 z" fill="#FAFAFA" stroke="#90A4AE" transform="rotate(120 ' + x + ' ' + hubY + ')"/><path d="M' + x + ' ' + hubY + ' l-4 -36 q4 -4 8 0 z" fill="#FAFAFA" stroke="#90A4AE" transform="rotate(240 ' + x + ' ' + hubY + ')"/></g><circle cx="' + x + '" cy="' + hubY + '" r="4" fill="#78909C"/>';
+  };
+  return '<rect width="360" height="210" fill="#EAF6FF"/><path d="M0 176 Q90 132 190 160 T360 150 V210 H0 Z" fill="#CDE8C5"/>' +
+    '<path d="M16 60 h50 M30 78 h64 M10 98 h40" stroke="#90CAF9" stroke-width="3" stroke-linecap="round"/>' +
+    turbine(140, 158, 84) + turbine(262, 152, 70);
+}
+function startThreeRs() {
+  createSorter(byId('threeRsSorter'), {
+    bins: [{ id: 'reduce', title: 'Reduce', sub: 'use less' }, { id: 'reuse', title: 'Reuse', sub: 'use it again' }, { id: 'recycle', title: 'Recycle', sub: 'make it into something new' }],
+    cards: [
+      { text: 'Wash an empty jam jar and use it to hold pencils.', bin: 'reuse', why: 'Reuse. The jar is used again instead of being thrown away.', hint: 'The same jar is being used again.' },
+      { text: 'Print on both sides of the paper.', bin: 'reduce', why: 'Reduce. Less paper is used, so fewer trees are cut down.', hint: 'How many sheets of paper are needed now?' },
+      { text: 'Put used drink cans into the recycling bin.', bin: 'recycle', why: 'Recycle. The metal is melted and made into new things.', hint: 'The cans will be collected and made into new things.' },
+      { text: 'Pass the clothes you have outgrown to a younger cousin.', bin: 'reuse', why: 'Reuse. The clothes are worn again by someone else.', hint: 'The same clothes are worn again.' },
+      { text: 'Take only as much food as you can finish.', bin: 'reduce', why: 'Reduce. Less food is wasted.', hint: 'Less food is taken and less is thrown away.' },
+      { text: 'Send old newspapers to be made into new paper.', bin: 'recycle', why: 'Recycle. Used paper is made into new paper, so fewer trees are cut down.', hint: 'The old paper is made into something new.' },
+      { text: 'Take a shorter shower.', bin: 'reduce', why: 'Reduce. Less water is used.', hint: 'Less water is used.' },
+      { text: 'Use the blank side of used paper for rough work.', bin: 'reuse', why: 'Reuse. The same sheet of paper is used a second time.', hint: 'The same sheet is used a second time.' },
+      { text: 'Collect glass bottles so the glass can be melted to make new bottles.', bin: 'recycle', why: 'Recycle. The used glass is made into new bottles.', hint: 'The glass is melted and made into something new.' }
+    ],
+    doneText: 'All sorted. Reduce first, then reuse, then recycle what is left.'
+  });
+  byId('saveGrid').innerHTML = SAVE_TIPS.map(function (tip) {
+    return '<div class="need-card"><svg viewBox="0 0 40 40" aria-hidden="true">' + tip.icon + '</svg><strong>' + tip.name + '</strong>' + tip.text + '</div>';
+  }).join('');
+}
+function startEnergy() {
+  const tabs = byId('energyTabs');
+  const scene = byId('energyScene');
+  const facts = byId('energyFacts');
+  function show(source) {
+    const data = ENERGY_SOURCES[source];
+    setPressed(tabs, 'data-source', source);
+    scene.innerHTML = energySceneSvg(source);
+    scene.setAttribute('aria-label', data.label);
+    facts.innerHTML = data.facts.map(function (fact) {
+      return '<li><span class="fact-mark ' + fact.kind + '" aria-hidden="true">' + fact.mark + '</span><span><small>' + fact.title + '</small>' + fact.text + '</span></li>';
+    }).join('');
+  }
+  tabs.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-source]');
+    if (button) show(button.dataset.source);
+  });
+  show('fossil');
+}
+
+/* ============================================================
+   Quick checks and quiz
+   ============================================================ */
+const QUICK_CHECKS = {
+  'we-depend': {
+    question: 'A wooden chair, a cotton shirt and a sheet of paper are all made in factories. How do they show that humans depend on the environment?',
+    options: [
+      { text: 'They do not. Things made in factories do not come from the environment.', feedback: 'A factory only changes materials into useful things. Where do the wood and the cotton come from?' },
+      { text: 'They are all made from materials that we get from plants.', correct: true, feedback: 'Wood and paper come from trees and cotton comes from cotton plants. The environment gives us the materials.' },
+      { text: 'They are all sources of energy for humans.', feedback: 'We do not use a chair, a shirt or paper to get energy. Think about what they are made of.' },
+      { text: 'They are all food for humans.', feedback: 'None of them can be eaten. Think about what they are made of.' }
+    ]
+  },
+  'natural-resources': {
+    question: 'Fossil fuels are still forming under the ground today. Why do scientists say that they will run out?',
+    options: [
+      { text: 'Fossil fuels cannot be burnt more than once.', feedback: 'That is true, but it does not explain why there will be none left in the ground.' },
+      { text: 'Fossil fuels turn into fish and forests.', feedback: 'Fossil fuels do not turn into living things.' },
+      { text: 'We use them much faster than they form.', correct: true, feedback: 'Fossil fuels take millions of years to form. We burn them far faster than that, so they are being depleted.' },
+      { text: 'Fossil fuels form faster than we use them.', feedback: 'If that were true, there would be more and more fossil fuels. They take millions of years to form.' }
+    ]
+  },
+  'deforestation': {
+    question: 'A forest on a hill is cleared. After heavy rain, the river at the bottom of the hill turns brown. Why?',
+    options: [
+      { text: 'There are no roots to hold the soil, so the rain washes the soil into the river.', correct: true, feedback: 'This is soil erosion. The roots of the trees used to hold the soil together.' },
+      { text: 'The trees no longer take in carbon dioxide, so the river turns brown.', feedback: 'It is true that less carbon dioxide is taken in, but carbon dioxide does not make a river brown.' },
+      { text: 'The animals that lost their habitat moved into the river.', feedback: 'Animals do lose their habitat, but that does not turn the water brown. Think about the bare soil.' },
+      { text: 'Fewer trees give out less oxygen, so the water gets dirty.', feedback: 'Less oxygen is given out, but that does not make the river brown. What does the rain carry downhill?' }
+    ]
+  },
+  'pollution': {
+    question: 'Oil from a damaged ship covers the surface of the sea. Why do the water plants below the oil die?',
+    options: [
+      { text: 'The oil makes the water too warm for the plants.', feedback: 'The oil does not heat the water. Think about what plants need to make food.' },
+      { text: 'The plants take in the oil as food.', feedback: 'Plants make their own food. What do they need from above the water to do this?' },
+      { text: 'The oil causes haze above the sea.', feedback: 'Haze is caused by smoke in the air, not by oil on the sea.' },
+      { text: 'The oil blocks sunlight, so the plants cannot make food.', correct: true, feedback: 'Plants need light to make food. Without sunlight, the water plants cannot make food, so they die.' }
+    ]
+  },
+  'global-warming': {
+    question: 'How does cutting down forests lead to global warming?',
+    options: [
+      { text: 'Fewer trees give out less heat, so the air becomes warmer.', feedback: 'Trees do not warm or cool the Earth by giving out heat. Think about the gas that trees take in.' },
+      { text: 'Fewer trees take in less carbon dioxide. More carbon dioxide stays in the air and traps more heat.', correct: true, feedback: 'More carbon dioxide in the air traps more heat, so the Earth becomes warmer.' },
+      { text: 'Fewer trees give out more oxygen, and oxygen traps heat.', feedback: 'Fewer trees give out less oxygen, not more. The gas that traps heat is carbon dioxide.' },
+      { text: 'The soil that is washed away traps heat in the rivers.', feedback: 'Soil erosion is another effect of deforestation, but it does not cause global warming.' }
+    ]
+  },
+  'conservation': {
+    question: 'A wetland where an endangered bird lives is made into a nature reserve. How does this help the bird?',
+    options: [
+      { text: 'The birds are moved to a zoo, so the wetland can be built on.', feedback: 'In a nature reserve, the habitat is kept and no one may build on it.' },
+      { text: 'The birds no longer need food because they are protected.', feedback: 'All animals need food. What does the protected wetland still give the birds?' },
+      { text: 'Its habitat is protected, so it has food and shelter. It can reproduce and its population can increase.', correct: true, feedback: 'Protecting the habitat protects the food and shelter that the bird needs to survive and reproduce.' },
+      { text: 'More trees are cut down so the birds have more space to fly.', feedback: 'Cutting down the trees would destroy the habitat. A nature reserve protects it.' }
+    ]
+  },
+  'three-rs': {
+    question: 'A school puts solar panels on its roof and uses less electricity from the power station. How does this help the environment?',
+    options: [
+      { text: 'Solar panels take in carbon dioxide from the air, like trees.', feedback: 'Solar panels do not take in carbon dioxide. Think about what is burnt at the power station.' },
+      { text: 'Solar panels make the Sun shine for longer each day.', feedback: 'Solar panels cannot change the Sun. They only use its light.' },
+      { text: 'Solar panels recycle the electricity that the school has used.', feedback: 'Electricity cannot be collected and recycled like paper or cans.' },
+      { text: 'Less fossil fuel is burnt, so less carbon dioxide is given out.', correct: true, feedback: 'Solar energy is renewable and nothing is burnt, so less carbon dioxide is added to the air.' }
+    ]
+  }
+};
+const QUIZ_ITEMS = [
+  { question: 'Which of these is a <u>negative</u> impact of humans on the environment?',
+    options: ['Replanting trees on cleared land', 'Setting up a nature reserve', 'Clearing a forest to build a factory', 'Recycling used paper'], answer: 2,
+    explain: 'Clearing a forest destroys the habitat of the plants and animals that live there. The other three are positive impacts.' },
+  { question: 'A large forest is cut down. Which change is most likely to happen?',
+    options: ['The animals that lived there lose their habitat and food.', 'More oxygen is given out in that area.', 'The soil is held together more firmly.', 'More carbon dioxide is taken in from the air.'], answer: 0,
+    explain: 'With fewer trees, animals lose food and shelter, less oxygen is given out, less carbon dioxide is taken in, and the soil is washed away more easily.' },
+  { question: 'Every year, fishermen catch the fish in a sea faster than the fish can reproduce. What will happen to the population of fish over many years?',
+    options: ['It will stay the same.', 'It will increase.', 'It will increase, then stay the same.', 'It will decrease.'], answer: 3,
+    explain: 'This is overfishing. More fish are removed than are replaced by young fish, so the population decreases.' },
+  { question: 'Haze is a kind of',
+    options: ['water pollution caused by oil spills.', 'air pollution caused by smoke from burning forests.', 'land pollution caused by litter.', 'air pollution caused by solar panels.'], answer: 1,
+    explain: 'Burning forests gives out a lot of smoke. The smoke in the air causes haze, which is air pollution.' },
+  { question: 'Which of these is an effect of global warming?',
+    options: ['Ice melts and sea levels rise.', 'Fossil fuels form more quickly.', 'There is less carbon dioxide in the air.', 'Forests grow back on cleared land.'], answer: 0,
+    explain: 'As the Earth becomes warmer, ice melts. The water flows into the sea, so sea levels rise and some habitats are lost.' },
+  { question: 'In a grassland, the food chain is: grass → grasshoppers → frogs → snakes. The grassland is cleared to build houses. What happens to the frogs?',
+    options: ['Their population increases because there are fewer snakes.', 'Their population stays the same because frogs do not eat grass.', 'Their population decreases because there are fewer grasshoppers to eat.', 'Their population increases because there is more space.'], answer: 2,
+    explain: 'With less grass, the population of grasshoppers decreases. The frogs then have less food, so their population decreases too.' },
+  { question: 'Mei washes an empty biscuit tin and uses it to store her art materials. Which of the 3Rs is this?',
+    options: ['Reduce', 'Reuse', 'Recycle', 'None of them'], answer: 1,
+    explain: 'The tin is used again instead of being thrown away. That is reuse. Recycling would mean melting the metal to make something new.' },
+  { question: 'Why is solar energy better for the environment than energy from burning coal?',
+    options: ['Solar energy is renewable, and using it does not give out carbon dioxide.', 'Solar energy can only be used at night.', 'Burning coal gives out oxygen, which pollutes the air.', 'Coal will never run out, but the Sun will run out soon.'], answer: 0,
+    explain: 'The Sun will not run out, and nothing is burnt when solar panels make electricity, so no carbon dioxide is given out.' }
+];
+
+function startQuickChecks() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-quick-check]'), function (container) {
+    const sectionId = container.dataset.quickCheck;
+    const config = QUICK_CHECKS[sectionId];
+    if (!config) return;
+    startWidget('quick-check:' + sectionId, function () {
+      renderQuickCheck(container, config, function () { markSectionDone(sectionId); });
+    });
+  });
+}
+
+function startQuiz() {
+  const list = byId('quizList');
+  const result = byId('quizResult');
+  const scoreText = byId('quizScore');
+  const comment = byId('quizComment');
+  const letters = ['A', 'B', 'C', 'D'];
+  let answered = 0;
+  let score = 0;
+
+  function build() {
+    answered = 0;
+    score = 0;
+    result.hidden = true;
+    list.innerHTML = QUIZ_ITEMS.map(function (item, itemIndex) {
+      return '<div class="quiz-item" data-item="' + itemIndex + '"><div class="quiz-number">Question ' + (itemIndex + 1) + ' of ' + QUIZ_ITEMS.length + '</div>' +
+        '<div class="question-text">' + item.question + '</div><div class="option-list">' + item.options.map(function (option, optionIndex) {
+          return '<button class="option-button" type="button" data-option="' + optionIndex + '"><span class="option-letter">' + letters[optionIndex] + '</span><span>' + option + '</span></button>';
+        }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div></div>';
+    }).join('');
+  }
+  list.addEventListener('click', function (event) {
+    const button = event.target.closest('.option-button');
+    if (!button || button.disabled) return;
+    const itemElement = button.closest('[data-item]');
+    const item = QUIZ_ITEMS[Number(itemElement.dataset.item)];
+    const chosen = Number(button.dataset.option);
+    const buttons = itemElement.querySelectorAll('.option-button');
+    Array.prototype.forEach.call(buttons, function (other) { other.disabled = true; });
+    buttons[item.answer].classList.add('is-correct');
+    const isRight = chosen === item.answer;
+    if (isRight) { score += 1; } else { button.classList.add('is-wrong'); shakeElement(button); }
+    itemElement.querySelector('.feedback-slot').innerHTML = feedbackHtml(isRight, (isRight ? '<strong>Correct!</strong> ' : '<strong>The answer is ' + letters[item.answer] + '.</strong> ') + item.explain);
+    answered += 1;
+    if (answered === QUIZ_ITEMS.length) {
+      scoreText.textContent = score + ' / ' + QUIZ_ITEMS.length;
+      comment.textContent = score === QUIZ_ITEMS.length ? 'Full marks! You know how humans affect the environment, and how to care for it.' : (score >= 6 ? 'Well done. Read the explanations for the ones you missed.' : 'Good effort. Go back to the sections for the questions you missed, then try again.');
+      result.hidden = false;
+      if (progress.quizBest === null || score > progress.quizBest) progress.quizBest = score;
+      markSectionDone('check-yourself');
+      saveProgress();
+    }
+  });
+  byId('quizRetry').addEventListener('click', function () {
+    build();
+    const section = byId('check-yourself');
+    if (section && section.scrollIntoView) section.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  });
+  build();
+}
+
+function startNavigation() {
+  const nav = byId('sectionNav');
+  const chips = {};
+  Array.prototype.forEach.call(nav.querySelectorAll('[data-nav]'), function (chip) { chips[chip.dataset.nav] = chip; });
+  function setActive(sectionId) {
+    Object.keys(chips).forEach(function (id) {
+      const isActive = id === sectionId;
+      chips[id].classList.toggle('is-active', isActive);
+      if (isActive) {
+        chips[id].setAttribute('aria-current', 'true');
+        const target = chips[id].offsetLeft - (nav.clientWidth - chips[id].offsetWidth) / 2;
+        if (nav.scrollTo) nav.scrollTo({ left: Math.max(0, target), behavior: reducedMotion ? 'auto' : 'smooth' });
+        else nav.scrollLeft = Math.max(0, target);
+      } else {
+        chips[id].removeAttribute('aria-current');
+      }
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { if (entry.isIntersecting) setActive(entry.target.id); });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    SECTION_IDS.forEach(function (sectionId) { const section = byId(sectionId); if (section) observer.observe(section); });
+  }
+  byId('printButton').addEventListener('click', function () { window.print(); });
+}
+
+/* ============================================================
+   Start everything
+   ============================================================ */
+function startApp() {
+  loadProgress();
+  startWidget('progress', refreshProgress);
+  startWidget('navigation', startNavigation);
+  startWidget('needs', startNeeds);
+  startWidget('fishing', startFishing);
+  startWidget('forest', startForest);
+  startWidget('soil-erosion', startErosion);
+  startWidget('pollution', startPollution);
+  startWidget('warming', startWarming);
+  startWidget('food-chain', startChain);
+  startWidget('map', startMap);
+  startWidget('three-rs', startThreeRs);
+  startWidget('energy', startEnergy);
+  startWidget('quick-checks', startQuickChecks);
+  startWidget('quiz', startQuiz);
+  startWidget('hash-jump', jumpToHash);
+}
+function jumpToHash() {
+  const sectionId = decodeURIComponent((window.location.hash || '').slice(1));
+  if (SECTION_IDS.indexOf(sectionId) < 0) return;
+  const target = byId(sectionId);
+  const jump = function () { try { target.scrollIntoView({ behavior: 'instant', block: 'start' }); } catch (error) { target.scrollIntoView(true); } };
+  jump();
+  if (window.requestAnimationFrame) window.requestAnimationFrame(jump);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startApp);
+else startApp();
+})();
+</script>
+</body>
+</html>

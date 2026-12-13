@@ -1,0 +1,114 @@
+{
+  "slug": "food-chains-webs",
+  "level": "P6",
+  "title": "Food Chains and Food Webs",
+  "cerTopic": "Food Chains and Webs",
+  "tagline": "Energy from the Sun passes from producers to consumers along food chains, and food chains connect to form food webs.",
+  "notes": [
+    {
+      "heading": "Energy from the Sun",
+      "points": [
+        "The **Sun** is the main source of energy for living things.",
+        "Plants use **light energy** from the Sun to make food.",
+        "When one living thing eats another, **energy passes** from the food to the living thing that eats it."
+      ],
+      "inApp": "Section 1: press Next step to follow the energy from the Sun to the eagle."
+    },
+    {
+      "heading": "Producers and consumers",
+      "points": [
+        "A **producer** makes its own food. Plants are producers: they make food using light energy from the Sun.",
+        "A **consumer** cannot make its own food. Animals are consumers: they get energy by eating plants or other animals.",
+        "A **herbivore** eats **plants only**. A **carnivore** eats **animals only**. An **omnivore** eats **both plants and animals**."
+      ],
+      "inApp": "Section 2: sort the animals into herbivores, carnivores and omnivores by what they eat."
+    },
+    {
+      "heading": "Decomposers",
+      "points": [
+        "**Decomposers** are **bacteria** and **fungi** (such as mushrooms and moulds).",
+        "They **break down dead matter and waste** into simpler substances.",
+        "This **returns nutrients to the soil**. Plants take in the nutrients to grow well."
+      ],
+      "inApp": "Section 3: play the time-lapse of a dead leaf, then switch the decomposers off and compare."
+    },
+    {
+      "heading": "Food chains",
+      "points": [
+        "A **food chain** shows how energy passes from one living thing to the next.",
+        "A food chain **always starts with a producer**. The Sun is not written in a food chain.",
+        "The arrow (→) means **\"is eaten by\"**. It points **from the food to the animal that eats it**, which is the **direction in which energy passes**.",
+        "Example: grass → grasshopper → frog → snake → eagle."
+      ],
+      "inApp": "Section 4: tap each organism in the food chain, then build three food chains with the arrows pointing the correct way."
+    },
+    {
+      "heading": "Predator and prey",
+      "points": [
+        "A **predator** is an animal that hunts other animals for food. The **prey** is the animal that is hunted and eaten.",
+        "An animal can be **both a predator and prey**. The frog is a predator of the grasshopper and the prey of the snake.",
+        "An animal that eats only plants is not a predator. A plant is not called prey."
+      ],
+      "inApp": "Section 5: tap the predator or the prey in the food chain for each question."
+    },
+    {
+      "heading": "Food webs",
+      "points": [
+        "A **food web** is made up of two or more **food chains that are connected**.",
+        "To count the food chains: **start at each producer** and follow every path of arrows until you reach an animal that is **not eaten by anything else** in the web.",
+        "Each different path is **one food chain**. An organism can be part of more than one food chain."
+      ],
+      "inApp": "Section 6: light up each food chain in the field food web, then count the chains in three more food webs."
+    },
+    {
+      "heading": "When one population changes",
+      "points": [
+        "Living things in a food web **depend on one another** for food. A change in one **population** affects the others.",
+        "If an organism is **removed**: the population of its **food increases** at first (fewer are eaten), and the population of the **animals that eat it decreases** (less food).",
+        "Then the change passes on. Example: no snakes → **more frogs at first** → more grasshoppers are eaten, so the **grasshoppers decrease later on**.",
+        "Explain the changes **in order, one link at a time**."
+      ],
+      "inApp": "Section 7: remove any organism from the food web, or increase its population, and read what happens at first and later on."
+    }
+  ],
+  "keywords": [
+    { "term": "Sun", "meaning": "The main source of energy for living things." },
+    { "term": "light energy", "meaning": "The energy from the Sun that plants use to make food." },
+    { "term": "producer", "meaning": "A living thing that makes its own food. Plants are producers." },
+    { "term": "consumer", "meaning": "A living thing that cannot make its own food. It gets energy by eating plants or animals." },
+    { "term": "herbivore", "meaning": "An animal that eats plants only." },
+    { "term": "carnivore", "meaning": "An animal that eats animals only." },
+    { "term": "omnivore", "meaning": "An animal that eats both plants and animals." },
+    { "term": "decomposers", "meaning": "Bacteria and fungi. They break down dead matter and waste." },
+    { "term": "fungi", "meaning": "Decomposers such as mushrooms and moulds." },
+    { "term": "nutrients", "meaning": "Substances in the soil that plants take in to grow well. Decomposers return them to the soil." },
+    { "term": "food chain", "meaning": "Shows how energy passes from a producer to one consumer after another." },
+    { "term": "is eaten by", "meaning": "What the arrow in a food chain means. It points from the food to the animal that eats it." },
+    { "term": "predator", "meaning": "An animal that hunts other animals for food." },
+    { "term": "prey", "meaning": "An animal that is hunted and eaten by a predator." },
+    { "term": "food web", "meaning": "Two or more food chains that are connected." },
+    { "term": "population", "meaning": "All the organisms of one kind living in a place." }
+  ],
+  "recall": [
+    { "sentence": "The main source of energy for living things is the ____.", "answer": "Sun" },
+    { "sentence": "Plants make their own food using ____ from the Sun.", "answer": "light energy" },
+    { "sentence": "A food chain always starts with a ____.", "answer": "producer" },
+    { "sentence": "An animal cannot make its own food, so it is a ____.", "answer": "consumer" },
+    { "sentence": "A grasshopper eats plants only, so it is a ____.", "answer": "herbivore" },
+    { "sentence": "An eagle eats animals only, so it is a ____.", "answer": "carnivore" },
+    { "sentence": "A chicken eats both grains and worms, so it is an ____.", "answer": "omnivore" },
+    { "sentence": "Bacteria and fungi are ____. They break down dead matter and waste.", "answer": "decomposers" },
+    { "sentence": "Mushrooms and moulds are ____. They are decomposers.", "answer": "fungi" },
+    { "sentence": "When dead matter is broken down, ____ are returned to the soil for plants to take in.", "answer": "nutrients" },
+    { "sentence": "Grass → grasshopper → frog is an example of a ____.", "answer": "food chain" },
+    { "sentence": "The arrow (→) in a food chain means \"____\".", "answer": "is eaten by" },
+    { "sentence": "An animal that hunts other animals for food is called a ____.", "answer": "predator" },
+    { "sentence": "An animal that is hunted and eaten by a predator is called its ____.", "answer": "prey" },
+    { "sentence": "Two or more food chains that are connected form a ____.", "answer": "food web" },
+    { "sentence": "When all the snakes are removed, fewer frogs are eaten, so the ____ of frogs increases at first.", "answer": "population" }
+  ],
+  "shots": {
+    "1": "A food chain: light energy from the Sun is used by grass, the producer. Each arrow means \"is eaten by\", so energy passes from the grass to the grasshopper, the frog, the snake and then the eagle. The frog is selected: it eats the grasshopper and is eaten by the snake.",
+    "2": "A field food web with all the snakes removed. At first, the frogs and mice increase and the eagles decrease. Later on, the grasshoppers decrease and the owls increase. The amount of grass could go either way: more mice eat more grass, but fewer grasshoppers eat less grass."
+  }
+}

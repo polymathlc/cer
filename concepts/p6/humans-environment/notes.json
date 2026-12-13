@@ -1,0 +1,116 @@
+{
+  "slug": "humans-environment",
+  "level": "P6",
+  "title": "Humans and the Environment",
+  "cerTopic": "Humans and the Environment",
+  "tagline": "We depend on the environment for everything we need. What we do can harm it, or help it.",
+  "notes": [
+    {
+      "heading": "We depend on the environment",
+      "points": [
+        "Humans depend on the **environment** for **food, water, air, materials and energy**.",
+        "The useful things we take from the environment are called **natural resources**, such as water, fish, forests and **fossil fuels** (coal, oil and natural gas)."
+      ],
+      "inApp": "Section 1: sort the cards into food, water, air, materials and energy."
+    },
+    {
+      "heading": "Depleting natural resources",
+      "points": [
+        "A natural resource is **depleted** when we use it **faster than it can be replaced**.",
+        "**Overfishing:** fish are caught **faster than they can reproduce**, so the population of fish **decreases**.",
+        "**Fossil fuels** take **millions of years** to form. We burn them much faster than they form, so they will run out.",
+        "Fresh water is limited. Wasting it leaves less clean water for people, plants and animals."
+      ],
+      "inApp": "Section 2: drag the slider to change the number of fish caught each year."
+    },
+    {
+      "heading": "Deforestation",
+      "points": [
+        "**Deforestation** is the cutting down of large areas of forest for wood and for space to build or farm.",
+        "Animals **lose their habitat and food**, so their **populations decrease**.",
+        "Fewer trees **take in less carbon dioxide** and **give out less oxygen**.",
+        "There are no roots to hold the soil, so rain washes the soil away. This is **soil erosion**."
+      ],
+      "inApp": "Section 3: clear the forest with the slider, then run the soil erosion fair test."
+    },
+    {
+      "heading": "Pollution",
+      "points": [
+        "**Air pollution:** burning fuels in factories and vehicles gives out smoke and harmful gases. Smoke from burning forests causes **haze**. People and animals find it hard to breathe.",
+        "**Water pollution:** an **oil spill** blocks sunlight, so water plants cannot make food and die. Oil coats the feathers of sea birds. Chemicals poison fish.",
+        "**Land pollution:** litter and chemicals on the land harm plants and animals. Animals may eat the litter and die."
+      ],
+      "inApp": "Section 4: tap each kind of pollution, then sort the causes into air, water or land."
+    },
+    {
+      "heading": "Global warming",
+      "points": [
+        "**Burning fossil fuels** gives out **carbon dioxide**. **Cutting down forests** means less carbon dioxide is taken in by trees.",
+        "More **carbon dioxide** in the air **traps more heat**, so the Earth becomes warmer. This is **global warming**.",
+        "**Ice melts** and **sea levels rise**. Low-lying land may be flooded and animals such as polar bears **lose their habitats**."
+      ],
+      "inApp": "Section 5: switch on the four choices and watch the carbon dioxide, the ice and the sea level."
+    },
+    {
+      "heading": "Conservation",
+      "points": [
+        "When a habitat is lost, the harm passes along the **food chain**: fewer plants, so less food for the plant-eaters, so less food for the animals that eat them.",
+        "**Conservation** is protecting living things and their habitats so that they are not lost.",
+        "A **nature reserve**, such as **Sungei Buloh Wetland Reserve**, protects habitats. **Endangered** animals keep their food and shelter, so they can reproduce.",
+        "**Reforestation** is planting new trees to replace those cut down. The trees give food and shelter, take in carbon dioxide and hold the soil."
+      ],
+      "inApp": "Section 6: step through the forest food chain, then tap the four nature reserves on the map."
+    },
+    {
+      "heading": "The 3Rs, saving and renewable energy",
+      "points": [
+        "**Reduce** (use less), **reuse** (use it again) and **recycle** (make used materials into new things). Fewer natural resources are depleted and there is less rubbish.",
+        "**Save water and electricity.** Using less electricity means less fossil fuel is burnt, so less carbon dioxide is given out.",
+        "**Renewable energy** comes from sources that **will not run out**, such as the **Sun** and the **wind**. Nothing is burnt, so no carbon dioxide is given out."
+      ],
+      "inApp": "Section 7: sort the actions into reduce, reuse or recycle, then compare the three sources of energy."
+    }
+  ],
+  "keywords": [
+    { "term": "environment", "meaning": "Everything around us: the air, the water, the land and all living things." },
+    { "term": "natural resources", "meaning": "Useful things we get from the environment, such as water, fish, forests and fossil fuels." },
+    { "term": "fossil fuels", "meaning": "Coal, oil and natural gas. They take millions of years to form and are burnt to give energy." },
+    { "term": "overfishing", "meaning": "Catching fish faster than they can reproduce." },
+    { "term": "deforestation", "meaning": "The cutting down of large areas of forest." },
+    { "term": "habitat", "meaning": "The place where a living thing lives. It gives the living thing food and shelter." },
+    { "term": "soil erosion", "meaning": "The washing away of soil by rain when there are no roots to hold the soil." },
+    { "term": "pollution", "meaning": "The adding of harmful substances to the air, the water or the land." },
+    { "term": "haze", "meaning": "Air pollution caused by smoke from burning forests." },
+    { "term": "oil spill", "meaning": "Oil that leaks from a ship into the sea and pollutes the water." },
+    { "term": "carbon dioxide", "meaning": "A gas given out when fuels are burnt. It traps heat. Plants take it in to make food." },
+    { "term": "global warming", "meaning": "The Earth becoming warmer because more carbon dioxide in the air traps more heat." },
+    { "term": "conservation", "meaning": "Protecting living things and their habitats so that they are not lost." },
+    { "term": "nature reserve", "meaning": "An area where plants and animals are protected, such as Sungei Buloh Wetland Reserve." },
+    { "term": "endangered", "meaning": "Describes a kind of living thing that has very few of its kind left." },
+    { "term": "reforestation", "meaning": "Planting new trees to replace the trees that were cut down." },
+    { "term": "recycle", "meaning": "To collect used materials so that they can be made into new things." },
+    { "term": "renewable energy", "meaning": "Energy from sources that will not run out, such as the Sun and the wind." }
+  ],
+  "recall": [
+    { "sentence": "Humans depend on the ____ for food, water, air, materials and energy.", "answer": "environment" },
+    { "sentence": "Water, fish, forests and coal are ____ that we get from the environment.", "answer": "natural resources" },
+    { "sentence": "Coal, oil and natural gas are ____. They are burnt to give us energy.", "answer": "fossil fuels" },
+    { "sentence": "Catching fish faster than they can reproduce is called ____.", "answer": "overfishing" },
+    { "sentence": "The cutting down of large areas of forest is called ____.", "answer": "deforestation" },
+    { "sentence": "When a forest is cleared, the animals lose their ____, which gave them food and shelter.", "answer": "habitat" },
+    { "sentence": "Without roots to hold the soil, rain washes the soil away. This is called ____.", "answer": "soil erosion" },
+    { "sentence": "The adding of harmful substances to the air, the water or the land is called ____.", "answer": "pollution" },
+    { "sentence": "Smoke from burning forests causes ____, which makes it hard to breathe and to see far.", "answer": "haze" },
+    { "sentence": "An ____ from a ship blocks sunlight from reaching water plants, so they cannot make food.", "answer": "oil spill" },
+    { "sentence": "Burning fossil fuels gives out ____, a gas that traps heat.", "answer": "carbon dioxide" },
+    { "sentence": "The Earth is becoming warmer because more heat is trapped. This is called ____.", "answer": "global warming" },
+    { "sentence": "Protecting living things and their habitats so that they are not lost is called ____.", "answer": "conservation" },
+    { "sentence": "Sungei Buloh Wetland Reserve is a ____, where the plants and animals are protected.", "answer": "nature reserve" },
+    { "sentence": "Planting new trees to replace the trees that were cut down is called ____.", "answer": "reforestation" },
+    { "sentence": "Energy from the Sun and the wind is called ____ because these sources will not run out.", "answer": "renewable energy" }
+  ],
+  "shots": {
+    "1": "Half of a forest has been cleared for a town. Only 10 of the 20 trees and 6 of the 12 animals are left. Less carbon dioxide is taken in, less oxygen is given out and more soil is washed into the river.",
+    "2": "The warming Earth with none of the four good choices switched on. A lot of carbon dioxide is added to the air and traps more heat (red arrows), so the ice on the land melts and the sea rises over the low-lying land."
+  }
+}

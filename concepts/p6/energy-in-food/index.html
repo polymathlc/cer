@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy in Food (Photosynthesis) | P6 Science | Polymath Learning Centre</title>
+<meta name="description" content="An interactive P6 Science lesson on photosynthesis: how plants use light energy, water, carbon dioxide and chlorophyll to make food, and how all food energy comes from the Sun.">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-ink: #1565C0;
+  --accent-bg: #E3F2FD;
+  --warm-ink: #C62828;
+  --warm-light: #FFCDD2;
+  --warm-bg: #FFF1F0;
+  --cool-ink: #1565C0;
+  --cool-bg: #E3F2FD;
+  --good-ink: #2E7D32;
+  --good-bg: #EDF7EE;
+  --good-border: #A5D6A7;
+  --bad-ink: #C62828;
+  --bad-bg: #FFF1F0;
+  --bad-border: #EF9A9A;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', sans-serif;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-family); color: var(--text-primary); background: var(--bg-primary); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+input, button, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--text-primary); color: #fff; padding: 8px 14px; border-radius: 0 0 8px 0; z-index: 50; }
+.skip-link:focus { left: 0; }
+
+/* ===== Header ===== */
+.page-header { padding: var(--space-lg) var(--space-md) var(--space-md); border-bottom: 1px solid var(--border-subtle); animation: fadeInUp 0.5s ease both; }
+.header-inner { max-width: 860px; margin: 0 auto; }
+.header-row { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.brand-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); }
+.level-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; padding: 3px 10px; border-radius: var(--radius-full); background: var(--accent-bg); color: var(--accent-ink); white-space: nowrap; }
+.print-button { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-primary); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-xs); transition: box-shadow var(--transition-base), transform var(--transition-base); }
+@media (hover: hover) { .print-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.page-title { font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-bottom: var(--space-sm); }
+.tagline { font-size: 1.05rem; color: var(--text-secondary); max-width: 640px; }
+.progress-row { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-lg); }
+.progress-track { flex: 1; height: 8px; background: var(--bg-tertiary); border-radius: var(--radius-full); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--accent-base); border-radius: var(--radius-full); transition: width 0.5s ease; }
+.progress-text { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ===== Section nav ===== */
+.section-nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border-subtle); }
+.section-nav-inner { max-width: 892px; margin: 0 auto; display: flex; gap: 8px; padding: 10px var(--space-md); overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.nav-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius-full); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); color: var(--text-secondary); font-size: 0.82rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast); }
+@media (hover: hover) { .nav-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.nav-chip.is-active { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip .chip-number { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.nav-chip.is-done .chip-number { color: var(--good-ink); }
+.nav-chip.is-done .chip-number::before { content: "\2713\00a0"; }
+
+/* ===== Sections ===== */
+main { padding: 0 var(--space-md); }
+.lesson-section { max-width: 860px; margin: 0 auto; padding: var(--space-2xl) 0 var(--space-lg); scroll-margin-top: 56px; border-bottom: 1px solid var(--border-subtle); }
+.lesson-section:last-of-type { border-bottom: none; }
+.section-head { display: flex; align-items: center; gap: 14px; max-width: 700px; margin: 0 auto var(--space-lg); }
+.section-number { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-light); color: var(--text-primary); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.section-heading { font-size: clamp(1.3rem, 4vw, 1.6rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
+.section-done-tag { display: none; margin-left: auto; font-size: 0.75rem; font-weight: 700; color: var(--good-ink); background: var(--good-bg); border-radius: var(--radius-full); padding: 4px 10px; white-space: nowrap; }
+.lesson-section.is-done .section-done-tag { display: inline-block; }
+.prose { max-width: 700px; margin: 0 auto var(--space-lg); font-size: 1.06rem; line-height: 1.75; color: var(--text-secondary); }
+.prose p + p { margin-top: var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.prose ul { margin: var(--space-sm) 0 0 1.2em; }
+.prose li { margin-bottom: 6px; }
+.term { padding: 1px 7px; background: var(--accent-bg); color: var(--accent-ink); border-radius: 5px; font-weight: 700; white-space: nowrap; }
+.term-warm { background: var(--warm-bg); color: var(--warm-ink); }
+.takeaway { max-width: 700px; margin: var(--space-lg) auto; padding: var(--space-md) var(--space-lg); background: var(--accent-bg); border-left: 4px solid var(--accent-base); border-radius: 0 var(--radius-md) var(--radius-md) 0; line-height: 1.7; }
+.takeaway-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.next-row { max-width: 700px; margin: var(--space-lg) auto 0; display: flex; justify-content: flex-end; }
+
+/* ===== Widget card ===== */
+.widget-card { max-width: 860px; margin: var(--space-lg) auto var(--space-xl); padding: var(--space-lg); background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.widget-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.widget-title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+.widget-hint { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: var(--space-md); }
+.widget-note { font-size: 0.92rem; color: var(--text-secondary); margin-top: var(--space-md); }
+.panel { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-md); }
+.live-message { background: var(--bg-primary); border: 1px solid var(--accent-light); border-radius: var(--radius-md); padding: 12px var(--space-md); font-size: 0.98rem; line-height: 1.6; margin-top: var(--space-md); }
+.live-message strong { font-weight: 700; }
+.split { display: grid; grid-template-columns: 1fr; gap: var(--space-lg); align-items: center; }
+@media (min-width: 700px) { .split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } .split.split-wide-left { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } .split.split-narrow-left { grid-template-columns: 220px minmax(0, 1fr); } }
+
+/* ===== Buttons ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 24px; min-height: 44px; border-radius: var(--radius-full); font-size: 0.98rem; font-weight: 700; border: none; text-decoration: none; color: var(--text-primary); transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); user-select: none; -webkit-user-select: none; }
+.btn-primary { background: var(--accent-light); box-shadow: var(--shadow-button); }
+@media (hover: hover) { .btn-primary:hover { background: #90CAF9; box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+@media (hover: hover) { .btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); } }
+.btn-small { padding: 7px 16px; min-height: 38px; font-size: 0.88rem; }
+.btn[disabled] { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--bg-tertiary); padding: 4px; border-radius: var(--radius-full); }
+.segmented button { border: none; background: transparent; padding: 8px 16px; min-height: 38px; border-radius: var(--radius-full); font-weight: 700; font-size: 0.9rem; color: var(--text-secondary); transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast); }
+.segmented button[aria-pressed="true"] { background: var(--bg-primary); color: var(--text-primary); box-shadow: var(--shadow-button); }
+
+/* ===== Sliders ===== */
+.slider-group { display: flex; flex-direction: column; gap: 6px; }
+.slider-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 0.88rem; font-weight: 700; color: var(--text-secondary); }
+.slider-value { font-size: 0.98rem; font-weight: 700; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+/* ===== Toggle switch ===== */
+.switch-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.switch { position: relative; flex: 0 0 auto; width: 52px; height: 30px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch .switch-track { position: absolute; inset: 0; border-radius: 999px; background: var(--border-medium); transition: background var(--transition-base); }
+.switch .switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-button); transition: transform var(--transition-base); }
+.switch input:checked + .switch-track { background: var(--accent-dark); }
+.switch input:checked + .switch-track::after { transform: translateX(22px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.switch-text { font-size: 0.95rem; line-height: 1.4; }
+.switch-text small { display: block; color: var(--text-tertiary); font-size: 0.82rem; }
+
+/* ===== Quick check and quiz ===== */
+.quick-check { max-width: 700px; margin: var(--space-xl) auto 0; padding: var(--space-lg); background: var(--bg-primary); border: 1.5px solid var(--accent-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quick-check-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 6px; }
+.question-text { font-size: 1.05rem; font-weight: 700; line-height: 1.45; margin-bottom: var(--space-md); }
+.option-list { display: grid; gap: 10px; }
+.option-button { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 12px 16px; min-height: 48px; background: var(--bg-primary); border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); font-size: 0.98rem; line-height: 1.45; transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .option-button:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); } }
+.option-button .option-letter { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.option-button.is-correct { border-color: var(--good-border); background: var(--good-bg); color: var(--text-primary); opacity: 1; }
+.option-button.is-correct .option-letter { background: var(--good-ink); color: #fff; }
+.option-button.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+.option-button.is-wrong .option-letter { background: var(--bad-ink); color: #fff; }
+.option-button[disabled] { cursor: default; }
+.option-button[disabled]:not(.is-correct):not(.is-wrong) { opacity: 0.6; }
+.feedback { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--space-md); padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.55; animation: fadeInUp 0.3s ease both; }
+.feedback.is-good { background: var(--good-bg); border: 1px solid var(--good-border); }
+.feedback.is-bad { background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.feedback-icon { flex: 0 0 auto; width: 24px; height: 24px; margin-top: 1px; }
+.feedback-icon path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawStroke 0.45s ease forwards 0.1s; }
+.feedback.is-good .feedback-icon path { stroke: var(--good-ink); }
+.feedback.is-bad .feedback-icon path { stroke: var(--bad-ink); }
+.shake { animation: shake 0.35s ease; }
+.quiz-item { max-width: 700px; margin: 0 auto var(--space-lg); padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quiz-number { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 6px; }
+.quiz-result { max-width: 700px; margin: 0 auto; padding: var(--space-lg); text-align: center; background: var(--accent-bg); border-radius: var(--radius-lg); }
+.quiz-score { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0 0 var(--space-md); }
+.mini-table th, .mini-table td { border: 1px solid var(--border-medium); padding: 6px 8px; text-align: center; font-weight: 400; }
+.mini-table th { background: var(--bg-tertiary); font-weight: 700; }
+
+/* ===== Sorter ===== */
+.sorter-pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; margin-bottom: var(--space-md); }
+.sort-card { padding: 9px 14px; min-height: 42px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.92rem; font-weight: 600; text-align: left; line-height: 1.35; box-shadow: var(--shadow-xs); transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .sort-card:hover { border-color: var(--accent-base); } }
+.sort-card[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); box-shadow: var(--shadow-button-hover); transform: translateY(-2px); }
+.sorter-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sort-bin { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left; padding: 12px; min-height: 96px; border-radius: var(--radius-md); border: 2px dashed var(--border-medium); background: var(--bg-primary); transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .sort-bin:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.sort-bin-title { font-weight: 700; font-size: 0.95rem; }
+.sort-bin-sub { font-size: 0.78rem; color: var(--text-tertiary); font-weight: 600; }
+.sort-bin-items { display: flex; flex-direction: column; gap: 5px; }
+.sort-placed { font-size: 0.84rem; line-height: 1.35; padding: 5px 9px; border-radius: 7px; background: var(--good-bg); border: 1px solid var(--good-border); animation: scaleIn 0.25s ease both; }
+.sorter-status { margin-top: var(--space-md); font-size: 0.95rem; min-height: 1.6em; }
+.sorter-status.is-bad { color: var(--bad-ink); }
+.sorter-status.is-good { color: var(--good-ink); font-weight: 700; }
+
+/* ===== Shared small parts ===== */
+.segmented { border-radius: 24px; }
+.big-reading { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.big-reading small { font-size: 0.95rem; font-weight: 700; color: var(--text-secondary); }
+.state-chip { display: inline-block; padding: 4px 12px; border-radius: var(--radius-full); background: var(--good-bg); color: var(--good-ink); font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+.state-chip.is-off { background: var(--bg-tertiary); color: var(--text-secondary); }
+.property-list { list-style: none; display: grid; gap: 8px; font-size: 0.96rem; font-weight: 700; }
+.property-list li { display: flex; gap: 10px; align-items: center; }
+.property-mark { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; }
+.property-mark.is-yes { background: var(--good-bg); color: var(--good-ink); border: 1px solid var(--good-border); }
+.property-mark.is-no { background: var(--bad-bg); color: var(--bad-ink); border: 1px solid var(--bad-border); }
+.choice-group { margin-top: 12px; }
+.choice-group-label { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-chip { padding: 8px 14px; min-height: 40px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-weight: 700; font-size: 0.9rem; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .choice-chip:hover:not([disabled]) { border-color: var(--accent-base); } }
+.choice-chip.is-correct { border-color: var(--good-border); background: var(--good-bg); }
+.choice-chip.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+.choice-chip[disabled] { cursor: default; }
+.choice-chip[disabled]:not(.is-correct):not(.is-wrong) { opacity: 0.55; }
+.scene-wrap { position: relative; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle); background: #F2F9FF; }
+.scene-wrap svg { width: 100%; height: auto; }
+.scene-label { position: absolute; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 16px; background: rgba(255,255,255,0.95); border: 1px solid var(--border-subtle); font-size: 0.82rem; font-weight: 700; line-height: 1.15; white-space: nowrap; box-shadow: var(--shadow-xs); pointer-events: none; transition: opacity var(--transition-base); }
+.scene-label b { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.scene-label small { display: block; font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); margin-top: 1px; }
+.k-light { background: #B26A00; }
+.k-water { background: #1565C0; }
+.k-gas { background: #455A64; }
+.k-food { background: #D84315; }
+.k-oxygen { background: #00796B; }
+@media (max-width: 520px) { .scene-label { font-size: 0.7rem; padding: 2px 7px 2px 2px; gap: 4px; } .scene-label b { width: 17px; height: 17px; font-size: 0.66rem; } .scene-label small { display: none; } }
+.side-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: start; }
+@media (min-width: 760px) { .side-layout { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+.side-stack { display: grid; gap: 12px; min-width: 0; }
+.panel-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-tertiary); margin-bottom: 6px; }
+
+/* ===== Section 1 and 4: energy trail ===== */
+.trail { display: flex; align-items: stretch; gap: 6px; margin-top: var(--space-md); }
+.trail-tile { flex: 1 1 0; min-width: 0; background: var(--bg-primary); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 6px; text-align: center; box-shadow: var(--shadow-xs); transition: border-color var(--transition-base), background var(--transition-base), opacity var(--transition-base); }
+.trail-tile svg { width: 52px; height: 52px; margin: 0 auto 6px; }
+.trail-name { display: block; font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+.trail-note { display: block; font-size: 0.78rem; color: var(--text-secondary); font-weight: 600; line-height: 1.3; margin-top: 2px; }
+.trail-tile.is-unknown { border-style: dashed; border-color: var(--border-medium); background: var(--bg-tertiary); box-shadow: none; }
+.trail-tile.is-unknown .trail-name { font-size: 1.6rem; color: var(--text-tertiary); line-height: 52px; }
+.trail-tile.is-new { animation: scaleIn 0.3s ease both; }
+.trail-tile.is-sun { border-color: #FFD54F; background: #FFFDE7; }
+.trail-tile.is-current { border-color: var(--accent-ink); background: var(--accent-bg); box-shadow: var(--shadow-button-hover); }
+.trail-tile.is-later { opacity: 0.4; }
+.trail-arrow { flex: 0 0 22px; align-self: center; width: 22px; height: 22px; color: var(--text-tertiary); }
+.energy-tag { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 10px; font-size: 0.72rem; font-weight: 700; line-height: 1.25; }
+.energy-tag.is-light { background: #FFF3C4; color: #7A5200; }
+.energy-tag.is-stored { background: #FFE8D6; color: #A63A00; }
+@media (max-width: 640px) {
+  .trail { flex-direction: column; }
+  .trail-tile { display: flex; align-items: center; gap: 12px; text-align: left; padding: 8px 12px; }
+  .trail-tile svg { margin: 0; width: 42px; height: 42px; flex: 0 0 auto; }
+  .trail-tile.is-unknown .trail-name { line-height: 42px; }
+  .trail-arrow { transform: rotate(90deg); flex-basis: 18px; height: 18px; }
+  .energy-tag { margin-top: 4px; }
+}
+.step-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: var(--space-md); }
+.step-count { font-size: 0.88rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.sentence { font-size: 1.05rem; line-height: 2; }
+.sentence .blank { display: inline-block; min-width: 96px; padding: 0 10px; border-bottom: 2px solid var(--border-medium); text-align: center; font-weight: 700; color: var(--text-tertiary); line-height: 1.5; }
+.sentence .blank.is-filled { border-bottom-color: var(--good-ink); color: var(--good-ink); }
+
+/* ===== Section 2: photosynthesis scene ===== */
+.ps-part { transition: opacity 0.35s ease; }
+.ps-flow { stroke-dasharray: 9 8; animation: dashFlow 1.3s linear infinite; }
+.ps-leaf { fill: #81C784; stroke: #43A047; transition: fill 0.35s ease, stroke 0.35s ease; }
+.ps-sky, .ps-soil, .ps-sun { transition: fill 0.35s ease, opacity 0.35s ease; }
+.photo-scene[data-light="0"] .ps-sky { fill: #DDE3E8; }
+.photo-scene[data-light="0"] .ps-sun { opacity: 0.22; }
+.photo-scene[data-light="0"] .ps-light, .photo-scene[data-water="0"] .ps-water, .photo-scene[data-gas="0"] .ps-gas { opacity: 0; }
+.photo-scene[data-water="0"] .ps-soil { fill: #EFE6D8; }
+.photo-scene[data-green="0"] .ps-leaf { fill: #FBF6D2; stroke: #CFC78F; }
+.photo-scene[data-making="0"] .ps-made { opacity: 0; }
+.photo-scene[data-light="0"] .lab-light, .photo-scene[data-water="0"] .lab-water, .photo-scene[data-gas="0"] .lab-gas, .photo-scene[data-making="0"] .lab-made { opacity: 0.4; text-decoration: line-through; }
+.need-switches .switch-row { padding: 7px 0; border-top: 1px solid var(--border-subtle); cursor: pointer; }
+.need-switches .switch-row:first-of-type { border-top: none; }
+
+/* ===== Section 3: path explorer ===== */
+.path-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--space-md); min-height: 48px; }
+.path-stop { padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-primary); border: 1.5px solid var(--accent-light); font-weight: 700; font-size: 0.95rem; line-height: 1.25; box-shadow: var(--shadow-xs); animation: scaleIn 0.25s ease both; }
+.path-arrow { flex: 0 0 auto; width: 22px; height: 22px; color: var(--text-tertiary); }
+
+/* ===== Section 5: starch test ===== */
+.colour-key { display: flex; flex-wrap: wrap; gap: 8px 18px; max-width: 700px; margin: 0 auto var(--space-lg); font-size: 0.95rem; color: var(--text-secondary); }
+.colour-key > span { display: inline-flex; align-items: center; gap: 8px; }
+.swatch { flex: 0 0 auto; display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); }
+.swatch.is-dark { background: #27304F; }
+.swatch.is-brown { background: #D9A640; }
+.starch-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: var(--space-md); }
+.starch-col { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; min-width: 0; }
+.starch-col-title { font-weight: 700; font-size: 1rem; line-height: 1.3; }
+.starch-col-title small { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+.starch-flow { display: grid; grid-template-columns: 1fr; gap: 6px; align-items: center; margin: 10px 0; }
+.starch-flow .pot-scene { width: 100%; max-width: 230px; margin: 0 auto; border-radius: var(--radius-sm); }
+.starch-flow .leaf-art { width: 100%; max-width: 190px; margin: 0 auto; }
+.starch-flow .flow-arrow { width: 22px; height: 22px; margin: 0 auto; color: var(--text-tertiary); transform: rotate(90deg); }
+@media (min-width: 700px) { .starch-flow { grid-template-columns: minmax(0, 1.15fr) 22px minmax(0, 1fr); } .starch-flow .flow-arrow { transform: none; } }
+.starch-result { display: flex; gap: 8px; align-items: flex-start; font-size: 0.9rem; line-height: 1.45; color: var(--text-secondary); }
+.starch-result .swatch { margin-top: 2px; }
+.starch-result strong { color: var(--text-primary); }
+.starch-caption { font-size: 0.8rem; font-weight: 700; color: var(--text-tertiary); text-align: center; }
+.predict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: var(--space-md) 0; }
+.predict-box { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; min-width: 0; text-align: center; }
+.predict-box .leaf-art { width: 100%; max-width: 240px; margin: 6px auto; }
+.predict-box p { font-size: 0.86rem; line-height: 1.45; color: var(--text-secondary); text-align: left; }
+.leaf-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.leaf-key span { display: inline-flex; align-items: center; gap: 5px; }
+.leaf-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.25); }
+@media (max-width: 480px) { .starch-col, .predict-box { padding: 8px; } .starch-result { font-size: 0.82rem; } .starch-col-title { font-size: 0.92rem; } }
+
+/* ===== Section 6: bubbles ===== */
+.bubble-scene-wrap { background: var(--bg-primary); }
+.bubble { animation: bubbleRise 3s linear infinite; }
+.bubble-controls { display: grid; gap: 12px; }
+.slider-ends { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; color: var(--text-tertiary); }
+.result-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; background: var(--bg-primary); }
+.result-table th, .result-table td { border: 1px solid var(--border-subtle); padding: 7px 10px; text-align: left; line-height: 1.3; }
+.result-table th { background: var(--accent-bg); font-size: 0.82rem; }
+.result-table td.is-number { width: 34%; font-variant-numeric: tabular-nums; font-weight: 700; }
+.result-bar { display: inline-block; vertical-align: middle; height: 10px; border-radius: 999px; background: var(--accent-base); margin-right: 8px; transition: width 0.4s ease; }
+.result-empty { color: var(--text-tertiary); font-style: italic; }
+
+/* ===== Section 7: day and night ===== */
+.process-card { background: var(--bg-primary); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; transition: opacity var(--transition-base), border-color var(--transition-base); }
+.process-card.is-on { border-color: var(--good-border); }
+.process-card.is-off { opacity: 0.6; }
+.process-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; font-weight: 700; margin-bottom: 6px; }
+.process-card ul { list-style: none; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
+.compare-table { width: 100%; max-width: 700px; margin: var(--space-lg) auto 0; border-collapse: collapse; font-size: 0.92rem; background: var(--bg-primary); }
+.compare-table th, .compare-table td { border: 1px solid var(--border-subtle); padding: 9px 10px; text-align: left; vertical-align: top; line-height: 1.4; }
+.compare-table thead th { background: var(--accent-bg); }
+.compare-table tbody th { font-weight: 700; color: var(--text-secondary); width: 26%; }
+@media (max-width: 420px) { .compare-table { font-size: 0.84rem; } .compare-table th, .compare-table td { padding: 7px 6px; } }
+
+.page-footer { max-width: 860px; margin: var(--space-xl) auto 0; padding: var(--space-lg) var(--space-md) var(--space-xl); text-align: center; font-size: 0.82rem; color: var(--text-tertiary); border-top: 1px solid var(--border-subtle); }
+.page-footer a { color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+.page-footer a:hover { text-decoration: underline; }
+
+/* ===== Animations ===== */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes dashFlow { to { stroke-dashoffset: -34; } }
+@keyframes bubbleRise { from { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } to { transform: translateY(-150px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .feedback-icon path { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 420px) {
+  main { padding: 0 12px; }
+  .widget-card { padding: 16px 14px; }
+  .quick-check, .quiz-item { padding: 18px 14px; }
+  .lesson-section { padding-top: 48px; }
+}
+
+@media print {
+  @page { size: A4; margin: 15mm 18mm; }
+  body { background: #fff; color: #000; }
+  .section-nav, .print-button, .next-row, .skip-link, input[type="range"], .button-row, .step-row { display: none !important; }
+  .widget-card, .quick-check, .quiz-item, .takeaway { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+  .lesson-section { padding-top: 24px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+
+<header class="page-header" id="top">
+  <div class="header-inner">
+    <div class="header-row">
+      <span class="brand-label">Polymath Learning Centre</span>
+      <span class="level-tag">P6 Science</span>
+      <button class="print-button" type="button" id="printButton" aria-label="Print this page" title="Print this page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F4F4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+      </button>
+    </div>
+    <h1 class="page-title">Energy in Food (Photosynthesis)</h1>
+    <p class="tagline">Plants trap light energy from the Sun and store it in the food they make. Every living thing depends on that food.</p>
+    <div class="progress-row" aria-live="polite">
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 of 8 done</span>
+    </div>
+  </div>
+</header>
+
+<nav class="section-nav" aria-label="Sections">
+  <div class="section-nav-inner" id="sectionNav">
+    <a class="nav-chip" href="#sun-energy" data-nav="sun-energy"><span class="chip-number">1</span>Energy from the Sun</a>
+    <a class="nav-chip" href="#photosynthesis" data-nav="photosynthesis"><span class="chip-number">2</span>Photosynthesis</a>
+    <a class="nav-chip" href="#needs-products" data-nav="needs-products"><span class="chip-number">3</span>In and out</a>
+    <a class="nav-chip" href="#energy-change" data-nav="energy-change"><span class="chip-number">4</span>Energy change</a>
+    <a class="nav-chip" href="#starch-test" data-nav="starch-test"><span class="chip-number">5</span>Starch test</a>
+    <a class="nav-chip" href="#oxygen-bubbles" data-nav="oxygen-bubbles"><span class="chip-number">6</span>Oxygen bubbles</a>
+    <a class="nav-chip" href="#day-night" data-nav="day-night"><span class="chip-number">7</span>Day and night</a>
+    <a class="nav-chip" href="#check-yourself" data-nav="check-yourself"><span class="chip-number">8</span>Check yourself</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ================= 1 ================= -->
+<section class="lesson-section" id="sun-energy" data-section="sun-energy">
+  <div class="section-head"><span class="section-number">1</span><h2 class="section-heading">Where does the energy in food come from?</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>You need energy to run, to think and to grow. You get that energy from the <strong>food</strong> you eat. But where did the food get its energy from?</p>
+    <p>Pick a meal and trace its energy back, one step at a time.</p>
+  </div>
+
+  <article class="widget-card" id="traceCard">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">Trace the energy in your meal</h3>
+    <p class="widget-hint">Choose a meal. Then keep tapping the button until the trail ends.</p>
+    <div class="segmented" id="traceMeals" role="group" aria-label="Choose a meal">
+      <button type="button" data-meal="rice" aria-pressed="true">Rice</button>
+      <button type="button" data-meal="egg" aria-pressed="false">Egg</button>
+      <button type="button" data-meal="fish" aria-pressed="false">Fish</button>
+    </div>
+    <div class="trail" id="traceTrail"></div>
+    <div class="live-message" id="traceMessage" aria-live="polite"></div>
+    <div class="button-row" style="margin-top:16px">
+      <button class="btn btn-primary" type="button" id="traceButton">Trace the energy back</button>
+      <button class="btn btn-secondary btn-small" type="button" id="traceReset">Start again</button>
+    </div>
+  </article>
+
+  <div class="prose">
+    <p>Every trail ends at the same place. The <span class="term">Sun</span> is the <strong>main source of energy</strong> for all living things.</p>
+    <ul>
+      <li><strong>Plants make their own food</strong> using light energy from the Sun.</li>
+      <li><strong>Animals cannot make their own food.</strong> They get energy by eating plants or other animals.</li>
+    </ul>
+  </div>
+  <div class="takeaway"><div class="takeaway-label">Remember</div>The Sun is the main source of energy for living things. The energy in all food can be traced back to the Sun.</div>
+
+  <div class="quick-check" data-quick-check="sun-energy"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#photosynthesis">Next: Photosynthesis</a></div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="lesson-section" id="photosynthesis" data-section="photosynthesis">
+  <div class="section-head"><span class="section-number">2</span><h2 class="section-heading">How a plant makes its own food</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>A plant does not eat. It <strong>makes its own food</strong> in its leaves. This process is called <span class="term">photosynthesis</span>. It takes place only in the <strong>presence of light</strong>.</p>
+    <p>To make food, a plant needs four things:</p>
+    <ul>
+      <li><strong>light energy</strong> from the Sun</li>
+      <li><strong>water</strong> from the soil</li>
+      <li><strong>carbon dioxide</strong> from the air</li>
+      <li><strong>chlorophyll</strong>, the green substance in leaves that traps light energy</li>
+    </ul>
+    <p>The food made is <strong>sugar</strong>. A gas called <strong>oxygen</strong> is produced too. It is released into the air.</p>
+  </div>
+
+  <article class="widget-card" id="photoCard" data-shot="1">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">A plant making food in sunlight</h3>
+    <p class="widget-hint">Switch off one thing at a time. Can the plant still make food?</p>
+    <div class="side-layout">
+      <div class="scene-wrap photo-scene" id="photoScene" data-light="1" data-water="1" data-gas="1" data-green="1" data-making="1">
+        <svg viewBox="0 0 600 400" role="img" aria-label="A plant in sunlight. Light energy reaches the leaves, water moves up from the roots, carbon dioxide enters the leaves, food is made in the leaves and oxygen is released.">
+          <defs>
+            <marker id="psHeadLight" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F9A825"/></marker>
+            <marker id="psHeadWater" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1E88E5"/></marker>
+            <marker id="psHeadGas" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#546E7A"/></marker>
+            <marker id="psHeadOxygen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#00897B"/></marker>
+            <marker id="psHeadFood" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E65100"/></marker>
+          </defs>
+          <rect class="ps-sky" x="0" y="0" width="600" height="312" fill="#F2F9FF"/>
+          <rect class="ps-soil" x="0" y="310" width="600" height="90" fill="#D9C3A5"/>
+          <path d="M0 310h600" stroke="#B89E7C" stroke-width="2"/>
+          <g class="ps-sun">
+            <g stroke="#FBC02D" stroke-width="5" stroke-linecap="round"><path d="M72 14v12M72 110v12M18 68h12M34 30l9 9M34 106l9-9M110 30l-9 9"/></g>
+            <circle cx="72" cy="68" r="32" fill="#FFD54F" stroke="#FBC02D" stroke-width="2"/>
+          </g>
+          <!-- roots -->
+          <g fill="none" stroke="#A1887F" stroke-width="5" stroke-linecap="round">
+            <path d="M300 310C296 332 268 338 246 366"/><path d="M300 310C304 332 332 338 356 366"/><path d="M300 310V378"/>
+            <path d="M274 340C262 342 252 340 240 334" stroke-width="3"/><path d="M328 340C340 342 350 340 362 334" stroke-width="3"/>
+          </g>
+          <!-- stem and leaves -->
+          <path d="M300 312V128" stroke="#66BB6A" stroke-width="14" stroke-linecap="round"/>
+          <g transform="translate(306 244) rotate(-18)"><path class="ps-leaf" stroke-width="2.5" d="M0 0C25-34 85-38 120-8C90 26 30 28 0 0Z"/><path d="M0 0C40-8 80-10 116-8" fill="none" stroke="#43A047" stroke-width="2" opacity="0.6"/><g class="ps-part ps-made" fill="#FB8C00" stroke="#E65100" stroke-width="1.5"><circle cx="42" cy="-10" r="6"/><circle cx="66" cy="2" r="6"/><circle cx="84" cy="-16" r="6"/></g></g>
+          <g transform="translate(294 218) scale(-1 1) rotate(-18)"><path class="ps-leaf" stroke-width="2.5" d="M0 0C25-34 85-38 120-8C90 26 30 28 0 0Z"/><path d="M0 0C40-8 80-10 116-8" fill="none" stroke="#43A047" stroke-width="2" opacity="0.6"/><g class="ps-part ps-made" fill="#FB8C00" stroke="#E65100" stroke-width="1.5"><circle cx="42" cy="-10" r="6"/><circle cx="66" cy="2" r="6"/><circle cx="84" cy="-16" r="6"/></g></g>
+          <g transform="translate(306 180) rotate(-24) scale(0.9)"><path class="ps-leaf" stroke-width="2.5" d="M0 0C25-34 85-38 120-8C90 26 30 28 0 0Z"/><path d="M0 0C40-8 80-10 116-8" fill="none" stroke="#43A047" stroke-width="2" opacity="0.6"/><g class="ps-part ps-made" fill="#FB8C00" stroke="#E65100" stroke-width="1.5"><circle cx="44" cy="-10" r="6"/><circle cx="72" cy="-2" r="6"/></g></g>
+          <g transform="translate(294 156) scale(-0.9 0.9) rotate(-24)"><path class="ps-leaf" stroke-width="2.5" d="M0 0C25-34 85-38 120-8C90 26 30 28 0 0Z"/><path d="M0 0C40-8 80-10 116-8" fill="none" stroke="#43A047" stroke-width="2" opacity="0.6"/><g class="ps-part ps-made" fill="#FB8C00" stroke="#E65100" stroke-width="1.5"><circle cx="44" cy="-10" r="6"/><circle cx="72" cy="-2" r="6"/></g></g>
+          <g transform="translate(300 132) rotate(-72) scale(0.6)"><path class="ps-leaf" stroke-width="3" d="M0 0C25-34 85-38 120-8C90 26 30 28 0 0Z"/><path d="M0 0C40-8 80-10 116-8" fill="none" stroke="#43A047" stroke-width="2.5" opacity="0.6"/></g>
+          <!-- light -->
+          <g class="ps-part ps-light" fill="none" stroke="#F9A825" stroke-width="4.5" stroke-linecap="round">
+            <path class="ps-flow" d="M114 70L262 100" marker-end="url(#psHeadLight)"/>
+            <path class="ps-flow" d="M108 90L208 132" marker-end="url(#psHeadLight)"/>
+            <path class="ps-flow" d="M94 106L196 192" marker-end="url(#psHeadLight)"/>
+          </g>
+          <!-- water -->
+          <g class="ps-part ps-water" fill="none" stroke="#1E88E5" stroke-width="4" stroke-linecap="round">
+            <path class="ps-flow" d="M200 378L240 367" marker-end="url(#psHeadWater)"/>
+            <path class="ps-flow" d="M432 372L366 356" marker-end="url(#psHeadWater)"/>
+            <path class="ps-flow" d="M296 322V176" marker-end="url(#psHeadWater)"/>
+            <g fill="#64B5F6" stroke="none"><path d="M478 350c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z"/><path d="M528 366c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/><path d="M392 330c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z"/></g>
+          </g>
+          <!-- carbon dioxide -->
+          <g class="ps-part ps-gas" fill="none" stroke="#546E7A" stroke-width="4" stroke-linecap="round">
+            <path class="ps-flow" d="M572 190L446 208" marker-end="url(#psHeadGas)"/>
+            <path class="ps-flow" d="M572 236L428 240" marker-end="url(#psHeadGas)"/>
+          </g>
+          <!-- food and oxygen -->
+          <g class="ps-part ps-made" fill="none" stroke-width="4" stroke-linecap="round">
+            <path class="ps-flow" d="M305 196V300" stroke="#E65100" marker-end="url(#psHeadFood)"/>
+            <path class="ps-flow" d="M372 122L452 84" stroke="#00897B" marker-end="url(#psHeadOxygen)"/>
+            <path class="ps-flow" d="M336 82L410 44" stroke="#00897B" marker-end="url(#psHeadOxygen)"/>
+          </g>
+        </svg>
+        <span class="scene-label lab-light" style="left:23%;top:3%"><b class="k-light">1</b><span>light energy<small>trapped by chlorophyll</small></span></span>
+        <span class="scene-label lab-water" style="left:2%;bottom:4%"><b class="k-water">2</b><span>water<small>taken in by the roots</small></span></span>
+        <span class="scene-label lab-gas" style="right:2%;top:64%"><b class="k-gas">3</b><span>carbon dioxide<small>enters through the stomata</small></span></span>
+        <span class="scene-label lab-made" style="right:52%;top:62%"><b class="k-food">4</b><span>food (sugar)<small>made in the leaves</small></span></span>
+        <span class="scene-label lab-made" style="right:2%;top:5%"><b class="k-oxygen">5</b><span>oxygen<small>released into the air</small></span></span>
+      </div>
+      <div class="side-stack">
+        <div class="panel need-switches">
+          <div class="panel-title">What the plant has</div>
+          <label class="switch-row"><span class="switch"><input type="checkbox" id="needLight" data-need="light" checked><span class="switch-track"></span></span><span class="switch-text"><strong>Light</strong><small>the Sun is shining</small></span></label>
+          <label class="switch-row"><span class="switch"><input type="checkbox" id="needWater" data-need="water" checked><span class="switch-track"></span></span><span class="switch-text"><strong>Water</strong><small>the soil is watered</small></span></label>
+          <label class="switch-row"><span class="switch"><input type="checkbox" id="needGas" data-need="carbonDioxide" checked><span class="switch-track"></span></span><span class="switch-text"><strong>Carbon dioxide</strong><small>in the air around the leaves</small></span></label>
+          <label class="switch-row"><span class="switch"><input type="checkbox" id="needGreen" data-need="chlorophyll" checked><span class="switch-track"></span></span><span class="switch-text"><strong>Chlorophyll</strong><small>the leaves are green</small></span></label>
+        </div>
+        <div class="panel">
+          <div class="panel-title">What happens</div>
+          <ul class="property-list">
+            <li><span class="property-mark is-yes" id="photoFoodMark">✓</span><span id="photoFoodText">Food (sugar) is made</span></li>
+            <li><span class="property-mark is-yes" id="photoOxygenMark">✓</span><span id="photoOxygenText">Oxygen is released</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="live-message" id="photoMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="takeaway"><div class="takeaway-label">Remember</div>In photosynthesis, a plant uses <strong>water</strong> and <strong>carbon dioxide</strong> to make <strong>food (sugar)</strong> in the presence of <strong>light</strong>. <strong>Chlorophyll</strong> traps the light energy. <strong>Oxygen</strong> is produced too.</div>
+
+  <div class="quick-check" data-quick-check="photosynthesis"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#needs-products">Next: In and out</a></div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="lesson-section" id="needs-products" data-section="needs-products">
+  <div class="section-head"><span class="section-number">3</span><h2 class="section-heading">What goes in and what comes out</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Some things are <strong>needed</strong> for photosynthesis. Other things are <strong>made</strong> during photosynthesis. Can you tell them apart?</p>
+  </div>
+
+  <article class="widget-card" id="needSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Needed or made?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs to.</p>
+    <div id="needSorter"></div>
+  </article>
+
+  <div class="prose">
+    <p>How does each thing reach the leaves? And where does the food go after it is made?</p>
+  </div>
+
+  <article class="widget-card" id="pathCard">
+    <div class="widget-label">Explore</div>
+    <h3 class="widget-title">Follow the path</h3>
+    <p class="widget-hint">Tap each one to see the path it takes.</p>
+    <div class="segmented" id="pathChoices" role="group" aria-label="Choose what to follow">
+      <button type="button" data-path="water" aria-pressed="true">Water</button>
+      <button type="button" data-path="carbonDioxide" aria-pressed="false">Carbon dioxide</button>
+      <button type="button" data-path="light" aria-pressed="false">Light energy</button>
+      <button type="button" data-path="food" aria-pressed="false">Food</button>
+      <button type="button" data-path="oxygen" aria-pressed="false">Oxygen</button>
+    </div>
+    <div class="path-strip" id="pathStrip"></div>
+    <div class="live-message" id="pathMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="takeaway"><div class="takeaway-label">Remember</div><strong>Needed:</strong> light energy, water, carbon dioxide and chlorophyll. <strong>Made:</strong> food (sugar) and oxygen. Some of the sugar is stored in the plant as <strong>starch</strong>.</div>
+
+  <div class="quick-check" data-quick-check="needs-products"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#energy-change">Next: Energy change</a></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="lesson-section" id="energy-change" data-section="energy-change">
+  <div class="section-head"><span class="section-number">4</span><h2 class="section-heading">Light energy becomes stored energy</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Light is a form of energy. <strong>Chlorophyll</strong> traps <strong>light energy</strong> from the Sun. During photosynthesis, the plant <strong>converts</strong> this light energy into <span class="term">chemical potential energy</span>.</p>
+    <p>The chemical potential energy is <strong>stored in the food</strong> that the plant makes. When an animal eats the plant, the energy stored in the food is passed on to the animal.</p>
+  </div>
+
+  <article class="widget-card" id="energyCard">
+    <div class="widget-label">Step through</div>
+    <h3 class="widget-title">Follow the energy from the Sun to a bird</h3>
+    <p class="widget-hint">Tap Next to move the energy along.</p>
+    <div class="trail" id="energyTrail"></div>
+    <div class="live-message" id="energyMessage" aria-live="polite"></div>
+    <div class="step-row">
+      <button class="btn btn-secondary btn-small" type="button" id="energyBack">Back</button>
+      <button class="btn btn-primary btn-small" type="button" id="energyNext">Next</button>
+      <span class="step-count" id="energyCount"></span>
+    </div>
+  </article>
+
+  <article class="widget-card" id="sentenceCard">
+    <div class="widget-label">Your turn</div>
+    <h3 class="widget-title">Complete the sentence</h3>
+    <p class="sentence">During photosynthesis, <span class="blank" id="blankFrom">____</span> from the Sun is converted into <span class="blank" id="blankTo">____</span>, which is stored in the food made by the plant.</p>
+    <div class="choice-group"><div class="choice-group-label">First blank</div><div class="choice-chips" id="chipsFrom"></div></div>
+    <div class="choice-group"><div class="choice-group-label">Second blank</div><div class="choice-chips" id="chipsTo"></div></div>
+    <div id="sentenceFeedback" aria-live="polite"></div>
+  </article>
+
+  <div class="takeaway"><div class="takeaway-label">Remember</div>During photosynthesis, <strong>light energy</strong> is converted into <strong>chemical potential energy</strong>, which is stored in the food made by the plant.</div>
+
+  <div class="quick-check" data-quick-check="energy-change"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#starch-test">Next: Starch test</a></div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="lesson-section" id="starch-test" data-section="starch-test">
+  <div class="section-head"><span class="section-number">5</span><h2 class="section-heading">Testing a leaf for starch</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>How can we tell whether a leaf has been making food? Some of the sugar made in a leaf is stored as <span class="term">starch</span>. So a leaf that contains starch has carried out photosynthesis.</p>
+    <p>We test for starch with <strong>iodine solution</strong>.</p>
+  </div>
+  <div class="colour-key">
+    <span><i class="swatch is-brown"></i><span>Iodine solution stays <strong>yellowish-brown</strong>: no starch</span></span>
+    <span><i class="swatch is-dark"></i><span>Iodine solution turns <strong>blue-black</strong>: starch is present</span></span>
+  </div>
+  <div class="prose">
+    <p>Before each experiment, the plant is kept in the dark for two days. This uses up the starch that is already in its leaves. Before the test, the green colour is removed from the leaf so that the colour of the iodine solution can be seen clearly.</p>
+  </div>
+
+  <article class="widget-card" id="starchCard" data-shot="2">
+    <div class="widget-label">Experiment</div>
+    <h3 class="widget-title" id="starchTitle">Does a plant need light to make food?</h3>
+    <div class="segmented" id="starchTabs" role="group" aria-label="Choose the experiment">
+      <button type="button" data-tab="light" aria-pressed="true">Light or dark</button>
+      <button type="button" data-tab="covered" aria-pressed="false">Covered leaf</button>
+      <button type="button" data-tab="variegated" aria-pressed="false">Green and white leaf</button>
+    </div>
+    <div id="starchBody"></div>
+  </article>
+
+  <div class="takeaway"><div class="takeaway-label">Remember</div>A part of a leaf makes food only when it <strong>has chlorophyll</strong> and <strong>receives light</strong>. Only those parts contain starch, so only those parts turn iodine solution <strong>blue-black</strong>.</div>
+
+  <div class="quick-check" data-quick-check="starch-test"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#oxygen-bubbles">Next: Oxygen bubbles</a></div>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="lesson-section" id="oxygen-bubbles" data-section="oxygen-bubbles">
+  <div class="section-head"><span class="section-number">6</span><h2 class="section-heading">Counting bubbles of oxygen</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Oxygen is produced during photosynthesis. We cannot see it leave a land plant. But put a <strong>water plant</strong> such as Hydrilla in water under a lamp, and the oxygen comes out as <strong>bubbles</strong>.</p>
+    <p>The more bubbles the plant gives off in one minute, the faster photosynthesis is taking place. Move the lamp and count.</p>
+  </div>
+
+  <article class="widget-card" id="bubbleCard">
+    <div class="widget-label">Experiment</div>
+    <h3 class="widget-title">How does the distance of the lamp affect the number of bubbles?</h3>
+    <p class="widget-hint">Move the lamp. Record the number of bubbles at three or more distances.</p>
+    <div class="side-layout">
+      <div class="scene-wrap bubble-scene-wrap"><svg id="bubbleScene" viewBox="0 0 560 330" role="img" aria-label="A water plant in a beaker of water with a lamp shining on it"></svg></div>
+      <div class="bubble-controls">
+        <div class="panel">
+          <div class="panel-title">Bubbles in one minute</div>
+          <div class="big-reading" id="bubbleReading">24</div>
+        </div>
+        <div class="slider-group">
+          <label class="slider-label" for="bubbleSlider"><span>Distance of the lamp from the plant</span><span class="slider-value" id="bubbleDistance">20 cm</span></label>
+          <input type="range" id="bubbleSlider" min="10" max="50" step="10" value="20">
+          <div class="slider-ends" aria-hidden="true"><span>nearer</span><span>farther</span></div>
+        </div>
+        <label class="switch-row"><span class="switch"><input type="checkbox" id="bubbleLamp" checked><span class="switch-track"></span></span><span class="switch-text"><strong>Lamp switched on</strong><small>the room is dark, so the lamp is the only light</small></span></label>
+        <div class="button-row"><button class="btn btn-primary btn-small" type="button" id="bubbleRecord">Record this result</button><button class="btn btn-secondary btn-small" type="button" id="bubbleClear">Clear table</button></div>
+      </div>
+    </div>
+    <table class="result-table" style="margin-top:16px">
+      <thead><tr><th>Distance of lamp from plant</th><th>Number of bubbles in one minute</th></tr></thead>
+      <tbody id="bubbleRows"></tbody>
+    </table>
+    <div class="live-message" id="bubbleMessage" aria-live="polite"></div>
+    <div id="bubbleConclusion" hidden>
+      <div class="choice-group"><div class="choice-group-label">Look at your results. As the lamp is moved nearer to the plant, the number of bubbles given off in one minute…</div><div class="choice-chips" id="bubbleChips"></div></div>
+      <div id="bubbleFeedback" aria-live="polite"></div>
+    </div>
+  </article>
+
+  <div class="prose">
+    <p>This experiment must be a <span class="term">fair test</span>. In a fair test, we change <strong>only one variable</strong> and keep all the others the same.</p>
+  </div>
+
+  <article class="widget-card" id="fairSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Plan the fair test</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs to.</p>
+    <div id="fairSorter"></div>
+  </article>
+
+  <div class="takeaway"><div class="takeaway-label">Remember</div>When the lamp is nearer, the plant receives <strong>more light</strong>. Photosynthesis takes place <strong>faster</strong>, so <strong>more bubbles of oxygen</strong> are given off in one minute.</div>
+
+  <div class="quick-check" data-quick-check="oxygen-bubbles"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#day-night">Next: Day and night</a></div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="lesson-section" id="day-night" data-section="day-night">
+  <div class="section-head"><span class="section-number">7</span><h2 class="section-heading">Day and night</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>A plant is a living thing, so it needs energy all the time. Like animals, plants <span class="term">respire</span>. They take in oxygen to release energy from food, and they give out carbon dioxide. Respiration goes on <strong>all the time, day and night</strong>.</p>
+    <p>Photosynthesis is different. It needs light, so it takes place <strong>only when there is light</strong>.</p>
+  </div>
+
+  <article class="widget-card" id="dayCard">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">What is the plant doing now?</h3>
+    <div class="segmented" id="dayChoices" role="group" aria-label="Choose day or night">
+      <button type="button" data-time="day" aria-pressed="true">Day</button>
+      <button type="button" data-time="night" aria-pressed="false">Night</button>
+    </div>
+    <div class="split" style="margin-top:16px">
+      <div class="scene-wrap"><svg id="dayScene" viewBox="0 0 300 210" role="img" aria-label="A plant in the day"></svg></div>
+      <div class="side-stack">
+        <div class="process-card" id="processPhoto">
+          <div class="process-head"><span>Photosynthesis</span><span class="state-chip" id="processPhotoChip">taking place</span></div>
+          <ul><li>Takes in carbon dioxide</li><li>Gives out oxygen</li><li>Makes food (sugar)</li></ul>
+        </div>
+        <div class="process-card is-on" id="processRespire">
+          <div class="process-head"><span>Respiration</span><span class="state-chip">taking place</span></div>
+          <ul><li>Takes in oxygen</li><li>Gives out carbon dioxide</li><li>Releases energy from food</li></ul>
+        </div>
+      </div>
+    </div>
+    <div class="live-message" id="dayMessage" aria-live="polite"></div>
+  </article>
+
+  <table class="compare-table">
+    <thead><tr><th></th><th>Photosynthesis</th><th>Respiration</th></tr></thead>
+    <tbody>
+      <tr><th>When</th><td>Only when there is light</td><td>All the time, day and night</td></tr>
+      <tr><th>Gas taken in</th><td>Carbon dioxide</td><td>Oxygen</td></tr>
+      <tr><th>Gas given out</th><td>Oxygen</td><td>Carbon dioxide</td></tr>
+      <tr><th>Food</th><td>Food (sugar) is made</td><td>Energy is released from food</td></tr>
+    </tbody>
+  </table>
+
+  <div class="quick-check" data-quick-check="day-night"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#check-yourself">Next: Check yourself</a></div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="lesson-section" id="check-yourself" data-section="check-yourself">
+  <div class="section-head"><span class="section-number">8</span><h2 class="section-heading">Check yourself</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose"><p>Eight mixed questions. You get one try for each, so think before you tap.</p></div>
+  <div id="quizList"></div>
+  <div class="quiz-result" id="quizResult" hidden>
+    <div class="quiz-score" id="quizScore"></div>
+    <p id="quizComment" style="margin:6px 0 16px"></p>
+    <button class="btn btn-primary" type="button" id="quizRetry">Try the quiz again</button>
+  </div>
+</section>
+
+</main>
+
+<footer class="page-footer">Polymath Learning Centre · polymathlc.com.sg · <a href="../../">All concept apps</a> · <span id="versionText">v1.0.0</span></footer>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   Core: models, progress, shared components
+   ============================================================ */
+const SLUG = 'energy-in-food';
+const STORAGE_KEY = 'polymath_concept_p6_energy-in-food';
+const SECTION_IDS = ['sun-energy', 'photosynthesis', 'needs-products', 'energy-change', 'starch-test', 'oxygen-bubbles', 'day-night', 'check-yourself'];
+const VERSION = 'v1.0.0';
+const startErrors = [];
+const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+const NEEDS = ['light', 'water', 'carbonDioxide', 'chlorophyll'];
+const NEED_NAMES = { light: 'light', water: 'water', carbonDioxide: 'carbon dioxide', chlorophyll: 'chlorophyll' };
+const BUBBLE_TABLE = { 10: 36, 20: 24, 30: 14, 40: 8, 50: 4 };
+const TRAILS = {
+  rice: ['Sun', 'rice plant', 'rice', 'you'],
+  egg: ['Sun', 'corn plant', 'hen', 'egg', 'you'],
+  fish: ['Sun', 'water plants', 'small fish', 'big fish', 'you']
+};
+
+const models = {
+  /* The four things a plant needs for photosynthesis that are missing from the given conditions. */
+  missingNeeds: function (conditions) {
+    return NEEDS.filter(function (need) { return !conditions[need]; });
+  },
+  /* A plant makes food only when it has light, water, carbon dioxide and chlorophyll. */
+  canMakeFood: function (conditions) {
+    return models.missingNeeds(conditions).length === 0;
+  },
+  /* Colour of iodine solution on a part of a leaf: starch is found only where there was light and chlorophyll. */
+  iodineColour: function (part) {
+    return (part.light && part.chlorophyll) ? 'blue-black' : 'yellowish-brown';
+  },
+  /* Bubbles of oxygen given off by the water plant in one minute. Distance is 10, 20, 30, 40 or 50 cm. */
+  bubblesPerMinute: function (distance, lampOn) {
+    if (!lampOn) return 0;
+    const nearest = Math.max(10, Math.min(50, Math.round(distance / 10) * 10));
+    return BUBBLE_TABLE[nearest];
+  },
+  /* Which processes take place in a green plant. */
+  processes: function (hasLight) {
+    return { photosynthesis: !!hasLight, respiration: true };
+  },
+  /* The path of energy to a meal, starting from the Sun. */
+  energyTrail: function (meal) {
+    return (TRAILS[meal] || TRAILS.rice).slice();
+  }
+};
+
+window.ConceptApp = { slug: SLUG, version: VERSION, sections: SECTION_IDS.slice(), startErrors: startErrors, models: models };
+
+function startWidget(name, startFunction) {
+  try {
+    startFunction();
+  } catch (error) {
+    startErrors.push({ widget: name, message: String((error && error.message) || error) });
+  }
+}
+
+function byId(id) { return document.getElementById(id); }
+function shakeElement(element) {
+  if (reducedMotion || !element) return;
+  element.classList.remove('shake');
+  void element.offsetWidth;
+  element.classList.add('shake');
+}
+const TICK_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+const ARROW_PATH = '<path d="M3 12h16M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+function arrowSvg(className) { return '<svg class="' + className + '" viewBox="0 0 24 24" aria-hidden="true">' + ARROW_PATH + '</svg>'; }
+function feedbackHtml(isGood, html) {
+  return '<div class="feedback ' + (isGood ? 'is-good' : 'is-bad') + '" role="status">' + (isGood ? TICK_ICON : CROSS_ICON) + '<div>' + html + '</div></div>';
+}
+function setPressed(group, attribute, value) {
+  Array.prototype.forEach.call(group.querySelectorAll('button'), function (button) {
+    button.setAttribute('aria-pressed', button.getAttribute(attribute) === value ? 'true' : 'false');
+  });
+}
+
+/* ---------- Progress ---------- */
+let progress = { done: {}, quizBest: null };
+function loadProgress() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      progress.done = (parsed.done && typeof parsed.done === 'object') ? parsed.done : {};
+      progress.quizBest = typeof parsed.quizBest === 'number' ? parsed.quizBest : null;
+    }
+  } catch (error) { /* storage not available: carry on without saving */ }
+}
+function saveProgress() {
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (error) { /* ignore */ }
+}
+function refreshProgress() {
+  let doneCount = 0;
+  SECTION_IDS.forEach(function (sectionId) {
+    const isDone = !!progress.done[sectionId];
+    if (isDone) doneCount += 1;
+    const section = byId(sectionId);
+    if (section) section.classList.toggle('is-done', isDone);
+    const chip = document.querySelector('[data-nav="' + sectionId + '"]');
+    if (chip) chip.classList.toggle('is-done', isDone);
+  });
+  const fill = byId('progressFill');
+  const text = byId('progressText');
+  if (fill) fill.style.width = (doneCount / SECTION_IDS.length * 100) + '%';
+  if (text) text.textContent = doneCount + ' of ' + SECTION_IDS.length + ' done';
+}
+function markSectionDone(sectionId) {
+  if (!progress.done[sectionId]) {
+    progress.done[sectionId] = true;
+    saveProgress();
+  }
+  refreshProgress();
+}
+
+/* ---------- Quick check (retry until correct) ---------- */
+function renderQuickCheck(container, config, onCorrect) {
+  const letters = ['A', 'B', 'C', 'D'];
+  container.innerHTML = '<div class="quick-check-label">' + (config.label || 'Quick check') + '</div>' +
+    '<p class="question-text">' + config.question + '</p>' +
+    '<div class="option-list">' + config.options.map(function (option, index) {
+      return '<button class="option-button" type="button" data-index="' + index + '"><span class="option-letter">' + letters[index] + '</span><span>' + option.text + '</span></button>';
+    }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div>';
+  const feedbackSlot = container.querySelector('.feedback-slot');
+  const buttons = Array.prototype.slice.call(container.querySelectorAll('.option-button'));
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const option = config.options[Number(button.dataset.index)];
+      if (option.correct) {
+        button.classList.add('is-correct');
+        buttons.forEach(function (other) { other.disabled = true; });
+        feedbackSlot.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + option.feedback);
+        if (onCorrect) onCorrect();
+      } else {
+        button.classList.add('is-wrong');
+        button.disabled = true;
+        shakeElement(button);
+        feedbackSlot.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + option.feedback + ' Try again.');
+      }
+    });
+  });
+}
+
+/* ---------- Chips (retry until correct) ---------- */
+function renderChips(container, options, feedbackSlot, onCorrect) {
+  container.innerHTML = options.map(function (option, index) {
+    return '<button class="choice-chip" type="button" data-index="' + index + '">' + option.text + '</button>';
+  }).join('');
+  const buttons = Array.prototype.slice.call(container.querySelectorAll('.choice-chip'));
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const option = options[Number(button.dataset.index)];
+      if (option.correct) {
+        button.classList.add('is-correct');
+        buttons.forEach(function (other) { other.disabled = true; });
+        if (onCorrect) onCorrect(option);
+      } else {
+        button.classList.add('is-wrong');
+        button.disabled = true;
+        shakeElement(button);
+        if (feedbackSlot) feedbackSlot.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + option.feedback + ' Try again.');
+      }
+    });
+  });
+}
+
+/* ---------- Sorter (tap a card, then tap a box) ---------- */
+function createSorter(root, config) {
+  root.innerHTML = '<div class="sorter-pool" role="group" aria-label="Cards to sort"></div><div class="sorter-bins"></div><p class="sorter-status" aria-live="polite"></p>';
+  const pool = root.querySelector('.sorter-pool');
+  const binsElement = root.querySelector('.sorter-bins');
+  const status = root.querySelector('.sorter-status');
+  const placed = {};
+  let selectedIndex = 0;
+  let placedCount = 0;
+
+  config.cards.forEach(function (card, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-card';
+    button.dataset.index = String(index);
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = card.text;
+    button.addEventListener('click', function () { selectCard(index); });
+    pool.appendChild(button);
+  });
+  config.bins.forEach(function (bin) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-bin';
+    button.dataset.bin = bin.id;
+    button.innerHTML = '<span class="sort-bin-title">' + bin.title + '</span>' + (bin.sub ? '<span class="sort-bin-sub">' + bin.sub + '</span>' : '') + '<span class="sort-bin-items"></span>';
+    button.addEventListener('click', function () { dropInto(bin.id, button); });
+    binsElement.appendChild(button);
+  });
+
+  function cardButton(index) { return pool.querySelector('[data-index="' + index + '"]'); }
+  function selectCard(index) {
+    selectedIndex = index;
+    Array.prototype.forEach.call(pool.children, function (child) {
+      child.setAttribute('aria-pressed', child.dataset.index === String(index) ? 'true' : 'false');
+    });
+  }
+  function selectNext() {
+    for (let index = 0; index < config.cards.length; index += 1) {
+      if (!placed[index]) { selectCard(index); return; }
+    }
+    selectedIndex = -1;
+  }
+  function dropInto(binId, binButton) {
+    if (selectedIndex < 0 || placed[selectedIndex]) {
+      status.className = 'sorter-status';
+      status.textContent = placedCount === config.cards.length ? config.doneText : 'Tap a card first.';
+      return;
+    }
+    const card = config.cards[selectedIndex];
+    if (card.bin === binId) {
+      placed[selectedIndex] = true;
+      placedCount += 1;
+      const chosenButton = cardButton(selectedIndex);
+      if (chosenButton) chosenButton.remove();
+      const item = document.createElement('span');
+      item.className = 'sort-placed';
+      item.innerHTML = card.text;
+      binButton.querySelector('.sort-bin-items').appendChild(item);
+      status.className = 'sorter-status is-good';
+      status.innerHTML = '✓ ' + (card.why || 'Correct.');
+      selectNext();
+      if (placedCount === config.cards.length) {
+        pool.hidden = true;
+        status.innerHTML = '✓ ' + config.doneText;
+        if (config.onDone) config.onDone();
+      }
+    } else {
+      status.className = 'sorter-status is-bad';
+      status.innerHTML = card.hint || 'Not that box. Try another one.';
+      shakeElement(cardButton(selectedIndex));
+    }
+  }
+  selectNext();
+  return { placedCount: function () { return placedCount; } };
+}
+
+/* ============================================================
+   Drawings
+   ============================================================ */
+const ICONS = {
+  sun: '<g stroke="#FBC02D" stroke-width="3" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/></g><circle cx="24" cy="24" r="10" fill="#FFD54F" stroke="#FBC02D" stroke-width="1.5"/>',
+  plant: '<path d="M24 45V20" stroke="#66BB6A" stroke-width="3.5" stroke-linecap="round"/><path d="M24 30C14 30 8 24 8 15c10 0 16 6 16 15z" fill="#A5D6A7"/><path d="M24 23c0-9 6-14 16-14 0 9-6 14-16 14z" fill="#81C784"/>',
+  waterPlant: '<rect x="4" y="10" width="40" height="34" rx="6" fill="#E3F2FD"/><path d="M14 42c-4-8 4-12 0-20M24 42c-4-10 4-14 0-26M34 42c-4-8 4-12 0-20" fill="none" stroke="#43A047" stroke-width="3.5" stroke-linecap="round"/>',
+  rice: '<path d="M11 25c1-9 7-13 13-13s12 4 13 13z" fill="#FFFFFF" stroke="#BDBDBD" stroke-width="1.5"/><path d="M7 24h34a17 17 0 0 1-34 0z" fill="#90CAF9" stroke="#64B5F6" stroke-width="1.5"/>',
+  egg: '<ellipse cx="24" cy="26" rx="12" ry="15" fill="#FFF3E0" stroke="#FFCC80" stroke-width="2"/>',
+  hen: '<path d="M10 27c-5-3-6-9-4-12 2 4 6 6 9 7z" fill="#FFB74D"/><ellipse cx="22" cy="29" rx="13" ry="10" fill="#FFCC80"/><circle cx="34" cy="17" r="6.5" fill="#FFCC80"/><path d="M40 16l5 2.5-5 2z" fill="#FB8C00"/><path d="M30 11c0-4 3-4 4-1 1-3 4-2 4 1z" fill="#E57373"/><circle cx="35.5" cy="16" r="1.2" fill="#1A1A1A"/><path d="M19 38v7M26 38v7" stroke="#FB8C00" stroke-width="2.2" stroke-linecap="round"/>',
+  fish: '<path d="M5 24c6-10 19-12 29-3l9-7v20l-9-7c-10 9-23 7-29-3z" fill="#64B5F6"/><circle cx="14" cy="22" r="1.8" fill="#0D47A1"/>',
+  smallFish: '<g transform="translate(10 11) scale(0.58)"><path d="M5 24c6-10 19-12 29-3l9-7v20l-9-7c-10 9-23 7-29-3z" fill="#FFB74D"/><circle cx="14" cy="22" r="2.4" fill="#5D4037"/></g>',
+  person: '<circle cx="24" cy="13" r="8" fill="#FFCC80"/><path d="M9 45c0-13 6-19 15-19s15 6 15 19z" fill="#90CAF9"/>',
+  leaf: '<path d="M7 41C7 20 19 8 42 8c0 22-12 33-35 33z" fill="#81C784" stroke="#43A047" stroke-width="1.5"/><path d="M8 40L32 16" stroke="#388E3C" stroke-width="2" stroke-linecap="round"/>',
+  caterpillar: '<circle cx="9" cy="31" r="6" fill="#C5E1A5"/><circle cx="18" cy="28" r="6.5" fill="#AED581"/><circle cx="27" cy="30" r="6.5" fill="#C5E1A5"/><circle cx="36" cy="26" r="7.5" fill="#9CCC65"/><circle cx="38.5" cy="24.5" r="1.3" fill="#1A1A1A"/><path d="M35 19l-2-5M40 19l2-5" stroke="#689F38" stroke-width="1.6" stroke-linecap="round"/>',
+  bird: '<path d="M11 29l-8-6v11z" fill="#78909C"/><ellipse cx="22" cy="29" rx="13" ry="9.5" fill="#90A4AE"/><circle cx="34" cy="19" r="6.5" fill="#90A4AE"/><path d="M40 18l6 2-6 2.5z" fill="#FB8C00"/><circle cx="35.5" cy="18" r="1.2" fill="#1A1A1A"/><path d="M13 27c5-5 11-4 14 1-4 5-10 5-14-1z" fill="#607D8B"/><path d="M20 38v7M26 38v7" stroke="#FB8C00" stroke-width="2.2" stroke-linecap="round"/>'
+};
+function iconSvg(name) { return '<svg viewBox="0 0 48 48" aria-hidden="true">' + ICONS[name] + '</svg>'; }
+
+const LEAF_OUTLINE = 'M22 60C58 8 150 6 204 60C150 114 58 112 22 60Z';
+const LEAF_COLOURS = { green: '#81C784', white: '#FBF6D2', dark: '#27304F', brown: '#D9A640', paper: '#263238', unknown: '#ECECE8' };
+let leafCount = 0;
+/* A leaf drawing. base: colour name of the whole leaf. band: colour of a strip across the middle.
+   edge: colour of the outer part (the base colour is then the middle part). */
+function leafSvg(options) {
+  leafCount += 1;
+  const clipId = 'leafClip' + leafCount;
+  const base = LEAF_COLOURS[options.base];
+  const lineColour = (options.base === 'dark') ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.22)';
+  let inner = '';
+  if (options.edge) {
+    inner += '<path d="' + LEAF_OUTLINE + '" fill="' + LEAF_COLOURS[options.edge] + '"/>' +
+      '<path d="M50 60C70 26 138 26 174 60C140 94 72 92 50 60Z" fill="' + base + '"/>';
+  } else {
+    inner += '<path d="' + LEAF_OUTLINE + '" fill="' + base + '"/>';
+  }
+  if (options.band && options.band !== 'paper') inner += '<rect x="92" y="0" width="42" height="120" fill="' + LEAF_COLOURS[options.band] + '"/>';
+  const veins = '<path d="M22 60H198M70 60l22-26M70 60l22 26M150 60l20-22M150 60l20 22" fill="none" stroke="' + lineColour + '" stroke-width="2" stroke-linecap="round"/>';
+  const paper = options.band === 'paper' ? '<rect x="92" y="12" width="42" height="96" rx="2" fill="' + LEAF_COLOURS.paper + '"/>' : '';
+  const question = options.base === 'unknown' ? '<text x="113" y="74" text-anchor="middle" font-size="40" font-weight="700" fill="#9E9E9E" font-family="inherit">?</text>' : '';
+  return '<svg class="leaf-art" viewBox="0 0 220 120" role="img" aria-label="' + options.label + '">' +
+    '<defs><clipPath id="' + clipId + '"><path d="' + LEAF_OUTLINE + '"/></clipPath></defs>' +
+    '<path d="M2 60H24" stroke="#8D6E63" stroke-width="5" stroke-linecap="round"/>' +
+    '<g clip-path="url(#' + clipId + ')">' + inner + (options.base === 'unknown' ? '' : veins) + '</g>' + paper +
+    '<path d="' + LEAF_OUTLINE + '" fill="none" stroke="' + (options.base === 'unknown' ? '#BDBDBD' : 'rgba(0,0,0,0.45)') + '" stroke-width="2"' + (options.base === 'unknown' ? ' stroke-dasharray="6 5"' : '') + '/>' + question + '</svg>';
+}
+function potSceneSvg(isLight) {
+  const smallLeaf = 'M0 0C8-11 28-12 40-3C30 9 10 9 0 0Z';
+  const plant = '<path d="M110 116V52" stroke="#66BB6A" stroke-width="5" stroke-linecap="round"/>' +
+    '<g fill="#81C784" stroke="#43A047" stroke-width="1.2"><path transform="translate(112 98) rotate(-20)" d="' + smallLeaf + '"/><path transform="translate(108 88) scale(-1 1) rotate(-20)" d="' + smallLeaf + '"/><path transform="translate(112 74) rotate(-28)" d="' + smallLeaf + '"/><path transform="translate(108 64) scale(-1 1) rotate(-28)" d="' + smallLeaf + '"/><path transform="translate(110 54) rotate(-80) scale(0.8)" d="' + smallLeaf + '"/></g>' +
+    '<path d="M88 116h44l-6 26H94z" fill="#BCAAA4"/><rect x="84" y="111" width="52" height="8" rx="2" fill="#A1887F"/>';
+  if (isLight) {
+    return '<svg class="pot-scene" viewBox="0 0 220 150" role="img" aria-label="Plant A stands in bright light">' +
+      '<rect width="220" height="150" fill="#FFF8E1"/><rect y="142" width="220" height="8" fill="#E0D2B4"/>' +
+      '<g stroke="#FBC02D" stroke-width="4" stroke-linecap="round"><path d="M36 6v8M36 58v8M6 36h8M58 36h8M15 15l6 6M51 51l6 6M15 57l6-6M51 21l6-6"/></g><circle cx="36" cy="36" r="17" fill="#FFD54F" stroke="#FBC02D" stroke-width="1.5"/>' +
+      '<g stroke="#F9A825" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"><path d="M60 50l30 18M56 62l30 30"/></g>' + plant + '</svg>';
+  }
+  return '<svg class="pot-scene" viewBox="0 0 220 150" role="img" aria-label="Plant B stands in a dark cupboard">' +
+    '<rect width="220" height="150" fill="#ECEFF1"/><rect x="34" y="10" width="152" height="136" rx="4" fill="#37474F" stroke="#8D6E63" stroke-width="6"/>' +
+    '<g opacity="0.55">' + plant + '</g>' +
+    '<path d="M8 10h26v136H8z" fill="#A1887F" stroke="#8D6E63" stroke-width="2"/><circle cx="27" cy="80" r="3" fill="#5D4037"/></svg>';
+}
+
+/* ============================================================
+   Section 1: trace the energy in a meal
+   ============================================================ */
+const TRACE_MEALS = {
+  rice: {
+    food: 'rice',
+    tiles: [
+      { icon: 'sun', name: 'The Sun', note: 'gives out light energy', why: 'The rice plant made its own food using <strong>light energy from the Sun</strong>. The trail ends here.' },
+      { icon: 'plant', name: 'Rice plant', note: 'makes its own food', why: 'Rice grains come from the <strong>rice plant</strong>. The plant made the food that is stored in them.' },
+      { icon: 'rice', name: 'Rice', note: 'food from a plant' },
+      { icon: 'person', name: 'You', note: 'eat the rice' }
+    ]
+  },
+  egg: {
+    food: 'egg',
+    tiles: [
+      { icon: 'sun', name: 'The Sun', note: 'gives out light energy', why: 'The corn plant made its own food using <strong>light energy from the Sun</strong>. The trail ends here.' },
+      { icon: 'plant', name: 'Corn plant', note: 'makes its own food', why: 'The hen cannot make its own food. It got its energy by eating corn from a <strong>corn plant</strong>.' },
+      { icon: 'hen', name: 'Hen', note: 'eats corn', why: 'The egg was laid by a <strong>hen</strong>. The energy in the egg came from the food the hen ate.' },
+      { icon: 'egg', name: 'Egg', note: 'food from an animal' },
+      { icon: 'person', name: 'You', note: 'eat the egg' }
+    ]
+  },
+  fish: {
+    food: 'fish',
+    tiles: [
+      { icon: 'sun', name: 'The Sun', note: 'gives out light energy', why: 'The water plants made their own food using <strong>light energy from the Sun</strong>. The trail ends here.' },
+      { icon: 'waterPlant', name: 'Water plants', note: 'make their own food', why: 'The small fish cannot make their own food. They got their energy by eating <strong>water plants</strong>.' },
+      { icon: 'smallFish', name: 'Small fish', note: 'eat water plants', why: 'The big fish cannot make its own food. It got its energy by eating <strong>small fish</strong>.' },
+      { icon: 'fish', name: 'Big fish', note: 'eats small fish' },
+      { icon: 'person', name: 'You', note: 'eat the fish' }
+    ]
+  }
+};
+
+function startTrace() {
+  const trail = byId('traceTrail');
+  const message = byId('traceMessage');
+  const button = byId('traceButton');
+  const meals = byId('traceMeals');
+  let mealId = 'rice';
+  let hiddenCount = 0;
+  let newestIndex = -1;
+
+  function render() {
+    const meal = TRACE_MEALS[mealId];
+    trail.innerHTML = meal.tiles.map(function (tile, index) {
+      const arrow = index < meal.tiles.length - 1 ? arrowSvg('trail-arrow') : '';
+      if (index < hiddenCount) return '<div class="trail-tile is-unknown"><span class="trail-name">?</span></div>' + arrow;
+      return '<div class="trail-tile' + (tile.icon === 'sun' ? ' is-sun' : '') + (index === newestIndex ? ' is-new' : '') + '">' + iconSvg(tile.icon) +
+        '<span><span class="trail-name">' + tile.name + '</span><span class="trail-note">' + tile.note + '</span></span></div>' + arrow;
+    }).join('');
+    if (hiddenCount === 0) {
+      message.innerHTML = meal.tiles[0].why + ' The arrows show the energy being passed along, all the way from the Sun to you.';
+      button.disabled = true;
+      button.textContent = 'Traced back to the Sun';
+    } else if (newestIndex >= 0) {
+      message.innerHTML = meal.tiles[newestIndex].why + ' Where did that energy come from?';
+      button.disabled = false;
+      button.textContent = 'Trace the energy back';
+    } else {
+      message.innerHTML = 'You get energy from the ' + meal.food + ' you eat. Where did the energy in the ' + meal.food + ' come from?';
+      button.disabled = false;
+      button.textContent = 'Trace the energy back';
+    }
+  }
+  function reset(nextMeal) {
+    mealId = nextMeal;
+    hiddenCount = TRACE_MEALS[mealId].tiles.length - 2;
+    newestIndex = -1;
+    setPressed(meals, 'data-meal', mealId);
+    render();
+  }
+  button.addEventListener('click', function () {
+    if (hiddenCount <= 0) return;
+    hiddenCount -= 1;
+    newestIndex = hiddenCount;
+    render();
+  });
+  byId('traceReset').addEventListener('click', function () { reset(mealId); });
+  meals.addEventListener('click', function (event) {
+    const chosen = event.target.closest('button[data-meal]');
+    if (chosen) reset(chosen.dataset.meal);
+  });
+  reset('rice');
+}
+
+/* ============================================================
+   Section 2: the plant making food
+   ============================================================ */
+function startPhotoScene() {
+  const scene = byId('photoScene');
+  const message = byId('photoMessage');
+  const inputs = { light: byId('needLight'), water: byId('needWater'), carbonDioxide: byId('needGas'), chlorophyll: byId('needGreen') };
+  const reasons = {
+    light: 'There is <strong>no light</strong>, so there is no light energy for the chlorophyll to trap.',
+    water: 'The plant has <strong>no water</strong> to take in through its roots.',
+    carbonDioxide: 'There is <strong>no carbon dioxide</strong> to enter the leaves through the stomata.',
+    chlorophyll: 'The leaves have <strong>no chlorophyll</strong>, so they cannot trap light energy.'
+  };
+  function setMark(markId, textId, isYes, yesText, noText) {
+    const mark = byId(markId);
+    mark.className = 'property-mark ' + (isYes ? 'is-yes' : 'is-no');
+    mark.textContent = isYes ? '✓' : '✗';
+    byId(textId).textContent = isYes ? yesText : noText;
+  }
+  function render() {
+    const conditions = {};
+    NEEDS.forEach(function (need) { conditions[need] = inputs[need].checked; });
+    const missing = models.missingNeeds(conditions);
+    const making = missing.length === 0;
+    scene.dataset.light = conditions.light ? '1' : '0';
+    scene.dataset.water = conditions.water ? '1' : '0';
+    scene.dataset.gas = conditions.carbonDioxide ? '1' : '0';
+    scene.dataset.green = conditions.chlorophyll ? '1' : '0';
+    scene.dataset.making = making ? '1' : '0';
+    setMark('photoFoodMark', 'photoFoodText', making, 'Food (sugar) is made', 'No food is made');
+    setMark('photoOxygenMark', 'photoOxygenText', making, 'Oxygen is released', 'No oxygen is released');
+    if (making) {
+      message.innerHTML = 'The plant has everything it needs. Chlorophyll traps <strong>light energy</strong>. The plant uses <strong>water</strong> and <strong>carbon dioxide</strong> to make <strong>food (sugar)</strong>, and <strong>oxygen</strong> is released into the air.';
+    } else if (missing.length === 1) {
+      message.innerHTML = reasons[missing[0]] + ' The plant <strong>cannot make food</strong>, even though it has everything else. No oxygen is released.';
+    } else {
+      message.innerHTML = 'The plant is missing ' + missing.map(function (need) { return '<strong>' + NEED_NAMES[need] + '</strong>'; }).join(missing.length === 2 ? ' and ' : ', ').replace(/, ([^,]*)$/, ' and $1') + '. It <strong>cannot make food</strong>. It needs light, water, carbon dioxide and chlorophyll all together.';
+    }
+  }
+  NEEDS.forEach(function (need) { inputs[need].addEventListener('change', render); });
+  render();
+}
+
+/* ============================================================
+   Section 3: needed or made, and the paths
+   ============================================================ */
+function startNeedSorter() {
+  createSorter(byId('needSorter'), {
+    cards: [
+      { text: 'Water', bin: 'needed', why: 'Water is needed. It is taken in by the roots.', hint: 'Water is taken in by the plant. It is not made during photosynthesis.' },
+      { text: 'Oxygen', bin: 'made', why: 'Oxygen is made. It is released into the air.', hint: 'A plant does not need oxygen for photosynthesis. Try the other box.' },
+      { text: 'Light energy', bin: 'needed', why: 'Light energy is needed. Photosynthesis takes place only in the presence of light.', hint: 'Light energy comes from the Sun. The plant does not make it.' },
+      { text: 'Sugar (food)', bin: 'made', why: 'Sugar is the food that the plant makes.', hint: 'Sugar is the food. Does the plant take it in, or make it?' },
+      { text: 'Carbon dioxide', bin: 'needed', why: 'Carbon dioxide is needed. It is taken in from the air.', hint: 'Carbon dioxide is taken in from the air. It is not made during photosynthesis.' },
+      { text: 'Chlorophyll', bin: 'needed', why: 'Chlorophyll is needed. It traps light energy.', hint: 'Chlorophyll is already in the green leaves. It traps light energy.' }
+    ],
+    bins: [
+      { id: 'needed', title: 'Needed for photosynthesis', sub: 'the plant must have these' },
+      { id: 'made', title: 'Made during photosynthesis', sub: 'the plant produces these' }
+    ],
+    doneText: 'All sorted. A plant needs light energy, water, carbon dioxide and chlorophyll. It makes sugar and oxygen.'
+  });
+}
+
+const PATHS = {
+  water: { stops: ['soil', 'roots', 'water-carrying tubes', 'leaves'], text: '<strong>Water</strong> in the soil is taken in by the <strong>roots</strong>. The <strong>water-carrying tubes</strong> carry it up the stem to the leaves.' },
+  carbonDioxide: { stops: ['air', 'stomata', 'inside the leaves'], text: '<strong>Carbon dioxide</strong> in the air enters the leaves through tiny openings called <strong>stomata</strong>. Most stomata are found on the underside of the leaves.' },
+  light: { stops: ['the Sun', 'chlorophyll in the leaves'], text: '<strong>Chlorophyll</strong> is the green substance in the leaves. It traps <strong>light energy</strong> from the Sun.' },
+  food: { stops: ['leaves', 'food-carrying tubes', 'all parts of the plant'], text: '<strong>Food (sugar)</strong> is made in the leaves. The <strong>food-carrying tubes</strong> carry it to all parts of the plant. The plant uses the food to stay alive and grow. Some of the sugar is stored as <strong>starch</strong>.' },
+  oxygen: { stops: ['leaves', 'stomata', 'air'], text: '<strong>Oxygen</strong> is produced in the leaves during photosynthesis. It leaves through the <strong>stomata</strong> and is released into the air.' }
+};
+function startPaths() {
+  const choices = byId('pathChoices');
+  const strip = byId('pathStrip');
+  const message = byId('pathMessage');
+  function show(pathId) {
+    const path = PATHS[pathId];
+    setPressed(choices, 'data-path', pathId);
+    strip.innerHTML = path.stops.map(function (stop, index) {
+      return '<span class="path-stop">' + stop + '</span>' + (index < path.stops.length - 1 ? arrowSvg('path-arrow') : '');
+    }).join('');
+    message.innerHTML = path.text;
+  }
+  choices.addEventListener('click', function (event) {
+    const chosen = event.target.closest('button[data-path]');
+    if (chosen) show(chosen.dataset.path);
+  });
+  show('water');
+}
+
+/* ============================================================
+   Section 4: follow the energy
+   ============================================================ */
+const ENERGY_STEPS = [
+  { icon: 'sun', name: 'The Sun', tag: 'light energy', tagClass: 'is-light', text: 'The Sun gives out <strong>light energy</strong>.' },
+  { icon: 'leaf', name: 'Leaf', tag: 'chemical potential energy in food', tagClass: 'is-stored', text: 'Chlorophyll in the leaf traps the light energy. The plant converts <strong>light energy</strong> into <strong>chemical potential energy</strong>, which is stored in the food it makes.' },
+  { icon: 'caterpillar', name: 'Caterpillar', tag: 'chemical potential energy in food', tagClass: 'is-stored', text: 'A caterpillar cannot make its own food. It eats the leaf. The <strong>chemical potential energy</strong> stored in the food is passed on to the caterpillar.' },
+  { icon: 'bird', name: 'Bird', tag: 'chemical potential energy in food', tagClass: 'is-stored', text: 'A bird eats the caterpillar. The energy is passed on again. The bird has never eaten a leaf, but its energy still came from <strong>the Sun</strong>.' }
+];
+function startEnergySteps() {
+  const trail = byId('energyTrail');
+  const message = byId('energyMessage');
+  const count = byId('energyCount');
+  const back = byId('energyBack');
+  const next = byId('energyNext');
+  let step = 0;
+  function render() {
+    trail.innerHTML = ENERGY_STEPS.map(function (item, index) {
+      const state = index === step ? ' is-current' : (index > step ? ' is-later' : '');
+      return '<div class="trail-tile' + state + '">' + iconSvg(item.icon) + '<span><span class="trail-name">' + item.name + '</span>' +
+        (index <= step ? '<span class="energy-tag ' + item.tagClass + '">' + item.tag + '</span>' : '<span class="trail-note">&nbsp;</span>') + '</span></div>' +
+        (index < ENERGY_STEPS.length - 1 ? arrowSvg('trail-arrow') : '');
+    }).join('');
+    message.innerHTML = ENERGY_STEPS[step].text;
+    count.textContent = 'Step ' + (step + 1) + ' of ' + ENERGY_STEPS.length;
+    back.disabled = step === 0;
+    next.disabled = step === ENERGY_STEPS.length - 1;
+  }
+  back.addEventListener('click', function () { if (step > 0) { step -= 1; render(); } });
+  next.addEventListener('click', function () { if (step < ENERGY_STEPS.length - 1) { step += 1; render(); } });
+  render();
+}
+
+function startSentence() {
+  const feedback = byId('sentenceFeedback');
+  let filled = 0;
+  function fill(blankId, text) {
+    const blank = byId(blankId);
+    blank.textContent = text;
+    blank.classList.add('is-filled');
+    filled += 1;
+    feedback.innerHTML = filled === 2
+      ? feedbackHtml(true, '<strong>Correct!</strong> Light energy is converted into chemical potential energy. This is the energy stored in food.')
+      : feedbackHtml(true, '<strong>Correct!</strong> Now fill in the other blank.');
+  }
+  renderChips(byId('chipsFrom'), [
+    { text: 'heat energy', feedback: 'Chlorophyll traps a different form of energy from the Sun. Think about why plants cannot make food in the dark.' },
+    { text: 'light energy', correct: true },
+    { text: 'sound energy', feedback: 'The Sun does not give plants sound energy. Think about why plants cannot make food in the dark.' }
+  ], feedback, function (option) { fill('blankFrom', option.text); });
+  renderChips(byId('chipsTo'), [
+    { text: 'light energy', feedback: 'Light energy is what the plant starts with. It is converted into a form of energy that can be stored in food.' },
+    { text: 'heat energy', feedback: 'The energy stored in food is not heat energy.' },
+    { text: 'chemical potential energy', correct: true }
+  ], feedback, function (option) { fill('blankTo', option.text); });
+}
+
+/* ============================================================
+   Section 5: iodine test for starch
+   ============================================================ */
+const STARCH_TABS = {
+  light: { title: 'Does a plant need light to make food?' },
+  covered: {
+    title: 'What happens when part of a leaf is covered?',
+    setup: 'Part of a leaf is covered on both sides with black paper. The plant is then left in bright light for 6 hours.',
+    setupKey: '<span><i style="background:#81C784"></i>green leaf</span><span><i style="background:#263238"></i>black paper</span>',
+    before: { base: 'green', band: 'paper', label: 'A green leaf with a strip of black paper across the middle' },
+    after: { base: 'dark', band: 'brown', label: 'The leaf after the iodine test: the uncovered parts are blue-black and the covered strip is yellowish-brown' },
+    question: 'The black paper is removed and the leaf is tested with iodine solution. Which part of the leaf turns blue-black?',
+    options: [
+      { text: 'The whole leaf', feedback: 'The covered part received no light, so it could not make food.' },
+      { text: 'Only the parts that were not covered', correct: true, feedback: 'The uncovered parts received light and made food, so they contain starch. The covered part received <strong>no light</strong>. It contains no starch, so the iodine solution stays yellowish-brown there.' },
+      { text: 'Only the part that was covered', feedback: 'The covered part is the only part that received no light.' },
+      { text: 'No part of the leaf', feedback: 'The uncovered parts still received light.' }
+    ]
+  },
+  variegated: {
+    title: 'What happens in a leaf with green and white parts?',
+    setup: 'This plant has variegated leaves. Each leaf has green parts and white parts. The plant is left in bright light for 6 hours.',
+    setupKey: '<span><i style="background:#81C784"></i>green part</span><span><i style="background:#FBF6D2"></i>white part</span>',
+    before: { base: 'green', edge: 'white', label: 'A variegated leaf: green in the middle and white around the edge' },
+    after: { base: 'dark', edge: 'brown', label: 'The leaf after the iodine test: the green part is now blue-black and the white part is yellowish-brown' },
+    question: 'A leaf is tested with iodine solution. Which part of the leaf turns blue-black?',
+    options: [
+      { text: 'The whole leaf', feedback: 'The white parts have no chlorophyll, so they cannot trap light energy.' },
+      { text: 'Only the white parts', feedback: 'The white parts have no chlorophyll, so they cannot make food.' },
+      { text: 'Only the green parts', correct: true, feedback: 'The green parts have <strong>chlorophyll</strong>, which traps light energy. They made food, so they contain starch. The white parts have no chlorophyll. They contain no starch, even though they received light.' },
+      { text: 'No part of the leaf', feedback: 'The green parts have chlorophyll and received light.' }
+    ]
+  }
+};
+const AFTER_KEY = '<span><i style="background:#27304F"></i>blue-black</span><span><i style="background:#D9A640"></i>yellowish-brown</span>';
+
+function startStarch() {
+  const tabs = byId('starchTabs');
+  const body = byId('starchBody');
+  const title = byId('starchTitle');
+  const solved = {};
+
+  function lightColumn(letter, isLight) {
+    const colour = models.iodineColour({ light: isLight, chlorophyll: true });
+    const isDark = colour === 'blue-black';
+    return '<div class="starch-col"><div class="starch-col-title">Plant ' + letter + '<small>' + (isLight ? 'in bright light for 6 hours' : 'in a dark cupboard for 6 hours') + '</small></div>' +
+      '<div class="starch-flow">' + potSceneSvg(isLight) + arrowSvg('flow-arrow') +
+      '<div>' + leafSvg({ base: isDark ? 'dark' : 'brown', label: 'A leaf from plant ' + letter + ' after the iodine test: it is ' + colour }) + '<div class="starch-caption">leaf ' + letter + ' after the iodine test</div></div></div>' +
+      '<div class="starch-result"><i class="swatch ' + (isDark ? 'is-dark' : 'is-brown') + '"></i><span>' +
+      (isDark ? '<strong>Turns blue-black.</strong> Starch is present, so this leaf made food.' : '<strong>Stays yellowish-brown.</strong> No starch is present, so this leaf did not make food.') + '</span></div></div>';
+  }
+  function renderLight() {
+    body.innerHTML = '<div class="starch-pair">' + lightColumn('A', true) + lightColumn('B', false) + '</div>' +
+      '<div class="live-message">Both plants are the same type and size and get the same amount of water. Only the <strong>light</strong> is different. So this fair test shows that <strong>light is needed for photosynthesis</strong>.</div>';
+  }
+  function renderPredict(tabId) {
+    const tab = STARCH_TABS[tabId];
+    body.innerHTML = '<div class="predict-grid">' +
+      '<div class="predict-box"><div class="panel-title">The set-up</div><div class="leaf-key">' + tab.setupKey + '</div>' + leafSvg(tab.before) + '<p>' + tab.setup + '</p></div>' +
+      '<div class="predict-box"><div class="panel-title">After the iodine test</div><div class="leaf-key">' + AFTER_KEY + '</div><div data-result></div><p data-result-text></p></div></div>' +
+      '<div data-question></div>';
+    const resultSlot = body.querySelector('[data-result]');
+    const resultText = body.querySelector('[data-result-text]');
+    const questionSlot = body.querySelector('[data-question]');
+    function reveal() {
+      resultSlot.innerHTML = leafSvg(tab.after);
+      resultText.innerHTML = tabId === 'covered'
+        ? 'Blue-black where the leaf received light. Yellowish-brown where it was covered.'
+        : 'Blue-black where the leaf was green. Yellowish-brown where it was white.';
+    }
+    if (solved[tabId]) {
+      reveal();
+      const answer = tab.options.filter(function (option) { return option.correct; })[0];
+      questionSlot.innerHTML = feedbackHtml(true, '<strong>' + answer.text + ' turn blue-black.</strong> ' + answer.feedback);
+    } else {
+      resultSlot.innerHTML = leafSvg({ base: 'unknown', label: 'The result is hidden until you predict it' });
+      resultText.textContent = 'Predict first. Then you will see the result.';
+      questionSlot.className = 'quick-check';
+      questionSlot.style.marginTop = '0';
+      questionSlot.style.maxWidth = 'none';
+      renderQuickCheck(questionSlot, { label: 'Predict', question: tab.question, options: tab.options }, function () {
+        solved[tabId] = true;
+        reveal();
+      });
+    }
+  }
+  function show(tabId) {
+    setPressed(tabs, 'data-tab', tabId);
+    title.textContent = STARCH_TABS[tabId].title;
+    if (tabId === 'light') renderLight(); else renderPredict(tabId);
+  }
+  tabs.addEventListener('click', function (event) {
+    const chosen = event.target.closest('button[data-tab]');
+    if (chosen) show(chosen.dataset.tab);
+  });
+  show('light');
+}
+
+/* ============================================================
+   Section 6: bubbles of oxygen
+   ============================================================ */
+function startBubbles() {
+  const scene = byId('bubbleScene');
+  const slider = byId('bubbleSlider');
+  const lamp = byId('bubbleLamp');
+  const reading = byId('bubbleReading');
+  const distanceText = byId('bubbleDistance');
+  const rows = byId('bubbleRows');
+  const message = byId('bubbleMessage');
+  const recordButton = byId('bubbleRecord');
+  const conclusion = byId('bubbleConclusion');
+  const records = {};
+  let conclusionBuilt = false;
+
+  function drawScene(distance, lampOn, rate) {
+    const bulbX = 356 - distance * 5.4;
+    const strength = lampOn ? (0.14 + 0.36 * rate / 36) : 0;
+    const bubbleCount = lampOn ? Math.max(1, Math.round(rate / 4)) : 0;
+    let bubbles = '';
+    for (let index = 0; index < bubbleCount; index += 1) {
+      const fraction = index / bubbleCount;
+      const offset = (index % 2 === 0) ? -2 : 2;
+      const style = reducedMotion ? 'transform:translateY(' + (-150 * (fraction + 0.5 / bubbleCount)).toFixed(1) + 'px)' : 'animation-delay:' + (-3 * fraction).toFixed(2) + 's';
+      bubbles += '<circle class="bubble" cx="' + (440 + offset) + '" cy="212" r="3.6" fill="#FFFFFF" stroke="#42A5F5" stroke-width="1.4" style="' + style + '"/>';
+    }
+    scene.innerHTML =
+      '<rect x="0" y="270" width="560" height="8" rx="2" fill="#E0E0E0"/>' +
+      (lampOn ? '<path d="M' + bulbX + ' 150L362 84V262Z" fill="#FFEB3B" opacity="' + strength.toFixed(2) + '"/>' : '') +
+      /* beaker and water */
+      '<rect x="364" y="98" width="152" height="168" fill="#E3F2FD"/>' +
+      /* water plant */
+      '<g fill="none" stroke="#2E7D32" stroke-width="5" stroke-linecap="round"><path d="M420 263c-9-16 7-26 0-46"/><path d="M440 263c-7-18 7-30 0-56"/><path d="M460 263c9-16-7-26 0-46"/></g>' +
+      '<g stroke="#43A047" stroke-width="4" stroke-linecap="round"><path d="M417 252l-11-5M419 238l-11-6M423 226l-9-6M424 246l9-5M437 250l-9-6M441 234l10-6M439 220l-9-5M463 252l11-5M461 238l11-6M457 226l9-6M456 246l-8-5"/></g>' +
+      /* funnel and test tube */
+      '<path d="M394 256L434 176V132h12v44l40 80" fill="rgba(255,255,255,0.35)" stroke="#78909C" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="M426 160V56a14 14 0 0 1 28 0v104" fill="rgba(227,242,253,0.6)" stroke="#78909C" stroke-width="2.5"/>' +
+      '<path d="M428 66V56a12 12 0 0 1 24 0v10z" fill="#FFFFFF"/>' +
+      bubbles +
+      '<path d="M360 72V260a8 8 0 0 0 8 8H512a8 8 0 0 0 8-8V72" fill="none" stroke="#90A4AE" stroke-width="3.5" stroke-linecap="round"/>' +
+      /* lamp */
+      '<g transform="translate(' + (bulbX - 56) + ' 0)"><ellipse cx="16" cy="268" rx="18" ry="5" fill="#607D8B"/><path d="M16 266V150H34" fill="none" stroke="#607D8B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M30 136L52 124V176L30 164Z" fill="#78909C"/><circle cx="54" cy="150" r="10" fill="' + (lampOn ? '#FFF176' : '#E0E0E0') + '" stroke="' + (lampOn ? '#FBC02D' : '#BDBDBD') + '" stroke-width="2"/></g>' +
+      /* distance marker */
+      '<g stroke="#4F4F4F" stroke-width="2" stroke-linecap="round"><path d="M' + bulbX + ' 294H360M' + bulbX + ' 287v14M360 287v14"/></g>' +
+      '<text x="' + ((bulbX + 360) / 2) + '" y="322" text-anchor="middle" font-size="20" font-weight="700" fill="#4F4F4F" font-family="inherit">' + distance + ' cm</text>';
+    scene.setAttribute('aria-label', 'A water plant in a beaker of water. The lamp is ' + distance + ' cm away and is switched ' + (lampOn ? 'on' : 'off') + '. ' + rate + ' bubbles are given off in one minute.');
+  }
+  function drawTable() {
+    const distances = Object.keys(records).map(Number).sort(function (a, b) { return a - b; });
+    if (!distances.length) {
+      rows.innerHTML = '<tr><td colspan="2" class="result-empty">No results yet. Move the lamp, then tap Record this result.</td></tr>';
+    } else {
+      rows.innerHTML = distances.map(function (distance) {
+        return '<tr><td class="is-number">' + distance + ' cm</td><td><span class="result-bar" style="width:' + Math.round(records[distance] / 36 * 60) + '%"></span><strong>' + records[distance] + '</strong></td></tr>';
+      }).join('');
+    }
+    if (distances.length >= 3 && !conclusionBuilt) {
+      conclusionBuilt = true;
+      conclusion.hidden = false;
+      const feedback = byId('bubbleFeedback');
+      renderChips(byId('bubbleChips'), [
+        { text: 'decreases', feedback: 'Look at the table again. Compare the number of bubbles at the shortest distance and at the longest distance.' },
+        { text: 'stays the same', feedback: 'Look at the table again. The numbers are different at each distance.' },
+        { text: 'increases', correct: true }
+      ], feedback, function () {
+        feedback.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> When the lamp is nearer, the plant receives more light. Photosynthesis takes place faster, so more bubbles of oxygen are given off in one minute.');
+      });
+    }
+    return distances.length;
+  }
+  function render() {
+    const distance = Number(slider.value);
+    const lampOn = lamp.checked;
+    const rate = models.bubblesPerMinute(distance, lampOn);
+    reading.textContent = String(rate);
+    distanceText.textContent = distance + ' cm';
+    slider.setAttribute('aria-valuetext', distance + ' centimetres');
+    recordButton.disabled = !lampOn;
+    drawScene(distance, lampOn, rate);
+    if (!lampOn) {
+      message.innerHTML = 'The lamp is off and the room is dark. With <strong>no light</strong>, photosynthesis stops, so <strong>no bubbles of oxygen</strong> are given off. Switch the lamp on to carry on.';
+    } else {
+      const count = Object.keys(records).length;
+      message.innerHTML = 'At <strong>' + distance + ' cm</strong>, the plant gives off <strong>' + rate + ' bubbles</strong> in one minute. ' +
+        (records[distance] !== undefined ? 'This result is in the table. Try another distance.' : (count >= 3 ? 'Tap Record to add it to the table.' : 'Tap Record, then move the lamp.'));
+    }
+  }
+  slider.addEventListener('input', render);
+  lamp.addEventListener('change', render);
+  recordButton.addEventListener('click', function () {
+    if (!lamp.checked) return;
+    const distance = Number(slider.value);
+    records[distance] = models.bubblesPerMinute(distance, true);
+    drawTable();
+    render();
+  });
+  byId('bubbleClear').addEventListener('click', function () {
+    Object.keys(records).forEach(function (key) { delete records[key]; });
+    drawTable();
+    render();
+  });
+  drawTable();
+  render();
+}
+
+function startFairSorter() {
+  createSorter(byId('fairSorter'), {
+    cards: [
+      { text: 'Type and size of the water plant', bin: 'same', why: 'A bigger plant would give off more bubbles, so the same plant is used each time.', hint: 'If the plant changed too, we could not tell what caused the change in the number of bubbles.' },
+      { text: 'Distance of the lamp from the plant', bin: 'change', why: 'This is the only variable that is changed. It changes how much light the plant receives.', hint: 'This is what we want to find out about, so it is the one variable we change.' },
+      { text: 'Number of bubbles given off in one minute', bin: 'measure', why: 'This is what we count. It shows how fast photosynthesis is taking place.', hint: 'We do not set this ourselves. We count it to get our result.' },
+      { text: 'Temperature of the water', bin: 'same', why: 'The temperature of the water is kept the same so that only the distance of the lamp is different.', hint: 'We are not finding out about temperature, so it must not change.' },
+      { text: 'The lamp that is used', bin: 'same', why: 'A brighter lamp would give more light, so the same lamp is used each time.', hint: 'A different lamp might be brighter or dimmer. That would not be fair.' },
+      { text: 'Amount of water in the beaker', bin: 'same', why: 'The amount of water is kept the same so that only the distance of the lamp is different.', hint: 'We are not finding out about the amount of water, so it must not change.' }
+    ],
+    bins: [
+      { id: 'change', title: 'Change', sub: 'one variable only' },
+      { id: 'measure', title: 'Measure', sub: 'to get the result' },
+      { id: 'same', title: 'Keep the same', sub: 'to make the test fair' }
+    ],
+    doneText: 'This is a fair test. Only the distance of the lamp is changed, so any change in the number of bubbles is caused by the amount of light.'
+  });
+}
+
+/* ============================================================
+   Section 7: day and night
+   ============================================================ */
+function startDayNight() {
+  const choices = byId('dayChoices');
+  const scene = byId('dayScene');
+  const message = byId('dayMessage');
+  const photoCard = byId('processPhoto');
+  const photoChip = byId('processPhotoChip');
+  const leafPath = 'M0 0C12-17 42-19 60-4C45 13 15 14 0 0Z';
+  function show(time) {
+    const isDay = time === 'day';
+    const state = models.processes(isDay);
+    setPressed(choices, 'data-time', time);
+    scene.innerHTML =
+      '<rect width="300" height="210" fill="' + (isDay ? '#EAF6FF' : '#1F2A44') + '"/>' +
+      (isDay
+        ? '<g stroke="#FBC02D" stroke-width="4" stroke-linecap="round"><path d="M240 12v10M240 78v10M202 50h10M268 50h10M213 23l7 7M260 70l7 7M213 77l7-7M260 30l7-7"/></g><circle cx="240" cy="50" r="20" fill="#FFD54F" stroke="#FBC02D" stroke-width="1.5"/>'
+        : '<path d="M252 30a24 24 0 1 0 14 40a20 20 0 1 1-14-40z" fill="#FFF8E1"/><g fill="#FFF8E1"><circle cx="40" cy="30" r="2"/><circle cx="90" cy="56" r="1.6"/><circle cx="150" cy="24" r="2"/><circle cx="196" cy="70" r="1.6"/><circle cx="60" cy="90" r="1.6"/></g>') +
+      '<rect y="172" width="300" height="38" fill="' + (isDay ? '#D9C3A5' : '#5D4E3C') + '"/>' +
+      '<path d="M150 174V70" stroke="' + (isDay ? '#66BB6A' : '#3E7D45') + '" stroke-width="7" stroke-linecap="round"/>' +
+      '<g fill="' + (isDay ? '#81C784' : '#4E8F56') + '" stroke="' + (isDay ? '#43A047' : '#2E6B37') + '" stroke-width="1.5">' +
+      '<path transform="translate(153 148) rotate(-18)" d="' + leafPath + '"/><path transform="translate(147 132) scale(-1 1) rotate(-18)" d="' + leafPath + '"/>' +
+      '<path transform="translate(153 108) rotate(-26)" d="' + leafPath + '"/><path transform="translate(147 94) scale(-1 1) rotate(-26)" d="' + leafPath + '"/>' +
+      '<path transform="translate(150 74) rotate(-76) scale(0.7)" d="' + leafPath + '"/></g>';
+    scene.setAttribute('aria-label', isDay ? 'A plant in the day, with the Sun shining' : 'A plant at night, with the Moon in a dark sky');
+    photoCard.className = 'process-card ' + (state.photosynthesis ? 'is-on' : 'is-off');
+    photoChip.className = 'state-chip' + (state.photosynthesis ? '' : ' is-off');
+    photoChip.textContent = state.photosynthesis ? 'taking place' : 'stopped: no light';
+    message.innerHTML = isDay
+      ? 'In the day there is light. The plant <strong>makes food by photosynthesis</strong>. It also <strong>respires</strong> to release energy from food.'
+      : 'At night there is no light, so <strong>photosynthesis stops</strong>. The plant <strong>still respires</strong>. It releases energy from the food it made in the day.';
+  }
+  choices.addEventListener('click', function (event) {
+    const chosen = event.target.closest('button[data-time]');
+    if (chosen) show(chosen.dataset.time);
+  });
+  show('day');
+}
+
+/* ============================================================
+   Quick checks, quiz, navigation
+   ============================================================ */
+const QUICK_CHECKS = {
+  'sun-energy': {
+    question: 'A tiger eats only meat. Can the energy in its food be traced back to the Sun?',
+    options: [
+      { text: 'No. The tiger does not eat plants.', feedback: 'Think about the animals that the tiger eats. Where did they get their energy from?' },
+      { text: 'Yes. The animals it eats got their energy from plants, and the plants made food using light energy from the Sun.', correct: true, feedback: 'The energy in all food can be traced back to the Sun.' },
+      { text: 'Yes. The tiger takes in light energy when it lies in the Sun.', feedback: 'Animals cannot make their own food. They must eat plants or other animals to get energy.' },
+      { text: 'No. Meat gets its energy from the water the animal drinks.', feedback: 'The energy in meat came from the food that the animal ate.' }
+    ]
+  },
+  'photosynthesis': {
+    question: 'A healthy green plant is watered every day, but it is kept in a dark cupboard. Why can it not make food?',
+    options: [
+      { text: 'Its roots cannot take in water in the dark.', feedback: 'The roots can still take in water in the dark.' },
+      { text: 'There is no carbon dioxide in a cupboard.', feedback: 'The air in the cupboard still contains carbon dioxide.' },
+      { text: 'There is no light energy for its chlorophyll to trap.', correct: true, feedback: 'Photosynthesis takes place only in the presence of light. Without light energy, the plant cannot make food.' },
+      { text: 'Plants make food only when the air is warm.', feedback: 'The plant is missing one of the four things it needs for photosynthesis. Which one?' }
+    ]
+  },
+  'needs-products': {
+    question: 'Which path shows how water reaches the leaves of a plant?',
+    options: [
+      { text: 'air → stomata → leaves', feedback: 'This is the path taken by carbon dioxide, not water.' },
+      { text: 'soil → roots → food-carrying tubes → leaves', feedback: 'Food-carrying tubes carry food. Which tubes carry water?' },
+      { text: 'soil → roots → water-carrying tubes → leaves', correct: true, feedback: 'The roots take in water from the soil. The water-carrying tubes carry it up to the leaves.' },
+      { text: 'leaves → water-carrying tubes → roots', feedback: 'Water is taken in by the roots first, then carried up to the leaves.' }
+    ]
+  },
+  'energy-change': {
+    question: 'A caterpillar eats a leaf. How does the caterpillar get its energy?',
+    options: [
+      { text: 'It traps light energy from the Sun with its body.', feedback: 'Animals cannot trap light energy to make food. Only plants can do that.' },
+      { text: 'It takes in the chemical potential energy stored in the food in the leaf.', correct: true, feedback: 'The plant converted light energy into chemical potential energy and stored it in food. The caterpillar gets this energy when it eats the leaf.' },
+      { text: 'It takes in light energy that is stored in the leaf.', feedback: 'The leaf does not store light energy. The light energy was converted into another form of energy.' },
+      { text: 'It gets energy from the oxygen that the leaf releases.', feedback: 'Energy is stored in food, not in oxygen.' }
+    ]
+  },
+  'starch-test': {
+    question: 'Before a starch test experiment, the plant is kept in the dark for two days. Why?',
+    options: [
+      { text: 'So that the leaves lose their chlorophyll.', feedback: 'The leaves stay green. Something else in the leaves is used up.' },
+      { text: 'So that the starch already in the leaves is used up.', correct: true, feedback: 'Then any starch found at the end must have been made during the experiment.' },
+      { text: 'So that the plant takes in more water.', feedback: 'Keeping a plant in the dark does not make it take in more water.' },
+      { text: 'So that the iodine solution works faster.', feedback: 'Darkness does not change how the iodine solution works.' }
+    ]
+  },
+  'oxygen-bubbles': {
+    question: 'A lamp is moved from 10 cm to 40 cm away from a water plant. Nothing else is changed. What happens?',
+    options: [
+      { text: 'More bubbles are given off in one minute, because the plant is cooler.', feedback: 'Think about how much light the plant receives when the lamp is farther away.' },
+      { text: 'The same number of bubbles is given off, because the same lamp is used.', feedback: 'It is the same lamp, but less of its light reaches the plant when it is farther away.' },
+      { text: 'Fewer bubbles are given off in one minute, because the plant receives less light.', correct: true, feedback: 'With less light, photosynthesis takes place more slowly, so less oxygen is given off.' },
+      { text: 'No bubbles are given off, because photosynthesis stops.', feedback: 'The plant still receives some light, so photosynthesis still takes place, only more slowly.' }
+    ]
+  },
+  'day-night': {
+    question: 'It is midnight and completely dark. Which of these takes place in a green plant?',
+    options: [
+      { text: 'Photosynthesis only', feedback: 'Photosynthesis needs light, so it cannot take place in the dark.' },
+      { text: 'Respiration only', correct: true, feedback: 'Respiration takes place all the time. Photosynthesis takes place only when there is light.' },
+      { text: 'Both photosynthesis and respiration', feedback: 'Photosynthesis needs light, so it cannot take place in the dark.' },
+      { text: 'Neither photosynthesis nor respiration', feedback: 'A plant is a living thing. It needs energy all the time, so it respires all the time.' }
+    ]
+  }
+};
+
+const QUIZ_ITEMS = [
+  { question: 'Which of these is <u>not</u> needed for photosynthesis?', options: ['Water', 'Light energy', 'Oxygen', 'Carbon dioxide'], answer: 2,
+    explain: 'Oxygen is produced during photosynthesis. A plant needs light energy, water, carbon dioxide and chlorophyll.' },
+  { question: 'What does chlorophyll do?', options: ['It takes in water from the soil.', 'It traps light energy.', 'It carries food to all parts of the plant.', 'It lets carbon dioxide enter the leaf.'], answer: 1,
+    explain: 'Chlorophyll is the green substance in leaves that traps light energy for photosynthesis.' },
+  { question: 'How does carbon dioxide get into a leaf?', options: ['Through the roots', 'Through the water-carrying tubes', 'Through the food-carrying tubes', 'Through the stomata'], answer: 3,
+    explain: 'Carbon dioxide in the air enters the leaf through tiny openings called stomata.' },
+  { question: 'Which energy conversion takes place during photosynthesis?', options: ['Light energy → chemical potential energy', 'Chemical potential energy → light energy', 'Heat energy → light energy', 'Light energy → sound energy'], answer: 0,
+    explain: 'Light energy from the Sun is converted into chemical potential energy, which is stored in the food made by the plant.' },
+  { question: 'Part of a green leaf was covered with black paper. The plant was left in bright light for 6 hours and the leaf was then tested with iodine solution. What was seen?', options: ['The whole leaf turned blue-black.', 'Only the covered part turned blue-black.', 'Only the uncovered parts turned blue-black.', 'No part of the leaf turned blue-black.'], answer: 2,
+    explain: 'Only the uncovered parts received light and made food, so only they contain starch.' },
+  { question: 'A variegated leaf has green parts and white parts. After a day in bright light, the white parts do not turn iodine solution blue-black. Why?', options: ['The white parts did not receive light.', 'The white parts have no chlorophyll to trap light energy.', 'The white parts did not receive water.', 'The white parts have no stomata.'], answer: 1,
+    explain: 'Without chlorophyll, the white parts cannot trap light energy, so they cannot make food. They contain no starch.' },
+  { question: 'Mei counted the bubbles given off by a water plant in one minute. What can she conclude?' +
+      '<table class="mini-table" style="margin-top:12px"><tr><th>Distance of lamp from plant</th><th>Number of bubbles in one minute</th></tr>' +
+      '<tr><td>10 cm</td><td>36</td></tr><tr><td>20 cm</td><td>24</td></tr><tr><td>30 cm</td><td>14</td></tr></table>',
+    options: ['The nearer the lamp, the faster photosynthesis takes place.', 'The nearer the lamp, the more slowly photosynthesis takes place.', 'The distance of the lamp does not affect photosynthesis.', 'The plant gives off carbon dioxide when the lamp is near.'], answer: 0,
+    explain: 'More bubbles of oxygen in one minute means photosynthesis is taking place faster. The plant receives more light when the lamp is nearer.' },
+  { question: 'Which statement about a green plant is correct?', options: ['It respires only at night.', 'It carries out photosynthesis all the time.', 'It respires all the time, but carries out photosynthesis only when there is light.', 'It carries out photosynthesis all the time, but respires only when there is light.'], answer: 2,
+    explain: 'Respiration takes place all the time, day and night. Photosynthesis takes place only when there is light.' }
+];
+
+function startQuickChecks() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-quick-check]'), function (container) {
+    const sectionId = container.dataset.quickCheck;
+    const config = QUICK_CHECKS[sectionId];
+    if (!config) return;
+    startWidget('quick-check:' + sectionId, function () {
+      renderQuickCheck(container, config, function () { markSectionDone(sectionId); });
+    });
+  });
+}
+
+function startQuiz() {
+  const list = byId('quizList');
+  const result = byId('quizResult');
+  const scoreText = byId('quizScore');
+  const comment = byId('quizComment');
+  const letters = ['A', 'B', 'C', 'D'];
+  let answered = 0;
+  let score = 0;
+
+  function build() {
+    answered = 0;
+    score = 0;
+    result.hidden = true;
+    list.innerHTML = QUIZ_ITEMS.map(function (item, itemIndex) {
+      return '<div class="quiz-item" data-item="' + itemIndex + '"><div class="quiz-number">Question ' + (itemIndex + 1) + ' of ' + QUIZ_ITEMS.length + '</div>' +
+        '<div class="question-text">' + item.question + '</div><div class="option-list">' + item.options.map(function (option, optionIndex) {
+          return '<button class="option-button" type="button" data-option="' + optionIndex + '"><span class="option-letter">' + letters[optionIndex] + '</span><span>' + option + '</span></button>';
+        }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div></div>';
+    }).join('');
+  }
+  list.addEventListener('click', function (event) {
+    const button = event.target.closest('.option-button');
+    if (!button || button.disabled) return;
+    const itemElement = button.closest('[data-item]');
+    const item = QUIZ_ITEMS[Number(itemElement.dataset.item)];
+    const chosen = Number(button.dataset.option);
+    const buttons = itemElement.querySelectorAll('.option-button');
+    Array.prototype.forEach.call(buttons, function (other) { other.disabled = true; });
+    buttons[item.answer].classList.add('is-correct');
+    const isRight = chosen === item.answer;
+    if (isRight) { score += 1; } else { button.classList.add('is-wrong'); shakeElement(button); }
+    itemElement.querySelector('.feedback-slot').innerHTML = feedbackHtml(isRight, (isRight ? '<strong>Correct!</strong> ' : '<strong>The answer is ' + letters[item.answer] + '.</strong> ') + item.explain);
+    answered += 1;
+    if (answered === QUIZ_ITEMS.length) {
+      scoreText.textContent = score + ' / ' + QUIZ_ITEMS.length;
+      comment.textContent = score === QUIZ_ITEMS.length ? 'Full marks! You really know how plants make food.' : (score >= 6 ? 'Well done. Read the explanations for the ones you missed.' : 'Good effort. Go back to the sections for the questions you missed, then try again.');
+      result.hidden = false;
+      if (progress.quizBest === null || score > progress.quizBest) progress.quizBest = score;
+      markSectionDone('check-yourself');
+      saveProgress();
+    }
+  });
+  byId('quizRetry').addEventListener('click', function () {
+    build();
+    const section = byId('check-yourself');
+    if (section && section.scrollIntoView) section.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  });
+  build();
+}
+
+function startNavigation() {
+  const nav = byId('sectionNav');
+  const chips = {};
+  Array.prototype.forEach.call(nav.querySelectorAll('[data-nav]'), function (chip) { chips[chip.dataset.nav] = chip; });
+  function setActive(sectionId) {
+    Object.keys(chips).forEach(function (id) {
+      const isActive = id === sectionId;
+      chips[id].classList.toggle('is-active', isActive);
+      if (isActive) {
+        chips[id].setAttribute('aria-current', 'true');
+        const target = chips[id].offsetLeft - (nav.clientWidth - chips[id].offsetWidth) / 2;
+        if (nav.scrollTo) nav.scrollTo({ left: Math.max(0, target), behavior: reducedMotion ? 'auto' : 'smooth' });
+        else nav.scrollLeft = Math.max(0, target);
+      } else {
+        chips[id].removeAttribute('aria-current');
+      }
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { if (entry.isIntersecting) setActive(entry.target.id); });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    SECTION_IDS.forEach(function (sectionId) { const section = byId(sectionId); if (section) observer.observe(section); });
+  }
+  byId('printButton').addEventListener('click', function () { window.print(); });
+  byId('versionText').textContent = VERSION;
+}
+
+/* ============================================================
+   Start everything
+   ============================================================ */
+function startApp() {
+  loadProgress();
+  startWidget('progress', refreshProgress);
+  startWidget('navigation', startNavigation);
+  startWidget('trace', startTrace);
+  startWidget('photo-scene', startPhotoScene);
+  startWidget('need-sorter', startNeedSorter);
+  startWidget('paths', startPaths);
+  startWidget('energy-steps', startEnergySteps);
+  startWidget('sentence', startSentence);
+  startWidget('starch', startStarch);
+  startWidget('bubbles', startBubbles);
+  startWidget('fair-sorter', startFairSorter);
+  startWidget('day-night', startDayNight);
+  startWidget('quick-checks', startQuickChecks);
+  startWidget('quiz', startQuiz);
+  startWidget('hash-jump', jumpToHash);
+}
+function jumpToHash() {
+  const sectionId = decodeURIComponent((window.location.hash || '').slice(1));
+  if (SECTION_IDS.indexOf(sectionId) < 0) return;
+  const target = byId(sectionId);
+  const jump = function () { try { target.scrollIntoView({ behavior: 'instant', block: 'start' }); } catch (error) { target.scrollIntoView(true); } };
+  jump();
+  if (window.requestAnimationFrame) window.requestAnimationFrame(jump);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startApp);
+else startApp();
+})();
+</script>
+</body>
+</html>

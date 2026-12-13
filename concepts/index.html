@@ -49,7 +49,14 @@
       { slug: 'respiratory-systems', title: 'Respiratory Systems in Humans and Plants', blurb: 'Breathing, gaseous exchange, inhaled and exhaled air, gills, breathing holes and leaf openings.' },
       { slug: 'electrical-systems', title: 'Electrical Systems', blurb: 'Closed circuits, conductors and insulators, series and parallel circuits, and safety.' }
     ],
-    P6: [],
+    P6: [
+      { slug: 'energy-in-food', title: 'Energy in Food (Photosynthesis)', blurb: 'The Sun as the source of energy, how plants make food, the starch test and oxygen bubbles.' },
+      { slug: 'energy-conversion', title: 'Energy Conversion', blurb: 'Kinetic, potential, light, heat, sound and electrical energy, and how one form changes into another.' },
+      { slug: 'forces', title: 'Interaction of Forces', blurb: 'Pushes and pulls, the effects of forces, gravitational, elastic spring and frictional forces.' },
+      { slug: 'living-together', title: 'Living Together: Environment and Adaptations', blurb: 'Physical factors, populations, communities and habitats, and structural and behavioural adaptations.' },
+      { slug: 'food-chains-webs', title: 'Food Chains and Food Webs', blurb: 'Producers, consumers and decomposers, predators and prey, and what happens when a population changes.' },
+      { slug: 'humans-environment', title: 'Humans and the Environment', blurb: 'Using up resources, deforestation, pollution and global warming, and how we can conserve.' }
+    ],
     P4: []
   };
   var LEVELS = [
@@ -82,8 +89,9 @@
     }
     root.appendChild(sec);
   });
-  // P5 is the first level built; show it first.
+  // Levels were built P5, then P6, then P4; show them in that order.
   var p5 = document.getElementById('p5'); if (p5) root.insertBefore(p5, root.firstChild);
+  var p6 = document.getElementById('p6'); if (p6 && p5) root.insertBefore(p6, p5.nextSibling);
 </script>
 </body>
 </html>

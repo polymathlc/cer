@@ -12,7 +12,8 @@ worksheet builder reads (`notes`, `keywords`, `recall` fill-in sentences, `shots
 `window.ConceptApp {slug, sections, startErrors, models}`, marks two cards `data-shot="1"`/`"2"` (screenshotted for the
 printed notes at 900px) and saves progress under `polymath_concept_<level>_<slug>`. They reach the domain through the
 website sync like `interactive-textbook/`. P5 apps: plant-reproduction, human-reproduction, water-cycle,
-transport-systems, respiratory-systems, electrical-systems. Run `node tools/concept-apps-browser.mjs` after touching any
+transport-systems, respiratory-systems, electrical-systems. P6 apps (teaching order): energy-in-food,
+energy-conversion, forces, living-together, food-chains-webs, humans-environment (the list page shows P5, P6, P4). Run `node tools/concept-apps-browser.mjs` after touching any
 (CI: `.github/workflows/concept-apps.yml`; `PLAYWRIGHT_MODULE` / `CHROMIUM` / `CONCEPT_SCREENSHOTS` optional).
 - **Worksheets**: `node tools/science-worksheet-build.mjs --level p5 --out DIR --oeq OEQDIR [--only slug] [--font-css f]`
   (needs Playwright + the `qrcode` package; `PLAYWRIGHT_MODULE` / `CHROMIUM` / `QRCODE_MODULE`) builds one A4 PDF + HTML per

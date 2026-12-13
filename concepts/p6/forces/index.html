@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interaction of Forces · P6 Science · Polymath Learning Centre</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="An interactive P6 Science concept app on forces: pushes and pulls, the effects of a force, gravitational force and weight, elastic spring force, and frictional force.">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-ink: #1559A8;
+  --accent-bg: #E3F2FD;
+  --good-bg: #E8F5E9;
+  --good-ink: #256B2A;
+  --good-line: #81C784;
+  --bad-bg: #FFEBEE;
+  --bad-ink: #B3261E;
+  --bad-line: #EF9A9A;
+  --warm-bg: #FFF8E1;
+  --warm-ink: #8A5A00;
+  --warm-line: #FFD54F;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', Futura, sans-serif;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-family);
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+button, input, select { font-family: inherit; }
+button { color: inherit; }
+svg { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- Header ---------- */
+.polymath-header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
+  padding: 12px var(--space-lg);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+}
+.polymath-brand { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+.polymath-brand-mark { width: 26px; height: 26px; flex: none; }
+.print-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle); background: var(--bg-primary); cursor: pointer;
+  box-shadow: var(--shadow-xs); transition: all var(--transition-base);
+}
+.print-button:hover { background: var(--accent-bg); border-color: var(--accent-base); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.print-button svg { width: 20px; height: 20px; }
+
+.hero { max-width: 860px; margin: 0 auto; padding: var(--space-xl) var(--space-lg) var(--space-lg); text-align: center; }
+.hero-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: var(--space-sm); }
+.hero h1 { font-size: clamp(1.9rem, 6vw, 2.5rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-bottom: var(--space-sm); }
+.hero-tagline { font-size: 1.1rem; color: var(--text-secondary); max-width: 34rem; margin: 0 auto; }
+
+/* ---------- Section nav ---------- */
+.section-nav-wrap { background: var(--bg-secondary); border-bottom: 1px solid var(--border-subtle); }
+.section-nav { max-width: 908px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); padding: 12px var(--space-lg); }
+.nav-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: var(--radius-full);
+  background: var(--bg-primary); border: 1px solid var(--border-subtle);
+  font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); text-decoration: none; white-space: nowrap;
+  transition: all var(--transition-base);
+}
+.nav-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip.is-current { background: var(--accent-light); border-color: var(--accent-base); color: var(--text-primary); }
+.nav-chip-number { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.72rem; color: var(--text-secondary); }
+.nav-chip.is-done .nav-chip-number { background: var(--good-line); color: #0E3B12; }
+.progress-track { height: 3px; background: var(--border-subtle); }
+.progress-fill { height: 100%; width: 0; background: var(--accent-base); transition: width 0.5s ease; }
+
+/* ---------- Sections ---------- */
+main { padding-bottom: var(--space-2xl); }
+.lesson-section { max-width: 908px; margin: 0 auto; padding: var(--space-2xl) var(--space-lg) 0; scroll-margin-top: 12px; }
+.section-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: var(--space-sm); }
+.section-kicker-number { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-light); color: var(--text-primary); letter-spacing: 0; }
+.lesson-section h2 { font-size: clamp(1.45rem, 4.6vw, 1.8rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; margin-bottom: var(--space-md); }
+.lesson-section h3 { font-size: 1.1rem; font-weight: 700; margin: var(--space-xl) 0 var(--space-sm); }
+.prose { font-size: 1.06rem; color: var(--text-secondary); line-height: 1.75; max-width: 680px; margin-bottom: var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.prose-list { max-width: 680px; margin: 0 0 var(--space-md) 1.3rem; color: var(--text-secondary); font-size: 1.06rem; line-height: 1.7; }
+.prose-list li { margin-bottom: 6px; }
+.prose-list strong { color: var(--text-primary); }
+.term { display: inline; padding: 1px 6px; background: var(--accent-bg); color: var(--accent-ink); border-radius: 4px; font-weight: 700; position: relative; }
+.term[data-tooltip] { cursor: help; border-bottom: 1.5px dotted var(--accent-base); }
+.term[data-tooltip]::after {
+  content: attr(data-tooltip); display: none; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+  width: max-content; max-width: 230px; padding: 8px 12px; background: #1A1A1A; color: #FFFFFF; font-size: 0.8rem; font-weight: 400; line-height: 1.45;
+  border-radius: 8px; z-index: 20; text-align: left; white-space: normal;
+}
+.term[data-tooltip]:hover::after, .term[data-tooltip]:focus::after { display: block; }
+
+.takeaway { max-width: 680px; margin: var(--space-lg) 0; padding: var(--space-md) var(--space-lg); background: var(--accent-bg); border-left: 4px solid var(--accent-base); border-radius: 0 var(--radius-md) var(--radius-md) 0; line-height: 1.7; }
+.takeaway-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin-bottom: 4px; }
+.takeaway strong { font-weight: 700; }
+.careful-note { max-width: 680px; margin: var(--space-md) 0; padding: 12px var(--space-md); background: var(--warm-bg); border-left: 4px solid var(--warm-line); border-radius: 0 var(--radius-md) var(--radius-md) 0; font-size: 0.98rem; line-height: 1.65; }
+.careful-note strong { color: var(--warm-ink); }
+
+/* ---------- Widget card ---------- */
+.widget-card { max-width: 860px; margin: var(--space-lg) 0; padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.widget-label { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin-bottom: 6px; }
+.widget-label::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--accent-base); transform: rotate(45deg); }
+.widget-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+.widget-hint { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: var(--space-md); }
+.widget-stage { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm); }
+.widget-stage svg { width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.widget-columns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); align-items: start; }
+.control-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; margin-top: var(--space-md); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 22px; border-radius: var(--radius-full);
+  font-size: 0.95rem; font-weight: 700; cursor: pointer; border: none; user-select: none;
+  transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
+}
+.btn-primary { background: var(--accent-light); color: var(--text-primary); box-shadow: var(--shadow-button); }
+.btn-primary:hover { background: var(--accent-base); box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+.btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+.btn-secondary[aria-pressed="true"] { background: var(--accent-light); border-color: var(--accent-base); }
+.btn-small { min-height: 40px; padding: 8px 16px; font-size: 0.88rem; }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.toggle-chip {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 16px 8px 10px;
+  border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary);
+  font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: all var(--transition-base); box-shadow: var(--shadow-xs);
+}
+.toggle-chip:hover { border-color: var(--accent-base); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.toggle-chip-knob { position: relative; width: 38px; height: 22px; border-radius: 11px; background: var(--border-medium); flex: none; transition: background var(--transition-base); }
+.toggle-chip-knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform var(--transition-base); }
+.toggle-chip[aria-pressed="true"] .toggle-chip-knob { background: var(--accent-dark); }
+.toggle-chip[aria-pressed="true"] .toggle-chip-knob::after { transform: translateX(16px); }
+
+.stepper { display: inline-flex; align-items: center; gap: 0; border: 1.5px solid var(--border-medium); border-radius: var(--radius-full); background: var(--bg-primary); overflow: hidden; }
+.stepper button { width: 44px; height: 44px; border: none; background: transparent; font-size: 1.3rem; font-weight: 700; cursor: pointer; transition: background var(--transition-fast); }
+.stepper button:hover:not([disabled]) { background: var(--accent-bg); }
+.stepper button[disabled] { opacity: 0.3; cursor: not-allowed; }
+.stepper-value { min-width: 36px; text-align: center; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stepper-group { display: flex; flex-direction: column; gap: 6px; }
+.stepper-caption { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+
+.status-line { margin-top: var(--space-md); padding: 12px var(--space-md); border-radius: var(--radius-md); background: var(--bg-tertiary); font-size: 0.98rem; line-height: 1.6; border-left: 4px solid var(--border-medium); }
+.status-line.is-good { background: var(--good-bg); border-left-color: var(--good-line); }
+.status-line.is-bad { background: var(--bad-bg); border-left-color: var(--bad-line); }
+.status-line.is-warm { background: var(--warm-bg); border-left-color: var(--warm-line); }
+.status-line strong { font-weight: 700; }
+/* ---------- Questions ---------- */
+.quick-check { max-width: 860px; margin: var(--space-lg) 0 0; padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.question-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin-bottom: 6px; }
+.question-text { font-size: 1.05rem; font-weight: 700; line-height: 1.5; margin-bottom: var(--space-md); }
+.question-figure { max-width: 340px; margin: 0 0 var(--space-md); background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 6px; }
+.question-figure svg { width: 100%; height: auto; }
+.option-list { display: grid; gap: 8px; }
+.option-button {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 48px; padding: 11px 14px; text-align: left;
+  border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); cursor: pointer;
+  font-size: 0.98rem; line-height: 1.5; transition: all var(--transition-base);
+}
+.option-button:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.option-letter { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-tertiary); display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+.option-button.is-correct { border-color: var(--good-line); background: var(--good-bg); }
+.option-button.is-correct .option-letter { background: var(--good-line); }
+.option-button.is-wrong { border-color: var(--bad-line); background: var(--bad-bg); animation: gentleShake 0.4s ease; }
+.option-button[disabled] { cursor: default; }
+.option-button.is-faded { opacity: 0.55; }
+.question-feedback { display: flex; gap: 12px; align-items: flex-start; margin-top: var(--space-md); padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.6; animation: slideUp 0.35s ease both; }
+.question-feedback.is-good { background: var(--good-bg); color: #173D1A; }
+.question-feedback.is-bad { background: var(--bad-bg); color: #5E1611; }
+.feedback-icon { flex: none; width: 26px; height: 26px; }
+.feedback-icon path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawStroke 0.5s ease forwards; }
+.feedback-icon.is-good path { stroke: var(--good-ink); }
+.feedback-icon.is-bad path { stroke: var(--bad-ink); }
+.quiz-item { padding: var(--space-lg) 0; border-top: 1px solid var(--border-subtle); }
+.quiz-item:first-of-type { border-top: none; padding-top: var(--space-sm); }
+.quiz-score { margin-top: var(--space-md); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--accent-bg); font-size: 1.05rem; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); margin-top: var(--space-lg); }
+.summary-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-md); box-shadow: var(--shadow-xs); }
+.summary-card h3 { margin: 0 0 6px; font-size: 1rem; }
+.summary-card ul { margin-left: 1.1rem; font-size: 0.94rem; color: var(--text-secondary); line-height: 1.6; }
+.summary-card strong { color: var(--text-primary); }
+
+.page-footer { max-width: 860px; margin: var(--space-2xl) auto 0; padding: var(--space-lg); text-align: center; font-size: 0.82rem; color: var(--text-tertiary); border-top: 1px solid var(--border-subtle); }
+
+/* ---------- Animations ---------- */
+@keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes gentleShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+.hero > * { animation: slideUp 0.5s ease both; }
+.hero > *:nth-child(2) { animation-delay: 0.07s; } .hero > *:nth-child(3) { animation-delay: 0.14s; }
+.page-footer a { color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+.page-footer a:hover { text-decoration: underline; }
+
+/* ---------- Shared pieces for this app ---------- */
+.widget-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md); align-items: start; }
+.side-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: 8px; }
+.svg-label { font-family: var(--font-family); font-size: 13px; font-weight: 700; fill: var(--text-primary); }
+.svg-label-soft { font-family: var(--font-family); font-size: 12px; font-weight: 400; fill: var(--text-secondary); }
+.svg-halo { paint-order: stroke; stroke: #FAFAFA; stroke-width: 4px; stroke-linejoin: round; }
+.slider-group { flex: 1 1 220px; min-width: 0; }
+.slider-label { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
+input[type="range"] { width: 100%; height: 40px; accent-color: var(--accent-dark); cursor: pointer; background: transparent; touch-action: pan-y; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-chip {
+  min-height: 42px; padding: 8px 16px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary);
+  font-size: 0.9rem; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-xs); transition: all var(--transition-base);
+}
+.choice-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); }
+.choice-chip[aria-pressed="true"] { background: var(--accent-light); border-color: var(--accent-dark); }
+.choice-chip.is-seen::after { content: ' ✓'; color: var(--good-ink); }
+.segmented { display: inline-flex; border: 1.5px solid var(--border-medium); border-radius: var(--radius-full); overflow: hidden; background: var(--bg-primary); }
+.segmented button { min-height: 40px; padding: 6px 16px; border: none; background: transparent; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: background var(--transition-base); }
+.segmented button[aria-pressed="true"] { background: var(--accent-light); }
+.legend-list { list-style: none; display: grid; gap: 8px; margin-top: var(--space-md); }
+.legend-item { display: flex; gap: 10px; align-items: flex-start; font-size: 0.95rem; line-height: 1.5; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-tertiary); }
+.legend-swatch { flex: none; width: 26px; height: 6px; border-radius: 3px; margin-top: 9px; }
+
+/* ---------- Sorter ---------- */
+.sorter-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-md); }
+.sort-card {
+  min-height: 44px; padding: 8px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary);
+  font-size: 0.92rem; font-weight: 700; line-height: 1.35; text-align: left; cursor: pointer; box-shadow: var(--shadow-xs); transition: all var(--transition-base);
+}
+.sort-card:hover { border-color: var(--accent-base); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.sort-card[aria-pressed="true"] { border-color: var(--accent-dark); background: var(--accent-bg); box-shadow: 0 0 0 3px var(--accent-light); }
+.sort-card.is-wrong { animation: gentleShake 0.4s ease; border-color: var(--bad-line); background: var(--bad-bg); }
+.sorter-bins { display: grid; gap: var(--space-sm); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sorter-bins[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sorter-bins[data-columns="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sorter-bins[data-columns="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sort-bin {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 96px; padding: 10px 12px; text-align: left;
+  border-radius: var(--radius-md); border: 1.5px dashed var(--border-medium); background: var(--bg-secondary); cursor: pointer; transition: all var(--transition-base);
+}
+.sort-bin:hover { border-color: var(--accent-dark); background: var(--accent-bg); }
+.sort-bin-title { font-size: 0.9rem; font-weight: 700; line-height: 1.3; }
+.sort-bin-sub { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.35; }
+.sort-bin-items { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.sort-placed { display: inline-block; padding: 3px 9px; border-radius: 8px; background: var(--good-bg); border: 1px solid var(--good-line); font-size: 0.78rem; font-weight: 700; line-height: 1.35; animation: scaleIn 0.3s ease both; }
+.sorter-status { margin-top: var(--space-md); padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-tertiary); font-size: 0.95rem; line-height: 1.55; min-height: 44px; }
+.sorter-status.is-good { background: var(--good-bg); color: #173D1A; }
+.sorter-status.is-bad { background: var(--bad-bg); color: #5E1611; }
+
+/* ---------- Push or pull ---------- */
+.push-group { transition: transform 0.55s ease; }
+.push-arrow { transition: opacity 0.3s ease; }
+
+/* ---------- Effects ---------- */
+.effect-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; max-width: 760px; margin: 0 0 var(--space-md); }
+.effect-list li { display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); font-size: 0.98rem; font-weight: 700; box-shadow: var(--shadow-xs); }
+.effect-number { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-light); display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; }
+
+/* ---------- Gravity ---------- */
+.earth-layout { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: var(--space-lg); align-items: center; }
+.balance-layout { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+.balance-moving { transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.object-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.object-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.9rem; font-weight: 700; cursor: pointer; text-align: left; box-shadow: var(--shadow-xs); transition: all var(--transition-base);
+}
+.object-chip:hover { border-color: var(--accent-base); transform: translateY(-1px); }
+.object-chip[aria-pressed="true"] { border-color: var(--accent-dark); background: var(--accent-bg); }
+.object-chip-result { font-size: 0.8rem; color: var(--good-ink); white-space: nowrap; }
+.reading-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; margin-top: var(--space-md); }
+.reading-question { flex: 1 1 100%; font-weight: 700; font-size: 1rem; }
+.stepper-unit { font-weight: 700; font-size: 1rem; }
+
+/* ---------- Spring lab ---------- */
+.spring-layout { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: var(--space-md); align-items: start; }
+.spring-layout .widget-stage svg { max-width: 250px; }
+.lab-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.lab-head .widget-hint { margin-bottom: 0; }
+.results-table { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 0.86rem; }
+.results-table th { font-size: 0.74rem; font-weight: 700; color: var(--text-secondary); padding: 2px 4px; text-align: center; line-height: 1.3; }
+.results-table td { text-align: center; padding: 2px 4px; border-radius: 7px; background: var(--bg-tertiary); font-weight: 700; font-variant-numeric: tabular-nums; transition: background var(--transition-base); }
+.results-table td.is-empty { color: var(--text-tertiary); font-weight: 400; }
+.results-table tr.is-current td { background: var(--accent-bg); box-shadow: inset 0 0 0 1.5px var(--accent-base); }
+.results-table tr.is-over td { background: var(--bad-bg); color: var(--bad-ink); }
+.graph-wrap { margin-top: 6px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 6px; }
+.graph-wrap svg { width: 100%; max-width: 372px; height: auto; margin: 0 auto; }
+.graph-axis-label { font-family: var(--font-family); font-size: 11px; font-weight: 700; fill: var(--text-secondary); }
+.graph-tick-label { font-family: var(--font-family); font-size: 10.5px; fill: var(--text-secondary); }
+
+/* ---------- Ramp experiment ---------- */
+.toggle-chip { text-align: left; }
+.lane { margin-top: 8px; }
+.lane-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 0.88rem; font-weight: 700; line-height: 1.3; margin-bottom: 2px; }
+.lane-name small { font-weight: 400; color: var(--text-secondary); font-size: 0.8rem; margin-left: 4px; }
+.lane-result { font-variant-numeric: tabular-nums; color: var(--accent-ink); white-space: nowrap; }
+.ramp-stage .lane svg, .ramp-stage .lane-ruler svg { width: 100%; max-width: none; height: auto; }
+.lane-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,0.2); }
+.ramp-stage { padding: 6px 10px 4px; }
+
+/* ---------- Friction in daily life ---------- */
+.meter-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-top: var(--space-md); }
+.meter { padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-tertiary); }
+.meter-caption { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+.meter-value { font-size: 1.05rem; font-weight: 700; }
+.meter-track { height: 8px; border-radius: 4px; background: #FFFFFF; border: 1px solid var(--border-subtle); margin-top: 6px; overflow: hidden; }
+.meter-fill { height: 100%; width: 0; border-radius: 4px; background: var(--accent-base); transition: width 0.3s ease, background 0.3s ease; }
+.meter-fill.is-warm { background: #FF8A65; }
+.eraser-shake { animation: eraserRub 0.28s ease; }
+@keyframes eraserRub { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-16px); } 70% { transform: translateX(16px); } }
+.force-bars { display: grid; gap: 8px; margin-top: var(--space-md); }
+.force-bar { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 52px; gap: 10px; align-items: center; font-size: 0.86rem; font-weight: 700; }
+.force-bar-track { height: 16px; border-radius: 8px; background: var(--bg-tertiary); overflow: hidden; }
+.force-bar-fill { height: 100%; width: 0; border-radius: 8px; background: var(--accent-base); transition: width 0.5s ease; }
+.force-bar.is-current .force-bar-fill { background: var(--accent-ink); }
+.force-bar-value { text-align: right; font-variant-numeric: tabular-nums; }
+.force-bar.is-untried { color: var(--text-tertiary); font-weight: 400; }
+.method-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); max-width: 860px; margin: var(--space-md) 0; }
+.method-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; box-shadow: var(--shadow-xs); font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
+.method-card svg { width: 56px; height: 56px; margin-bottom: 6px; }
+.method-card strong { display: block; color: var(--text-primary); font-size: 0.95rem; margin-bottom: 2px; }
+
+/* ---------- Quiz ---------- */
+.quiz-number { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin-bottom: 6px; }
+.quiz-table { border-collapse: collapse; margin: 0 0 var(--space-md); font-size: 0.92rem; }
+.quiz-table th, .quiz-table td { border: 1px solid var(--border-medium); padding: 5px 12px; text-align: center; }
+.quiz-table th { background: var(--bg-tertiary); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 760px) {
+  .section-nav-wrap { position: sticky; top: 0; z-index: 30; background: rgba(250,250,250,0.95); }
+  .section-nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 9px var(--space-md); }
+  .section-nav::-webkit-scrollbar { display: none; }
+  .lesson-section { scroll-margin-top: 60px; }
+  .sorter-bins[data-columns="4"], .sorter-bins[data-columns="5"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .method-grid { grid-template-columns: 1fr 1fr; }
+  .summary-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .polymath-header { padding: 10px var(--space-md); }
+  .hero { padding: var(--space-lg) var(--space-md) var(--space-md); }
+  .lesson-section { padding: var(--space-xl) var(--space-md) 0; }
+  .widget-card, .quick-check { padding: var(--space-md); }
+  .prose, .prose-list { font-size: 1rem; }
+  .widget-split, .earth-layout, .balance-layout, .spring-layout { grid-template-columns: 1fr; }
+  .earth-layout svg { max-width: 280px; margin: 0 auto; }
+  .balance-layout .widget-stage svg { max-width: 190px; }
+  .sorter-bins[data-columns="3"] { grid-template-columns: 1fr; }
+  .sort-bin { min-height: 72px; }
+  .force-bar { grid-template-columns: minmax(0, 104px) minmax(0, 1fr) 46px; font-size: 0.8rem; }
+  /* Wide drawings shrink on a phone, so their words are set larger to stay readable. */
+  .is-wide-drawing .svg-label { font-size: 19px; }
+  .is-wide-drawing .svg-label-soft { font-size: 18px; }
+  .graph-axis-label { font-size: 14px; }
+  .graph-tick-label { font-size: 13.5px; }
+}
+
+/* ---------- Print ---------- */
+@page { size: A4; margin: 15mm 18mm; }
+@media print {
+  body { background: #FFFFFF; color: #000000; }
+  .print-button, .section-nav-wrap, .control-row, .sorter-pool { display: none !important; }
+  .widget-card, .quick-check, .takeaway, .summary-card { box-shadow: none; page-break-inside: avoid; break-inside: avoid; }
+  .lesson-section { padding-top: 24px; }
+  * { animation: none !important; transition: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<header class="polymath-header">
+  <div class="polymath-brand">
+    <svg class="polymath-brand-mark" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#BBDEFB"/><path d="M5.5 13h10.5M12.5 8.5 17 13l-4.500 4.500" fill="none" stroke="#1559A8" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Polymath Learning Centre</span>
+  </div>
+  <button type="button" class="print-button" id="printButton" aria-label="Print this page" title="Print this page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#4F4F4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>
+  </button>
+</header>
+
+<div class="hero">
+  <p class="hero-label">P6 Science</p>
+  <h1>Interaction of Forces</h1>
+  <p class="hero-tagline">Push, pull, drop, stretch and slide to find out what forces do and how we measure them.</p>
+</div>
+
+<div class="section-nav-wrap">
+  <nav class="section-nav" id="sectionNav" aria-label="Sections"></nav>
+  <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+<main>
+
+<!-- ============ 1 ============ -->
+<section class="lesson-section" id="push-pull" data-section data-nav="Push or pull">
+  <div class="section-kicker"><span class="section-kicker-number">1</span> The big idea</div>
+  <h2>A force is a push or a pull</h2>
+  <p class="prose">You push a door to open it. You pull a drawer to open it. You push and pull things all day long. In science, a push or a pull is called a <span class="term">force</span>.</p>
+  <p class="prose">We <strong>cannot see</strong> a force. We can only see or feel what it does. Try it with the box below.</p>
+
+  <div class="widget-card" id="pushWidget">
+    <div class="widget-label">Try it</div>
+    <div class="widget-title">Push the box, then pull it</div>
+    <p class="widget-hint">Watch which way the box moves each time.</p>
+    <div class="widget-stage is-wide-drawing">
+      <svg id="pushPicture" viewBox="0 0 520 190" role="img" aria-label="A child standing beside a box on the floor."></svg>
+    </div>
+    <div class="control-row">
+      <button type="button" class="btn btn-primary" id="pushButton">Push</button>
+      <button type="button" class="btn btn-primary" id="pullButton">Pull</button>
+    </div>
+    <div class="status-line" id="pushStatus" aria-live="polite"></div>
+  </div>
+
+  <div class="widget-card" id="pushSortWidget">
+    <div class="widget-label">Sort</div>
+    <div class="widget-title">Is it a push or a pull?</div>
+    <p class="widget-hint">Tap a card, then tap the box where it belongs.</p>
+    <div id="pushSorter"></div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    A <strong>force</strong> is a <strong>push</strong> or a <strong>pull</strong>. We cannot see a force, but we can see or feel its effects.
+  </div>
+  <div class="quick-check" data-quick-check="push-pull"></div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="lesson-section" id="effects" data-section data-nav="Effects of a force">
+  <div class="section-kicker"><span class="section-kicker-number">2</span> Effects of a force</div>
+  <h2>What can a force do?</h2>
+  <p class="prose">We know a force is acting when we see one of its <strong>effects</strong>. A force can:</p>
+  <ul class="effect-list">
+    <li><span class="effect-number">1</span>move a stationary object</li>
+    <li><span class="effect-number">2</span>change the speed of a moving object</li>
+    <li><span class="effect-number">3</span>change the direction of a moving object</li>
+    <li><span class="effect-number">4</span>stop a moving object</li>
+    <li><span class="effect-number">5</span>change the shape of an object</li>
+  </ul>
+  <p class="prose">A <strong>stationary</strong> object is one that is not moving (it is at rest).</p>
+
+  <div class="widget-card" id="effectsWidget">
+    <div class="widget-label">Watch</div>
+    <div class="widget-title">One push, six different results</div>
+    <p class="widget-hint">Choose what the force does. The faint circles show where the ball was at equal time intervals: circles far apart mean the ball is moving fast.</p>
+    <div class="chip-row" id="effectChips" role="group" aria-label="Choose an effect"></div>
+    <div class="widget-stage is-wide-drawing" style="margin-top:12px">
+      <svg id="effectPicture" viewBox="0 0 520 190" role="img" aria-label="A ball being pushed."></svg>
+    </div>
+    <div class="control-row">
+      <button type="button" class="btn btn-secondary btn-small" id="effectReplay">Play again</button>
+    </div>
+    <div class="status-line" id="effectStatus" aria-live="polite"></div>
+  </div>
+
+  <div class="widget-card" id="effectSortWidget">
+    <div class="widget-label">Sort</div>
+    <div class="widget-title">Which effect of a force is it?</div>
+    <p class="widget-hint">Tap a card, then tap the effect it shows.</p>
+    <div id="effectSorter"></div>
+  </div>
+
+  <div class="careful-note"><strong>Take note:</strong> one force can have more than one effect at the same time. When a bat hits a ball, the ball can change its direction and its speed together.</div>
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    A force can <strong>move a stationary object</strong>, <strong>change the speed</strong> or <strong>direction</strong> of a moving object, <strong>stop a moving object</strong>, or <strong>change the shape</strong> of an object.
+  </div>
+  <div class="quick-check" data-quick-check="effects"></div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="lesson-section" id="gravity" data-section data-nav="Gravity and weight">
+  <div class="section-kicker"><span class="section-kicker-number">3</span> Types of forces</div>
+  <h2>Gravitational force and weight</h2>
+  <p class="prose">Let go of a ball and it falls to the ground. It never falls upwards. This is because the Earth <strong>pulls objects towards its centre</strong>. This pull is called <span class="term">gravitational force</span> (or gravity).</p>
+  <p class="prose">Gravitational force acts on an object all the time, even when the object is not touching the ground.</p>
+
+  <div class="widget-card" id="earthWidget">
+    <div class="widget-label">Try it</div>
+    <div class="widget-title">Which way is down?</div>
+    <p class="widget-hint">Move the child to any place on the Earth, then let go of the ball.</p>
+    <div class="earth-layout">
+      <div class="widget-stage"><svg id="earthPicture" viewBox="0 0 320 320" role="img" aria-label="A child standing on the Earth, holding a ball."></svg></div>
+      <div>
+        <div class="slider-group">
+          <label class="slider-label" for="earthSlider"><span>Move the child around the Earth</span></label>
+          <input type="range" id="earthSlider" min="0" max="350" step="10" value="40">
+        </div>
+        <div class="control-row">
+          <button type="button" class="btn btn-primary" id="earthDrop">Let go of the ball</button>
+        </div>
+        <div class="status-line" id="earthStatus" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Weight</h3>
+  <p class="prose">Objects have <span class="term">weight</span> because of the <strong>gravitational force</strong> acting on them. Weight is a force, so it is measured in <strong>newtons (N)</strong>. We measure weight with a <span class="term">spring balance</span>.</p>
+  <p class="prose">Hang an object on the hook. The Earth pulls the object down, the spring inside the balance stretches, and the pointer shows the weight of the object.</p>
+
+  <div class="widget-card" id="balanceWidget">
+    <div class="widget-label">Measure</div>
+    <div class="widget-title">Read the spring balance</div>
+    <p class="widget-hint">Tap an object to hang it on the hook. Then read the scale.</p>
+    <div class="balance-layout">
+      <div class="widget-stage"><svg id="balancePicture" viewBox="0 0 220 400" role="img" aria-label="A spring balance with an object hanging from its hook."></svg></div>
+      <div>
+        <div class="side-title">Objects to weigh</div>
+        <div class="object-grid" id="balanceObjects"></div>
+        <div class="reading-row">
+          <span class="reading-question" id="balanceQuestion"></span>
+          <div class="stepper" role="group" aria-label="Your reading in newtons">
+            <button type="button" id="balanceMinus" aria-label="One newton less">−</button>
+            <span class="stepper-value" id="balanceGuess">0</span>
+            <button type="button" id="balancePlus" aria-label="One newton more">+</button>
+          </div>
+          <span class="stepper-unit">N</span>
+          <button type="button" class="btn btn-primary btn-small" id="balanceCheck">Check</button>
+        </div>
+        <div class="status-line" id="balanceStatus" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    <strong>Gravitational force</strong> is the pull of the Earth on objects, towards the <strong>centre of the Earth</strong>. It makes objects fall. Objects have <strong>weight</strong> because of the gravitational force acting on them. Weight is measured in <strong>newtons (N)</strong> with a <strong>spring balance</strong>.
+  </div>
+  <div class="quick-check" data-quick-check="gravity"></div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="lesson-section" id="spring" data-section data-nav="Elastic spring force">
+  <div class="section-kicker"><span class="section-kicker-number">4</span> Types of forces</div>
+  <h2>Elastic spring force</h2>
+  <p class="prose">A spring has an <span class="term">original length</span>: its length when nothing is stretching or compressing it. When a spring is <strong>stretched</strong> (pulled longer) or <strong>compressed</strong> (squeezed shorter), it exerts an <span class="term">elastic spring force</span>. The spring pushes or pulls to <strong>return to its original length</strong>.</p>
+
+  <div class="widget-card" id="feelWidget">
+    <div class="widget-label">Try it</div>
+    <div class="widget-title">Stretch and compress a spring</div>
+    <p class="widget-hint">Drag the slider. The blue arrow shows the elastic spring force of the spring on the block.</p>
+    <div class="widget-stage is-wide-drawing">
+      <svg id="feelPicture" viewBox="0 0 520 170" role="img" aria-label="A spring fixed to a wall with a block at its free end."></svg>
+    </div>
+    <div class="control-row">
+      <div class="slider-group">
+        <label class="slider-label" for="feelSlider"><span>← Compress</span><span>Stretch →</span></label>
+        <input type="range" id="feelSlider" min="-100" max="100" step="10" value="60">
+      </div>
+      <button type="button" class="btn btn-secondary" id="feelRelease">Let go</button>
+    </div>
+    <div class="status-line" id="feelStatus" aria-live="polite"></div>
+  </div>
+
+  <p class="prose">How much does a spring stretch? Hang a <span class="term">load</span> on it and measure its length. The increase in length is called the <span class="term">extension</span> of the spring.</p>
+  <p class="prose"><strong>Extension = length of stretched spring − original length</strong></p>
+
+  <div class="widget-card" id="springWidget" data-shot="1">
+    <div class="lab-head">
+      <div>
+        <div class="widget-label">Investigate</div>
+        <div class="widget-title">How does the load affect the extension of a spring?</div>
+        <p class="widget-hint">Add 1 N weights one at a time. Read the ruler and watch the graph.</p>
+      </div>
+      <div class="segmented" id="springPlot" role="group" aria-label="Choose what the graph shows">
+        <button type="button" data-plot="extension" aria-pressed="true">Extension</button>
+        <button type="button" data-plot="length" aria-pressed="false">Length</button>
+      </div>
+    </div>
+    <div class="spring-layout">
+      <div class="widget-stage"><svg id="springPicture" viewBox="0 0 250 356" role="img" aria-label="A spring hanging from a stand beside a ruler, with weights on a hanger."></svg></div>
+      <div>
+        <table class="results-table" id="springTable" aria-label="Results table"></table>
+        <div class="graph-wrap"><svg id="springGraph" viewBox="0 0 400 186" role="img" aria-label="Graph of the results."></svg></div>
+      </div>
+    </div>
+    <div class="control-row">
+      <button type="button" class="btn btn-primary" id="springAdd">+ Add a 1 N weight</button>
+      <button type="button" class="btn btn-secondary" id="springRemove">− Remove a weight</button>
+      <button type="button" class="btn btn-secondary" id="springNew" hidden>Use a new spring</button>
+    </div>
+    <div class="status-line" id="springStatus" aria-live="polite"></div>
+  </div>
+
+  <div class="careful-note"><strong>Take note:</strong> a graph of <strong>length</strong> against load does not start at zero, because the spring still has its original length when there is no load. A graph of <strong>extension</strong> against load starts at zero.</div>
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    A stretched or compressed spring exerts an <strong>elastic spring force</strong> as it tries to return to its original length. <strong>The greater the load, the greater the extension</strong> of the spring, within limits. A spring that is <strong>overstretched</strong> may not return to its original length.
+  </div>
+  <div class="quick-check" data-quick-check="spring"></div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="lesson-section" id="friction" data-section data-nav="Frictional force">
+  <div class="section-kicker"><span class="section-kicker-number">5</span> Types of forces</div>
+  <h2>Frictional force</h2>
+  <p class="prose">Slide a book across a table and let go. It slows down and stops. A force must have acted on it. This force is <span class="term">frictional force</span> (or friction).</p>
+  <p class="prose">Frictional force acts <strong>between two surfaces in contact</strong>. It <strong>opposes motion</strong>: when the book slides one way, friction acts on it the opposite way.</p>
+
+  <div class="widget-card" id="slideWidget">
+    <div class="widget-label">Try it</div>
+    <div class="widget-title">Slide a book across a table</div>
+    <p class="widget-hint">Give the book a push and let go. Look at the two arrows while it slides.</p>
+    <div class="widget-stage is-wide-drawing">
+      <svg id="slidePicture" viewBox="0 0 520 170" role="img" aria-label="A book on a table."></svg>
+    </div>
+    <div class="control-row">
+      <button type="button" class="btn btn-primary" id="slideLeft">← Push it to the left</button>
+      <button type="button" class="btn btn-primary" id="slideRight">Push it to the right →</button>
+    </div>
+    <div class="status-line" id="slideStatus" aria-live="polite"></div>
+  </div>
+
+  <p class="prose">Is friction the same on every surface? We can investigate with a ramp. The <strong>same toy car</strong> is released from the <strong>same ramp</strong> onto different surfaces. The greater the friction between the wheels and the surface, the sooner the car stops.</p>
+
+  <div class="widget-card" id="rampWidget" data-shot="2">
+    <div class="widget-label">Investigate</div>
+    <div class="widget-title">On which surface does the toy car travel the furthest?</div>
+    <p class="widget-hint">The distance is measured from the bottom of the ramp to the front of the car.</p>
+    <div class="widget-stage ramp-stage" id="rampStage"></div>
+    <div class="control-row">
+      <button type="button" class="btn btn-primary" id="rampRun">Release the cars again</button>
+      <button type="button" class="toggle-chip" id="rampUnfair" aria-pressed="false"><span class="toggle-chip-knob"></span><span>Higher ramp for sandpaper only</span></button>
+    </div>
+    <div class="status-line" id="rampStatus" aria-live="polite"></div>
+  </div>
+
+  <p class="prose">The ramp experiment is a <span class="term">fair test</span> only when <strong>one variable is changed</strong> and all the other variables are <strong>kept the same</strong>. Plan the experiment below.</p>
+
+  <div class="widget-card" id="fairWidget">
+    <div class="widget-label">Plan a fair test</div>
+    <div class="widget-title">Changed, measured or kept the same?</div>
+    <p class="widget-hint">Aim: to find out how the type of surface affects the distance travelled by the toy car. Tap a card, then tap its box.</p>
+    <div id="fairSorter"></div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    <strong>Frictional force</strong> acts between two surfaces in contact and <strong>opposes motion</strong>. <strong>The rougher the surfaces, the greater the friction.</strong> In the ramp experiment, the car travels the shortest distance on the surface with the greatest friction.
+  </div>
+  <div class="quick-check" data-quick-check="friction"></div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="lesson-section" id="friction-uses" data-section data-nav="Useful or not">
+  <div class="section-kicker"><span class="section-kicker-number">6</span> Friction around us</div>
+  <h2>Friction: useful or a problem?</h2>
+  <p class="prose">When two surfaces rub against each other, friction does two more things: it <strong>produces heat</strong> and it causes <span class="term">wear and tear</span> (the surfaces are slowly rubbed away). Rub out a pencil mark to see both.</p>
+
+  <div class="widget-card" id="rubWidget">
+    <div class="widget-label">Try it</div>
+    <div class="widget-title">Rub out a pencil mark</div>
+    <p class="widget-hint">Press the button again and again. Watch the eraser as well as the pencil mark.</p>
+    <div class="widget-stage is-wide-drawing">
+      <svg id="rubPicture" viewBox="0 0 520 170" role="img" aria-label="An eraser on a sheet of paper with a pencil mark."></svg>
+    </div>
+    <div class="meter-row">
+      <div class="meter"><div class="meter-caption">Length of eraser</div><div class="meter-value" id="rubLength">40 mm</div><div class="meter-track"><div class="meter-fill" id="rubLengthFill"></div></div></div>
+      <div class="meter"><div class="meter-caption">The eraser feels</div><div class="meter-value" id="rubWarmth">cool</div><div class="meter-track"><div class="meter-fill is-warm" id="rubWarmthFill"></div></div></div>
+    </div>
+    <div class="control-row">
+      <button type="button" class="btn btn-primary" id="rubButton">Rub the eraser</button>
+      <button type="button" class="btn btn-secondary" id="rubReset">Start again</button>
+    </div>
+    <div class="status-line" id="rubStatus" aria-live="polite"></div>
+  </div>
+
+  <p class="prose"><strong>Friction is useful</strong> when we need grip, or when we want to slow down or stop:</p>
+  <ul class="prose-list">
+    <li><strong>Walking:</strong> friction between our shoes and the floor stops us from slipping. The <span class="term">treads</span> (grooves) on the soles of shoes increase the friction.</li>
+    <li><strong>Brakes:</strong> the brake pads of a bicycle rub against the wheel to slow it down and stop it.</li>
+    <li><strong>Writing:</strong> friction between the pencil lead and the paper rubs the lead off, so a mark is left on the paper.</li>
+  </ul>
+  <p class="prose"><strong>Friction is a problem</strong> when it damages things or makes them harder to move:</p>
+  <ul class="prose-list">
+    <li><strong>Wear and tear:</strong> tyres, the soles of shoes and the moving parts of machines are worn away and must be replaced.</li>
+    <li><strong>Heat:</strong> the moving parts of a machine become hot when they rub against each other.</li>
+    <li><strong>More force needed:</strong> it is harder to move an object across a rough surface.</li>
+  </ul>
+
+  <div class="widget-card" id="useSortWidget">
+    <div class="widget-label">Sort</div>
+    <div class="widget-title">Is friction useful here, or a problem?</div>
+    <p class="widget-hint">Tap a card, then tap the box where it belongs.</p>
+    <div id="useSorter"></div>
+  </div>
+
+  <h3>Reducing friction</h3>
+  <p class="prose">When friction is a problem, we can reduce it. Find out which way lets you pull a heavy crate with the least force.</p>
+
+  <div class="widget-card" id="pullWidget">
+    <div class="widget-label">Investigate</div>
+    <div class="widget-title">How much force is needed to pull the crate?</div>
+    <p class="widget-hint">Choose what is under the crate. A spring balance measures the pull needed to keep the crate moving.</p>
+    <div class="chip-row" id="pullChips" role="group" aria-label="Choose what is under the crate"></div>
+    <div class="widget-stage is-wide-drawing" style="margin-top:12px">
+      <svg id="pullPicture" viewBox="0 0 520 170" role="img" aria-label="A crate being pulled across the floor with a spring balance."></svg>
+    </div>
+    <div class="force-bars" id="pullBars" aria-live="polite"></div>
+    <div class="status-line" id="pullStatus" aria-live="polite"></div>
+  </div>
+
+  <p class="prose">Here are four ways to reduce friction:</p>
+  <div class="method-grid">
+    <div class="method-card">
+      <svg viewBox="0 0 56 56" aria-hidden="true"><path d="M10 40h26l8-14H22l-4 6h-8z" fill="#BBDEFB" stroke="#1559A8" stroke-width="2" stroke-linejoin="round"/><path d="M44 26l6-6" stroke="#1559A8" stroke-width="2.500" stroke-linecap="round"/><path d="M50 30c2 3 3 4.500 3 6a3 3 0 0 1-6 0c0-1.500 1-3 3-6z" fill="#FFC107" stroke="#8A5A00" stroke-width="1.200"/></svg>
+      <strong>Lubricants</strong>Oil and grease are lubricants. They form a slippery layer between surfaces that rub.
+    </div>
+    <div class="method-card">
+      <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="#ECEFF1" stroke="#546E7A" stroke-width="2"/><circle cx="28" cy="28" r="10" fill="#FFFFFF" stroke="#546E7A" stroke-width="2"/><g fill="#90A4AE" stroke="#455A64" stroke-width="1"><circle cx="28" cy="11.500" r="4.500"/><circle cx="42.300" cy="19.800" r="4.500"/><circle cx="42.300" cy="36.200" r="4.500"/><circle cx="28" cy="44.500" r="4.500"/><circle cx="13.700" cy="36.200" r="4.500"/><circle cx="13.700" cy="19.800" r="4.500"/></g></svg>
+      <strong>Ball bearings</strong>Small, smooth steel balls are placed between moving parts, so the parts roll over the balls instead of rubbing.
+    </div>
+    <div class="method-card">
+      <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="10" y="12" width="36" height="24" rx="3" fill="#FFE0B2" stroke="#8D6E63" stroke-width="2"/><path d="M6 38h44" stroke="#546E7A" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="45" r="5" fill="#FFFFFF" stroke="#37474F" stroke-width="2.500"/><circle cx="40" cy="45" r="5" fill="#FFFFFF" stroke="#37474F" stroke-width="2.500"/></svg>
+      <strong>Wheels and rollers</strong>An object on wheels or rollers rolls along instead of sliding, so it is easier to move.
+    </div>
+    <div class="method-card">
+      <svg viewBox="0 0 56 56" aria-hidden="true"><path d="M6 20l5-4 5 4 5-4 5 4 5-4 5 4 5-4 5 4 4-3" fill="none" stroke="#8D6E63" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 24v10M23.500 30l4.500 4.500 4.500-4.500" fill="none" stroke="#1559A8" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 42h44" stroke="#8D6E63" stroke-width="3" stroke-linecap="round"/></svg>
+      <strong>Smooth surfaces</strong>Making a rough surface smoother, for example by polishing it, reduces friction.
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    Friction <strong>produces heat</strong> and causes <strong>wear and tear</strong>. It is <strong>useful</strong> for walking, braking and writing. When it is a problem, we reduce it with <strong>lubricants</strong> (oil, grease), <strong>ball bearings</strong>, <strong>wheels or rollers</strong>, or <strong>smoother surfaces</strong>.
+  </div>
+  <div class="quick-check" data-quick-check="friction-uses"></div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="lesson-section" id="which-force" data-section data-nav="Which force?">
+  <div class="section-kicker"><span class="section-kicker-number">7</span> Put it together</div>
+  <h2>Which force is it?</h2>
+  <p class="prose">You have now met three types of forces: gravitational force, elastic spring force and frictional force. You already know a fourth one from your work on magnets.</p>
+  <p class="prose"><strong>Recap:</strong> a magnet exerts a <span class="term">magnetic force</span>. It attracts objects made of magnetic materials, such as iron and steel. The <strong>like poles</strong> of two magnets <strong>repel</strong> (push each other away) and the <strong>unlike poles attract</strong> (pull each other closer). So a magnetic force can be a push or a pull.</p>
+  <p class="prose">Often, more than one force acts on an object at the same time. Look for the forces in each picture.</p>
+
+  <div class="widget-card" id="sceneWidget">
+    <div class="widget-label">Explore</div>
+    <div class="widget-title">Spot the forces</div>
+    <p class="widget-hint">Choose a picture. Each arrow shows the direction of one force on the object.</p>
+    <div class="chip-row" id="sceneChips" role="group" aria-label="Choose a picture"></div>
+    <div class="widget-stage is-wide-drawing" style="margin-top:12px">
+      <svg id="scenePicture" viewBox="0 0 520 230" role="img" aria-label="An object with arrows showing the forces acting on it."></svg>
+    </div>
+    <ul class="legend-list" id="sceneLegend" aria-live="polite"></ul>
+  </div>
+
+  <div class="widget-card" id="forceSortWidget">
+    <div class="widget-label">Sort</div>
+    <div class="widget-title">Name the force</div>
+    <p class="widget-hint">Tap a card, then tap the type of force that is doing the job.</p>
+    <div id="forceSorter"></div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card"><h3>Forces and their effects</h3><ul>
+      <li>A <strong>force</strong> is a push or a pull.</li>
+      <li>A force can move a stationary object, change the speed or direction of a moving object, stop a moving object, or change the shape of an object.</li>
+    </ul></div>
+    <div class="summary-card"><h3>Gravitational force</h3><ul>
+      <li>The Earth pulls objects towards its <strong>centre</strong>, so objects fall.</li>
+      <li>Objects have <strong>weight</strong> because of gravitational force. Weight is measured in <strong>newtons (N)</strong> with a <strong>spring balance</strong>.</li>
+    </ul></div>
+    <div class="summary-card"><h3>Elastic spring force</h3><ul>
+      <li>A stretched or compressed spring exerts a force to <strong>return to its original length</strong>.</li>
+      <li>The greater the load, the greater the <strong>extension</strong>, within limits. An overstretched spring may not return to its original length.</li>
+    </ul></div>
+    <div class="summary-card"><h3>Frictional force</h3><ul>
+      <li>Acts <strong>between two surfaces in contact</strong> and <strong>opposes motion</strong>. Rougher surfaces give more friction.</li>
+      <li>Produces heat and causes wear and tear. Reduce it with lubricants, ball bearings, wheels or smooth surfaces.</li>
+    </ul></div>
+  </div>
+  <div class="quick-check" data-quick-check="which-force"></div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="lesson-section" id="check" data-section data-nav="Check yourself">
+  <div class="section-kicker"><span class="section-kicker-number">8</span> Mixed practice</div>
+  <h2>Check yourself</h2>
+  <p class="prose">Eight questions on everything in this lesson. You get one try for each question, so read carefully and look out for the key words.</p>
+  <div class="widget-card" id="quizWidget">
+    <div id="quizItems"></div>
+    <div class="quiz-score" id="quizScore" aria-live="polite" hidden>
+      <span id="quizScoreText"></span>
+      <button type="button" class="btn btn-primary btn-small" id="quizRetry">Try the quiz again</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="page-footer">Polymath Learning Centre · polymathlc.com.sg · <a href="../../">All concept apps</a> · <span id="appVersion">v1.0.0</span></footer>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   Core: models, progress, shared components
+   ============================================================ */
+const SLUG = 'forces';
+const STORAGE_KEY = 'polymath_concept_p6_forces';
+const SECTION_IDS = ['push-pull', 'effects', 'gravity', 'spring', 'friction', 'friction-uses', 'which-force', 'check'];
+const startErrors = [];
+const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+const COLOURS = { gravity: '#EF6C00', spring: '#1565C0', friction: '#C62828', magnetic: '#6A1B9A', motion: '#607D8B', push: '#1559A8' };
+
+/* The spring in the investigation: 10 cm long, 2 cm longer for each 1 N, safe up to 5 N. */
+const SPRING = { originalLength: 10, perNewton: 2, limit: 5, maxLoad: 6, damagedExtra: 4 };
+const RAMP_SURFACES = [
+  { id: 'glass', name: 'Glass sheet', note: 'very smooth', distance: 120, colour: '#B3E5FC', line: '#4FC3F7' },
+  { id: 'wood', name: 'Wooden board', note: 'smooth', distance: 90, colour: '#D7B98E', line: '#A1887F' },
+  { id: 'carpet', name: 'Carpet', note: 'rough', distance: 60, colour: '#B39DDB', line: '#7E57C2' },
+  { id: 'sandpaper', name: 'Sandpaper', note: 'very rough', distance: 30, colour: '#E6C27A', line: '#A67C00' }
+];
+const BALANCE_OBJECTS = [
+  { id: 'apple', name: 'Apple', weight: 1 },
+  { id: 'pencil-case', name: 'Pencil case', weight: 3 },
+  { id: 'book', name: 'Book', weight: 5 },
+  { id: 'bottle', name: 'Water bottle', weight: 7 },
+  { id: 'rice', name: 'Bag of rice', weight: 10 }
+];
+const PULL_METHODS = [
+  { id: 'rough', chip: 'Rough floor', force: 50 },
+  { id: 'smooth', chip: 'Smoother floor', force: 30 },
+  { id: 'oil', chip: 'Oil on the floor', force: 20 },
+  { id: 'rollers', chip: 'On rollers', force: 8 }
+];
+
+const models = {
+  /* Length of the spring in cm for a load in newtons. An overstretched (damaged) spring stays 4 cm longer. */
+  springLength: function (load, damaged) {
+    const newtons = Math.max(0, Math.min(SPRING.maxLoad, Math.round(load)));
+    const stretched = SPRING.originalLength + SPRING.perNewton * newtons;
+    return (damaged || newtons > SPRING.limit) ? stretched + SPRING.damagedExtra : stretched;
+  },
+  /* Extension = length of stretched spring - original length. */
+  springExtension: function (load, damaged) {
+    return models.springLength(load, damaged) - SPRING.originalLength;
+  },
+  /* Distance in cm that the toy car travels on a surface. A higher ramp makes the car travel further. */
+  rampDistance: function (surfaceId, higherRamp) {
+    const surface = RAMP_SURFACES.filter(function (item) { return item.id === surfaceId; })[0];
+    if (!surface) return 0;
+    return higherRamp ? Math.round(surface.distance * 2.5) : surface.distance;
+  },
+  /* Surfaces ordered from the least friction (longest distance) to the most friction. */
+  rampOrder: function () {
+    return RAMP_SURFACES.slice().sort(function (a, b) { return b.distance - a.distance; }).map(function (item) { return item.id; });
+  },
+  /* Reading of the spring balance in newtons. */
+  balanceReading: function (objectId) {
+    const object = BALANCE_OBJECTS.filter(function (item) { return item.id === objectId; })[0];
+    return object ? object.weight : 0;
+  },
+  /* Pull in newtons needed to keep the crate moving. */
+  pullForce: function (methodId) {
+    const method = PULL_METHODS.filter(function (item) { return item.id === methodId; })[0];
+    return method ? method.force : 0;
+  },
+  /* Direction of friction on a sliding object: opposite to its motion. */
+  frictionDirection: function (motionDirection) {
+    return motionDirection === 'right' ? 'left' : 'right';
+  }
+};
+
+window.ConceptApp = { slug: SLUG, version: 'v1.0.0', sections: SECTION_IDS.slice(), startErrors: startErrors, models: models };
+
+function startWidget(name, startFunction) {
+  try {
+    startFunction();
+  } catch (error) {
+    startErrors.push({ widget: name, message: String((error && error.message) || error) });
+  }
+}
+
+function byId(id) { return document.getElementById(id); }
+function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
+function fix(value) { return String(Math.round(value * 10) / 10); }
+function shakeElement(element) {
+  if (reducedMotion || !element) return;
+  element.classList.remove('is-wrong');
+  void element.offsetWidth;
+  element.classList.add('is-wrong');
+  window.setTimeout(function () { element.classList.remove('is-wrong'); }, 500);
+}
+function animate(durationMs, onFrame, onDone) {
+  if (reducedMotion || !window.requestAnimationFrame || durationMs <= 0) {
+    onFrame(1);
+    if (onDone) onDone();
+    return function () {};
+  }
+  let cancelled = false;
+  let startTime = null;
+  function frame(now) {
+    if (cancelled) return;
+    if (startTime === null) startTime = now;
+    const fraction = Math.min(1, (now - startTime) / durationMs);
+    onFrame(fraction);
+    if (fraction < 1) window.requestAnimationFrame(frame);
+    else if (onDone) onDone();
+  }
+  window.requestAnimationFrame(frame);
+  return function () { cancelled = true; };
+}
+/* An arrow from (x1, y1) to (x2, y2) as SVG markup. */
+function arrowSvg(x1, y1, x2, y2, colour, width, extra) {
+  const lineWidth = width || 4;
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const head = lineWidth * 2.8;
+  const baseX = x2 - Math.cos(angle) * head;
+  const baseY = y2 - Math.sin(angle) * head;
+  const sideX = Math.sin(angle) * head * 0.62;
+  const sideY = -Math.cos(angle) * head * 0.62;
+  return '<g ' + (extra || '') + '><line x1="' + fix(x1) + '" y1="' + fix(y1) + '" x2="' + fix(baseX) + '" y2="' + fix(baseY) + '" stroke="' + colour + '" stroke-width="' + lineWidth + '" stroke-linecap="round"/>' +
+    '<polygon points="' + fix(x2) + ',' + fix(y2) + ' ' + fix(baseX + sideX) + ',' + fix(baseY + sideY) + ' ' + fix(baseX - sideX) + ',' + fix(baseY - sideY) + '" fill="' + colour + '"/></g>';
+}
+/* A zigzag spring between two points on a horizontal or vertical line. */
+function springPath(x1, y1, x2, y2, coils, halfWidth) {
+  const length = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) || 1;
+  const ux = (x2 - x1) / length;
+  const uy = (y2 - y1) / length;
+  const stub = Math.min(6, length / 6);
+  const points = [[x1, y1], [x1 + ux * stub, y1 + uy * stub]];
+  const inner = length - stub * 2;
+  for (let index = 0; index < coils * 2; index += 1) {
+    const along = stub + inner * (index + 0.5) / (coils * 2);
+    const side = index % 2 === 0 ? halfWidth : -halfWidth;
+    points.push([x1 + ux * along - uy * side, y1 + uy * along + ux * side]);
+  }
+  points.push([x2 - ux * stub, y2 - uy * stub], [x2, y2]);
+  return points.map(function (point, index) { return (index === 0 ? 'M' : 'L') + fix(point[0]) + ' ' + fix(point[1]); }).join(' ');
+}
+const TICK_ICON = '<svg class="feedback-icon is-good" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS_ICON = '<svg class="feedback-icon is-bad" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+function feedbackHtml(isGood, html) {
+  return '<div class="question-feedback ' + (isGood ? 'is-good' : 'is-bad') + '" role="status">' + (isGood ? TICK_ICON : CROSS_ICON) + '<div>' + html + '</div></div>';
+}
+function setStatus(element, html, tone) {
+  element.className = 'status-line' + (tone ? ' is-' + tone : '');
+  element.innerHTML = html;
+}
+
+/* ---------- Progress ---------- */
+let progress = { done: {}, quizBest: null };
+function loadProgress() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      progress.done = (parsed.done && typeof parsed.done === 'object') ? parsed.done : {};
+      progress.quizBest = typeof parsed.quizBest === 'number' ? parsed.quizBest : null;
+    }
+  } catch (error) { /* storage not available: carry on without saving */ }
+}
+function saveProgress() {
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (error) { /* ignore */ }
+}
+function refreshProgress() {
+  let doneCount = 0;
+  SECTION_IDS.forEach(function (sectionId) {
+    const isDone = !!progress.done[sectionId];
+    if (isDone) doneCount += 1;
+    const chip = document.querySelector('.nav-chip[data-nav-for="' + sectionId + '"]');
+    if (chip) chip.classList.toggle('is-done', isDone);
+  });
+  const fill = byId('progressFill');
+  if (fill) fill.style.width = (doneCount / SECTION_IDS.length * 100) + '%';
+}
+function markSectionDone(sectionId) {
+  if (!progress.done[sectionId]) {
+    progress.done[sectionId] = true;
+    saveProgress();
+  }
+  refreshProgress();
+}
+
+/* ---------- Navigation ---------- */
+function startNavigation() {
+  const nav = byId('sectionNav');
+  const chips = {};
+  SECTION_IDS.forEach(function (sectionId, index) {
+    const section = byId(sectionId);
+    const chip = document.createElement('a');
+    chip.className = 'nav-chip';
+    chip.href = '#' + sectionId;
+    chip.setAttribute('data-nav-for', sectionId);
+    chip.innerHTML = '<span class="nav-chip-number">' + (index + 1) + '</span>' + (section ? section.getAttribute('data-nav') : sectionId);
+    nav.appendChild(chip);
+    chips[sectionId] = chip;
+  });
+  function setCurrent(sectionId) {
+    Object.keys(chips).forEach(function (id) {
+      const isCurrent = id === sectionId;
+      chips[id].classList.toggle('is-current', isCurrent);
+      if (isCurrent) {
+        chips[id].setAttribute('aria-current', 'true');
+        if (nav.scrollWidth > nav.clientWidth) {
+          const target = chips[id].offsetLeft - (nav.clientWidth - chips[id].offsetWidth) / 2;
+          nav.scrollLeft = Math.max(0, target);
+        }
+      } else {
+        chips[id].removeAttribute('aria-current');
+      }
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { if (entry.isIntersecting) setCurrent(entry.target.id); });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    SECTION_IDS.forEach(function (sectionId) { const section = byId(sectionId); if (section) observer.observe(section); });
+  }
+  byId('printButton').addEventListener('click', function () { window.print(); });
+}
+
+/* ---------- Quick check (retry until correct) ---------- */
+const LETTERS = ['A', 'B', 'C', 'D'];
+function renderQuickCheck(container, config, onCorrect) {
+  container.innerHTML = '<div class="question-label">Quick check</div>' +
+    '<p class="question-text">' + config.question + '</p>' +
+    '<div class="option-list">' + config.options.map(function (option, index) {
+      return '<button class="option-button" type="button" data-index="' + index + '"><span class="option-letter">' + LETTERS[index] + '</span><span>' + option.text + '</span></button>';
+    }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div>';
+  const feedbackSlot = container.querySelector('.feedback-slot');
+  const buttons = Array.prototype.slice.call(container.querySelectorAll('.option-button'));
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const option = config.options[Number(button.getAttribute('data-index'))];
+      if (option.correct) {
+        button.classList.add('is-correct');
+        buttons.forEach(function (other) { other.disabled = true; if (other !== button) other.classList.add('is-faded'); });
+        feedbackSlot.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + option.feedback);
+        if (onCorrect) onCorrect();
+      } else {
+        button.classList.add('is-wrong');
+        button.disabled = true;
+        feedbackSlot.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + option.feedback + ' Try again.');
+      }
+    });
+  });
+}
+
+/* ---------- Sorter (tap a card, then tap a box) ---------- */
+function createSorter(root, config) {
+  root.innerHTML = '<div class="sorter-pool" role="group" aria-label="Cards to sort"></div><div class="sorter-bins" data-columns="' + config.bins.length + '"></div><p class="sorter-status" aria-live="polite">' + (config.startText || 'The first card is chosen for you. Tap its box.') + '</p>';
+  const pool = root.querySelector('.sorter-pool');
+  const binsElement = root.querySelector('.sorter-bins');
+  const status = root.querySelector('.sorter-status');
+  const placed = {};
+  let selectedIndex = -1;
+  let placedCount = 0;
+
+  config.cards.forEach(function (card, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-card';
+    button.setAttribute('data-index', String(index));
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = card.text;
+    button.addEventListener('click', function () { selectCard(index); });
+    pool.appendChild(button);
+  });
+  config.bins.forEach(function (bin) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-bin';
+    button.setAttribute('data-bin', bin.id);
+    button.innerHTML = '<span class="sort-bin-title">' + bin.title + '</span>' + (bin.sub ? '<span class="sort-bin-sub">' + bin.sub + '</span>' : '') + '<span class="sort-bin-items"></span>';
+    button.addEventListener('click', function () { dropInto(bin.id, button); });
+    binsElement.appendChild(button);
+  });
+
+  function cardButton(index) { return pool.querySelector('[data-index="' + index + '"]'); }
+  function selectCard(index) {
+    selectedIndex = index;
+    Array.prototype.forEach.call(pool.children, function (child) {
+      child.setAttribute('aria-pressed', child.getAttribute('data-index') === String(index) ? 'true' : 'false');
+    });
+  }
+  function selectNext() {
+    for (let index = 0; index < config.cards.length; index += 1) {
+      if (!placed[index]) { selectCard(index); return; }
+    }
+    selectedIndex = -1;
+  }
+  function dropInto(binId, binButton) {
+    if (selectedIndex < 0 || placed[selectedIndex]) {
+      status.className = 'sorter-status' + (placedCount === config.cards.length ? ' is-good' : '');
+      status.innerHTML = placedCount === config.cards.length ? '✓ ' + config.doneText : 'Tap a card first.';
+      return;
+    }
+    const card = config.cards[selectedIndex];
+    if (card.bin === binId) {
+      placed[selectedIndex] = true;
+      placedCount += 1;
+      const chosenButton = cardButton(selectedIndex);
+      if (chosenButton) chosenButton.remove();
+      const item = document.createElement('span');
+      item.className = 'sort-placed';
+      item.innerHTML = card.text;
+      binButton.querySelector('.sort-bin-items').appendChild(item);
+      status.className = 'sorter-status is-good';
+      status.innerHTML = '✓ ' + (card.why || 'Correct.');
+      selectNext();
+      if (placedCount === config.cards.length) {
+        pool.hidden = true;
+        status.innerHTML = '✓ ' + (card.why ? card.why + ' ' : '') + config.doneText;
+        if (config.onDone) config.onDone();
+      }
+    } else {
+      status.className = 'sorter-status is-bad';
+      status.innerHTML = card.hint || 'Not that box. Try another one.';
+      shakeElement(cardButton(selectedIndex));
+    }
+  }
+  selectNext();
+  return { placedCount: function () { return placedCount; }, total: config.cards.length };
+}
+
+/* ---------- Chips that choose one option ---------- */
+function buildChips(container, items, onChoose) {
+  container.innerHTML = items.map(function (item) {
+    return '<button type="button" class="choice-chip" data-id="' + item.id + '" aria-pressed="false">' + item.chip + '</button>';
+  }).join('');
+  const buttons = Array.prototype.slice.call(container.querySelectorAll('.choice-chip'));
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () { onChoose(button.getAttribute('data-id')); });
+  });
+  return {
+    setCurrent: function (id) { buttons.forEach(function (button) { button.setAttribute('aria-pressed', button.getAttribute('data-id') === id ? 'true' : 'false'); }); },
+    markSeen: function (id) { buttons.forEach(function (button) { if (button.getAttribute('data-id') === id) button.classList.add('is-seen'); }); }
+  };
+}
+
+/* ============================================================
+   Section 1: push or pull
+   ============================================================ */
+function startPushPull() {
+  const svg = byId('pushPicture');
+  const status = byId('pushStatus');
+  const STEP = 62;
+  const MAX_POSITION = 4;
+  let position = 2;
+  let lastAction = '';
+
+  svg.innerHTML =
+    '<line x1="10" y1="161" x2="510" y2="161" stroke="#B0BEC5" stroke-width="3" stroke-linecap="round"/>' +
+    '<g class="push-group" id="pushGroup">' +
+      /* child */
+      '<line x1="56" y1="124" x2="48" y2="157" stroke="#37474F" stroke-width="7" stroke-linecap="round"/>' +
+      '<line x1="60" y1="124" x2="69" y2="157" stroke="#37474F" stroke-width="7" stroke-linecap="round"/>' +
+      '<line x1="58" y1="84" x2="58" y2="120" stroke="#64B5F6" stroke-width="17" stroke-linecap="round"/>' +
+      '<circle cx="58" cy="60" r="15" fill="#F2C9A0" stroke="#8D6E63" stroke-width="1.5"/>' +
+      '<path d="M43 59a15 15 0 0 1 30 0c-7-7-22-8-30 0z" fill="#5D4037"/>' +
+      '<circle cx="64" cy="61" r="1.8" fill="#37474F"/>' +
+      '<g id="pushPose"><line x1="60" y1="90" x2="107" y2="104" stroke="#F2C9A0" stroke-width="7" stroke-linecap="round"/><line x1="60" y1="96" x2="107" y2="118" stroke="#F2C9A0" stroke-width="7" stroke-linecap="round"/></g>' +
+      '<g id="pullPose" style="display:none"><line x1="60" y1="92" x2="88" y2="108" stroke="#F2C9A0" stroke-width="7" stroke-linecap="round"/><line x1="88" y1="108" x2="110" y2="118" stroke="#6D4C41" stroke-width="3" stroke-linecap="round"/></g>' +
+      /* box */
+      '<rect x="110" y="96" width="70" height="64" rx="4" fill="#FFE0B2" stroke="#8D6E63" stroke-width="2"/>' +
+      '<path d="M110 118h70M145 96v64" stroke="#C9A27E" stroke-width="2"/>' +
+      '<g class="push-arrow" id="pushArrow" style="opacity:0">' + arrowSvg(116, 78, 174, 78, COLOURS.push, 5) + '<text class="svg-label" x="145" y="64" text-anchor="middle">push</text></g>' +
+      '<g class="push-arrow" id="pullArrow" style="opacity:0">' + arrowSvg(174, 78, 116, 78, COLOURS.push, 5) + '<text class="svg-label" x="145" y="64" text-anchor="middle">pull</text></g>' +
+    '</g>';
+  const group = byId('pushGroup');
+
+  function render() {
+    group.style.transform = 'translateX(' + (position * STEP) + 'px)';
+    byId('pushPose').style.display = lastAction === 'pull' ? 'none' : '';
+    byId('pullPose').style.display = lastAction === 'pull' ? '' : 'none';
+    byId('pushArrow').style.opacity = lastAction === 'push' ? '1' : '0';
+    byId('pullArrow').style.opacity = lastAction === 'pull' ? '1' : '0';
+  }
+  byId('pushButton').addEventListener('click', function () {
+    if (position >= MAX_POSITION) {
+      setStatus(status, 'There is no more room on this side. Try a <strong>pull</strong>.', 'warm');
+      return;
+    }
+    position += 1;
+    lastAction = 'push';
+    render();
+    setStatus(status, 'The child <strong>pushes</strong> the box. The box moves <strong>away from</strong> the child. A push is a force.', 'good');
+  });
+  byId('pullButton').addEventListener('click', function () {
+    if (position <= 0) {
+      setStatus(status, 'There is no more room on this side. Try a <strong>push</strong>.', 'warm');
+      return;
+    }
+    position -= 1;
+    lastAction = 'pull';
+    render();
+    setStatus(status, 'The child <strong>pulls</strong> the box with a rope. The box moves <strong>towards</strong> the child. A pull is a force.', 'good');
+  });
+  render();
+  setStatus(status, 'The box is at rest. Press <strong>Push</strong> or <strong>Pull</strong>.');
+}
+
+function startPushSorter() {
+  createSorter(byId('pushSorter'), {
+    bins: [
+      { id: 'push', title: 'Push', sub: 'moves the object away from you' },
+      { id: 'pull', title: 'Pull', sub: 'moves the object towards you' }
+    ],
+    cards: [
+      { text: 'Kicking a football', bin: 'push', why: 'Your foot pushes the ball away from you.', hint: 'Does the ball move towards your foot or away from it?' },
+      { text: 'Opening a drawer', bin: 'pull', why: 'You pull the drawer towards you.', hint: 'Which way does the drawer move: towards you or away from you?' },
+      { text: 'Pressing a doorbell', bin: 'push', why: 'Your finger pushes the button in.', hint: 'Does the button move towards you or away from you?' },
+      { text: 'Tugging the rope in a tug-of-war', bin: 'pull', why: 'Each team pulls the rope towards itself.', hint: 'Each team tries to move the rope towards itself.' },
+      { text: 'Hitting a shuttlecock with a racket', bin: 'push', why: 'The racket pushes the shuttlecock away.', hint: 'Does the shuttlecock move towards the racket or away from it?' },
+      { text: 'Dragging a suitcase behind you', bin: 'pull', why: 'You pull the suitcase along behind you.', hint: 'The suitcase follows you. Is it moving towards you or away from you?' }
+    ],
+    doneText: 'All sorted. Every one of these actions is a force: a push or a pull.'
+  });
+}
+
+/* ============================================================
+   Section 2: effects of a force
+   ============================================================ */
+function startEffects() {
+  const svg = byId('effectPicture');
+  const status = byId('effectStatus');
+  const SCENES = [
+    { id: 'start', chip: 'Start moving', kick: 0.3,
+      position: function (t) { return { x: t < 0.3 ? 150 : 150 + (t - 0.3) / 0.7 * 320, y: 100 }; },
+      arrow: [86, 100, 130, 100], arrowLabel: [108, 84, 'middle'], before: ['at rest', 150, 62], after: ['moving', 340, 62],
+      text: 'The ball was at rest. The push made it start moving. <strong>A force can move a stationary object.</strong>' },
+    { id: 'faster', chip: 'Move faster', kick: 0.5,
+      position: function (t) { return { x: t < 0.5 ? 40 + t / 0.5 * 140 : 180 + (t - 0.5) / 0.5 * 300, y: 88 }; },
+      arrow: [136, 128, 182, 128], arrowLabel: [159, 152, 'middle'], before: ['slow', 105, 52], after: ['fast', 340, 52],
+      text: 'The ball was pushed the same way as it was moving. Now it moves faster: the circles are further apart. <strong>A force can change the speed of a moving object.</strong>' },
+    { id: 'slower', chip: 'Move slower', kick: 0.4,
+      position: function (t) { return { x: t < 0.4 ? 40 + t / 0.4 * 220 : 260 + (t - 0.4) / 0.6 * 130, y: 88 }; },
+      arrow: [306, 128, 260, 128], arrowLabel: [283, 152, 'middle'], before: ['fast', 150, 52], after: ['slow', 330, 52],
+      text: 'The ball was pushed the opposite way to its motion. Now it moves slower: the circles are closer together. <strong>A force can change the speed of a moving object.</strong>' },
+    { id: 'stop', chip: 'Stop', kick: 0.5,
+      position: function (t) { return { x: t < 0.5 ? 40 + t / 0.5 * 260 : 300, y: 100 }; },
+      arrow: [364, 100, 320, 100], arrowLabel: [342, 84, 'middle'], before: ['moving', 160, 62], after: ['stopped', 300, 62],
+      text: 'The moving ball was pushed the opposite way to its motion, hard enough to stop it. <strong>A force can stop a moving object.</strong>' },
+    { id: 'direction', chip: 'Change direction', kick: 0.5,
+      position: function (t) { return t < 0.5 ? { x: 40 + t / 0.5 * 220, y: 132 } : { x: 260 + (t - 0.5) / 0.5 * 180, y: 132 - (t - 0.5) / 0.5 * 94 }; },
+      arrow: [260, 184, 260, 152], arrowLabel: [274, 176, 'start'], before: ['', 0, 0], after: ['new direction', 410, 122],
+      text: 'The ball was pushed from the side. Now it moves in a new direction. <strong>A force can change the direction of a moving object.</strong>' },
+    { id: 'shape', chip: 'Change shape', kick: 0.3,
+      text: 'The ball of plasticine was pressed down. It is flatter now. <strong>A force can change the shape of an object.</strong>' }
+  ];
+  let current = SCENES[0];
+  let cancel = function () {};
+  const seen = {};
+
+  function ballSvg(x, y) {
+    return '<circle cx="' + fix(x) + '" cy="' + fix(y) + '" r="14" fill="#FFFFFF" stroke="#37474F" stroke-width="2"/>' +
+      '<path d="M' + fix(x - 5) + ' ' + fix(y - 3) + 'l5-4 5 4-2 6h-6z" fill="#37474F"/>';
+  }
+  function render(t) {
+    let html = '<rect x="6" y="6" width="508" height="178" rx="10" fill="#F1F8E9"/>';
+    if (current.id === 'shape') {
+      const pressed = clamp((t - 0.3) / 0.5, 0, 1);
+      const rx = 30 + 30 * pressed;
+      const ry = 30 - 16 * pressed;
+      html += '<rect x="130" y="150" width="260" height="10" rx="3" fill="#D7CCC8" stroke="#8D6E63" stroke-width="1.5"/>' +
+        '<rect x="150" y="160" width="10" height="22" fill="#BCAAA4"/><rect x="360" y="160" width="10" height="22" fill="#BCAAA4"/>' +
+        '<ellipse cx="260" cy="' + fix(150 - ry) + '" rx="' + fix(rx) + '" ry="' + fix(ry) + '" fill="#F48FB1" stroke="#AD1457" stroke-width="2"/>';
+      if (t >= 0.3) {
+        html += arrowSvg(260, 150 - 2 * ry - 58, 260, 150 - 2 * ry - 6, COLOURS.push, 5) +
+          '<text class="svg-label" x="274" y="' + fix(150 - 2 * ry - 34) + '">push</text>';
+      }
+    } else {
+      for (let index = 0; index <= 16; index += 1) {
+        const sampleTime = index / 16;
+        if (sampleTime > t) break;
+        const ghost = current.position(sampleTime);
+        html += '<circle cx="' + fix(ghost.x) + '" cy="' + fix(ghost.y) + '" r="14" fill="none" stroke="#90A4AE" stroke-width="1.5" opacity="0.75"/>';
+      }
+      if (current.before[0]) html += '<text class="svg-label-soft" x="' + current.before[1] + '" y="' + current.before[2] + '" text-anchor="middle">' + current.before[0] + '</text>';
+      if (t >= Math.min(1, current.kick + 0.25)) html += '<text class="svg-label-soft" x="' + current.after[1] + '" y="' + current.after[2] + '" text-anchor="middle">' + current.after[0] + '</text>';
+      if (t >= current.kick) {
+        html += arrowSvg(current.arrow[0], current.arrow[1], current.arrow[2], current.arrow[3], COLOURS.push, 5) +
+          '<text class="svg-label" x="' + current.arrowLabel[0] + '" y="' + current.arrowLabel[1] + '" text-anchor="' + current.arrowLabel[2] + '">push</text>';
+      }
+      const now = current.position(t);
+      html += ballSvg(now.x, now.y);
+    }
+    svg.innerHTML = html;
+  }
+  const chips = buildChips(byId('effectChips'), SCENES, function (id) { choose(id, true); });
+  function choose(id, shouldPlay) {
+    current = SCENES.filter(function (scene) { return scene.id === id; })[0] || SCENES[0];
+    chips.setCurrent(current.id);
+    cancel();
+    if (shouldPlay) {
+      setStatus(status, 'Watch the ball…'.replace('ball', current.id === 'shape' ? 'plasticine' : 'ball'));
+      cancel = animate(1900, render, finish);
+    } else {
+      render(1);
+      finish();
+    }
+  }
+  function finish() {
+    seen[current.id] = true;
+    chips.markSeen(current.id);
+    setStatus(status, current.text, 'good');
+  }
+  byId('effectReplay').addEventListener('click', function () { choose(current.id, true); });
+  choose('start', false);
+}
+
+function startEffectSorter() {
+  createSorter(byId('effectSorter'), {
+    bins: [
+      { id: 'move', title: 'Moves a stationary object' },
+      { id: 'speed', title: 'Changes the speed of a moving object' },
+      { id: 'direction', title: 'Changes the direction of a moving object' },
+      { id: 'stop', title: 'Stops a moving object' },
+      { id: 'shape', title: 'Changes the shape of an object' }
+    ],
+    cards: [
+      { text: 'A goalkeeper catches a ball', bin: 'stop', why: 'The ball was moving. The force from the goalkeeper’s hands stops it.', hint: 'The ball was moving. What is it doing after it is caught?' },
+      { text: 'You squeeze a sponge', bin: 'shape', why: 'The squeeze changes the shape of the sponge.', hint: 'The sponge does not go anywhere. What changes about it?' },
+      { text: 'You pull a toy cart that is at rest and it starts to roll', bin: 'move', why: 'The cart was stationary. The pull makes it move.', hint: 'The cart was not moving at first.' },
+      { text: 'A cyclist pedals harder and the bicycle goes faster', bin: 'speed', why: 'The bicycle was already moving. Now it moves faster, so its speed has changed.', hint: 'The bicycle keeps going the same way. What is different?' },
+      { text: 'A player hits a shuttlecock so that it flies back the way it came', bin: 'direction', why: 'The shuttlecock now moves the opposite way, so its direction has changed.', hint: 'Its speed may change too, but look for the biggest change: which way is it moving now?' },
+      { text: 'You stretch a rubber band', bin: 'shape', why: 'The pull makes the rubber band longer and thinner: its shape changes.', hint: 'The rubber band becomes longer and thinner.' },
+      { text: 'A cyclist squeezes the brakes gently and the bicycle slows down', bin: 'speed', why: 'The bicycle is still moving, but more slowly. Its speed has changed.', hint: 'The bicycle has not stopped. It is only moving more slowly.' }
+    ],
+    doneText: 'All sorted. You can spot all five effects of a force.'
+  });
+}
+
+/* ============================================================
+   Section 3: gravitational force and weight
+   ============================================================ */
+function startEarth() {
+  const svg = byId('earthPicture');
+  const slider = byId('earthSlider');
+  const dropButton = byId('earthDrop');
+  const status = byId('earthStatus');
+  const CENTRE = 160;
+  const RADIUS = 88;
+  const HAND = { x: 194, y: 38 };
+  let angle = Number(slider.value);
+  let fall = 0;
+  let dropped = false;
+  let cancel = function () {};
+
+  const handDistance = Math.sqrt((HAND.x - CENTRE) * (HAND.x - CENTRE) + (HAND.y - CENTRE) * (HAND.y - CENTRE));
+  const unit = { x: (HAND.x - CENTRE) / handDistance, y: (HAND.y - CENTRE) / handDistance };
+  const land = { x: CENTRE + unit.x * (RADIUS + 6), y: CENTRE + unit.y * (RADIUS + 6) };
+
+  function render() {
+    const ball = { x: HAND.x + (land.x - HAND.x) * fall, y: HAND.y + (land.y - HAND.y) * fall };
+    const arrowEnd = { x: ball.x - unit.x * 34, y: ball.y - unit.y * 34 };
+    svg.innerHTML =
+      '<circle cx="160" cy="160" r="150" fill="#F5F9FF"/>' +
+      '<circle cx="160" cy="160" r="' + RADIUS + '" fill="#90CAF9" stroke="#1565C0" stroke-width="2"/>' +
+      '<path d="M118 108c14-12 34-8 40 4s-6 22-20 26-28-2-30-12 2-12 10-18z" fill="#A5D6A7" stroke="#66BB6A" stroke-width="1"/>' +
+      '<path d="M176 168c12-6 30-2 36 10s-2 28-14 34-22-4-26-16-4-24 4-28z" fill="#A5D6A7" stroke="#66BB6A" stroke-width="1"/>' +
+      '<path d="M104 176c8-2 16 6 14 16s-12 14-16 6-4-20 2-22z" fill="#A5D6A7" stroke="#66BB6A" stroke-width="1"/>' +
+      '<g transform="rotate(' + angle + ' 160 160)">' +
+        '<line x1="' + fix(land.x) + '" y1="' + fix(land.y) + '" x2="160" y2="160" stroke="' + COLOURS.gravity + '" stroke-width="1.5" stroke-dasharray="4 5" opacity="0.8"/>' +
+        '<line x1="158" y1="58" x2="154" y2="71" stroke="#37474F" stroke-width="4.500" stroke-linecap="round"/>' +
+        '<line x1="162" y1="58" x2="166" y2="71" stroke="#37474F" stroke-width="4.500" stroke-linecap="round"/>' +
+        '<line x1="160" y1="42" x2="160" y2="56" stroke="#64B5F6" stroke-width="10" stroke-linecap="round"/>' +
+        '<line x1="163" y1="45" x2="188" y2="40" stroke="#F2C9A0" stroke-width="4" stroke-linecap="round"/>' +
+        '<circle cx="160" cy="29" r="8" fill="#F2C9A0" stroke="#8D6E63" stroke-width="1.200"/>' +
+        '<path d="M152 28a8 8 0 0 1 16 0c-4-4-12-4-16 0z" fill="#5D4037"/>' +
+        arrowSvg(ball.x, ball.y, arrowEnd.x, arrowEnd.y, COLOURS.gravity, 3.500) +
+        '<circle cx="' + fix(ball.x) + '" cy="' + fix(ball.y) + '" r="6" fill="#E53935" stroke="#B71C1C" stroke-width="1.200"/>' +
+      '</g>' +
+      '<circle cx="160" cy="160" r="4" fill="#0D47A1"/>' +
+      '<text class="svg-label" x="160" y="181" text-anchor="middle" style="font-size:12px;paint-order:stroke;stroke:#90CAF9;stroke-width:4px;stroke-linejoin:round">centre of the Earth</text>';
+  }
+  function describe() {
+    if (dropped) {
+      setStatus(status, 'The ball falls <strong>towards the centre of the Earth</strong>. Wherever the child stands, “down” means towards the centre of the Earth.', 'good');
+      dropButton.textContent = 'Pick up the ball';
+    } else {
+      setStatus(status, 'The orange arrow shows the <strong>gravitational force</strong> on the ball. It always points towards the centre of the Earth.');
+      dropButton.textContent = 'Let go of the ball';
+    }
+  }
+  slider.addEventListener('input', function () {
+    cancel();
+    angle = Number(slider.value);
+    fall = 0;
+    dropped = false;
+    render();
+    describe();
+  });
+  dropButton.addEventListener('click', function () {
+    cancel();
+    if (dropped) {
+      dropped = false;
+      fall = 0;
+      render();
+      describe();
+      return;
+    }
+    dropped = true;
+    cancel = animate(650, function (t) { fall = t * t; render(); }, describe);
+  });
+  render();
+  describe();
+}
+
+function startBalance() {
+  const svg = byId('balancePicture');
+  const tray = byId('balanceObjects');
+  const question = byId('balanceQuestion');
+  const guessText = byId('balanceGuess');
+  const status = byId('balanceStatus');
+  const PER_NEWTON = 12;
+  const ZERO_Y = 60;
+  const solved = {};
+  let current = BALANCE_OBJECTS[0];
+  let guess = 0;
+
+  const OBJECT_ART = {
+    'apple': '<line x1="0" y1="0" x2="0" y2="14" stroke="#6D4C41" stroke-width="2"/><circle cx="0" cy="32" r="18" fill="#E53935" stroke="#B71C1C" stroke-width="1.500"/><path d="M2 14c6-8 14-6 16-4-4 6-12 8-16 4z" fill="#66BB6A"/>',
+    'pencil-case': '<line x1="0" y1="0" x2="0" y2="10" stroke="#6D4C41" stroke-width="2"/><rect x="-32" y="10" width="64" height="28" rx="9" fill="#9575CD" stroke="#5E35B1" stroke-width="1.500"/><line x1="-24" y1="18" x2="24" y2="18" stroke="#EDE7F6" stroke-width="2" stroke-dasharray="3 3"/>',
+    'book': '<line x1="0" y1="0" x2="0" y2="10" stroke="#6D4C41" stroke-width="2"/><rect x="-25" y="10" width="50" height="42" rx="3" fill="#26A69A" stroke="#00796B" stroke-width="1.500"/><line x1="-17" y1="10" x2="-17" y2="52" stroke="#00796B" stroke-width="1.500"/><rect x="-9" y="20" width="26" height="8" rx="2" fill="#E0F2F1"/>',
+    'bottle': '<line x1="0" y1="0" x2="0" y2="8" stroke="#6D4C41" stroke-width="2"/><rect x="-7" y="8" width="14" height="8" rx="2" fill="#1565C0"/><rect x="-14" y="16" width="28" height="38" rx="7" fill="#B3E5FC" stroke="#0288D1" stroke-width="1.500"/><path d="M-14 28h28" stroke="#0288D1" stroke-width="1.200"/>',
+    'rice': '<line x1="0" y1="0" x2="0" y2="8" stroke="#6D4C41" stroke-width="2"/><path d="M-12 8h24l4 8c8 8 10 22 6 34h-44c-4-12-2-26 6-34z" fill="#FFF3E0" stroke="#8D6E63" stroke-width="1.500"/><path d="M-14 16h28" stroke="#8D6E63" stroke-width="1.500"/><text x="0" y="40" text-anchor="middle" style="font-family:inherit;font-size:10px;font-weight:700;fill:#8D6E63">RICE</text>'
+  };
+
+  let scale = '';
+  for (let newtons = 0; newtons <= 10; newtons += 1) {
+    const y = ZERO_Y + newtons * PER_NEWTON;
+    const isEven = newtons % 2 === 0;
+    scale += '<line x1="' + (isEven ? 82 : 88) + '" y1="' + y + '" x2="98" y2="' + y + '" stroke="#37474F" stroke-width="' + (isEven ? 1.800 : 1.200) + '"/>';
+    if (isEven) scale += '<text x="132" y="' + (y + 4) + '" text-anchor="middle" style="font-family:inherit;font-size:11.500px;font-weight:700;fill:#1A1A1A">' + newtons + '</text>';
+  }
+  svg.innerHTML =
+    '<line x1="60" y1="6" x2="160" y2="6" stroke="#78909C" stroke-width="5" stroke-linecap="round"/>' +
+    '<circle cx="110" cy="20" r="10" fill="none" stroke="#546E7A" stroke-width="3"/>' +
+    '<rect x="72" y="30" width="76" height="172" rx="12" fill="#ECEFF1" stroke="#546E7A" stroke-width="2"/>' +
+    '<rect x="103" y="50" width="14" height="140" rx="4" fill="#FFFFFF" stroke="#90A4AE" stroke-width="1.200"/>' +
+    '<text x="132" y="47" text-anchor="middle" style="font-family:inherit;font-size:11.500px;font-weight:700;fill:#1559A8">N</text>' +
+    scale +
+    '<g class="balance-moving" id="balanceMoving">' +
+      '<line x1="110" y1="' + ZERO_Y + '" x2="110" y2="214" stroke="#546E7A" stroke-width="3"/>' +
+      '<line x1="96" y1="' + ZERO_Y + '" x2="124" y2="' + ZERO_Y + '" stroke="#C62828" stroke-width="3.500" stroke-linecap="round"/>' +
+      '<path d="M110 214c0 12 12 12 12 3" fill="none" stroke="#546E7A" stroke-width="3" stroke-linecap="round"/>' +
+      '<g id="balanceObject" transform="translate(110 222)"></g>' +
+    '</g>';
+  const moving = byId('balanceMoving');
+  const objectGroup = byId('balanceObject');
+
+  tray.innerHTML = BALANCE_OBJECTS.map(function (object) {
+    return '<button type="button" class="object-chip" data-id="' + object.id + '" aria-pressed="false"><span>' + object.name + '</span><span class="object-chip-result"></span></button>';
+  }).join('');
+  const chips = Array.prototype.slice.call(tray.querySelectorAll('.object-chip'));
+
+  function render() {
+    moving.style.transform = 'translateY(' + (models.balanceReading(current.id) * PER_NEWTON) + 'px)';
+    objectGroup.innerHTML = OBJECT_ART[current.id];
+    svg.setAttribute('aria-label', 'A spring balance with ' + current.name.toLowerCase() + ' hanging from its hook.');
+    chips.forEach(function (chip) {
+      const id = chip.getAttribute('data-id');
+      chip.setAttribute('aria-pressed', id === current.id ? 'true' : 'false');
+      chip.querySelector('.object-chip-result').textContent = solved[id] ? models.balanceReading(id) + ' N ✓' : '';
+    });
+    question.textContent = 'What is the weight of the ' + current.name.toLowerCase() + '?';
+    guessText.textContent = String(guess);
+    byId('balanceMinus').disabled = guess <= 0;
+    byId('balancePlus').disabled = guess >= 10;
+  }
+  function choose(id) {
+    current = BALANCE_OBJECTS.filter(function (object) { return object.id === id; })[0] || BALANCE_OBJECTS[0];
+    guess = 0;
+    render();
+    if (solved[current.id]) setStatus(status, 'You have read this one: the ' + current.name.toLowerCase() + ' weighs <strong>' + current.weight + ' N</strong>.', 'good');
+    else setStatus(status, 'Find the red pointer on the scale. Set your reading with − and +, then press Check.');
+  }
+  chips.forEach(function (chip) { chip.addEventListener('click', function () { choose(chip.getAttribute('data-id')); }); });
+  byId('balanceMinus').addEventListener('click', function () { guess = clamp(guess - 1, 0, 10); render(); });
+  byId('balancePlus').addEventListener('click', function () { guess = clamp(guess + 1, 0, 10); render(); });
+  byId('balanceCheck').addEventListener('click', function () {
+    const reading = models.balanceReading(current.id);
+    if (guess === reading) {
+      solved[current.id] = true;
+      render();
+      const allDone = BALANCE_OBJECTS.every(function (object) { return solved[object.id]; });
+      setStatus(status, '<strong>Correct.</strong> The pointer is at ' + reading + ' N, so the weight of the ' + current.name.toLowerCase() + ' is <strong>' + reading + ' N</strong>.' +
+        (allDone ? ' You have weighed all five objects. The greater the weight, the more the spring in the balance stretches.' : ' Try another object.'), 'good');
+    } else {
+      setStatus(status, '<strong>Not quite.</strong> Each mark on the scale is 1 N. Count the marks down to the red pointer and try again.', 'bad');
+    }
+  });
+  choose(current.id);
+}
+
+/* ============================================================
+   Section 4: elastic spring force
+   ============================================================ */
+function startSpringFeel() {
+  const svg = byId('feelPicture');
+  const slider = byId('feelSlider');
+  const status = byId('feelStatus');
+  const REST_X = 250;
+  let stretch = Number(slider.value);
+  let cancel = function () {};
+
+  function render() {
+    const endX = REST_X + stretch;
+    let html =
+      '<rect x="18" y="30" width="16" height="112" fill="#B0BEC5" stroke="#78909C" stroke-width="1.500"/>' +
+      '<line x1="18" y1="142" x2="505" y2="142" stroke="#B0BEC5" stroke-width="3" stroke-linecap="round"/>' +
+      '<line x1="' + REST_X + '" y1="40" x2="' + REST_X + '" y2="140" stroke="#78909C" stroke-width="1.500" stroke-dasharray="5 5"/>' +
+      '<text class="svg-label-soft" x="' + REST_X + '" y="30" text-anchor="middle">original length</text>' +
+      '<path d="' + springPath(34, 110, endX, 110, 9, 15) + '" fill="none" stroke="#455A64" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<rect x="' + endX + '" y="80" width="58" height="60" rx="4" fill="#FFE0B2" stroke="#8D6E63" stroke-width="2"/>';
+    if (stretch !== 0) {
+      const length = 18 + Math.abs(stretch) * 0.75;
+      const fromX = endX + 29 + (stretch > 0 ? length / 2 : -length / 2);
+      const toX = endX + 29 + (stretch > 0 ? -length / 2 : length / 2);
+      html += arrowSvg(fromX, 62, toX, 62, COLOURS.spring, 5);
+    }
+    svg.innerHTML = html;
+  }
+  function describe() {
+    if (stretch > 0) {
+      setStatus(status, 'The spring is <strong>stretched</strong>. It <strong>pulls</strong> the block back towards the wall, to return to its original length.' + (stretch >= 70 ? ' Stretch it more and the arrow gets longer: the elastic spring force is greater.' : ''));
+    } else if (stretch < 0) {
+      setStatus(status, 'The spring is <strong>compressed</strong>. It <strong>pushes</strong> the block away from the wall, to return to its original length.' + (stretch <= -70 ? ' Compress it more and the arrow gets longer: the elastic spring force is greater.' : ''));
+    } else {
+      setStatus(status, 'The spring is at its <strong>original length</strong>. It is not stretched or compressed, so it exerts no elastic spring force.', 'good');
+    }
+  }
+  slider.addEventListener('input', function () {
+    cancel();
+    stretch = Number(slider.value);
+    render();
+    describe();
+  });
+  byId('feelRelease').addEventListener('click', function () {
+    cancel();
+    const from = stretch;
+    cancel = animate(450, function (t) {
+      stretch = Math.round(from * (1 - t) * (1 - t));
+      render();
+    }, function () {
+      stretch = 0;
+      slider.value = '0';
+      render();
+      describe();
+    });
+  });
+  render();
+  describe();
+}
+
+function startSpringLab() {
+  const svg = byId('springPicture');
+  const table = byId('springTable');
+  const graph = byId('springGraph');
+  const status = byId('springStatus');
+  const addButton = byId('springAdd');
+  const removeButton = byId('springRemove');
+  const newButton = byId('springNew');
+  const plotButtons = Array.prototype.slice.call(byId('springPlot').querySelectorAll('button'));
+  const TOP_Y = 34;
+  const PER_CM = 9;
+  let load = 3;
+  let damaged = false;
+  let plot = 'extension';
+  let recorded = { 0: true, 1: true, 2: true, 3: true };
+
+  /* Results are those of the spring before it was overstretched. */
+  function resultLength(newtons) { return models.springLength(newtons, false); }
+
+  function renderPicture() {
+    const length = models.springLength(load, damaged);
+    const extension = length - SPRING.originalLength;
+    const bottomY = TOP_Y + PER_CM * length;
+    const restY = TOP_Y + PER_CM * SPRING.originalLength;
+    let html =
+      '<rect x="156" y="342" width="92" height="8" rx="2" fill="#78909C"/>' +
+      '<rect x="237" y="12" width="7" height="332" fill="#90A4AE"/>' +
+      '<rect x="100" y="12" width="144" height="7" rx="2" fill="#78909C"/>' +
+      '<line x1="130" y1="19" x2="130" y2="' + TOP_Y + '" stroke="#455A64" stroke-width="2.500"/>' +
+      '<rect x="30" y="24" width="36" height="292" rx="3" fill="#FFF8E1" stroke="#C9A227" stroke-width="1.500"/>';
+    for (let cm = 0; cm <= 30; cm += 1) {
+      const y = TOP_Y + cm * PER_CM;
+      const tick = cm % 5 === 0 ? 12 : 6;
+      html += '<line x1="' + (66 - tick) + '" y1="' + y + '" x2="66" y2="' + y + '" stroke="#5D4037" stroke-width="' + (cm % 5 === 0 ? 1.400 : 0.800) + '"/>';
+      if (cm % 5 === 0) html += '<text x="42" y="' + (y + 3.500) + '" text-anchor="middle" style="font-family:inherit;font-size:10px;font-weight:700;fill:#5D4037">' + cm + '</text>';
+    }
+    html += '<text x="48" y="330" text-anchor="middle" style="font-family:inherit;font-size:10px;fill:#5D4037">cm</text>' +
+      '<line x1="70" y1="' + restY + '" x2="232" y2="' + restY + '" stroke="#78909C" stroke-width="1.200" stroke-dasharray="4 4"/>' +
+      '<text x="150" y="' + (restY - 5) + '" style="font-family:inherit;font-size:10px;fill:#4F4F4F">original length</text>' +
+      '<path d="' + springPath(130, TOP_Y, 130, bottomY, 11, 12) + '" fill="none" stroke="' + (damaged ? '#B3261E' : '#455A64') + '" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/>' +
+      arrowSvg(114, bottomY, 69, bottomY, '#C62828', 2.200) +
+      '<text x="93" y="' + (bottomY - 5) + '" text-anchor="middle" style="font-family:inherit;font-size:10.500px;font-weight:700;fill:#C62828">' + length + ' cm</text>' +
+      '<line x1="130" y1="' + bottomY + '" x2="130" y2="' + (bottomY + 14) + '" stroke="#455A64" stroke-width="2.500"/>' +
+      '<rect x="114" y="' + (bottomY + 12) + '" width="32" height="3.500" rx="1.500" fill="#455A64"/>';
+    for (let index = 0; index < load; index += 1) {
+      const y = bottomY + 17 + index * 11;
+      html += '<rect x="107" y="' + y + '" width="46" height="10" rx="2.500" fill="#78909C" stroke="#37474F" stroke-width="1"/>' +
+        '<text x="130" y="' + (y + 8) + '" text-anchor="middle" style="font-family:inherit;font-size:8px;font-weight:700;fill:#FFFFFF">1 N</text>';
+    }
+    if (extension > 0) {
+      html += '<line x1="162" y1="' + restY + '" x2="162" y2="' + bottomY + '" stroke="' + COLOURS.spring + '" stroke-width="2.200"/>' +
+        '<line x1="157" y1="' + restY + '" x2="167" y2="' + restY + '" stroke="' + COLOURS.spring + '" stroke-width="2.200"/>' +
+        '<line x1="157" y1="' + bottomY + '" x2="167" y2="' + bottomY + '" stroke="' + COLOURS.spring + '" stroke-width="2.200"/>' +
+        '<text x="170" y="' + ((restY + bottomY) / 2 + 1) + '" style="font-family:inherit;font-size:10.500px;font-weight:700;fill:' + COLOURS.spring + '">extension</text>' +
+        '<text x="170" y="' + ((restY + bottomY) / 2 + 14) + '" style="font-family:inherit;font-size:10.500px;font-weight:700;fill:' + COLOURS.spring + '">' + extension + ' cm</text>';
+    }
+    svg.innerHTML = html;
+    svg.setAttribute('aria-label', 'A spring hanging from a stand beside a ruler. Load ' + load + ' newtons. The spring is ' + length + ' centimetres long.');
+  }
+
+  function renderTable() {
+    let html = '<thead><tr><th>Load (N)</th><th>Length of spring (cm)</th><th>Extension (cm)</th></tr></thead><tbody>';
+    for (let newtons = 0; newtons <= SPRING.maxLoad; newtons += 1) {
+      if (newtons > SPRING.limit && !recorded[newtons]) continue;
+      const isCurrent = newtons === load;
+      const isOver = newtons > SPRING.limit;
+      html += '<tr class="' + (isOver ? 'is-over' : (isCurrent ? 'is-current' : '')) + '"><td>' + newtons + '</td>';
+      if (recorded[newtons]) html += '<td>' + resultLength(newtons) + '</td><td>' + (resultLength(newtons) - SPRING.originalLength) + (isOver ? ' (overstretched)' : '') + '</td>';
+      else html += '<td class="is-empty">?</td><td class="is-empty">?</td>';
+      html += '</tr>';
+    }
+    table.innerHTML = html + '</tbody>';
+  }
+
+  function renderGraph() {
+    const LEFT = 48, RIGHT = 388, TOP = 10, BOTTOM = 146;
+    const maxY = plot === 'extension' ? 16 : 28;
+    const xOf = function (newtons) { return LEFT + newtons * (RIGHT - LEFT) / 6; };
+    const yOf = function (value) { return BOTTOM - value / maxY * (BOTTOM - TOP); };
+    const valueOf = function (newtons) { return plot === 'extension' ? resultLength(newtons) - SPRING.originalLength : resultLength(newtons); };
+    let html = '';
+    for (let value = 0; value <= maxY; value += 4) {
+      html += '<line x1="' + LEFT + '" y1="' + fix(yOf(value)) + '" x2="' + RIGHT + '" y2="' + fix(yOf(value)) + '" stroke="#E0E0E0" stroke-width="1"/>' +
+        '<text class="graph-tick-label" x="' + (LEFT - 6) + '" y="' + fix(yOf(value) + 3.500) + '" text-anchor="end">' + value + '</text>';
+    }
+    for (let newtons = 0; newtons <= 6; newtons += 1) {
+      html += '<line x1="' + fix(xOf(newtons)) + '" y1="' + TOP + '" x2="' + fix(xOf(newtons)) + '" y2="' + BOTTOM + '" stroke="#EEEEEE" stroke-width="1"/>' +
+        '<text class="graph-tick-label" x="' + fix(xOf(newtons)) + '" y="' + (BOTTOM + 14) + '" text-anchor="middle">' + newtons + '</text>';
+    }
+    html += '<line x1="' + LEFT + '" y1="' + TOP + '" x2="' + LEFT + '" y2="' + BOTTOM + '" stroke="#37474F" stroke-width="1.500"/>' +
+      '<line x1="' + LEFT + '" y1="' + BOTTOM + '" x2="' + RIGHT + '" y2="' + BOTTOM + '" stroke="#37474F" stroke-width="1.500"/>' +
+      '<text class="graph-axis-label" x="' + ((LEFT + RIGHT) / 2) + '" y="' + (BOTTOM + 31) + '" text-anchor="middle">Load (N)</text>' +
+      '<text class="graph-axis-label" transform="translate(13 ' + ((TOP + BOTTOM) / 2) + ') rotate(-90)" text-anchor="middle">' + (plot === 'extension' ? 'Extension (cm)' : 'Length of spring (cm)') + '</text>';
+    const points = [];
+    for (let newtons = 0; newtons <= SPRING.limit; newtons += 1) if (recorded[newtons]) points.push(newtons);
+    if (points.length > 1) {
+      html += '<polyline points="' + points.map(function (newtons) { return fix(xOf(newtons)) + ',' + fix(yOf(valueOf(newtons))); }).join(' ') + '" fill="none" stroke="#1559A8" stroke-width="2.200" stroke-linejoin="round"/>';
+    }
+    if (recorded[6]) {
+      if (recorded[5]) html += '<line x1="' + fix(xOf(5)) + '" y1="' + fix(yOf(valueOf(5))) + '" x2="' + fix(xOf(6)) + '" y2="' + fix(yOf(valueOf(6))) + '" stroke="#C62828" stroke-width="2" stroke-dasharray="5 4"/>';
+      html += '<circle cx="' + fix(xOf(6)) + '" cy="' + fix(yOf(valueOf(6))) + '" r="4.500" fill="#C62828"/>';
+    }
+    points.forEach(function (newtons) {
+      html += '<circle cx="' + fix(xOf(newtons)) + '" cy="' + fix(yOf(valueOf(newtons))) + '" r="4.500" fill="#1559A8"/>';
+    });
+    if (recorded[load]) html += '<circle cx="' + fix(xOf(load)) + '" cy="' + fix(yOf(valueOf(load))) + '" r="8.500" fill="none" stroke="' + (load > SPRING.limit ? '#C62828' : '#1559A8') + '" stroke-width="1.800"/>';
+    graph.innerHTML = html;
+    graph.setAttribute('aria-label', 'Graph of ' + (plot === 'extension' ? 'extension' : 'length of spring') + ' against load.');
+  }
+
+  function describe() {
+    const length = models.springLength(load, damaged);
+    const extension = length - SPRING.originalLength;
+    if (damaged && load >= SPRING.maxLoad) {
+      setStatus(status, '<strong>Overstretched!</strong> With 6 N the spring is ' + length + ' cm long. The pattern predicted only 22 cm. Now remove all the weights and look at the spring.', 'bad');
+    } else if (damaged) {
+      setStatus(status, 'Load ' + load + ' N: the spring is now ' + length + ' cm long. ' + (load === 0 ? 'It has <strong>not returned to its original length</strong> of 10 cm. ' : '') + 'A spring that is overstretched may not return to its original length. Use a new spring to carry on.', 'warm');
+    } else {
+      const allRecorded = [0, 1, 2, 3, 4, 5].every(function (newtons) { return recorded[newtons]; });
+      let text = 'Load ' + load + ' N: the spring is <strong>' + length + ' cm</strong> long. Extension = ' + length + ' cm − 10 cm = <strong>' + extension + ' cm</strong>.';
+      if (load === SPRING.limit) text += ' This spring is made for loads up to 5 N. What happens if you add one more?';
+      else if (allRecorded) text += ' The greater the load, the greater the extension: each extra 1 N stretches the spring 2 cm more.';
+      else if (load === 0) text += ' With no load, the spring is at its original length.';
+      else text += ' Each extra 1 N stretches the spring 2 cm more.';
+      setStatus(status, text, allRecorded ? 'good' : '');
+    }
+  }
+
+  function render() {
+    renderPicture();
+    renderTable();
+    renderGraph();
+    describe();
+    addButton.disabled = load >= SPRING.maxLoad;
+    removeButton.disabled = load <= 0;
+    newButton.hidden = !damaged;
+  }
+  addButton.addEventListener('click', function () {
+    if (load >= SPRING.maxLoad) return;
+    load += 1;
+    if (load > SPRING.limit) damaged = true;
+    if (!damaged || load > SPRING.limit) recorded[load] = true;
+    render();
+  });
+  removeButton.addEventListener('click', function () {
+    if (load <= 0) return;
+    load -= 1;
+    if (!damaged) recorded[load] = true;
+    render();
+  });
+  newButton.addEventListener('click', function () {
+    damaged = false;
+    load = 0;
+    delete recorded[6];
+    recorded[0] = true;
+    render();
+  });
+  plotButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      plot = button.getAttribute('data-plot');
+      plotButtons.forEach(function (other) { other.setAttribute('aria-pressed', other === button ? 'true' : 'false'); });
+      renderGraph();
+    });
+  });
+  window.ConceptApp.springLab = { getState: function () { return { load: load, damaged: damaged, plot: plot, recorded: Object.keys(recorded).map(Number) }; } };
+  render();
+}
+
+/* ============================================================
+   Section 5: frictional force
+   ============================================================ */
+function startSlide() {
+  const svg = byId('slidePicture');
+  const status = byId('slideStatus');
+  const MIN_X = 36, MAX_X = 410, BOOK_WIDTH = 74;
+  let bookX = 223;
+  let direction = '';
+  let moving = false;
+  let cancel = function () {};
+
+  function render() {
+    const centre = bookX + BOOK_WIDTH / 2;
+    let html =
+      '<rect x="20" y="112" width="480" height="12" rx="3" fill="#D7CCC8" stroke="#8D6E63" stroke-width="1.500"/>' +
+      '<rect x="48" y="124" width="12" height="42" fill="#BCAAA4"/><rect x="460" y="124" width="12" height="42" fill="#BCAAA4"/>' +
+      '<rect x="' + fix(bookX) + '" y="88" width="' + BOOK_WIDTH + '" height="24" rx="3" fill="#5C6BC0" stroke="#283593" stroke-width="2"/>' +
+      '<rect x="' + fix(bookX + 4) + '" y="103" width="' + (BOOK_WIDTH - 8) + '" height="5" rx="2" fill="#E8EAF6"/>';
+    if (direction) {
+      const sign = direction === 'right' ? 1 : -1;
+      const fade = moving ? '' : 'opacity="0.38"';
+      html += arrowSvg(centre - sign * 30, 66, centre + sign * 30, 66, COLOURS.motion, 5, fade) +
+        '<text class="svg-label" x="' + fix(centre) + '" y="50" text-anchor="middle" ' + fade + ' fill="' + COLOURS.motion + '">motion</text>' +
+        arrowSvg(centre + sign * 30, 138, centre - sign * 30, 138, COLOURS.friction, 5, fade) +
+        '<text class="svg-label" x="' + fix(centre) + '" y="162" text-anchor="middle" ' + fade + ' style="fill:' + COLOURS.friction + '">friction</text>';
+    }
+    svg.innerHTML = html;
+  }
+  function push(newDirection) {
+    if (moving) return;
+    const sign = newDirection === 'right' ? 1 : -1;
+    const room = newDirection === 'right' ? MAX_X - bookX : bookX - MIN_X;
+    if (room < 40) {
+      setStatus(status, 'The book is near the edge of the table. Push it the other way.', 'warm');
+      return;
+    }
+    const travel = Math.min(190, room);
+    const startX = bookX;
+    const opposite = models.frictionDirection(newDirection);
+    direction = newDirection;
+    moving = true;
+    setStatus(status, 'The book is sliding to the <strong>' + newDirection + '</strong>. Friction acts on it to the <strong>' + opposite + '</strong>.');
+    cancel();
+    cancel = animate(1500, function (t) {
+      bookX = startX + sign * travel * (1 - (1 - t) * (1 - t));
+      render();
+    }, function () {
+      moving = false;
+      render();
+      setStatus(status, 'The book slid to the <strong>' + newDirection + '</strong>, so friction between the book and the table acted on it to the <strong>' + opposite + '</strong>. Friction <strong>opposed the motion</strong>: the book slowed down and stopped.', 'good');
+    });
+  }
+  byId('slideLeft').addEventListener('click', function () { push('left'); });
+  byId('slideRight').addEventListener('click', function () { push('right'); });
+  render();
+  setStatus(status, 'The book is at rest. Give it a push.');
+}
+
+function startRamp() {
+  const stage = byId('rampStage');
+  const status = byId('rampStatus');
+  const runButton = byId('rampRun');
+  const unfairToggle = byId('rampUnfair');
+  const RAMP_MS = 450;
+  const LANE_HEIGHT = 58, BASE_Y = 48, RAMP_LEFT = 10, RAMP_FOOT = 96, CAR_HALF = 17;
+  let unfair = false;
+  let layoutWidth = 0;
+  let cancel = function () {};
+  let lanes = [];
+
+  function isHigher(surface) { return unfair && surface.id === 'sandpaper'; }
+  function pickWidth() { return (stage.clientWidth || 800) >= 560 ? 800 : 420; }
+  function pxPerCm() { return (layoutWidth - 8 - RAMP_FOOT - 4) / 130; }
+  function texture(surface, fromX, toX) {
+    let html = '<rect x="' + fromX + '" y="' + BASE_Y + '" width="' + (toX - fromX) + '" height="8" fill="' + surface.colour + '" stroke="' + surface.line + '" stroke-width="1"/>';
+    if (surface.id === 'wood') {
+      for (let x = fromX + 14; x < toX - 8; x += 34) html += '<line x1="' + x + '" y1="' + (BASE_Y + 4) + '" x2="' + (x + 16) + '" y2="' + (BASE_Y + 4) + '" stroke="' + surface.line + '" stroke-width="1"/>';
+    } else if (surface.id === 'carpet') {
+      for (let x = fromX + 3; x < toX - 2; x += 5) html += '<line x1="' + x + '" y1="' + (BASE_Y - 2.500) + '" x2="' + x + '" y2="' + (BASE_Y + 1) + '" stroke="' + surface.line + '" stroke-width="1.500" stroke-linecap="round"/>';
+    } else if (surface.id === 'sandpaper') {
+      for (let x = fromX + 3; x < toX - 2; x += 4) html += '<circle cx="' + x + '" cy="' + (BASE_Y - (x % 8 === 3 ? 0.500 : 1.500)) + '" r="1.300" fill="' + surface.line + '"/>';
+    } else {
+      html += '<line x1="' + (fromX + 6) + '" y1="' + (BASE_Y + 2.500) + '" x2="' + (toX - 6) + '" y2="' + (BASE_Y + 2.500) + '" stroke="#FFFFFF" stroke-width="1.500" opacity="0.9"/>';
+    }
+    return html;
+  }
+  function carSvg(x, y, angle) {
+    return '<g transform="translate(' + fix(x) + ' ' + fix(y) + ') rotate(' + fix(angle) + ')">' +
+      '<rect x="-9" y="-19" width="17" height="8" rx="3" fill="#FFCDD2" stroke="#B71C1C" stroke-width="1"/>' +
+      '<rect x="-17" y="-13" width="34" height="9" rx="3" fill="#E53935" stroke="#B71C1C" stroke-width="1"/>' +
+      '<circle cx="-10" cy="-4.500" r="4.500" fill="#37474F"/><circle cx="10" cy="-4.500" r="4.500" fill="#37474F"/>' +
+      '<circle cx="-10" cy="-4.500" r="1.500" fill="#CFD8DC"/><circle cx="10" cy="-4.500" r="1.500" fill="#CFD8DC"/></g>';
+  }
+  function build() {
+    layoutWidth = pickWidth();
+    const labelStep = layoutWidth >= 800 ? 20 : 40;
+    let html = '';
+    RAMP_SURFACES.forEach(function (surface) {
+      html += '<div class="lane" data-lane="' + surface.id + '"><div class="lane-head"><span class="lane-name"><span class="lane-swatch" style="background:' + surface.colour + '"></span>' + surface.name + '<small>' + surface.note + '</small></span><span class="lane-result"></span></div>' +
+        '<svg viewBox="0 0 ' + layoutWidth + ' ' + LANE_HEIGHT + '" role="img"></svg></div>';
+    });
+    let ruler = '<line x1="' + RAMP_FOOT + '" y1="1" x2="' + fix(RAMP_FOOT + 120 * pxPerCm()) + '" y2="1" stroke="#78909C" stroke-width="1.500"/>';
+    for (let cm = 0; cm <= 120; cm += 10) {
+      const x = RAMP_FOOT + cm * pxPerCm();
+      const isLabelled = cm % labelStep === 0;
+      ruler += '<line x1="' + fix(x) + '" y1="1" x2="' + fix(x) + '" y2="' + (isLabelled ? 8 : 5) + '" stroke="#78909C" stroke-width="1.200"/>';
+      if (isLabelled) ruler += '<text class="graph-tick-label" x="' + fix(x) + '" y="20" text-anchor="middle">' + cm + (cm === 120 ? ' cm' : '') + '</text>';
+    }
+    html += '<div class="lane-ruler"><svg viewBox="0 0 ' + layoutWidth + ' 24" aria-hidden="true">' + ruler + '</svg></div>';
+    stage.innerHTML = html;
+    lanes = RAMP_SURFACES.map(function (surface) {
+      const element = stage.querySelector('[data-lane="' + surface.id + '"]');
+      return { surface: surface, svg: element.querySelector('svg'), result: element.querySelector('.lane-result') };
+    });
+  }
+  /* Draw one lane at a time (ms) after the release. */
+  function drawLane(lane, elapsedMs) {
+    const higher = isHigher(lane.surface);
+    const rampHeight = higher ? 40 : 28;
+    const distance = models.rampDistance(lane.surface.id, higher);
+    const speed = higher ? 158 : 100;
+    const flatMs = 2 * distance / speed * 1000;
+    const angle = Math.atan2(rampHeight, RAMP_FOOT - RAMP_LEFT) * 180 / Math.PI;
+    const slopeAt = function (fraction) {
+      return { x: RAMP_LEFT + (RAMP_FOOT - RAMP_LEFT) * fraction, y: BASE_Y - rampHeight * (1 - fraction) };
+    };
+    let html = '';
+    for (let cm = 0; cm <= 120; cm += 20) {
+      const x = RAMP_FOOT + cm * pxPerCm();
+      html += '<line x1="' + fix(x) + '" y1="6" x2="' + fix(x) + '" y2="' + BASE_Y + '" stroke="#E4E7E9" stroke-width="1"/>';
+    }
+    html += '<polygon points="' + RAMP_LEFT + ',' + BASE_Y + ' ' + RAMP_LEFT + ',' + (BASE_Y - rampHeight) + ' ' + RAMP_FOOT + ',' + BASE_Y + '" fill="' + (higher ? '#FFE082' : '#CFD8DC') + '" stroke="' + (higher ? '#C79100' : '#78909C') + '" stroke-width="1.500" stroke-linejoin="round"/>' +
+      '<rect x="4" y="' + BASE_Y + '" width="' + (RAMP_FOOT - 4) + '" height="8" fill="#ECEFF1" stroke="#B0BEC5" stroke-width="1"/>' +
+      texture(lane.surface, RAMP_FOOT, layoutWidth - 4);
+    let travelled = 0;
+    let finished = false;
+    if (elapsedMs < RAMP_MS) {
+      const along = (elapsedMs / RAMP_MS) * (elapsedMs / RAMP_MS);
+      const startFraction = 0.3;
+      const endFraction = 1 - CAR_HALF / (RAMP_FOOT - RAMP_LEFT);
+      const point = slopeAt(startFraction + (endFraction - startFraction) * along);
+      html += carSvg(point.x, point.y, angle);
+    } else {
+      const fraction = Math.min(1, (elapsedMs - RAMP_MS) / flatMs);
+      travelled = distance * (1 - (1 - fraction) * (1 - fraction));
+      finished = fraction >= 1;
+      const frontX = RAMP_FOOT + travelled * pxPerCm();
+      if (finished) html += '<line x1="' + fix(frontX) + '" y1="8" x2="' + fix(frontX) + '" y2="' + (BASE_Y + 8) + '" stroke="#1559A8" stroke-width="1.800" stroke-dasharray="4 3"/>';
+      html += carSvg(frontX - CAR_HALF, BASE_Y, 0);
+    }
+    lane.svg.innerHTML = html;
+    lane.result.textContent = finished ? distance + ' cm' : (elapsedMs < RAMP_MS ? '' : Math.round(travelled) + ' cm');
+    lane.svg.setAttribute('aria-label', 'Toy car on ' + lane.surface.name.toLowerCase() + '. Distance travelled: ' + (finished ? distance : Math.round(travelled)) + ' centimetres.');
+  }
+  function totalMs() {
+    let longest = 0;
+    lanes.forEach(function (lane) {
+      const higher = isHigher(lane.surface);
+      longest = Math.max(longest, 2 * models.rampDistance(lane.surface.id, higher) / (higher ? 158 : 100) * 1000);
+    });
+    return RAMP_MS + longest;
+  }
+  function drawAll(elapsedMs) { lanes.forEach(function (lane) { drawLane(lane, elapsedMs); }); }
+  function describe() {
+    if (unfair) {
+      setStatus(status, '<strong>Not a fair test.</strong> The sandpaper car now starts from a higher ramp, so it travels ' + models.rampDistance('sandpaper', true) + ' cm. Two variables are different for this car: the type of surface and the height of the ramp. We cannot tell which one changed the distance.', 'bad');
+    } else {
+      setStatus(status, 'The car travels the <strong>shortest distance on sandpaper</strong>, the roughest surface: the friction between its wheels and the sandpaper is the greatest. It travels the furthest on glass, the smoothest surface.', 'good');
+    }
+  }
+  function run() {
+    cancel();
+    const duration = totalMs();
+    setStatus(status, 'Watch where each car stops…');
+    cancel = animate(duration, function (t) { drawAll(t * duration); }, function () { drawAll(duration + 1); describe(); });
+  }
+  runButton.addEventListener('click', run);
+  unfairToggle.addEventListener('click', function () {
+    unfair = !unfair;
+    unfairToggle.setAttribute('aria-pressed', unfair ? 'true' : 'false');
+    run();
+  });
+  window.addEventListener('resize', function () {
+    if (pickWidth() === layoutWidth) return;
+    cancel();
+    build();
+    drawAll(totalMs() + 1);
+    describe();
+  });
+  build();
+  drawAll(totalMs() + 1);
+  describe();
+}
+
+function startFairSorter() {
+  createSorter(byId('fairSorter'), {
+    bins: [
+      { id: 'changed', title: 'Changed', sub: 'the one variable we change' },
+      { id: 'measured', title: 'Measured', sub: 'the result we measure' },
+      { id: 'same', title: 'Kept the same', sub: 'so that the test is fair' }
+    ],
+    cards: [
+      { text: 'Type of surface', bin: 'changed', why: 'We want to find out about the surface, so it is the only variable we change.', hint: 'The aim is to find out how the type of surface affects the distance.' },
+      { text: 'Height of the ramp', bin: 'same', why: 'A higher ramp makes the car travel further, so the height must be kept the same.', hint: 'If the ramp is higher for one surface, the car travels further. Would that be fair?' },
+      { text: 'Distance travelled by the car', bin: 'measured', why: 'The distance shows how much friction there is, so we measure it with a ruler.', hint: 'This is the result we read with a ruler or measuring tape.' },
+      { text: 'Toy car used', bin: 'same', why: 'A different car may travel a different distance, so the same car is used every time.', hint: 'A different car may travel a different distance on the same surface.' },
+      { text: 'Starting position of the car on the ramp', bin: 'same', why: 'The car must be released from the same position on the ramp every time, without a push.', hint: 'A car released from higher up the ramp travels further.' }
+    ],
+    doneText: 'Planned. Only the type of surface is changed, so any difference in distance is caused by the surface.'
+  });
+}
+
+/* ============================================================
+   Section 6: friction around us
+   ============================================================ */
+function startRub() {
+  const svg = byId('rubPicture');
+  const status = byId('rubStatus');
+  const rubButton = byId('rubButton');
+  const MAX_RUBS = 8;
+  let rubs = 0;
+
+  function render(shouldShake) {
+    const height = 74 - 4 * rubs;
+    const top = 116 - height;
+    let crumbs = '';
+    for (let index = 0; index < rubs * 3; index += 1) {
+      const x = 150 + ((index * 53) % 220);
+      const y = 128 + ((index * 29) % 26);
+      crumbs += '<ellipse cx="' + x + '" cy="' + y + '" rx="3.500" ry="1.800" fill="#F8BBD0" stroke="#EC407A" stroke-width="0.600" transform="rotate(' + ((index * 47) % 180) + ' ' + x + ' ' + y + ')"/>';
+    }
+    svg.innerHTML =
+      '<rect x="24" y="64" width="472" height="98" rx="4" fill="#FFFFFF" stroke="#D4D4CF" stroke-width="1.500"/>' +
+      '<path d="M150 118c14-14 22 12 36 0s22 12 36 0 22 12 36 0 22 12 36 0 22 12 36 0 22 12 36 0" fill="none" stroke="#424242" stroke-width="3.500" stroke-linecap="round" opacity="' + fix(1 - rubs / MAX_RUBS) + '"/>' +
+      crumbs +
+      '<g id="rubEraser"' + (shouldShake ? ' class="eraser-shake"' : '') + '>' +
+        '<rect x="232" y="' + top + '" width="56" height="' + height + '" rx="5" fill="#F8BBD0" stroke="#EC407A" stroke-width="1.800"/>' +
+        '<rect x="229" y="' + top + '" width="62" height="30" rx="4" fill="#64B5F6" stroke="#1E88E5" stroke-width="1.800"/>' +
+      '</g>';
+    const millimetres = 40 - 2 * rubs;
+    byId('rubLength').textContent = millimetres + ' mm';
+    byId('rubLengthFill').style.width = (millimetres / 40 * 100) + '%';
+    byId('rubWarmth').textContent = rubs === 0 ? 'cool' : (rubs < 4 ? 'slightly warm' : (rubs < 7 ? 'warm' : 'very warm'));
+    byId('rubWarmthFill').style.width = (rubs / MAX_RUBS * 100) + '%';
+    rubButton.disabled = rubs >= MAX_RUBS;
+    if (rubs === 0) setStatus(status, 'The eraser is new: 40 mm long and cool. Rub it across the pencil mark.');
+    else if (rubs < MAX_RUBS) setStatus(status, 'Friction between the eraser and the paper rubs the pencil mark away. Bits of the eraser are rubbed off too, and the eraser gets warmer.');
+    else setStatus(status, 'The pencil mark is gone. The eraser is shorter: friction causes <strong>wear and tear</strong>. The eraser feels warm: friction <strong>produces heat</strong>.', 'good');
+  }
+  rubButton.addEventListener('click', function () {
+    if (rubs >= MAX_RUBS) return;
+    rubs += 1;
+    render(true);
+  });
+  byId('rubReset').addEventListener('click', function () { rubs = 0; render(false); });
+  render(false);
+}
+
+function startUseSorter() {
+  createSorter(byId('useSorter'), {
+    bins: [
+      { id: 'useful', title: 'Friction is useful', sub: 'we need the grip or the rubbing' },
+      { id: 'problem', title: 'Friction is a problem', sub: 'we want less of it' }
+    ],
+    cards: [
+      { text: 'The treads on your shoes grip a wet floor', bin: 'useful', why: 'Friction between the shoes and the floor stops you from slipping.', hint: 'What would happen on the wet floor without this friction?' },
+      { text: 'Car tyres wear out and must be replaced', bin: 'problem', why: 'This is wear and tear caused by friction between the tyres and the road.', hint: 'Is the wearing out of the tyres something we want?' },
+      { text: 'Brake pads rub against a bicycle wheel to stop it', bin: 'useful', why: 'Friction between the brake pads and the wheel slows the bicycle down and stops it.', hint: 'Could the cyclist stop without this friction?' },
+      { text: 'The moving parts of a machine get hot and wear out', bin: 'problem', why: 'Friction produces heat and causes wear and tear in the machine.', hint: 'Heat and wear and tear damage the machine.' },
+      { text: 'A pencil leaves a mark on paper as you write', bin: 'useful', why: 'Friction between the pencil lead and the paper rubs the lead off onto the paper.', hint: 'Without friction, the pencil would slide over the paper and leave no mark.' },
+      { text: 'A heavy cupboard is hard to drag across a rough floor', bin: 'problem', why: 'Friction between the cupboard and the floor opposes the motion, so a large force is needed.', hint: 'Would the job be easier with more friction or with less?' },
+      { text: 'You rub your hands together to warm them', bin: 'useful', why: 'Friction between your hands produces heat, which is what you want here.', hint: 'Friction produces heat. Do you want the heat this time?' }
+    ],
+    doneText: 'All sorted. Friction can help us or cause problems. It depends on the job.'
+  });
+}
+
+function startPull() {
+  const svg = byId('pullPicture');
+  const bars = byId('pullBars');
+  const status = byId('pullStatus');
+  const START_X = 46, END_X = 262;
+  const NOTES = {
+    rough: 'On the rough floor, a pull of <strong>50 N</strong> is needed. There is a lot of friction between the crate and the floor.',
+    smooth: 'Smoother floor: <strong>30 N</strong>. A smoother surface gives less friction, so less force is needed.',
+    oil: 'Oil on the floor: <strong>20 N</strong>. Oil is a lubricant. It forms a slippery layer between the crate and the floor, so there is less friction.',
+    rollers: 'On rollers: only <strong>8 N</strong>. The crate rolls along instead of sliding on the floor, so there is much less friction.'
+  };
+  const tried = { rough: true };
+  let current = PULL_METHODS[0];
+  let crateX = END_X;
+  let cancel = function () {};
+
+  function render() {
+    const force = models.pullForce(current.id);
+    const lift = current.id === 'rollers' ? 14 : 0;
+    const floorY = 138;
+    let html = '';
+    if (current.id === 'rough') {
+      let zigzag = 'M10 ' + floorY;
+      for (let x = 10; x < 510; x += 10) zigzag += ' l5 -4 l5 4';
+      html += '<path d="' + zigzag + ' V160 H10 Z" fill="#D7CCC8" stroke="#8D6E63" stroke-width="1.500" stroke-linejoin="round"/>';
+    } else {
+      html += '<rect x="10" y="' + floorY + '" width="500" height="22" fill="#D7CCC8" stroke="#8D6E63" stroke-width="1.500"/>';
+      if (current.id === 'smooth') html += '<line x1="16" y1="' + (floorY + 4) + '" x2="504" y2="' + (floorY + 4) + '" stroke="#FFFFFF" stroke-width="2" opacity="0.8"/>';
+      if (current.id === 'oil') html += '<rect x="10" y="' + (floorY - 3) + '" width="500" height="5" rx="2.500" fill="#FFC107" opacity="0.85"/>';
+    }
+    if (current.id === 'rollers') {
+      for (let x = 24; x < 380; x += 26) html += '<circle cx="' + x + '" cy="' + (floorY - 7) + '" r="7" fill="#ECEFF1" stroke="#546E7A" stroke-width="1.800"/>';
+    }
+    const crateTop = floorY - lift - 62;
+    const ropeY = crateTop + 32;
+    const balanceX = crateX + 104;
+    html += '<rect x="' + fix(crateX) + '" y="' + crateTop + '" width="82" height="62" rx="4" fill="#FFE0B2" stroke="#8D6E63" stroke-width="2"/>' +
+      '<path d="M' + fix(crateX) + ' ' + (crateTop + 20) + 'h82M' + fix(crateX) + ' ' + (crateTop + 42) + 'h82" stroke="#C9A27E" stroke-width="2"/>' +
+      '<line x1="' + fix(crateX + 82) + '" y1="' + ropeY + '" x2="' + fix(balanceX) + '" y2="' + ropeY + '" stroke="#6D4C41" stroke-width="2.500"/>' +
+      '<rect x="' + fix(balanceX) + '" y="' + (ropeY - 11) + '" width="66" height="22" rx="7" fill="#ECEFF1" stroke="#546E7A" stroke-width="1.800"/>';
+    for (let tick = 0; tick <= 5; tick += 1) html += '<line x1="' + fix(balanceX + 8 + tick * 10) + '" y1="' + (ropeY - 11) + '" x2="' + fix(balanceX + 8 + tick * 10) + '" y2="' + (ropeY - 5) + '" stroke="#546E7A" stroke-width="1.200"/>';
+    html += '<line x1="' + fix(balanceX + 8 + force) + '" y1="' + (ropeY - 8) + '" x2="' + fix(balanceX + 8 + force) + '" y2="' + (ropeY + 8) + '" stroke="#C62828" stroke-width="3" stroke-linecap="round"/>' +
+      '<text class="svg-label" x="' + fix(balanceX + 33) + '" y="' + (ropeY - 20) + '" text-anchor="middle">' + force + ' N</text>' +
+      arrowSvg(balanceX + 66, ropeY, balanceX + 66 + 20 + force * 0.9, ropeY, COLOURS.push, 5) +
+      '<text class="svg-label-soft" x="' + fix(balanceX + 78) + '" y="' + (ropeY - 14) + '">pull</text>';
+    svg.innerHTML = html;
+  }
+  function renderBars() {
+    bars.innerHTML = PULL_METHODS.map(function (method) {
+      const isTried = !!tried[method.id];
+      return '<div class="force-bar' + (method.id === current.id ? ' is-current' : '') + (isTried ? '' : ' is-untried') + '"><span>' + method.chip + '</span>' +
+        '<span class="force-bar-track"><span class="force-bar-fill" style="display:block;width:' + (isTried ? method.force / 50 * 100 : 0) + '%"></span></span>' +
+        '<span class="force-bar-value">' + (isTried ? method.force + ' N' : '?') + '</span></div>';
+    }).join('');
+  }
+  const chips = buildChips(byId('pullChips'), PULL_METHODS, choose);
+  function choose(id) {
+    current = PULL_METHODS.filter(function (method) { return method.id === id; })[0] || PULL_METHODS[0];
+    tried[current.id] = true;
+    chips.setCurrent(current.id);
+    chips.markSeen(current.id);
+    renderBars();
+    const allTried = PULL_METHODS.every(function (method) { return tried[method.id]; });
+    setStatus(status, NOTES[current.id] + (allTried ? ' You have tried all four: the less friction there is, the smaller the force needed.' : ''), allTried ? 'good' : '');
+    cancel();
+    cancel = animate(1100, function (t) {
+      crateX = START_X + (END_X - START_X) * (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
+      render();
+    });
+  }
+  chips.setCurrent('rough');
+  chips.markSeen('rough');
+  render();
+  renderBars();
+  setStatus(status, NOTES.rough + ' Try the other three.');
+}
+
+/* ============================================================
+   Section 7: which force is it?
+   ============================================================ */
+function startScenes() {
+  const svg = byId('scenePicture');
+  const legend = byId('sceneLegend');
+  const SCENES = [
+    { id: 'spring', chip: 'A load on a spring',
+      draw: function () {
+        return '<rect x="96" y="14" width="8" height="200" fill="#90A4AE"/><rect x="70" y="212" width="130" height="8" rx="2" fill="#78909C"/><rect x="96" y="14" width="110" height="8" rx="2" fill="#78909C"/>' +
+          '<path d="' + springPath(190, 22, 190, 112, 8, 13) + '" fill="none" stroke="#455A64" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+          '<rect x="164" y="112" width="52" height="46" rx="4" fill="#78909C" stroke="#37474F" stroke-width="2"/>' +
+          '<text class="svg-label" x="190" y="140" text-anchor="middle" style="fill:#FFFFFF">load</text>' +
+          arrowSvg(230, 112, 230, 54, COLOURS.spring, 5) + '<text class="svg-label" x="244" y="88" style="fill:' + COLOURS.spring + '">elastic spring force</text>' +
+          arrowSvg(190, 160, 190, 204, COLOURS.gravity, 5) + '<text class="svg-label" x="204" y="190" style="fill:' + COLOURS.gravity + '">gravitational force</text>';
+      },
+      legend: [
+        { colour: COLOURS.gravity, html: '<strong>Gravitational force:</strong> the Earth pulls the load <strong>down</strong>, towards the centre of the Earth.' },
+        { colour: COLOURS.spring, html: '<strong>Elastic spring force:</strong> the stretched spring pulls the load <strong>up</strong>, as it tries to return to its original length.' }
+      ] },
+    { id: 'slide', chip: 'A sliding box',
+      draw: function () {
+        return '<rect x="10" y="170" width="500" height="10" fill="#D7CCC8" stroke="#8D6E63" stroke-width="1.500"/>' +
+          '<rect x="250" y="108" width="92" height="62" rx="4" fill="#FFE0B2" stroke="#8D6E63" stroke-width="2"/>' +
+          '<path d="M250 130h92M250 150h92" stroke="#C9A27E" stroke-width="2"/>' +
+          arrowSvg(262, 86, 330, 86, COLOURS.motion, 5) + '<text class="svg-label" x="296" y="68" text-anchor="middle" style="fill:' + COLOURS.motion + '">direction of motion</text>' +
+          arrowSvg(246, 160, 184, 160, COLOURS.friction, 5) + '<text class="svg-label" x="150" y="142" text-anchor="middle" style="fill:' + COLOURS.friction + '">frictional force</text>' +
+          arrowSvg(296, 150, 296, 216, COLOURS.gravity, 5) + '<text class="svg-label" x="310" y="208" style="fill:' + COLOURS.gravity + '">gravitational force</text>';
+      },
+      legend: [
+        { colour: COLOURS.friction, html: '<strong>Frictional force:</strong> acts between the box and the floor. The box is sliding to the right, so friction acts on it to the <strong>left</strong> and slows it down.' },
+        { colour: COLOURS.gravity, html: '<strong>Gravitational force:</strong> the Earth pulls the box <strong>down</strong>. This pull acts all the time, even while the box is moving.' }
+      ] },
+    { id: 'magnet', chip: 'A magnet and a steel paper clip',
+      draw: function () {
+        return '<rect x="10" y="204" width="500" height="10" fill="#D7CCC8" stroke="#8D6E63" stroke-width="1.500"/>' +
+          '<rect x="170" y="14" width="44" height="42" fill="#E53935" stroke="#B71C1C" stroke-width="1.500"/><rect x="170" y="56" width="44" height="42" fill="#1E88E5" stroke="#0D47A1" stroke-width="1.500"/>' +
+          '<text class="svg-label" x="192" y="41" text-anchor="middle" style="fill:#FFFFFF">N</text><text class="svg-label" x="192" y="83" text-anchor="middle" style="fill:#FFFFFF">S</text>' +
+          '<path d="M186 122v26a6 6 0 0 0 12 0v-20a3.500 3.500 0 0 0-7 0v17" fill="none" stroke="#546E7A" stroke-width="2.500" stroke-linecap="round"/>' +
+          arrowSvg(216, 150, 216, 106, COLOURS.magnetic, 5) + '<text class="svg-label" x="230" y="132" style="fill:' + COLOURS.magnetic + '">magnetic force</text>' +
+          arrowSvg(192, 160, 192, 198, COLOURS.gravity, 5) + '<text class="svg-label" x="206" y="188" style="fill:' + COLOURS.gravity + '">gravitational force</text>';
+      },
+      legend: [
+        { colour: COLOURS.magnetic, html: '<strong>Magnetic force:</strong> the magnet pulls the steel paper clip <strong>up</strong> towards it. Here the pull of the magnet is strong enough to lift the paper clip off the table.' },
+        { colour: COLOURS.gravity, html: '<strong>Gravitational force:</strong> the Earth still pulls the paper clip <strong>down</strong>.' }
+      ] }
+  ];
+  const chips = buildChips(byId('sceneChips'), SCENES, choose);
+  function choose(id) {
+    const scene = SCENES.filter(function (item) { return item.id === id; })[0] || SCENES[0];
+    chips.setCurrent(scene.id);
+    chips.markSeen(scene.id);
+    svg.innerHTML = scene.draw();
+    svg.setAttribute('aria-label', scene.chip + ', with arrows showing forces acting on it.');
+    legend.innerHTML = scene.legend.map(function (item) {
+      return '<li class="legend-item"><span class="legend-swatch" style="background:' + item.colour + '"></span><span>' + item.html + '</span></li>';
+    }).join('');
+  }
+  choose('spring');
+}
+
+function startForceSorter() {
+  createSorter(byId('forceSorter'), {
+    bins: [
+      { id: 'magnetic', title: 'Magnetic force' },
+      { id: 'gravity', title: 'Gravitational force' },
+      { id: 'spring', title: 'Elastic spring force' },
+      { id: 'friction', title: 'Frictional force' }
+    ],
+    cards: [
+      { text: 'A ripe durian falls from a tree', bin: 'gravity', why: 'The Earth pulls the durian towards its centre.', hint: 'Which force makes objects fall to the ground?' },
+      { text: 'A magnet picks up steel paper clips', bin: 'magnetic', why: 'The magnet attracts the steel paper clips.', hint: 'Steel is a magnetic material.' },
+      { text: 'A sliding box slows down and stops', bin: 'friction', why: 'Friction between the box and the floor opposes its motion.', hint: 'Which force acts between two surfaces in contact and opposes motion?' },
+      { text: 'The spring in a ballpoint pen pushes the tip back in', bin: 'spring', why: 'The compressed spring pushes back to return to its original length.', hint: 'The spring inside the pen was compressed.' },
+      { text: 'Rain falls from the clouds to the ground', bin: 'gravity', why: 'The Earth pulls the raindrops towards its centre.', hint: 'Which force pulls objects towards the centre of the Earth?' },
+      { text: 'The north poles of two magnets push each other away', bin: 'magnetic', why: 'Like poles of magnets repel each other.', hint: 'Like poles repel. Which force is this?' },
+      { text: 'Your shoes grip the floor as you walk', bin: 'friction', why: 'Friction between your shoes and the floor stops you from slipping.', hint: 'Two surfaces are in contact: the soles of your shoes and the floor.' },
+      { text: 'A stretched spring pulls a gate shut', bin: 'spring', why: 'The stretched spring pulls back to return to its original length.', hint: 'The spring was stretched when the gate was opened.' }
+    ],
+    doneText: 'All sorted. You can tell the four types of forces apart.',
+    onDone: function () { /* the quick check below marks the section as done */ }
+  });
+}
+
+/* ============================================================
+   Questions
+   ============================================================ */
+const QUICK_CHECKS = {
+  'push-pull': {
+    question: 'Which statement about forces is correct?',
+    options: [
+      { text: 'We can see a force with our eyes.', feedback: 'We cannot see a force. We can only see or feel its effects.' },
+      { text: 'Only people and animals can exert forces.', feedback: 'Non-living things exert forces too. A magnet can pull a steel paper clip towards it.' },
+      { text: 'A force is a push or a pull.', correct: true, feedback: 'Every force is a push or a pull. We cannot see it, but we can see or feel what it does.' },
+      { text: 'A pull moves an object away from you.', feedback: 'A pull moves an object towards you. A push moves it away from you.' }
+    ]
+  },
+  'effects': {
+    question: 'Ali squeezes an empty drink can and it is crushed. Which effect of a force does this show?',
+    options: [
+      { text: 'A force can change the direction of a moving object.', feedback: 'The can was not moving in a new direction. Look at what happened to the can itself.' },
+      { text: 'A force can change the shape of an object.', correct: true, feedback: 'The squeeze crushed the can, so its shape changed.' },
+      { text: 'A force can stop a moving object.', feedback: 'The can was not moving before Ali squeezed it.' },
+      { text: 'A force can change the speed of a moving object.', feedback: 'The can was not moving. Look at what happened to the can itself.' }
+    ]
+  },
+  'gravity': {
+    question: 'A mango drops from a tree. Which force makes it fall to the ground?',
+    options: [
+      { text: 'Frictional force', feedback: 'Friction acts between two surfaces in contact and opposes motion. It does not pull the mango down.' },
+      { text: 'Elastic spring force', feedback: 'There is no stretched or compressed spring here.' },
+      { text: 'Gravitational force', correct: true, feedback: 'The Earth pulls the mango towards its centre with gravitational force, so the mango falls.' },
+      { text: 'Magnetic force', feedback: 'A mango is not made of a magnetic material, and no magnet is pulling it.' }
+    ]
+  },
+  'spring': {
+    question: 'A spring is 8 cm long with no load. With a 2 N load, it is 12 cm long. What is the extension of the spring?',
+    options: [
+      { text: '4 cm', correct: true, feedback: 'Extension = length of stretched spring − original length = 12 cm − 8 cm = 4 cm.' },
+      { text: '8 cm', feedback: '8 cm is the original length of the spring, not its extension.' },
+      { text: '12 cm', feedback: '12 cm is the length of the stretched spring. The extension is how much longer it has become.' },
+      { text: '20 cm', feedback: 'Do not add the two lengths. Subtract the original length from the stretched length.' }
+    ]
+  },
+  'friction': {
+    question: 'A toy car is released from the same ramp onto three surfaces. It travels 95 cm on surface P, 40 cm on surface Q and 70 cm on surface R. Which surface is the roughest?',
+    options: [
+      { text: 'Surface P', feedback: 'The car travelled the furthest on P, so P has the least friction. It is the smoothest.' },
+      { text: 'Surface Q', correct: true, feedback: 'The car travelled the shortest distance on Q, so the friction between the wheels and Q is the greatest. Q is the roughest.' },
+      { text: 'Surface R', feedback: 'The car travelled further on R than on one of the other surfaces. Look for the shortest distance.' },
+      { text: 'We cannot tell from the results.', feedback: 'We can tell, because it was a fair test. Look for the surface where the car stopped soonest.' }
+    ]
+  },
+  'friction-uses': {
+    question: 'Why is oil put on the chain of a bicycle?',
+    options: [
+      { text: 'To increase friction so that the chain grips better.', feedback: 'Oil is a lubricant. It makes surfaces more slippery, not less.' },
+      { text: 'To produce more heat when the chain moves.', feedback: 'Heat from friction is not wanted here. Oil reduces friction, so less heat is produced.' },
+      { text: 'To make the brakes work better.', feedback: 'Brakes need friction to work. Oil on the chain is there for a different reason.' },
+      { text: 'To reduce friction between the moving parts, so that there is less wear and tear.', correct: true, feedback: 'Oil is a lubricant. It reduces friction between the moving parts, so the chain moves easily and wears out more slowly.' }
+    ]
+  },
+  'which-force': {
+    question: 'A load hangs at the end of a stretched spring. Which two forces act on the load?',
+    options: [
+      { text: 'Frictional force and gravitational force', feedback: 'The load is not sliding over a surface, so look for another force besides gravitational force.' },
+      { text: 'Gravitational force and elastic spring force', correct: true, feedback: 'The Earth pulls the load down (gravitational force) and the stretched spring pulls it up (elastic spring force).' },
+      { text: 'Magnetic force and elastic spring force', feedback: 'There is no magnet here. Which force pulls the load down?' },
+      { text: 'Magnetic force and frictional force', feedback: 'There is no magnet, and the load is not sliding over a surface.' }
+    ]
+  }
+};
+
+const SPRING_TABLE_HTML = '<table class="quiz-table"><tr><th>Load (N)</th><td>0</td><td>1</td><td>2</td><td>3</td></tr><tr><th>Length of spring (cm)</th><td>6</td><td>9</td><td>12</td><td>15</td></tr></table>';
+const QUIZ_ITEMS = [
+  { question: 'Which of these can a force <u>not</u> do?',
+    options: ['Change the shape of a lump of plasticine', 'Make a rolling ball move faster', 'Change the material that an object is made of', 'Make a rolling ball change direction'],
+    answer: 2, explain: 'A force can change the shape of an object and the speed or direction of a moving object. It cannot change the material that the object is made of.' },
+  { question: 'Mei hangs a stone on a spring balance. What does the reading tell her?',
+    options: ['The weight of the stone, in newtons (N)', 'The weight of the stone, in centimetres (cm)', 'The length of the stone, in newtons (N)', 'The volume of the stone, in cubic centimetres (cm³)'],
+    answer: 0, explain: 'A spring balance measures weight. Weight is a force, so it is measured in newtons (N).' },
+  { question: 'A boy throws a ball straight up. It slows down, stops for a moment and then falls. Which force pulls the ball back down?',
+    options: ['Elastic spring force', 'Gravitational force', 'Magnetic force', 'Frictional force'],
+    answer: 1, explain: 'The Earth pulls the ball towards its centre all the time. This gravitational force slows the ball down as it rises and then makes it fall.' },
+  { question: 'Different loads were hung on a spring.' + SPRING_TABLE_HTML + 'What is the extension of the spring when the load is 3 N?',
+    options: ['15 cm', '3 cm', '9 cm', '21 cm'],
+    answer: 2, explain: 'The original length is 6 cm (no load). Extension = 15 cm − 6 cm = 9 cm.' },
+  { question: 'Sam hangs a very heavy load on a spring. When he removes the load, the spring is longer than it was at the start. Why?',
+    options: ['The spring gained weight from the load.', 'The spring was overstretched, so it could not return to its original length.', 'Gravitational force stopped acting on the spring.', 'Friction made the spring longer.'],
+    answer: 1, explain: 'A spring returns to its original length only within limits. If it is overstretched, it may not return to its original length.' },
+  { question: 'Why do the soles of sports shoes have treads?',
+    options: ['To reduce friction so that we can run faster', 'To make the shoes lighter', 'To stop the shoes from producing heat', 'To increase friction between the shoes and the ground so that we do not slip'],
+    answer: 3, explain: 'Treads make the soles rougher. This increases the friction between the shoes and the ground and gives a better grip.' },
+  { question: 'Ravi wants to find out how the type of surface affects the distance travelled by a toy car released from a ramp. Which variable should he change?',
+    options: ['The height of the ramp', 'The toy car used', 'The type of surface', 'The starting position of the car on the ramp'],
+    answer: 2, explain: 'In a fair test, only one variable is changed: the type of surface. The ramp, the car and the starting position are kept the same.' },
+  { question: 'Which of these does <u>not</u> reduce friction?',
+    options: ['Adding oil between the moving parts of a machine', 'Using ball bearings', 'Making the surfaces rougher', 'Putting a heavy box on wheels'],
+    answer: 2, explain: 'Rougher surfaces give more friction. Lubricants such as oil, ball bearings and wheels all reduce friction.' }
+];
+
+function startQuickChecks() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-quick-check]'), function (container) {
+    const sectionId = container.getAttribute('data-quick-check');
+    const config = QUICK_CHECKS[sectionId];
+    if (!config) return;
+    startWidget('quick-check:' + sectionId, function () {
+      renderQuickCheck(container, config, function () { markSectionDone(sectionId); });
+    });
+  });
+}
+
+function startQuiz() {
+  const list = byId('quizItems');
+  const scoreBox = byId('quizScore');
+  const scoreText = byId('quizScoreText');
+  let answered = 0;
+  let score = 0;
+
+  function build() {
+    answered = 0;
+    score = 0;
+    scoreBox.hidden = true;
+    list.innerHTML = QUIZ_ITEMS.map(function (item, itemIndex) {
+      return '<div class="quiz-item" data-item="' + itemIndex + '"><div class="quiz-number">Question ' + (itemIndex + 1) + ' of ' + QUIZ_ITEMS.length + '</div>' +
+        '<div class="question-text">' + item.question + '</div><div class="option-list">' + item.options.map(function (option, optionIndex) {
+          return '<button class="option-button" type="button" data-option="' + optionIndex + '"><span class="option-letter">' + LETTERS[optionIndex] + '</span><span>' + option + '</span></button>';
+        }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div></div>';
+    }).join('');
+  }
+  list.addEventListener('click', function (event) {
+    const button = event.target.closest ? event.target.closest('.option-button') : null;
+    if (!button || button.disabled) return;
+    const itemElement = button.closest('[data-item]');
+    const item = QUIZ_ITEMS[Number(itemElement.getAttribute('data-item'))];
+    const chosen = Number(button.getAttribute('data-option'));
+    const buttons = itemElement.querySelectorAll('.option-button');
+    Array.prototype.forEach.call(buttons, function (other) { other.disabled = true; });
+    buttons[item.answer].classList.add('is-correct');
+    const isRight = chosen === item.answer;
+    if (isRight) score += 1; else button.classList.add('is-wrong');
+    itemElement.querySelector('.feedback-slot').innerHTML = feedbackHtml(isRight, (isRight ? '<strong>Correct!</strong> ' : '<strong>The answer is ' + LETTERS[item.answer] + '.</strong> ') + item.explain);
+    answered += 1;
+    if (answered === QUIZ_ITEMS.length) {
+      if (progress.quizBest === null || score > progress.quizBest) progress.quizBest = score;
+      const comment = score === QUIZ_ITEMS.length ? 'Full marks! You really know your forces.' : (score >= 6 ? 'Well done. Read the explanations for the ones you missed.' : 'Good effort. Go back to the sections for the questions you missed, then try again.');
+      scoreText.textContent = 'You scored ' + score + ' out of ' + QUIZ_ITEMS.length + '. ' + comment + (progress.quizBest > score ? ' Your best score is ' + progress.quizBest + '.' : '');
+      scoreBox.hidden = false;
+      saveProgress();
+      markSectionDone('check');
+    }
+  });
+  byId('quizRetry').addEventListener('click', function () {
+    build();
+    const section = byId('check');
+    if (section && section.scrollIntoView) section.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  });
+  build();
+}
+
+/* ============================================================
+   Start everything
+   ============================================================ */
+function jumpToHash() {
+  const sectionId = decodeURIComponent((window.location.hash || '').slice(1));
+  if (SECTION_IDS.indexOf(sectionId) < 0) return;
+  const target = byId(sectionId);
+  if (target) target.scrollIntoView(true);
+}
+function startApp() {
+  loadProgress();
+  startWidget('navigation', startNavigation);
+  startWidget('progress', refreshProgress);
+  startWidget('push-pull', startPushPull);
+  startWidget('push-sorter', startPushSorter);
+  startWidget('effects', startEffects);
+  startWidget('effect-sorter', startEffectSorter);
+  startWidget('earth', startEarth);
+  startWidget('spring-balance', startBalance);
+  startWidget('spring-feel', startSpringFeel);
+  startWidget('spring-lab', startSpringLab);
+  startWidget('slide', startSlide);
+  startWidget('ramp', startRamp);
+  startWidget('fair-sorter', startFairSorter);
+  startWidget('rub', startRub);
+  startWidget('use-sorter', startUseSorter);
+  startWidget('pull', startPull);
+  startWidget('scenes', startScenes);
+  startWidget('force-sorter', startForceSorter);
+  startWidget('quick-checks', startQuickChecks);
+  startWidget('quiz', startQuiz);
+  startWidget('hash-jump', jumpToHash);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startApp);
+else startApp();
+})();
+</script>
+</body>
+</html>

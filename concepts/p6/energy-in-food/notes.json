@@ -1,0 +1,113 @@
+{
+  "slug": "energy-in-food",
+  "level": "P6",
+  "title": "Energy in Food (Photosynthesis)",
+  "cerTopic": "Energy in Food",
+  "tagline": "Plants trap light energy from the Sun and store it in the food they make. Every living thing depends on that food.",
+  "notes": [
+    {
+      "heading": "The Sun is the main source of energy",
+      "points": [
+        "The **Sun** is the **main source of energy** for all living things.",
+        "**Plants make their own food** using light energy from the Sun.",
+        "**Animals cannot make their own food.** They get energy by **eating plants or other animals**, so the energy in all food can be **traced back to the Sun**."
+      ],
+      "inApp": "Section 1: pick a meal and trace its energy back to the Sun."
+    },
+    {
+      "heading": "Photosynthesis",
+      "points": [
+        "**Photosynthesis** is the process in which a plant **makes food (sugar)** in the **presence of light**.",
+        "A plant needs **light energy**, **water**, **carbon dioxide** and **chlorophyll**. If any one is missing, it cannot make food.",
+        "Photosynthesis produces **food (sugar)** and **oxygen**. The oxygen is **released into the air**."
+      ],
+      "inApp": "Section 2: switch off light, water, carbon dioxide or chlorophyll and see whether the plant can still make food."
+    },
+    {
+      "heading": "How the plant gets what it needs",
+      "points": [
+        "**Water** is taken in from the soil by the **roots**. The **water-carrying tubes** carry it to the leaves.",
+        "**Carbon dioxide** in the air enters the leaves through tiny openings called **stomata**. Oxygen leaves through the stomata.",
+        "**Chlorophyll** is the green substance in leaves. It **traps light energy**.",
+        "The **food-carrying tubes** carry food from the leaves to **all parts of the plant**. Some of the sugar is stored as **starch**."
+      ],
+      "inApp": "Section 3: sort what is needed and what is made, then follow the path of water, carbon dioxide, light energy, food and oxygen."
+    },
+    {
+      "heading": "Energy conversion in photosynthesis",
+      "points": [
+        "During photosynthesis, **light energy** is converted into **chemical potential energy**, which is **stored in the food** made by the plant.",
+        "When an animal eats a plant, the chemical potential energy stored in the food is **passed on** to the animal."
+      ],
+      "inApp": "Section 4: step through the energy from the Sun to a leaf, a caterpillar and a bird."
+    },
+    {
+      "heading": "Testing a leaf for starch",
+      "points": [
+        "**Iodine solution** is yellowish-brown. It turns **blue-black** when **starch** is present.",
+        "A leaf from a plant kept in **light** turns iodine solution blue-black. A leaf from a plant kept in the **dark** does not. So **light is needed** for photosynthesis.",
+        "A **covered part** of a leaf has no starch because it received **no light**. The white parts of a **variegated leaf** have no starch because they have **no chlorophyll**."
+      ],
+      "inApp": "Section 5: compare the two plants, then predict the results for the covered leaf and the green and white leaf."
+    },
+    {
+      "heading": "Light and how fast photosynthesis takes place",
+      "points": [
+        "A water plant in light gives off **bubbles of oxygen**. The **more bubbles in one minute**, the **faster** photosynthesis is taking place.",
+        "When the lamp is **nearer**, the plant receives **more light**, so **more bubbles** are given off in one minute.",
+        "In a **fair test**, change **only one variable** (the distance of the lamp) and keep all the other variables the same."
+      ],
+      "inApp": "Section 6: move the lamp, record the number of bubbles in the table and plan the fair test."
+    },
+    {
+      "heading": "Photosynthesis and respiration",
+      "points": [
+        "**Photosynthesis** takes place **only when there is light**. The plant takes in carbon dioxide and gives out oxygen.",
+        "**Respiration** takes place **all the time, day and night**. The plant takes in oxygen and gives out carbon dioxide to **release energy from food**."
+      ],
+      "inApp": "Section 7: switch between day and night to see which processes are taking place."
+    }
+  ],
+  "keywords": [
+    { "term": "Sun", "meaning": "The main source of energy for all living things." },
+    { "term": "photosynthesis", "meaning": "The process in which plants make food (sugar) in the presence of light." },
+    { "term": "light energy", "meaning": "The form of energy from the Sun that plants need to make food." },
+    { "term": "chlorophyll", "meaning": "The green substance in leaves that traps light energy." },
+    { "term": "carbon dioxide", "meaning": "The gas that a plant takes in from the air to make food." },
+    { "term": "oxygen", "meaning": "The gas produced during photosynthesis and released into the air." },
+    { "term": "sugar", "meaning": "The food that a plant makes during photosynthesis." },
+    { "term": "starch", "meaning": "The form in which a plant stores some of the sugar it makes." },
+    { "term": "stomata", "meaning": "Tiny openings, found mostly on the underside of leaves, through which gases enter and leave." },
+    { "term": "roots", "meaning": "The part of a plant that takes in water from the soil." },
+    { "term": "water-carrying tubes", "meaning": "Tubes that carry water from the roots to all parts of the plant." },
+    { "term": "food-carrying tubes", "meaning": "Tubes that carry food from the leaves to all parts of the plant." },
+    { "term": "chemical potential energy", "meaning": "The form of energy stored in food." },
+    { "term": "iodine solution", "meaning": "A yellowish-brown liquid used to test for starch." },
+    { "term": "blue-black", "meaning": "The colour iodine solution turns when starch is present." },
+    { "term": "variegated leaf", "meaning": "A leaf with green parts and parts that are not green. Only the green parts have chlorophyll." },
+    { "term": "fair test", "meaning": "An experiment in which only one variable is changed and the rest are kept the same." },
+    { "term": "respiration", "meaning": "The process in which living things use oxygen to release energy from food. It takes place all the time." }
+  ],
+  "recall": [
+    { "sentence": "The ____ is the main source of energy for all living things.", "answer": "Sun" },
+    { "sentence": "Plants make their own food in the presence of light by a process called ____.", "answer": "photosynthesis" },
+    { "sentence": "The green substance in leaves that traps light energy is called ____.", "answer": "chlorophyll" },
+    { "sentence": "Chlorophyll traps ____ from the Sun.", "answer": "light energy" },
+    { "sentence": "To make food, a plant takes in the gas ____ from the air.", "answer": "carbon dioxide" },
+    { "sentence": "During photosynthesis, the gas ____ is produced and released into the air.", "answer": "oxygen" },
+    { "sentence": "Gases enter and leave a leaf through tiny openings called ____.", "answer": "stomata" },
+    { "sentence": "Water is taken in from the soil by the ____ of the plant.", "answer": "roots" },
+    { "sentence": "Water is carried from the roots to the leaves by the ____.", "answer": "water-carrying tubes" },
+    { "sentence": "Food made in the leaves is carried to all parts of the plant by the ____.", "answer": "food-carrying tubes" },
+    { "sentence": "The food that a plant makes during photosynthesis is ____.", "answer": "sugar" },
+    { "sentence": "Some of the sugar made by a plant is stored as ____.", "answer": "starch" },
+    { "sentence": "During photosynthesis, light energy is converted into ____, which is stored in food.", "answer": "chemical potential energy" },
+    { "sentence": "To test a leaf for starch, we add a few drops of ____ to it.", "answer": "iodine solution" },
+    { "sentence": "When starch is present, iodine solution turns ____.", "answer": "blue-black" },
+    { "sentence": "Plants release energy from food all the time, day and night, by a process called ____.", "answer": "respiration" }
+  ],
+  "shots": {
+    "1": "Photosynthesis: the plant has light energy, water, carbon dioxide and chlorophyll, so it makes food (sugar) and releases oxygen.",
+    "2": "Iodine test for starch: leaf A, from the plant kept in light, turns blue-black. Leaf B, from the plant kept in the dark, stays yellowish-brown."
+  }
+}
