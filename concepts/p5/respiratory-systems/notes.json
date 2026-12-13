@@ -1,0 +1,104 @@
+{
+  "slug": "respiratory-systems",
+  "level": "P5",
+  "title": "Respiratory Systems in Humans and Plants",
+  "cerTopic": "Human and Plant Respiration",
+  "tagline": "How living things take in oxygen and give out carbon dioxide: from your nose, to a fish's gills, to the underside of a leaf.",
+  "notes": [
+    {
+      "heading": "Why living things need oxygen",
+      "points": [
+        "All living things need **oxygen** for **respiration**: oxygen is used to **release energy from digested food**.",
+        "**Carbon dioxide** is produced and given out. Taking in oxygen and giving out carbon dioxide is called **gaseous exchange**.",
+        "**Breathing** moves air into and out of the lungs. **Respiration** releases energy and happens all the time, in every living part of the body."
+      ],
+      "inApp": "Switch off the oxygen in the energy machine and see what happens to the energy."
+    },
+    {
+      "heading": "The human respiratory system",
+      "points": [
+        "Path of air when breathing in: **nose → windpipe → lungs**. When breathing out, the path is reversed.",
+        "Breathing in: the chest **rises** and gets bigger, and air fills the lungs. Breathing out: the chest **falls** and air is pushed out.",
+        "Tiny hairs in the **nose** trap dust. The air is warmed and moistened before it reaches the lungs."
+      ],
+      "inApp": "Press and hold the big button to breathe in, and follow the air along its path."
+    },
+    {
+      "heading": "Gaseous exchange in the lungs",
+      "points": [
+        "The lungs contain many tiny **air sacs** surrounded by **blood vessels**.",
+        "**Oxygen** passes from the air in the lungs **into the blood**. **Carbon dioxide** passes from the blood **into the air in the lungs** and is breathed out.",
+        "The **circulatory system** works with the respiratory system: the **heart** pumps blood carrying oxygen to **all parts of the body**."
+      ],
+      "inApp": "Take one breath step by step and predict which way the oxygen moves."
+    },
+    {
+      "heading": "Inhaled air and exhaled air",
+      "points": [
+        "**Nitrogen**: about **78%** in both. The body does not use it.",
+        "**Oxygen**: about **21%** inhaled, about **16%** exhaled (less). **Carbon dioxide**: about **0.03%** inhaled, about **4%** exhaled (more).",
+        "Exhaled air also contains **more water vapour** and is **warmer**.",
+        "**Limewater** turns **chalky** faster with exhaled air. This shows that exhaled air has more carbon dioxide."
+      ],
+      "inApp": "Tap each gas to compare the two 100-square grids, then run the limewater test."
+    },
+    {
+      "heading": "Breathing rate and exercise",
+      "points": [
+        "**Breathing rate** is the number of breaths taken in one minute.",
+        "During exercise, muscles need **more energy**. More **oxygen** must be taken in and more **carbon dioxide** removed, so the breathing rate **increases**.",
+        "The **heart rate** increases too, so that blood carries oxygen to the muscles more quickly."
+      ],
+      "inApp": "Drag the activity slider from resting to sprinting, then measure your own breathing rate."
+    },
+    {
+      "heading": "Fish, insects and plants",
+      "points": [
+        "**Fish**: water enters through the mouth and passes over the **gills**, which take in **oxygen dissolved in the water**. The water leaves from under the gill covers.",
+        "**Insects**: air enters and leaves through **breathing holes (spiracles)** along the sides of the body.",
+        "**Plants**: gases enter and leave through **tiny openings (stomata)** found **mostly on the underside of the leaves**.",
+        "Plants **respire all the time, day and night**. When there is light, they also make food (taking in carbon dioxide and giving out oxygen)."
+      ],
+      "inApp": "Send water over the fish's gills, cover the insect with oil, and switch the leaf between day and night."
+    }
+  ],
+  "keywords": [
+    { "term": "respiration", "meaning": "The process in which living things use oxygen to release energy from digested food." },
+    { "term": "oxygen", "meaning": "The gas that living things take in to release energy from food." },
+    { "term": "carbon dioxide", "meaning": "The gas that living things give out during respiration." },
+    { "term": "gaseous exchange", "meaning": "Taking in oxygen and giving out carbon dioxide." },
+    { "term": "nose", "meaning": "The part where air enters the body. Tiny hairs in it trap dust." },
+    { "term": "windpipe", "meaning": "The tube that carries air from the nose to the lungs." },
+    { "term": "lungs", "meaning": "The two organs in the chest where gaseous exchange takes place in humans." },
+    { "term": "air sacs", "meaning": "Tiny bags of air inside the lungs, surrounded by blood vessels." },
+    { "term": "nitrogen", "meaning": "The gas that makes up about 78% of both inhaled and exhaled air." },
+    { "term": "water vapour", "meaning": "Water in the form of a gas. Exhaled air contains more of it." },
+    { "term": "limewater", "meaning": "A clear liquid that turns chalky when carbon dioxide passes through it." },
+    { "term": "breathing rate", "meaning": "The number of breaths taken in one minute." },
+    { "term": "circulatory system", "meaning": "The heart, blood vessels and blood. It transports oxygen to all parts of the body." },
+    { "term": "gills", "meaning": "The parts a fish uses to take in oxygen dissolved in water." },
+    { "term": "breathing holes", "meaning": "Tiny openings (spiracles) along an insect's body where air enters and leaves." },
+    { "term": "stomata", "meaning": "Tiny openings, mostly on the underside of leaves, where gases enter and leave a plant." }
+  ],
+  "recall": [
+    { "sentence": "All living things need oxygen for ____, the process that releases energy from digested food.", "answer": "respiration" },
+    { "sentence": "Taking in oxygen and giving out carbon dioxide is called ____.", "answer": "gaseous exchange" },
+    { "sentence": "Air enters the human body through the ____, where tiny hairs trap dust.", "answer": "nose" },
+    { "sentence": "From the nose, air travels down a tube called the ____ before it reaches the lungs.", "answer": "windpipe" },
+    { "sentence": "In humans, gaseous exchange takes place in the two ____.", "answer": "lungs" },
+    { "sentence": "In the lungs, the gas called ____ passes from the air into the blood.", "answer": "oxygen" },
+    { "sentence": "Exhaled air contains about 4% ____, which is much more than the 0.03% in inhaled air.", "answer": "carbon dioxide" },
+    { "sentence": "The amount of ____ stays at about 78% in both inhaled air and exhaled air.", "answer": "nitrogen" },
+    { "sentence": "A cold mirror turns misty when you breathe on it because exhaled air contains more ____.", "answer": "water vapour" },
+    { "sentence": "A clear liquid called ____ turns chalky when carbon dioxide passes through it.", "answer": "limewater" },
+    { "sentence": "The number of breaths you take in one minute is called your ____.", "answer": "breathing rate" },
+    { "sentence": "The heart, blood vessels and blood make up the ____, which carries oxygen to all parts of the body.", "answer": "circulatory system" },
+    { "sentence": "A fish takes in oxygen that is dissolved in water using its ____.", "answer": "gills" },
+    { "sentence": "Air enters and leaves an insect's body through ____ (spiracles) along the sides of its body.", "answer": "breathing holes" },
+    { "sentence": "The tiny openings found mostly on the underside of leaves are called ____.", "answer": "stomata" }
+  ],
+  "shots": {
+    "1": "The human respiratory system: air enters through the nose, travels down the windpipe and fills the two lungs, where gaseous exchange takes place.",
+    "2": "Inhaled and exhaled air compared (each square is 1% of the air): nitrogen stays at 78%, oxygen falls from 21% to 16%, and carbon dioxide rises from 0.03% to 4%."
+  }
+}

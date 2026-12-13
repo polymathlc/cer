@@ -2,6 +2,19 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 Science concept apps — polymathlc.com.sg/concepts (2026-12-13)
+
+Owner asked (2026-12-13): new Science worksheets, P5 first, then P6, then P4; every topic gets an interactive concept app
+whose QR code prints in the worksheet's notes section. Apps live in `concepts/<level>/<slug>/index.html` (ONE
+self-contained file each: no outside request, no Firebase, no app.js; polymath-webapp style) beside a `notes.json` the
+worksheet builder reads (`notes`, `keywords`, `recall` fill-in sentences, `shots` captions, `cerTopic` = the bank topic).
+`concepts/index.html` lists them by level in teaching order (`CONCEPT_APPS`; add every new app there). Each app exposes
+`window.ConceptApp {slug, sections, startErrors, models}`, marks two cards `data-shot="1"`/`"2"` (screenshotted for the
+printed notes at 900px) and saves progress under `polymath_concept_<level>_<slug>`. They reach the domain through the
+website sync like `interactive-textbook/`. P5 apps: plant-reproduction, human-reproduction, water-cycle,
+transport-systems, respiratory-systems, electrical-systems. Run `node tools/concept-apps-browser.mjs` after touching any
+(CI: `.github/workflows/concept-apps.yml`; `PLAYWRIGHT_MODULE` / `CHROMIUM` / `CONCEPT_SCREENSHOTS` optional).
+
 ## 📚 /online: one worksheet set per level and subject (online v1.29.0)
 
 Owner (2026-12-12): "The worksheets for each level and subject will be the same accross all days so when I upload I

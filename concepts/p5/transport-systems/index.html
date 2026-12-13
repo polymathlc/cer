@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="en-SG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transport Systems in Plants and Humans · P5 Science · Polymath Learning Centre</title>
+<meta name="description" content="Interactive P5 Science concept app: water-carrying tubes, food-carrying tubes, the ring experiment, the heart, blood vessels, blood circulation and exercise.">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #737373;
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-bg: #E3F2FD;
+  --accent-text: #1565C0;
+  --water: #1E88E5;
+  --water-light: #90CAF9;
+  --food: #EF6C00;
+  --food-light: #FFCC80;
+  --oxygen-rich: #E53935;
+  --carbon-rich: #3949AB;
+  --good: #2E7D32;
+  --good-bg: #E8F5E9;
+  --bad: #C62828;
+  --bad-bg: #FFEBEE;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-lg: 0 4px 6px rgba(0,0,0,0.05), 0 10px 30px rgba(0,0,0,0.1);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avenir Next', Avenir, 'Trebuchet MS', sans-serif;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-text-size-adjust: 100%; }
+html.is-smooth { scroll-behavior: smooth; }
+body { font-family: var(--font-family); color: var(--text-primary); background: var(--bg-secondary); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+svg { display: block; max-width: 100%; height: auto; }
+svg text { font-family: var(--font-family); }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- Header ---------- */
+.page-header { background: var(--bg-primary); border-bottom: 1px solid var(--border-subtle); padding: var(--space-lg) 20px var(--space-lg); text-align: center; position: relative; animation: fadeInUp 0.4s ease both; }
+.brand-row { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); flex-wrap: wrap; margin-bottom: var(--space-md); }
+.brand-label { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+.level-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); background: var(--accent-bg); padding: 3px 10px; border-radius: var(--radius-full); }
+.page-title { font-size: clamp(1.55rem, 4.6vw, 2.3rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; max-width: 720px; margin: 0 auto var(--space-sm); }
+.tagline { font-size: 1.05rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto; }
+.print-button { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-primary); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-button); transition: box-shadow var(--transition-base), transform var(--transition-base); }
+.print-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+.print-button svg { width: 20px; height: 20px; }
+.progress-wrap { max-width: 420px; margin: var(--space-md) auto 0; }
+.progress-track { height: 8px; background: var(--bg-tertiary); border-radius: var(--radius-full); overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; background: var(--accent-base); border-radius: var(--radius-full); transition: width 0.5s ease; }
+.progress-text { font-size: 0.8rem; color: var(--text-tertiary); margin-top: 6px; }
+
+/* ---------- Section nav ---------- */
+.section-nav { background: rgba(255,255,255,0.97); border-bottom: 1px solid var(--border-subtle); z-index: 20; }
+.chips { display: flex; gap: var(--space-sm); padding: 10px 16px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 960px; margin: 0 auto; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 7px 8px; border-radius: var(--radius-full); border: 1px solid var(--border-subtle); background: var(--bg-primary); color: var(--text-secondary); font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base); }
+.chip:hover { border-color: var(--accent-base); box-shadow: var(--shadow-button); }
+.chip.is-current { background: var(--accent-bg); border-color: var(--accent-base); color: var(--text-primary); }
+.chip-num { width: 22px; height: 22px; border-radius: 50%; background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.chip.is-done .chip-num { background: var(--good); color: #FFFFFF; font-size: 0; }
+.chip.is-done .chip-num::before { content: '\2713'; font-size: 0.78rem; }
+@media (max-width: 760px) { .section-nav { position: sticky; top: 0; } }
+@media (min-width: 761px) { .chips { flex-wrap: wrap; justify-content: center; } }
+
+/* ---------- Lesson layout ---------- */
+main { max-width: 900px; margin: 0 auto; padding: 0 20px var(--space-2xl); }
+.lesson { padding-top: var(--space-2xl); scroll-margin-top: 56px; }
+.section-kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); max-width: 680px; margin: 0 auto 6px; }
+.lesson h2 { font-size: clamp(1.35rem, 3.6vw, 1.7rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; max-width: 680px; margin: 0 auto var(--space-md); }
+.prose { max-width: 680px; margin: 0 auto; font-size: 1.06rem; color: var(--text-secondary); line-height: 1.75; }
+.prose p + p { margin-top: var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.prose ul { margin: var(--space-sm) 0 0 1.2em; }
+.prose li + li { margin-top: 6px; }
+.term { display: inline; padding: 1px 4px; background: var(--accent-bg); color: var(--accent-text); border-radius: 4px; font-weight: 700; border: none; border-bottom: 2px dotted var(--accent-base); cursor: pointer; line-height: inherit; }
+.tip-pop { position: absolute; z-index: 50; max-width: 260px; background: #1A1A1A; color: #FFFFFF; font-size: 0.85rem; line-height: 1.45; padding: 10px 12px; border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
+
+.widget-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: var(--space-lg); margin: var(--space-xl) 0; }
+.widget-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); margin-bottom: 4px; }
+.widget-title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+.widget-intro { font-size: 0.98rem; color: var(--text-secondary); margin-bottom: var(--space-md); max-width: 720px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); align-items: center; }
+@media (min-width: 700px) { .split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } .split.is-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.figure { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm); display: flex; justify-content: center; }
+.figure svg { width: 100%; }
+.panel > * + * { margin-top: var(--space-md); }
+.control-label { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); font-size: 0.9rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+.control-value { font-variant-numeric: tabular-nums; color: var(--accent-text); background: var(--accent-bg); border-radius: var(--radius-full); padding: 2px 12px; font-size: 0.9rem; white-space: nowrap; }
+.scale-ends { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-tertiary); margin-top: 2px; }
+
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; background: transparent; cursor: pointer; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--accent-light); }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--accent-light); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--accent-dark); box-shadow: var(--shadow-button); transition: transform 0.15s ease; }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--accent-dark); box-shadow: var(--shadow-button); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); min-height: 44px; padding: 10px 22px; border-radius: var(--radius-full); font-size: 0.95rem; font-weight: 700; cursor: pointer; border: none; background: var(--accent-light); color: var(--text-primary); box-shadow: var(--shadow-button); transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base); user-select: none; -webkit-user-select: none; }
+.btn:hover { background: var(--accent-base); box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+.btn:active { transform: translateY(0.5px); box-shadow: var(--shadow-button); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); }
+.btn-secondary:hover { background: var(--bg-tertiary); }
+.btn:disabled { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+.button-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+
+.segmented { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.segmented button { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); cursor: pointer; line-height: 1.3; transition: background var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base); }
+.segmented button small { display: block; font-size: 0.78rem; font-weight: 400; color: var(--text-tertiary); }
+.segmented button:hover { border-color: var(--accent-base); }
+.segmented button[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent-dark); color: var(--text-primary); box-shadow: var(--shadow-button); }
+
+.switch { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); cursor: pointer; background: var(--bg-primary); }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch-track { flex: 0 0 auto; width: 46px; height: 26px; border-radius: 999px; background: var(--border-medium); position: relative; transition: background var(--transition-base); }
+.switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform var(--transition-base); }
+.switch input:checked + .switch-track::after { transform: translateX(20px); }
+.switch.is-water input:checked + .switch-track { background: var(--water); }
+.switch.is-food input:checked + .switch-track { background: var(--food); }
+.switch input:focus-visible + .switch-track { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+.switch-text { font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
+.switch-text small { display: block; font-weight: 400; font-size: 0.84rem; color: var(--text-secondary); }
+
+.readout { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.95rem; color: var(--text-secondary); line-height: 1.55; }
+.readout strong { color: var(--text-primary); }
+.readout.is-accent { background: var(--accent-bg); border-color: var(--accent-light); color: var(--text-primary); }
+.readout.is-good { background: var(--good-bg); border-color: #C8E6C9; color: var(--text-primary); }
+.readout.is-bad { background: var(--bad-bg); border-color: #FFCDD2; color: var(--text-primary); }
+.stat-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+.stat-tile { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; text-align: center; }
+.stat-name { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-tertiary); }
+.stat-value { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.stat-unit { font-size: 0.8rem; color: var(--text-secondary); }
+.status-list { list-style: none; display: grid; gap: var(--space-sm); }
+.status-list li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-sm); align-items: start; padding: 10px 12px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); font-size: 0.92rem; }
+.status-name { font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-tertiary); padding-top: 2px; }
+.legend-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.small-note { font-size: 0.84rem; color: var(--text-tertiary); }
+
+/* ---------- Takeaway ---------- */
+.takeaway { max-width: 680px; margin: var(--space-xl) auto; padding: var(--space-md) var(--space-lg); background: var(--accent-bg); border-left: 4px solid var(--accent-base); border-radius: 0 var(--radius-md) var(--radius-md) 0; line-height: 1.65; }
+.takeaway-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-text); margin-bottom: 4px; }
+.takeaway ul { margin-left: 1.2em; }
+.takeaway li + li { margin-top: 4px; }
+
+/* ---------- Quick check ---------- */
+.quick-check { max-width: 680px; margin: var(--space-xl) auto 0; background: var(--bg-primary); border: 1.5px solid var(--accent-light); border-radius: var(--radius-lg); padding: var(--space-lg); }
+.quick-check-label { display: inline-block; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); background: var(--accent-bg); border-radius: var(--radius-full); padding: 3px 12px; margin-bottom: var(--space-sm); }
+.quick-check-question { font-size: 1.05rem; font-weight: 700; line-height: 1.45; margin-bottom: var(--space-md); }
+.option-list { display: grid; gap: var(--space-sm); }
+.option-button { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; min-height: 48px; padding: 12px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.98rem; line-height: 1.45; cursor: pointer; transition: background var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base); }
+.option-button:hover:not(:disabled) { border-color: var(--accent-base); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+.option-letter { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.8rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.option-button.is-correct { background: var(--good-bg); border-color: var(--good); }
+.option-button.is-correct .option-letter { background: var(--good); color: #FFFFFF; }
+.option-button.is-wrong { background: var(--bad-bg); border-color: #EF9A9A; color: var(--text-secondary); animation: shake 0.4s ease; }
+.option-button:disabled { cursor: default; }
+.feedback { display: flex; gap: 12px; align-items: flex-start; margin-top: var(--space-md); padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.55; animation: fadeInUp 0.35s ease both; }
+.feedback.is-good { background: var(--good-bg); }
+.feedback.is-bad { background: var(--bad-bg); }
+.feedback-icon { flex: 0 0 auto; width: 26px; height: 26px; }
+.feedback-icon path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; stroke-dashoffset: 30; animation: drawStroke 0.5s ease 0.1s forwards; }
+.feedback.is-good .feedback-icon path { stroke: var(--good); }
+.feedback.is-bad .feedback-icon path { stroke: var(--bad); }
+
+/* ---------- Sorter ---------- */
+.sorter-pool { display: flex; flex-wrap: wrap; gap: var(--space-sm); min-height: 52px; padding: var(--space-sm); border: 1.5px dashed var(--border-medium); border-radius: var(--radius-md); background: var(--bg-secondary); }
+.sorter-pool:empty::before { content: 'All sorted. Well done!'; color: var(--good); font-weight: 700; padding: 8px; }
+.sort-card { min-height: 44px; padding: 9px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.92rem; line-height: 1.35; text-align: left; cursor: pointer; box-shadow: var(--shadow-button); transition: border-color var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base), background var(--transition-base); }
+.sort-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-button-hover); }
+.sort-card[aria-pressed="true"] { border-color: var(--accent-text); background: var(--accent-bg); box-shadow: 0 0 0 3px var(--accent-light); }
+.sort-card.is-wrong { animation: shake 0.4s ease; border-color: #EF9A9A; }
+.sorter-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-sm); margin-top: var(--space-md); }
+.sort-bin { border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); background: var(--bg-primary); padding: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-sm); min-height: 110px; }
+.sort-bin-button { width: 100%; min-height: 44px; padding: 8px 10px; border-radius: var(--radius-sm); border: none; background: var(--bg-tertiary); font-weight: 700; font-size: 0.92rem; cursor: pointer; line-height: 1.3; transition: background var(--transition-base), box-shadow var(--transition-base); }
+.sorter.has-selection .sort-bin-button { background: var(--accent-light); box-shadow: var(--shadow-button); }
+.sorter.has-selection .sort-bin-button:hover { background: var(--accent-base); }
+.sort-bin-list { list-style: none; display: grid; gap: 6px; }
+.sort-bin-list li { font-size: 0.86rem; line-height: 1.35; padding: 7px 10px; border-radius: var(--radius-sm); background: var(--good-bg); border: 1px solid #C8E6C9; animation: scaleIn 0.3s ease both; }
+.sorter-feedback { margin-top: var(--space-md); }
+
+/* ---------- Order builder ---------- */
+.order-list { list-style: none; display: grid; gap: var(--space-sm); counter-reset: orderStep; }
+.order-item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: var(--space-sm); align-items: center; padding: 8px 10px; border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); background: var(--bg-primary); font-size: 0.93rem; line-height: 1.4; transition: background var(--transition-base), border-color var(--transition-base); }
+.order-item::before { counter-increment: orderStep; content: counter(orderStep); width: 26px; height: 26px; border-radius: 50%; background: var(--bg-tertiary); font-weight: 700; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; }
+.order-item.is-right { background: var(--good-bg); border-color: var(--good); }
+.order-item.is-misplaced { background: var(--bad-bg); border-color: #EF9A9A; }
+.order-buttons { display: flex; gap: 4px; }
+.order-buttons button { width: 40px; height: 40px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-medium); background: var(--bg-primary); cursor: pointer; font-size: 1rem; font-weight: 700; }
+.order-buttons button:hover:not(:disabled) { background: var(--accent-bg); border-color: var(--accent-base); }
+.order-buttons button:disabled { opacity: 0.3; cursor: default; }
+
+/* ---------- Widget-specific ---------- */
+.predict-box { background: var(--accent-bg); border-radius: var(--radius-md); padding: 12px 14px; }
+.predict-box p { font-weight: 700; font-size: 0.95rem; margin-bottom: var(--space-sm); }
+.tap-button { width: 132px; height: 132px; border-radius: 50%; border: none; background: #FFCDD2; color: var(--text-primary); font-weight: 700; font-size: 1.05rem; cursor: pointer; box-shadow: var(--shadow-md); touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0 auto; }
+.tap-button:active, .tap-button.is-beat { transform: scale(0.93); background: #EF9A9A; }
+.tap-button:disabled { background: var(--bg-tertiary); color: var(--text-tertiary); cursor: default; box-shadow: none; }
+.tap-button svg { width: 34px; height: 34px; }
+.timer-track { height: 10px; border-radius: 999px; background: var(--bg-tertiary); overflow: hidden; }
+.timer-fill { height: 100%; width: 0%; background: var(--oxygen-rich); border-radius: 999px; }
+.beating-heart { width: 30px; height: 30px; transform-origin: center; }
+.step-list { list-style: none; display: grid; gap: var(--space-sm); }
+.step-button { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; text-align: left; padding: 10px 12px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); cursor: pointer; font-size: 0.9rem; line-height: 1.4; color: var(--text-secondary); transition: background var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base); }
+.step-button strong { color: var(--text-primary); }
+.step-title { display: block; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
+.nowrap { white-space: nowrap; }
+.step-number { width: 28px; height: 28px; border-radius: 50%; color: #FFFFFF; font-weight: 700; font-size: 0.85rem; display: inline-flex; align-items: center; justify-content: center; }
+.step-button[data-blood="oxygen"] .step-number { background: var(--oxygen-rich); }
+.step-button[data-blood="carbon"] .step-number { background: var(--carbon-rich); }
+.step-button[aria-pressed="true"] { border-color: var(--text-primary); background: var(--bg-secondary); box-shadow: var(--shadow-button); }
+.step-button .step-detail { display: none; }
+.step-button[aria-pressed="true"] .step-detail { display: block; }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.compare-table th, .compare-table td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); line-height: 1.45; }
+.compare-table thead th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); }
+.compare-table tbody th { font-weight: 700; width: 26%; }
+.table-scroll { overflow-x: auto; }
+.chart-wrap { position: relative; }
+.chart-wrap svg { touch-action: pan-y; }
+details.data-table { font-size: 0.86rem; color: var(--text-secondary); }
+details.data-table summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+details.data-table table { border-collapse: collapse; margin-top: 6px; }
+details.data-table td, details.data-table th { padding: 3px 10px; border: 1px solid var(--border-subtle); text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---------- Quiz & summary ---------- */
+.quiz-item { margin-top: var(--space-lg); }
+.quiz-item .quick-check { margin-top: 0; }
+.score-card { max-width: 680px; margin: var(--space-lg) auto 0; text-align: center; padding: var(--space-lg); background: var(--bg-primary); border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm); }
+.score-value { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.concept-map { display: grid; gap: var(--space-md); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .concept-map { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.map-root { grid-column: 1 / -1; text-align: center; font-weight: 700; font-size: 1.05rem; background: var(--accent-bg); border: 1.5px solid var(--accent-base); border-radius: var(--radius-md); padding: 12px; }
+.map-root small { display: block; font-weight: 400; font-size: 0.88rem; color: var(--text-secondary); }
+.map-branch { border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); padding: var(--space-md); background: var(--bg-primary); }
+.map-branch h3 { font-size: 1rem; margin-bottom: var(--space-sm); display: flex; align-items: center; gap: 8px; }
+.map-node { border-left: 4px solid var(--border-medium); padding: 6px 0 6px 12px; margin-top: var(--space-sm); font-size: 0.92rem; line-height: 1.45; color: var(--text-secondary); }
+.map-node strong { display: block; color: var(--text-primary); }
+.map-node.is-water { border-color: var(--water); }
+.map-node.is-food { border-color: var(--food); }
+.map-node.is-root { border-color: #8D6E63; }
+.map-node.is-heart { border-color: var(--oxygen-rich); }
+.map-node.is-vessel { border-color: #AB47BC; }
+.map-node.is-blood { border-color: var(--carbon-rich); }
+.map-link { grid-column: 1 / -1; font-size: 0.93rem; background: var(--bg-primary); border: 1.5px dashed var(--border-medium); border-radius: var(--radius-md); padding: 12px 14px; color: var(--text-secondary); }
+.map-link strong { color: var(--text-primary); }
+.page-footer { text-align: center; padding: var(--space-xl) 20px; color: var(--text-tertiary); font-size: 0.85rem; border-top: 1px solid var(--border-subtle); background: var(--bg-primary); }
+
+/* ---------- Animations ---------- */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes heartBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  html, html.is-smooth { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
+  .feedback-icon path { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 480px) {
+  main { padding: 0 14px var(--space-2xl); }
+  .widget-card { padding: var(--space-md); }
+  .quick-check { padding: var(--space-md); }
+  .status-list li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .print-button { display: none; }
+  .figure { padding: 4px; }
+  .sort-bin { min-height: 0; }
+  .sort-card { padding: 8px 12px; font-size: 0.9rem; }
+  .sorter-bins { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  @page { size: A4; margin: 15mm 18mm; }
+  body { background: #FFFFFF; }
+  .section-nav, .print-button, .progress-wrap, input[type="range"], .button-row, .tap-button, .tip-pop { display: none !important; }
+  .widget-card, .quick-check, .takeaway, .score-card { box-shadow: none; page-break-inside: avoid; break-inside: avoid; }
+  .lesson { padding-top: 24px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<header class="page-header" id="top">
+  <div class="brand-row">
+    <span class="brand-label">Polymath Learning Centre</span>
+    <span class="level-tag">P5 Science</span>
+  </div>
+  <button type="button" class="print-button" id="print-button" aria-label="Print this page" title="Print">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#5C5C5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+  </button>
+  <h1 class="page-title">Transport Systems in Plants and Humans</h1>
+  <p class="tagline">How water, food and oxygen travel to every part of a plant and of your body.</p>
+  <div class="progress-wrap" aria-live="polite">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <p class="progress-text" id="progress-text">0 of 8 sections completed</p>
+  </div>
+</header>
+
+<nav class="section-nav" aria-label="Sections">
+  <div class="chips" id="section-chips">
+    <a class="chip" href="#roots" data-target="roots"><span class="chip-num">1</span>Roots</a>
+    <a class="chip" href="#water-tubes" data-target="water-tubes"><span class="chip-num">2</span>Water tubes</a>
+    <a class="chip" href="#food-tubes" data-target="food-tubes"><span class="chip-num">3</span>Food tubes</a>
+    <a class="chip" href="#ring-experiment" data-target="ring-experiment"><span class="chip-num">4</span>Ring experiment</a>
+    <a class="chip" href="#heart-blood" data-target="heart-blood"><span class="chip-num">5</span>Heart and blood</a>
+    <a class="chip" href="#circulation" data-target="circulation"><span class="chip-num">6</span>Circulation</a>
+    <a class="chip" href="#exercise" data-target="exercise"><span class="chip-num">7</span>Exercise</a>
+    <a class="chip" href="#systems" data-target="systems"><span class="chip-num">8</span>Systems</a>
+    <a class="chip" href="#check-yourself" data-target="check-yourself"><span class="chip-num">?</span>Check yourself</a>
+    <a class="chip" href="#summary" data-target="summary"><span class="chip-num">&#9733;</span>Summary</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ===================== 1. ROOTS ===================== -->
+<section class="lesson" id="roots" data-section>
+  <p class="section-kicker">Part 1 · Plants</p>
+  <h2>Roots: where the journey starts</h2>
+  <div class="prose">
+    <p>A plant cannot walk to a tap for a drink. Its <strong>roots</strong> spread out in the soil and <strong>absorb water and <button type="button" class="term" data-tip="Substances in the soil that a plant needs in small amounts to grow well. They are dissolved in the water that the roots absorb.">mineral salts</button></strong>.</p>
+    <p>But the leaves, flowers and fruits are far away from the soil. So a plant needs a <strong>transport system</strong> to carry substances from one part to another. Let us first check that roots really take in water.</p>
+  </div>
+
+  <div class="widget-card" id="widget-roots">
+    <p class="widget-label">Experiment · Predict, then test</p>
+    <p class="widget-title">Does the plant take in water?</p>
+    <p class="widget-intro">Each measuring cylinder holds 100 ml of water. A thin layer of oil floats on top so that the water cannot evaporate. Set-up A has a plant. Set-up B has no plant.</p>
+    <div class="split">
+      <div class="figure"><svg id="roots-svg" viewBox="0 0 420 310" role="img" aria-labelledby="roots-svg-title"><title id="roots-svg-title">Two measuring cylinders of water with an oil layer. Set-up A has a plant with roots in the water. Set-up B has no plant.</title></svg></div>
+      <div class="panel">
+        <div class="predict-box">
+          <p>Predict first: after 5 days, the water level in <span class="nowrap">set-up A</span> will…</p>
+          <div class="segmented" id="roots-predict" role="group" aria-label="Your prediction">
+            <button type="button" data-predict="drop" aria-pressed="false">drop</button>
+            <button type="button" data-predict="same" aria-pressed="false">stay the same</button>
+            <button type="button" data-predict="rise" aria-pressed="false">rise</button>
+          </div>
+        </div>
+        <div>
+          <label class="control-label" for="roots-day"><span>Time</span><span class="control-value" id="roots-day-value">Day 0</span></label>
+          <input type="range" id="roots-day" min="0" max="5" step="1" value="0">
+          <div class="scale-ends"><span>Day 0</span><span>Day 5</span></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-tile"><p class="stat-name">Set-up A · plant</p><p class="stat-value"><span id="roots-level-a">100</span><span class="stat-unit">ml</span></p></div>
+          <div class="stat-tile"><p class="stat-name">Set-up B · no plant</p><p class="stat-value"><span id="roots-level-b">100</span><span class="stat-unit">ml</span></p></div>
+        </div>
+        <div class="readout" id="roots-readout" aria-live="polite">Make a prediction, then drag the slider to let the days pass.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>Set-up B is the <button type="button" class="term" data-tip="A set-up used for comparison. It is the same as the test set-up in every way except for the one thing being tested (here, the plant).">control</button>. Its water level stays the same, so we know the water in set-up A did not simply evaporate. The water level in A dropped because the <strong>roots absorbed the water</strong>.</p>
+  </div>
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <p>Roots <strong>absorb water and mineral salts</strong> from the soil. Roots also hold the plant firmly in the soil.</p>
+  </div>
+  <div class="quick-check" data-check="roots"></div>
+</section>
+
+<!-- ===================== 2. WATER-CARRYING TUBES ===================== -->
+<section class="lesson" id="water-tubes" data-section>
+  <p class="section-kicker">Part 2 · Plants</p>
+  <h2>Water-carrying tubes</h2>
+  <div class="prose">
+    <p>The water and mineral salts absorbed by the roots travel inside very thin tubes called <strong>water-carrying tubes</strong>. These tubes run from the roots, up the stem, to the leaves and all other parts of the plant.</p>
+    <p>We cannot see water moving inside a stem. But if we colour the water with <strong>red dye</strong>, the dye travels with the water and shows us the path it takes.</p>
+  </div>
+
+  <div class="widget-card" id="widget-dye">
+    <p class="widget-label">Experiment · The red dye test</p>
+    <p class="widget-title">Where does the red water go?</p>
+    <p class="widget-intro">A balsam plant with white flowers stands in red-coloured water. Let time pass, then choose where to cut across the stem and look at the cut end.</p>
+    <div class="split is-even">
+      <div class="figure"><svg id="dye-plant-svg" viewBox="0 0 300 380" role="img" aria-labelledby="dye-plant-title"><title id="dye-plant-title">A white-flowered plant standing in a beaker of red-coloured water. The red colour rises up the stem as time passes.</title></svg></div>
+      <div class="panel">
+        <div>
+          <label class="control-label" for="dye-hours"><span>Time in the red water</span><span class="control-value" id="dye-hours-value">0 hours</span></label>
+          <input type="range" id="dye-hours" min="0" max="8" step="0.5" value="0">
+          <div class="scale-ends"><span>0 hours</span><span>8 hours</span></div>
+        </div>
+        <div class="button-row">
+          <button type="button" class="btn" id="dye-play">&#9654; Let time pass</button>
+          <button type="button" class="btn btn-secondary" id="dye-reset">Reset</button>
+        </div>
+        <div>
+          <p class="control-label"><span>Cut across the stem</span></p>
+          <div class="segmented" id="dye-cut" role="group" aria-label="Where to cut the stem">
+            <button type="button" data-cut="low" aria-pressed="true">near the bottom</button>
+            <button type="button" data-cut="middle" aria-pressed="false">in the middle</button>
+            <button type="button" data-cut="high" aria-pressed="false">near the top</button>
+          </div>
+        </div>
+        <div class="figure"><svg id="dye-section-svg" viewBox="0 0 300 250" role="img" aria-labelledby="dye-section-title"><title id="dye-section-title">The cut end of the stem, seen from above. The water-carrying tubes are nearer the centre and the food-carrying tubes are nearer the outside.</title></svg></div>
+        <div class="readout" id="dye-readout" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>Only some parts of the cut stem turn red. These are the <strong>water-carrying tubes</strong>. The other tubes stay unstained because they do not carry water from the roots.</p>
+    <p>The red colour appears in the roots first, then the stem, then the leaves and flowers. This shows the path of water: <strong>roots → stem → leaves and all other parts</strong>.</p>
+  </div>
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <p><strong>Water-carrying tubes</strong> transport <strong>water and mineral salts</strong> from the <strong>roots</strong> to <strong>all parts of the plant</strong>.</p>
+  </div>
+  <div class="quick-check" data-check="water-tubes"></div>
+</section>
+
+<!-- ===================== 3. FOOD-CARRYING TUBES ===================== -->
+<section class="lesson" id="food-tubes" data-section>
+  <p class="section-kicker">Part 3 · Plants</p>
+  <h2>Food-carrying tubes</h2>
+  <div class="prose">
+    <p>The <strong>leaves make food (sugar)</strong> for the plant. Every living part of the plant needs food, even the roots, which are under the ground and cannot make food.</p>
+    <p>A second set of tubes, the <strong>food-carrying tubes</strong>, carries food from the leaves to <strong>all parts of the plant</strong>. So food can move <strong>up</strong> to the flowers, fruits and growing tips, and <strong>down</strong> to the stem and roots.</p>
+  </div>
+
+  <div class="widget-card" id="widget-flow" data-shot="1">
+    <p class="widget-label">Explore · Two sets of tubes</p>
+    <p class="widget-title">What travels where in a plant?</p>
+    <div class="split">
+      <div class="figure"><svg id="flow-svg" viewBox="0 0 420 470" role="img" aria-labelledby="flow-svg-title"><title id="flow-svg-title">A plant with roots, stem, leaves, a fruit and a flower. Blue water-carrying tubes run from the roots up to all parts. Orange food-carrying tubes run from the leaves up to the fruit and flower and down to the roots.</title></svg></div>
+      <div class="panel">
+        <label class="switch is-water">
+          <input type="checkbox" id="flow-water" role="switch" checked>
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">Water-carrying tubes<small>carry water and mineral salts</small></span>
+        </label>
+        <label class="switch is-food">
+          <input type="checkbox" id="flow-food" role="switch" checked>
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">Food-carrying tubes<small>carry food (sugar) made in the leaves</small></span>
+        </label>
+        <div class="readout" id="flow-readout" aria-live="polite"></div>
+        <p class="small-note">Switch one set of tubes off to follow the other more easily.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>Now sort the facts. Some facts are true for only one kind of tube, and some are true for both.</p>
+  </div>
+
+  <div class="widget-card" id="widget-tube-sorter">
+    <p class="widget-label">Sort · Which tubes?</p>
+    <p class="widget-title">Tap a card, then tap the box it belongs to</p>
+    <div class="sorter" id="tube-sorter"></div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <ul>
+      <li><strong>Water-carrying tubes:</strong> water and mineral salts, from the roots to all parts of the plant.</li>
+      <li><strong>Food-carrying tubes:</strong> food made in the leaves, to all parts of the plant.</li>
+    </ul>
+  </div>
+  <div class="quick-check" data-check="food-tubes"></div>
+</section>
+
+<!-- ===================== 4. RING EXPERIMENT ===================== -->
+<section class="lesson" id="ring-experiment" data-section>
+  <p class="section-kicker">Part 4 · Plants</p>
+  <h2>The ring experiment</h2>
+  <div class="prose">
+    <p>In a stem, the <strong>food-carrying tubes are nearer the outside</strong>. The <strong>water-carrying tubes are deeper inside</strong>. You saw this in the cut stem in Part 2.</p>
+    <p>So if we remove a <strong>ring of the outer part of the stem</strong> (the bark), we remove the food-carrying tubes at that place but leave the water-carrying tubes. What will happen to the plant? Try a deeper cut too.</p>
+  </div>
+
+  <div class="widget-card" id="widget-ring">
+    <p class="widget-label">Experiment · Cut and wait</p>
+    <p class="widget-title">What happens after the ring is cut?</p>
+    <div class="split">
+      <div class="figure"><svg id="ring-svg" viewBox="0 0 360 440" role="img" aria-labelledby="ring-svg-title"><title id="ring-svg-title">A young tree with a ring cut around its stem. Arrows show whether water and food can pass the ring.</title></svg></div>
+      <div class="panel">
+        <div>
+          <p class="control-label"><span>How deep is the cut?</span></p>
+          <div class="segmented" id="ring-depth" role="group" aria-label="Depth of the cut">
+            <button type="button" data-depth="outer" aria-pressed="true">Outer ring only<small>food-carrying tubes removed</small></button>
+            <button type="button" data-depth="deep" aria-pressed="false">Deeper cut<small>both kinds of tubes removed</small></button>
+          </div>
+        </div>
+        <div>
+          <label class="control-label" for="ring-weeks"><span>Time after the cut</span><span class="control-value" id="ring-weeks-value">Week 0</span></label>
+          <input type="range" id="ring-weeks" min="0" max="8" step="1" value="0">
+          <div class="scale-ends"><span>Week 0</span><span>Week 8</span></div>
+        </div>
+        <ul class="status-list" aria-live="polite">
+          <li><span class="status-name">Leaves</span><span id="ring-status-leaves"></span></li>
+          <li><span class="status-name">Above ring</span><span id="ring-status-above"></span></li>
+          <li><span class="status-name">Roots</span><span id="ring-status-roots"></span></li>
+        </ul>
+        <div class="readout is-accent" id="ring-readout" aria-live="polite"></div>
+        <p class="small-note">The timing is a simple model. A real plant may take longer.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p><strong>Outer ring only.</strong> Water still travels up past the ring, so the leaves stay fresh and keep making food. But the food cannot pass the ring. It <strong>collects just above the ring</strong>, so that part <strong>swells</strong>. The roots below get <strong>no food</strong>. In the end the <strong>roots die</strong>, the plant can no longer absorb water, and <strong>the whole plant dies</strong>.</p>
+    <p><strong>Deeper cut.</strong> Both the food-carrying tubes and the water-carrying tubes are removed. Water cannot reach the leaves, so the leaves <strong>wilt and die quickly</strong>.</p>
+  </div>
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <p>Swelling <strong>above</strong> the ring shows that food travels <strong>down from the leaves</strong> in the food-carrying tubes, which are in the <strong>outer part</strong> of the stem.</p>
+  </div>
+  <div class="quick-check" data-check="ring-experiment"></div>
+</section>
+
+<!-- ===================== 5. HEART, BLOOD VESSELS, BLOOD ===================== -->
+<section class="lesson" id="heart-blood" data-section>
+  <p class="section-kicker">Part 5 · Humans</p>
+  <h2>Your transport system: heart, blood vessels and blood</h2>
+  <div class="prose">
+    <p>Your body needs a transport system too. Every part of your body needs <strong>oxygen</strong>, <strong>digested food</strong> and <strong>water</strong>, and must get rid of <strong>carbon dioxide</strong>.</p>
+    <p>The human transport system is called the <strong>circulatory system</strong>. It has three parts: the <strong>heart</strong>, the <strong>blood vessels</strong> and the <strong>blood</strong>. Tap each part to see its job.</p>
+  </div>
+
+  <div class="widget-card" id="widget-parts">
+    <p class="widget-label">Explore · Three parts</p>
+    <p class="widget-title">The human circulatory system</p>
+    <div class="split is-even">
+      <div class="figure"><svg id="parts-svg" viewBox="0 0 300 400" role="img" aria-labelledby="parts-svg-title"><title id="parts-svg-title">Outline of a human body showing the heart in the chest and blood vessels reaching the head, arms and legs.</title></svg></div>
+      <div class="panel">
+        <div class="segmented" id="parts-buttons" role="group" aria-label="Part of the circulatory system">
+          <button type="button" data-part="heart" aria-pressed="true">Heart</button>
+          <button type="button" data-part="vessels" aria-pressed="false">Blood vessels</button>
+          <button type="button" data-part="blood" aria-pressed="false">Blood</button>
+        </div>
+        <div class="readout is-accent" id="parts-readout" aria-live="polite"></div>
+        <p class="small-note">In this drawing, red tubes carry blood away from the heart and blue tubes carry blood back to the heart.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>Each time your heart beats, it pushes blood along the blood vessels. You can feel each push as a <button type="button" class="term" data-tip="The regular push of blood that you can feel at your wrist or neck each time the heart beats.">pulse</button> at your wrist or neck. Your <strong>pulse rate</strong> is the same as your <strong>heart rate</strong>: the number of heartbeats in one minute.</p>
+  </div>
+
+  <div class="widget-card" id="widget-pulse">
+    <p class="widget-label">Measure · Your own pulse</p>
+    <p class="widget-title">Find your pulse rate</p>
+    <p class="widget-intro">Press two fingers gently on the inside of your wrist, below your thumb. Each time you feel a beat, tap the red button. The timer starts on your first tap and runs for 10 seconds.</p>
+    <div class="split is-even">
+      <div>
+        <button type="button" class="tap-button" id="pulse-tap" aria-label="Tap once for every beat you feel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#C62828" d="M12 21C5 15.5 2.5 12 2.5 8.5 2.5 5.7 4.7 3.5 7.4 3.5c1.8 0 3.5 1 4.6 2.6 1.1-1.6 2.8-2.6 4.6-2.6 2.7 0 4.9 2.2 4.9 5 0 3.5-2.5 7-9.5 12.5z"/></svg>
+          <span id="pulse-tap-text">Tap</span>
+        </button>
+      </div>
+      <div class="panel">
+        <div>
+          <div class="control-label"><span>Timer</span><span class="control-value" id="pulse-time">10.0 s left</span></div>
+          <div class="timer-track"><div class="timer-fill" id="pulse-timer-fill"></div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-tile"><p class="stat-name">Beats counted</p><p class="stat-value" id="pulse-count">0</p></div>
+          <div class="stat-tile"><p class="stat-name">Pulse rate</p><p class="stat-value"><span id="pulse-rate">–</span></p><p class="stat-unit">beats per minute</p></div>
+        </div>
+        <div class="readout" id="pulse-readout" aria-live="polite">Beats in 10 seconds × 6 = beats in one minute.</div>
+        <div class="button-row"><button type="button" class="btn btn-secondary" id="pulse-reset">Start again</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <ul>
+      <li>The <strong>heart</strong> pumps blood to all parts of the body.</li>
+      <li><strong>Blood vessels</strong> carry blood to and from all parts of the body.</li>
+      <li><strong>Blood</strong> carries oxygen, digested food, water and carbon dioxide.</li>
+    </ul>
+  </div>
+  <div class="quick-check" data-check="heart-blood"></div>
+</section>
+
+<!-- ===================== 6. CIRCULATION ===================== -->
+<section class="lesson" id="circulation" data-section>
+  <p class="section-kicker">Part 6 · Humans</p>
+  <h2>Follow the blood</h2>
+  <div class="prose">
+    <p>Blood moves in one direction, round and round, through the heart, the lungs and the rest of the body. This movement is called <strong>blood circulation</strong>.</p>
+    <p>Blood that carries a lot of oxygen is <strong>oxygen-rich blood</strong>. Blood that carries a lot of carbon dioxide is <strong>carbon-dioxide-rich blood</strong>. Follow one drop of blood on its journey.</p>
+  </div>
+
+  <div class="widget-card" id="widget-circulation" data-shot="2">
+    <p class="widget-label">Explore · The journey of blood</p>
+    <p class="widget-title">Lungs → heart → body → heart → lungs</p>
+    <div class="split">
+      <div class="figure"><svg id="circulation-svg" viewBox="0 0 420 470" role="img" aria-labelledby="circulation-svg-title"><title id="circulation-svg-title">Blood circulation. Oxygen-rich blood, shown in red, flows from the lungs to the heart and then to all parts of the body. Carbon-dioxide-rich blood, shown in blue, flows from the body back to the heart and then to the lungs.</title></svg></div>
+      <div class="panel">
+        <ol class="step-list" id="circulation-steps"></ol>
+        <div class="button-row">
+          <button type="button" class="btn" id="circulation-next">Next step &#8594;</button>
+          <button type="button" class="btn btn-secondary" id="circulation-play">&#9654; Play journey</button>
+        </div>
+        <p class="small-note">Red and blue are only colours used in diagrams. Real blood is always red.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>Notice that the blood passes through the <strong>heart twice</strong> on one full journey: once on the way to the body, and once on the way to the lungs. The heart is the pump that keeps the blood moving.</p>
+  </div>
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <ul>
+      <li><strong>Oxygen-rich blood:</strong> lungs → heart → all parts of the body.</li>
+      <li><strong>Carbon-dioxide-rich blood:</strong> all parts of the body → heart → lungs.</li>
+    </ul>
+  </div>
+  <div class="quick-check" data-check="circulation"></div>
+</section>
+
+<!-- ===================== 7. EXERCISE ===================== -->
+<section class="lesson" id="exercise" data-section>
+  <p class="section-kicker">Part 7 · Humans</p>
+  <h2>Why your heart beats faster during exercise</h2>
+  <div class="prose">
+    <p>Your body cells use oxygen and digested food to release energy. This process is called <button type="button" class="term" data-tip="The process in which living things use oxygen and digested food to release energy. Carbon dioxide is produced.">respiration</button>. When you exercise, your muscles work harder and need <strong>more energy</strong>.</p>
+    <p>Choose an activity and watch the heart rate, the breathing rate and the graph.</p>
+  </div>
+
+  <div class="widget-card" id="widget-exercise">
+    <p class="widget-label">Investigate · Exercise and heart rate</p>
+    <p class="widget-title">Rest for 2 minutes, move for 4 minutes, then rest again</p>
+    <div class="split is-even">
+      <div class="panel">
+        <div>
+          <label class="control-label" for="exercise-level"><span>Activity</span><span class="control-value" id="exercise-level-value">Jogging</span></label>
+          <input type="range" id="exercise-level" min="0" max="3" step="1" value="2" aria-describedby="exercise-readout">
+          <div class="scale-ends"><span>Sitting</span><span>Walking</span><span>Jogging</span><span>Sprinting</span></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-tile"><p class="stat-name">Heart rate</p><p class="stat-value"><svg class="beating-heart" id="exercise-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#E53935" d="M12 21C5 15.5 2.5 12 2.5 8.5 2.5 5.7 4.7 3.5 7.4 3.5c1.8 0 3.5 1 4.6 2.6 1.1-1.6 2.8-2.6 4.6-2.6 2.7 0 4.9 2.2 4.9 5 0 3.5-2.5 7-9.5 12.5z"/></svg><span id="exercise-heart-rate">140</span></p><p class="stat-unit">beats per minute</p></div>
+          <div class="stat-tile"><p class="stat-name">Breathing rate</p><p class="stat-value"><span id="exercise-breathing-rate">36</span></p><p class="stat-unit">breaths per minute</p></div>
+        </div>
+        <div class="readout is-accent" id="exercise-readout" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <div class="figure chart-wrap"><svg id="exercise-chart" viewBox="0 0 420 280" role="img" aria-labelledby="exercise-chart-title"><title id="exercise-chart-title">Line graph of heart rate in beats per minute against time in minutes.</title></svg></div>
+        <div>
+          <label class="control-label" for="exercise-minute"><span>Read the graph at</span><span class="control-value" id="exercise-minute-value">minute 6</span></label>
+          <input type="range" id="exercise-minute" min="0" max="12" step="0.5" value="6">
+        </div>
+        <details class="data-table"><summary>See the readings as a table</summary><div class="table-scroll" id="exercise-table"></div></details>
+        <p class="small-note">Example values for a child. Your own readings will be different.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>Can you explain it like a scientist? Put the sentences in order to build the full explanation.</p>
+  </div>
+
+  <div class="widget-card" id="widget-order">
+    <p class="widget-label">Build · The explanation</p>
+    <p class="widget-title">Use the arrows to put the steps in the correct order</p>
+    <ol class="order-list" id="order-list"></ol>
+    <div class="button-row" style="margin-top:16px"><button type="button" class="btn" id="order-check">Check my order</button></div>
+    <div id="order-feedback" aria-live="polite"></div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <p>During exercise the heart beats faster to pump blood faster, so that <strong>more oxygen and digested food</strong> reach the muscles to <strong>release more energy</strong>, and <strong>more carbon dioxide</strong> is removed.</p>
+  </div>
+  <div class="quick-check" data-check="exercise"></div>
+</section>
+
+<!-- ===================== 8. SYSTEMS WORKING TOGETHER ===================== -->
+<section class="lesson" id="systems" data-section>
+  <p class="section-kicker">Part 8 · Humans and plants</p>
+  <h2>Systems working together</h2>
+  <div class="prose">
+    <p>The circulatory system does not work alone.</p>
+    <ul>
+      <li>The <strong>respiratory system</strong> takes in oxygen from the air and removes carbon dioxide from the body.</li>
+      <li>The <strong>digestive system</strong> breaks down food into simpler substances. The digested food passes into the blood.</li>
+      <li>The <strong>circulatory system</strong> links them. Blood collects oxygen at the lungs and digested food from the digestive system, and transports them to all parts of the body.</li>
+    </ul>
+  </div>
+
+  <div class="widget-card" id="widget-system-sorter">
+    <p class="widget-label">Sort · Which system does this job?</p>
+    <p class="widget-title">Tap a card, then tap the system it belongs to</p>
+    <div class="sorter" id="system-sorter"></div>
+  </div>
+
+  <div class="prose">
+    <p>Plants and humans both need to move substances to every part of the body. Compare the two transport systems.</p>
+  </div>
+
+  <div class="widget-card" id="widget-compare">
+    <p class="widget-label">Compare · Plant and human</p>
+    <p class="widget-title">Two transport systems side by side</p>
+    <div class="table-scroll">
+      <table class="compare-table">
+        <thead><tr><th scope="col"></th><th scope="col">Plant</th><th scope="col">Human</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Carried in</th><td>water-carrying tubes and food-carrying tubes</td><td>blood, inside blood vessels</td></tr>
+          <tr><th scope="row">What is carried</th><td>water, mineral salts and food (sugar)</td><td>oxygen, digested food, water and carbon dioxide</td></tr>
+          <tr><th scope="row">Is there a pump?</th><td>no heart</td><td>the heart pumps the blood</td></tr>
+          <tr><th scope="row">Path</th><td>water: from the roots to all parts<br>food: from the leaves to all parts</td><td>blood circulates round and round the body</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <p>The <strong>respiratory</strong>, <strong>digestive</strong> and <strong>circulatory</strong> systems work together so that every part of the body gets the oxygen and digested food it needs.</p>
+  </div>
+  <div class="quick-check" data-check="systems"></div>
+</section>
+
+<!-- ===================== CHECK YOURSELF ===================== -->
+<section class="lesson" id="check-yourself" data-section>
+  <p class="section-kicker">Mixed practice</p>
+  <h2>Check yourself</h2>
+  <div class="prose"><p>Eight questions from the whole topic. Your score counts only your <strong>first try</strong> for each question, so think before you tap.</p></div>
+  <div id="quiz-list"></div>
+  <div class="score-card" id="quiz-score" aria-live="polite">
+    <p class="stat-name">Your score</p>
+    <p class="score-value" id="quiz-score-value">0 / 8</p>
+    <p class="small-note" id="quiz-score-note">Answer all 8 questions to see how you did.</p>
+    <div class="button-row" style="justify-content:center;margin-top:12px"><button type="button" class="btn btn-secondary" id="quiz-restart">Try the quiz again</button></div>
+  </div>
+</section>
+
+<!-- ===================== SUMMARY ===================== -->
+<section class="lesson" id="summary" data-section>
+  <p class="section-kicker">Wrap up</p>
+  <h2>Summary: the whole topic on one page</h2>
+  <div class="widget-card" id="widget-summary">
+    <div class="concept-map">
+      <div class="map-root">Transport systems<small>carry substances to all parts of a living thing</small></div>
+      <div class="map-branch">
+        <h3><span class="legend-dot" style="background:#66BB6A"></span>Plant transport system</h3>
+        <div class="map-node is-root"><strong>Roots</strong>absorb water and mineral salts from the soil</div>
+        <div class="map-node is-water"><strong>Water-carrying tubes</strong>carry water and mineral salts from the roots to all parts of the plant (dye test: stained red)</div>
+        <div class="map-node is-food"><strong>Food-carrying tubes</strong>carry food made in the leaves to all parts of the plant (ring experiment: swelling above the ring)</div>
+      </div>
+      <div class="map-branch">
+        <h3><span class="legend-dot" style="background:#E53935"></span>Human circulatory system</h3>
+        <div class="map-node is-heart"><strong>Heart</strong>pumps blood to all parts of the body</div>
+        <div class="map-node is-vessel"><strong>Blood vessels</strong>carry blood to and from all parts of the body</div>
+        <div class="map-node is-blood"><strong>Blood</strong>carries oxygen, digested food, water and carbon dioxide</div>
+      </div>
+      <div class="map-link"><strong>Blood circulation:</strong> oxygen-rich blood goes lungs → heart → all parts of the body. Carbon-dioxide-rich blood goes all parts of the body → heart → lungs.</div>
+      <div class="map-link"><strong>Exercise:</strong> muscles need more oxygen and digested food to release more energy, so the heart rate and breathing rate increase. More carbon dioxide is removed.</div>
+      <div class="map-link"><strong>Working together:</strong> the respiratory system takes in oxygen, the digestive system digests food, and the circulatory system transports both to all parts of the body.</div>
+    </div>
+  </div>
+  <div class="prose"><p id="summary-progress">Work through the eight parts above to complete this topic.</p></div>
+</section>
+
+</main>
+
+<footer class="page-footer">
+  <p>Polymath Learning Centre · polymathlc.com.sg</p>
+  <p>P5 Science concept app · Transport Systems in Plants and Humans · v1.0.0</p>
+</footer>
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     Setup
+     ===================================================================== */
+  var SLUG = 'transport-systems';
+  var STORAGE_KEY = 'polymath_concept_p5_' + SLUG;
+  var LESSON_IDS = ['roots', 'water-tubes', 'food-tubes', 'ring-experiment', 'heart-blood', 'circulation', 'exercise', 'systems'];
+  var SECTION_IDS = LESSON_IDS.concat(['check-yourself', 'summary']);
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  var app = { slug: SLUG, sections: SECTION_IDS.slice(), startErrors: [], models: {}, version: '1.0.0' };
+  window.ConceptApp = app;
+
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (error) { reduceMotion = false; }
+
+  function byId(id) { return document.getElementById(id); }
+  function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
+  function lerp(start, end, amount) { return start + (end - start) * amount; }
+  function svgEl(tag, attributes, parent) {
+    var element = document.createElementNS(SVG_NS, tag);
+    if (attributes) { for (var name in attributes) { if (Object.prototype.hasOwnProperty.call(attributes, name)) { element.setAttribute(name, attributes[name]); } } }
+    if (parent) { parent.appendChild(element); }
+    return element;
+  }
+  function svgText(parent, x, y, content, attributes) {
+    var element = svgEl('text', { x: x, y: y, 'font-size': 14, fill: '#4F4F4F' }, parent);
+    if (attributes) { for (var name in attributes) { if (Object.prototype.hasOwnProperty.call(attributes, name)) { element.setAttribute(name, attributes[name]); } } }
+    element.textContent = content;
+    return element;
+  }
+  function htmlEl(tag, className, content, parent) {
+    var element = document.createElement(tag);
+    if (className) { element.className = className; }
+    if (content !== undefined && content !== null) { element.innerHTML = content; }
+    if (parent) { parent.appendChild(element); }
+    return element;
+  }
+  function hexToRgb(hex) {
+    var clean = hex.replace('#', '');
+    return [parseInt(clean.substr(0, 2), 16), parseInt(clean.substr(2, 2), 16), parseInt(clean.substr(4, 2), 16)];
+  }
+  function mixColor(hexA, hexB, amount) {
+    var a = hexToRgb(hexA), b = hexToRgb(hexB), t = clamp(amount, 0, 1);
+    return 'rgb(' + Math.round(lerp(a[0], b[0], t)) + ',' + Math.round(lerp(a[1], b[1], t)) + ',' + Math.round(lerp(a[2], b[2], t)) + ')';
+  }
+  function leafPath(baseX, baseY, tipX, tipY, width) {
+    var dx = tipX - baseX, dy = tipY - baseY;
+    var length = Math.sqrt(dx * dx + dy * dy) || 1;
+    var normalX = -dy / length, normalY = dx / length;
+    var midX = (baseX + tipX) / 2, midY = (baseY + tipY) / 2;
+    return 'M' + baseX + ',' + baseY +
+      ' Q' + (midX + normalX * width) + ',' + (midY + normalY * width) + ' ' + tipX + ',' + tipY +
+      ' Q' + (midX - normalX * width) + ',' + (midY - normalY * width) + ' ' + baseX + ',' + baseY + ' Z';
+  }
+  function setPressed(groupElement, activeButton) {
+    var buttons = groupElement.querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) { buttons[i].setAttribute('aria-pressed', buttons[i] === activeButton ? 'true' : 'false'); }
+  }
+  function startWidget(name, startFunction) {
+    try { startFunction(); } catch (error) { app.startErrors.push({ widget: name, message: String(error && error.message ? error.message : error) }); }
+  }
+
+  /* =====================================================================
+     Models: pure functions (no DOM)
+     ===================================================================== */
+  var ACTIVITY = [
+    { name: 'Sitting', heart: 80, breathing: 20 },
+    { name: 'Walking', heart: 100, breathing: 26 },
+    { name: 'Jogging', heart: 140, breathing: 36 },
+    { name: 'Sprinting', heart: 180, breathing: 46 }
+  ];
+  var CUT_FRACTION = { low: 0.29, middle: 0.63, high: 0.93 };
+  var BLOOD_STAGES = [
+    { from: 'lungs', to: 'heart', blood: 'oxygen-rich' },
+    { from: 'heart', to: 'body', blood: 'oxygen-rich' },
+    { from: 'body', to: 'heart', blood: 'carbon-dioxide-rich' },
+    { from: 'heart', to: 'lungs', blood: 'carbon-dioxide-rich' }
+  ];
+  var TUBE_FACTS = {
+    'carries-water': 'water', 'from-roots': 'water', 'stained-red': 'water',
+    'carries-food': 'food', 'from-leaves': 'food', 'outer-ring': 'food',
+    'whole-plant': 'both'
+  };
+  var SYSTEM_FACTS = {
+    'takes-oxygen': 'respiratory', 'removes-carbon-dioxide': 'respiratory',
+    'breaks-food': 'digestive', 'food-into-blood': 'digestive',
+    'pumps-blood': 'circulatory', 'transports': 'circulatory'
+  };
+
+  function activityCurve(restValue, peakValue, minute) {
+    var time = clamp(minute, 0, 12);
+    if (time <= 2) { return restValue; }
+    if (time <= 6) { return restValue + (peakValue - restValue) * (1 - Math.exp(-(time - 2) / 0.7)); }
+    var atEnd = restValue + (peakValue - restValue) * (1 - Math.exp(-4 / 0.7));
+    return restValue + (atEnd - restValue) * Math.exp(-(time - 6) / 1.6);
+  }
+
+  app.models = {
+    /* Water left in a measuring cylinder (ml). Oil stops evaporation, so only roots remove water. */
+    waterLevel: function (day, hasPlant) { return hasPlant ? 100 - 4 * clamp(day, 0, 5) : 100; },
+    /* Fraction of the stem height that the dye has reached after a number of hours. */
+    dyeHeight: function (hours) { return clamp(hours / 6, 0, 1); },
+    dyeReached: function (hours, cutName) { return app.models.dyeHeight(hours) >= CUT_FRACTION[cutName]; },
+    petalTint: function (hours) { return clamp((hours - 6) / 2, 0, 1); },
+    /* Ring experiment. depth: 'outer' (food-carrying tubes removed) or 'deep' (both removed). */
+    ringOutcome: function (depth, weeks) {
+      var week = clamp(Math.round(weeks), 0, 8);
+      var result = { depth: depth, weeks: week, foodPasses: false };
+      if (depth === 'deep') {
+        result.waterPasses = false;
+        result.swelling = 0;
+        result.leafHealth = week === 0 ? 1 : (week === 1 ? 0.3 : 0);
+        result.rootHealth = week <= 1 ? 1 : clamp(1 - (week - 1) / 3, 0, 1);
+        result.stage = week === 0 ? 0 : (week === 1 ? 1 : 2);
+      } else {
+        result.waterPasses = true;
+        result.swelling = clamp(week / 5, 0, 1);
+        result.rootHealth = week <= 2 ? 1 : clamp(1 - (week - 2) / 6, 0, 1);
+        result.leafHealth = week <= 5 ? 1 : clamp(1 - (week - 5) / 3, 0, 1);
+        result.stage = week === 0 ? 0 : (week <= 2 ? 1 : (week <= 5 ? 2 : (week <= 7 ? 3 : 4)));
+        if (week === 8) { result.rootHealth = 0; }
+      }
+      result.plantAlive = result.leafHealth > 0;
+      return result;
+    },
+    tubeFor: function (factId) { return TUBE_FACTS[factId] || null; },
+    systemFor: function (factId) { return SYSTEM_FACTS[factId] || null; },
+    bloodStage: function (step) { return BLOOD_STAGES[((step % 4) + 4) % 4]; },
+    heartRate: function (level) { return ACTIVITY[clamp(Math.round(level), 0, 3)].heart; },
+    breathingRate: function (level) { return ACTIVITY[clamp(Math.round(level), 0, 3)].breathing; },
+    /* Heart rate (beats per minute) at a minute of the test: rest 0-2, activity 2-6, rest 6-12. */
+    heartRateAt: function (level, minute) { return Math.round(activityCurve(ACTIVITY[0].heart, app.models.heartRate(level), minute)); },
+    breathingRateAt: function (level, minute) { return Math.round(activityCurve(ACTIVITY[0].breathing, app.models.breathingRate(level), minute)); },
+    /* Pulse rate from a count of beats in a number of seconds. */
+    pulseRate: function (beats, seconds) { return seconds > 0 ? Math.round(beats * 60 / seconds) : 0; }
+  };
+  var models = app.models;
+
+  /* =====================================================================
+     Saved progress
+     ===================================================================== */
+  var saved = { done: {}, quizBest: null };
+  try {
+    var rawSaved = window.localStorage.getItem(STORAGE_KEY);
+    if (rawSaved) {
+      var parsedSaved = JSON.parse(rawSaved);
+      if (parsedSaved && typeof parsedSaved === 'object') {
+        saved.done = parsedSaved.done && typeof parsedSaved.done === 'object' ? parsedSaved.done : {};
+        saved.quizBest = typeof parsedSaved.quizBest === 'number' ? parsedSaved.quizBest : null;
+      }
+    }
+  } catch (error) { /* storage unavailable: carry on without saving */ }
+  function saveProgress() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (error) { /* ignore */ }
+  }
+  function countDone() {
+    var total = 0;
+    for (var i = 0; i < LESSON_IDS.length; i++) { if (saved.done[LESSON_IDS[i]]) { total++; } }
+    return total;
+  }
+  function refreshProgress() {
+    var total = countDone();
+    var chips = document.querySelectorAll('.chip');
+    for (var i = 0; i < chips.length; i++) {
+      var target = chips[i].getAttribute('data-target');
+      var isDone = !!saved.done[target] || (target === 'summary' && total === LESSON_IDS.length);
+      chips[i].classList.toggle('is-done', isDone);
+    }
+    var fill = byId('progress-fill'), text = byId('progress-text'), summary = byId('summary-progress');
+    if (fill) { fill.style.width = Math.round(total / LESSON_IDS.length * 100) + '%'; }
+    if (text) { text.textContent = total + ' of ' + LESSON_IDS.length + ' sections completed'; }
+    if (summary) {
+      summary.textContent = total === LESSON_IDS.length
+        ? 'You have completed all eight parts. Use the map above to revise before a test.'
+        : 'You have completed ' + total + ' of 8 parts. Answer the quick check in each part to complete it.';
+    }
+  }
+  function markDone(sectionId) {
+    if (!saved.done[sectionId]) { saved.done[sectionId] = true; saveProgress(); }
+    refreshProgress();
+  }
+  app.resetProgress = function () { saved = { done: {}, quizBest: null }; saveProgress(); refreshProgress(); };
+
+  /* =====================================================================
+     Animation loop (pauses for widgets that are off screen)
+     ===================================================================== */
+  var animators = [];
+  var visibilityObserver = null;
+  try {
+    if ('IntersectionObserver' in window) {
+      visibilityObserver = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          for (var j = 0; j < animators.length; j++) {
+            if (animators[j].root === entries[i].target) { animators[j].visible = entries[i].isIntersecting; }
+          }
+        }
+      }, { rootMargin: '80px' });
+    }
+  } catch (error) { visibilityObserver = null; }
+  function addAnimator(rootElement, update) {
+    var item = { root: rootElement, update: update, visible: true, broken: false };
+    animators.push(item);
+    if (visibilityObserver) { visibilityObserver.observe(rootElement); }
+    if (reduceMotion) { try { update(0.4, 0); } catch (error) { item.broken = true; } }
+  }
+  var lastFrameTime = null;
+  function animationFrame(timestamp) {
+    var seconds = timestamp / 1000;
+    var delta = lastFrameTime === null ? 0 : Math.min(0.1, seconds - lastFrameTime);
+    lastFrameTime = seconds;
+    for (var i = 0; i < animators.length; i++) {
+      var item = animators[i];
+      if (item.visible && !item.broken) {
+        try { item.update(seconds, delta); } catch (error) { item.broken = true; }
+      }
+    }
+    window.requestAnimationFrame(animationFrame);
+  }
+
+  /* Dots that travel along SVG paths. */
+  function createFlow(parent, pathElements, options) {
+    var group = svgEl('g', { 'aria-hidden': 'true' }, parent);
+    var dots = [];
+    for (var i = 0; i < pathElements.length; i++) {
+      var length = pathElements[i].getTotalLength();
+      var count = Math.max(1, Math.round(length / options.spacing));
+      for (var j = 0; j < count; j++) {
+        dots.push({
+          path: pathElements[i], length: length, phase: j / count + i * 0.13, reverse: !!options.reverse,
+          element: svgEl('circle', { r: options.radius, fill: options.color, stroke: '#FFFFFF', 'stroke-width': 1.2 }, group)
+        });
+      }
+    }
+    return {
+      group: group,
+      update: function (seconds) {
+        for (var k = 0; k < dots.length; k++) {
+          var dot = dots[k];
+          var fraction = (seconds * options.speed / dot.length + dot.phase) % 1;
+          if (dot.reverse) { fraction = 1 - fraction; }
+          var point = dot.path.getPointAtLength(fraction * dot.length);
+          dot.element.setAttribute('cx', point.x.toFixed(1));
+          dot.element.setAttribute('cy', point.y.toFixed(1));
+        }
+      },
+      setVisible: function (isVisible) { group.style.display = isVisible ? '' : 'none'; }
+    };
+  }
+
+  /* =====================================================================
+     Quick check (multiple choice with instant feedback)
+     ===================================================================== */
+  var TICK_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var CROSS_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  function feedbackHtml(isGood, message) {
+    return '<div class="feedback ' + (isGood ? 'is-good' : 'is-bad') + '">' + (isGood ? TICK_ICON : CROSS_ICON) + '<div>' + message + '</div></div>';
+  }
+  function createQuickCheck(container, config, onSolved) {
+    container.innerHTML = '';
+    htmlEl('span', 'quick-check-label', config.label || 'Quick check', container);
+    htmlEl('p', 'quick-check-question', config.question, container);
+    var list = htmlEl('div', 'option-list', null, container);
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', 'Answer choices');
+    var feedback = htmlEl('div', '', null, container);
+    feedback.setAttribute('aria-live', 'polite');
+    var attempts = 0, solved = false, buttons = [];
+    config.options.forEach(function (option, index) {
+      var button = htmlEl('button', 'option-button', '<span class="option-letter">' + 'ABCD'.charAt(index) + '</span><span>' + option.text + '</span>', list);
+      button.type = 'button';
+      buttons.push(button);
+      button.addEventListener('click', function () {
+        if (solved || button.disabled) { return; }
+        attempts++;
+        if (option.correct) {
+          solved = true;
+          button.classList.add('is-correct');
+          buttons.forEach(function (other) { other.disabled = true; });
+          feedback.innerHTML = feedbackHtml(true, '<strong>Correct.</strong> ' + option.why);
+          if (onSolved) { onSolved(attempts === 1); }
+        } else {
+          button.classList.add('is-wrong');
+          button.disabled = true;
+          feedback.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + option.why + ' Try another answer.');
+        }
+      });
+    });
+  }
+
+  var QUICK_CHECKS = {
+    'roots': {
+      question: 'Why is a layer of oil added to the water in both set-ups?',
+      options: [
+        { text: 'To give the plant food.', why: 'Oil is not food for the plant. Think about what could make the water level drop besides the roots.' },
+        { text: 'To prevent the water from evaporating, so any drop in water level is due to the roots absorbing water.', correct: true, why: 'With the oil layer, water cannot evaporate. So the drop in set-up A must be caused by the roots absorbing water.' },
+        { text: 'To help the roots absorb water faster.', why: 'Oil does not help roots absorb water. It floats on top and covers the water surface.' }
+      ]
+    },
+    'water-tubes': {
+      question: 'A stalk of celery with leaves is left in blue-coloured water overnight. Which parts turn blue?',
+      options: [
+        { text: 'The water-carrying tubes in the stalk and the leaves.', correct: true, why: 'The blue water travels in the water-carrying tubes from the cut end up the stalk to the leaves, so these tubes are stained blue.' },
+        { text: 'The food-carrying tubes only.', why: 'Food-carrying tubes carry food made in the leaves. They do not carry the coloured water.' },
+        { text: 'Only the cut end that touches the water.', why: 'The coloured water does not stay at the bottom. It is carried up the stalk.' }
+      ]
+    },
+    'food-tubes': {
+      question: 'A fruit is growing near the top of a plant. How does food reach the fruit?',
+      options: [
+        { text: 'Roots absorb food from the soil and water-carrying tubes carry it up.', why: 'Roots absorb water and mineral salts, not food. The plant makes its own food in the leaves.' },
+        { text: 'The fruit takes in food from the air around it.', why: 'A fruit cannot take in food from the air. The food must be carried to it from another part.' },
+        { text: 'Food made in the leaves is carried to the fruit by the food-carrying tubes.', correct: true, why: 'Leaves make food, and food-carrying tubes carry it to all parts of the plant, including the fruits.' }
+      ]
+    },
+    'ring-experiment': {
+      question: 'A ring of the outer part of a stem is removed. A few weeks later, the part just above the ring is swollen. Why?',
+      options: [
+        { text: 'Water cannot pass the ring, so water collects above it.', why: 'The water-carrying tubes are deeper inside and are not removed. Also, water moves up from the roots, so it would not collect above the ring.' },
+        { text: 'Food made in the leaves cannot pass the ring, so it collects above the ring.', correct: true, why: 'The food-carrying tubes at the ring are removed. Food coming down from the leaves is stopped there and collects, causing the swelling.' },
+        { text: 'The plant is growing new roots there to replace the old ones.', why: 'The swelling is caused by something being carried in the stem that can no longer get past the ring.' }
+      ]
+    },
+    'heart-blood': {
+      question: 'Which of these is NOT carried by the blood?',
+      options: [
+        { text: 'Oxygen', why: 'Blood carries oxygen to all parts of the body.' },
+        { text: 'Digested food', why: 'Digested food passes into the blood and is carried to all parts of the body.' },
+        { text: 'Undigested food', correct: true, why: 'Food must first be digested into simpler substances before it can pass into the blood. Undigested food stays in the digestive system.' },
+        { text: 'Carbon dioxide', why: 'Blood carries carbon dioxide from the body parts to the lungs to be removed.' }
+      ]
+    },
+    'circulation': {
+      question: 'Blood has just left the lungs. Where does it go next, and what is it rich in?',
+      options: [
+        { text: 'Straight to the arms and legs. It is rich in oxygen.', why: 'It is rich in oxygen, but it must first go to the organ that pumps it to the rest of the body.' },
+        { text: 'To the heart. It is rich in carbon dioxide.', why: 'It does go to the heart, but in the lungs the blood has just taken in oxygen and given up carbon dioxide.' },
+        { text: 'To the heart. It is rich in oxygen.', correct: true, why: 'Oxygen-rich blood flows from the lungs to the heart. The heart then pumps it to all parts of the body.' }
+      ]
+    },
+    'exercise': {
+      question: 'Ali’s pulse rate rose from 80 to 150 beats per minute during a race. Which is the best explanation?',
+      options: [
+        { text: 'His muscles needed more oxygen and digested food to release more energy, so his heart pumped blood faster.', correct: true, why: 'Faster pumping brings more oxygen and digested food to the muscles and removes more carbon dioxide.' },
+        { text: 'His heart was tired and needed more rest.', why: 'A faster pulse does not mean the heart is resting. Think about what the working muscles need.' },
+        { text: 'Running shook his blood, so it moved faster on its own.', why: 'Blood moves because the heart pumps it. Think about why the heart needs to pump faster.' }
+      ]
+    },
+    'systems': {
+      question: 'Which two systems work together to bring oxygen from the air to your leg muscles?',
+      options: [
+        { text: 'The digestive system and the respiratory system.', why: 'The digestive system deals with food, not oxygen.' },
+        { text: 'The respiratory system and the circulatory system.', correct: true, why: 'The respiratory system takes in oxygen from the air. The circulatory system transports the oxygen in the blood to the leg muscles.' },
+        { text: 'The digestive system and the circulatory system.', why: 'These two work together to deliver digested food. Which system takes in oxygen from the air?' }
+      ]
+    }
+  };
+
+  /* =====================================================================
+     Sorter (tap a card, then tap a box)
+     ===================================================================== */
+  function createSorter(root, config) {
+    root.innerHTML = '';
+    var pool = htmlEl('div', 'sorter-pool', null, root);
+    pool.setAttribute('role', 'group');
+    pool.setAttribute('aria-label', 'Cards to sort');
+    var binsRow = htmlEl('div', 'sorter-bins', null, root);
+    var feedback = htmlEl('div', 'sorter-feedback', null, root);
+    feedback.setAttribute('aria-live', 'polite');
+    var selectedCard = null, placed = 0, binLists = {};
+
+    function select(card) {
+      if (selectedCard) { selectedCard.setAttribute('aria-pressed', 'false'); }
+      selectedCard = card === selectedCard ? null : card;
+      if (selectedCard) { selectedCard.setAttribute('aria-pressed', 'true'); }
+      root.classList.toggle('has-selection', !!selectedCard);
+      if (selectedCard) { feedback.innerHTML = '<div class="readout">Now tap the box this card belongs to.</div>'; }
+    }
+    config.cards.forEach(function (cardConfig) {
+      var card = htmlEl('button', 'sort-card', cardConfig.text, pool);
+      card.type = 'button';
+      card.setAttribute('aria-pressed', 'false');
+      card.setAttribute('data-card', cardConfig.id);
+      card.addEventListener('click', function () { card.classList.remove('is-wrong'); select(card); });
+    });
+    config.bins.forEach(function (binConfig) {
+      var bin = htmlEl('div', 'sort-bin', null, binsRow);
+      var binButton = htmlEl('button', 'sort-bin-button', binConfig.label, bin);
+      binButton.type = 'button';
+      binButton.setAttribute('data-bin', binConfig.id);
+      binLists[binConfig.id] = htmlEl('ul', 'sort-bin-list', null, bin);
+      binButton.addEventListener('click', function () {
+        if (!selectedCard) {
+          feedback.innerHTML = '<div class="readout">Tap a card first, then tap a box.</div>';
+          return;
+        }
+        var cardId = selectedCard.getAttribute('data-card');
+        var cardConfig = null;
+        for (var i = 0; i < config.cards.length; i++) { if (config.cards[i].id === cardId) { cardConfig = config.cards[i]; } }
+        if (config.answerFor(cardId) === binConfig.id) {
+          var item = htmlEl('li', '', cardConfig.text, binLists[binConfig.id]);
+          item.setAttribute('data-card', cardId);
+          pool.removeChild(selectedCard);
+          selectedCard = null;
+          root.classList.remove('has-selection');
+          placed++;
+          if (placed === config.cards.length) {
+            feedback.innerHTML = feedbackHtml(true, '<strong>All sorted.</strong> ' + config.doneMessage);
+          } else {
+            feedback.innerHTML = feedbackHtml(true, '<strong>Correct.</strong> ' + cardConfig.why);
+          }
+        } else {
+          var wrongCard = selectedCard;
+          wrongCard.classList.remove('is-wrong');
+          void wrongCard.offsetWidth;
+          wrongCard.classList.add('is-wrong');
+          feedback.innerHTML = feedbackHtml(false, '<strong>Not that box.</strong> ' + cardConfig.hint);
+        }
+      });
+    });
+  }
+
+  /* =====================================================================
+     1. Roots: water level experiment
+     ===================================================================== */
+  function startRoots() {
+    var svgRoot = byId('roots-svg');
+    var slider = byId('roots-day'), dayValue = byId('roots-day-value');
+    var levelA = byId('roots-level-a'), levelB = byId('roots-level-b'), readout = byId('roots-readout');
+    var predictGroup = byId('roots-predict');
+    var prediction = null;
+    var BOTTOM = 270;
+    function levelY(millilitres) { return BOTTOM - millilitres * 1.3; }
+
+    var setups = [{ x: 60, plant: true, label: 'Set-up A: plant' }, { x: 268, plant: false, label: 'Set-up B: no plant' }];
+    setups.forEach(function (setup) {
+      var x = setup.x;
+      setup.water = svgEl('rect', { x: x + 2, width: 96, fill: '#BBDEFB' }, svgRoot);
+      setup.oil = svgEl('rect', { x: x + 2, width: 96, height: 7, fill: '#FFD54F' }, svgRoot);
+      svgEl('line', { x1: x + 2, x2: x + 98, y1: levelY(100), y2: levelY(100), stroke: '#1565C0', 'stroke-width': 1.5, 'stroke-dasharray': '5 4', opacity: 0.6 }, svgRoot);
+      [100, 90, 80, 70].forEach(function (mark) {
+        svgEl('line', { x1: x, x2: x + 12, y1: levelY(mark), y2: levelY(mark), stroke: '#78909C', 'stroke-width': 1.5 }, svgRoot);
+        svgText(svgRoot, x - 6, levelY(mark) + 5, String(mark), { 'text-anchor': 'end', 'font-size': 13, fill: '#5C5C5C' });
+      });
+      svgText(svgRoot, x - 6, levelY(100) - 16, 'ml', { 'text-anchor': 'end', 'font-size': 13, fill: '#5C5C5C' });
+      if (setup.plant) {
+        var plant = svgEl('g', {}, svgRoot);
+        [[92, 250], [103, 258], [118, 258], [130, 248], [84, 236], [136, 234]].forEach(function (tip) {
+          svgEl('path', { d: 'M110,212 Q' + ((110 + tip[0]) / 2) + ',' + (tip[1] - 4) + ' ' + tip[0] + ',' + tip[1], stroke: '#A1887F', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' }, plant);
+        });
+        svgEl('line', { x1: 110, y1: 214, x2: 110, y2: 46, stroke: '#66BB6A', 'stroke-width': 6, 'stroke-linecap': 'round' }, plant);
+        [[110, 92, 62, 70], [110, 92, 158, 70], [110, 64, 74, 34], [110, 64, 146, 34]].forEach(function (leaf) {
+          svgEl('path', { d: leafPath(leaf[0], leaf[1], leaf[2], leaf[3], 22), fill: '#A5D6A7', stroke: '#66BB6A', 'stroke-width': 1.5 }, plant);
+        });
+        svgEl('path', { d: leafPath(110, 48, 110, 14, 18), fill: '#A5D6A7', stroke: '#66BB6A', 'stroke-width': 1.5 }, plant);
+      }
+      svgEl('path', { d: 'M' + x + ',100 V262 Q' + x + ',270 ' + (x + 8) + ',270 H' + (x + 92) + ' Q' + (x + 100) + ',270 ' + (x + 100) + ',262 V100', fill: 'none', stroke: '#78909C', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, svgRoot);
+      svgText(svgRoot, x + 50, 297, setup.label, { 'text-anchor': 'middle', 'font-weight': 700, fill: '#1A1A1A', 'font-size': 15 });
+    });
+    var oilLabel = svgEl('g', {}, svgRoot);
+    svgText(oilLabel, 375, 0, 'oil', { 'font-size': 14 });
+    svgText(oilLabel, 375, 16, 'layer', { 'font-size': 14 });
+    setups[0].levelLabel = svgText(svgRoot, 203, 222, '', { 'text-anchor': 'middle', 'font-size': 14, fill: '#1A1A1A', 'font-weight': 700 });
+    var dropBracket = svgEl('path', { fill: 'none', stroke: '#1A1A1A', 'stroke-width': 1.5 }, svgRoot);
+
+    function render() {
+      var day = Number(slider.value);
+      dayValue.textContent = 'Day ' + day;
+      setups.forEach(function (setup, index) {
+        var millilitres = models.waterLevel(day, setup.plant);
+        var y = levelY(millilitres);
+        setup.water.setAttribute('y', y);
+        setup.water.setAttribute('height', BOTTOM - y - 1);
+        setup.oil.setAttribute('y', y - 7);
+        if (!setup.plant) { oilLabel.setAttribute('transform', 'translate(0,' + (y - 6) + ')'); }
+        (index === 0 ? levelA : levelB).textContent = millilitres;
+      });
+      var dropped = 100 - models.waterLevel(day, true);
+      setups[0].levelLabel.textContent = dropped > 0 ? dropped + ' ml' : '';
+      var yNow = levelY(100 - dropped);
+      setups[0].levelLabel.setAttribute('x', 203);
+      setups[0].levelLabel.setAttribute('y', (levelY(100) + yNow) / 2 + 5);
+      dropBracket.setAttribute('d', dropped > 0 ? 'M166,' + levelY(100) + ' H174 V' + yNow + ' H166' : '');
+      if (day === 0) {
+        readout.className = 'readout';
+        readout.innerHTML = prediction ? 'Prediction saved. Now drag the slider to let the days pass.' : 'Make a prediction, then drag the slider to let the days pass.';
+      } else if (day < 5) {
+        readout.className = 'readout';
+        readout.innerHTML = 'Day ' + day + ': set-up A has <strong>' + models.waterLevel(day, true) + ' ml</strong>. Set-up B still has <strong>100 ml</strong>. Keep going to day 5.';
+      } else {
+        var verdict = prediction === 'drop' ? 'Your prediction was correct. ' : (prediction ? 'Your prediction was different. ' : '');
+        readout.className = 'readout is-good';
+        readout.innerHTML = verdict + 'After 5 days the water level in set-up A <strong>dropped from 100 ml to 80 ml</strong>. Set-up B did not change. The roots absorbed 20 ml of water.';
+      }
+    }
+    predictGroup.addEventListener('click', function (event) {
+      var button = event.target.closest ? event.target.closest('button') : null;
+      if (!button) { return; }
+      prediction = button.getAttribute('data-predict');
+      setPressed(predictGroup, button);
+      render();
+    });
+    slider.addEventListener('input', render);
+    render();
+  }
+
+  /* =====================================================================
+     2. Dye experiment
+     ===================================================================== */
+  function startDye() {
+    var plantSvg = byId('dye-plant-svg'), sectionSvg = byId('dye-section-svg');
+    var slider = byId('dye-hours'), hoursValue = byId('dye-hours-value'), readout = byId('dye-readout');
+    var playButton = byId('dye-play'), resetButton = byId('dye-reset'), cutGroup = byId('dye-cut');
+    var STEM_BOTTOM = 350, STEM_TOP = 80, RED = '#E53935';
+    var cutName = 'low', playing = false;
+    function stemY(fraction) { return lerp(STEM_BOTTOM, STEM_TOP, fraction); }
+
+    /* plant in beaker */
+    svgEl('path', { d: 'M92,318 H208 V356 Q208,366 198,366 H102 Q92,366 92,356 Z', fill: '#EF9A9A', opacity: 0.8 }, plantSvg);
+    var rootLines = [];
+    [[122, 356], [138, 360], [162, 360], [178, 356], [112, 344], [188, 344]].forEach(function (tip) {
+      rootLines.push(svgEl('path', { d: 'M150,334 Q' + ((150 + tip[0]) / 2) + ',' + (tip[1] - 2) + ' ' + tip[0] + ',' + tip[1], fill: 'none', stroke: '#A1887F', 'stroke-width': 3, 'stroke-linecap': 'round' }, plantSvg));
+    });
+    var leaves = [
+      { base: [144, 225], tip: [68, 190], node: 225 }, { base: [156, 225], tip: [232, 190], node: 225 },
+      { base: [144, 150], tip: [78, 115], node: 150 }, { base: [156, 150], tip: [222, 115], node: 150 }
+    ];
+    leaves.forEach(function (leaf) {
+      svgEl('path', { d: leafPath(leaf.base[0], leaf.base[1], leaf.tip[0], leaf.tip[1], 30), fill: '#A5D6A7', stroke: '#66BB6A', 'stroke-width': 1.5 }, plantSvg);
+      var endX = lerp(leaf.base[0], leaf.tip[0], 0.86), endY = lerp(leaf.base[1], leaf.tip[1], 0.86);
+      svgEl('line', { x1: leaf.base[0], y1: leaf.base[1], x2: endX, y2: endY, stroke: '#E8F5E9', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, plantSvg);
+      leaf.vein = svgEl('line', { x1: leaf.base[0], y1: leaf.base[1], x2: endX, y2: endY, stroke: RED, 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0 }, plantSvg);
+    });
+    svgEl('rect', { x: 143, y: 76, width: 14, height: 264, rx: 7, fill: '#EDF5E1', stroke: '#AED581', 'stroke-width': 1.5 }, plantSvg);
+    var dyeLine = svgEl('line', { x1: 150, x2: 150, y1: 338, y2: 338, stroke: RED, 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0 }, plantSvg);
+    var petals = [];
+    for (var p = 0; p < 5; p++) {
+      var angle = (p * 72 - 90) * Math.PI / 180;
+      petals.push(svgEl('circle', { cx: 150 + Math.cos(angle) * 16, cy: 60 + Math.sin(angle) * 16, r: 13, fill: '#FFFFFF', stroke: '#CFCFCF', 'stroke-width': 1.5 }, plantSvg));
+    }
+    svgEl('circle', { cx: 150, cy: 60, r: 7, fill: '#FFD54F' }, plantSvg);
+    svgEl('path', { d: 'M90,300 V356 Q90,368 102,368 H198 Q210,368 210,356 V300', fill: 'none', stroke: '#78909C', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, plantSvg);
+    svgText(plantSvg, 218, 345, 'red-coloured', { 'font-size': 13 });
+    svgText(plantSvg, 218, 361, 'water', { 'font-size': 13 });
+    svgText(plantSvg, 196, 46, 'white flower', { 'font-size': 13 });
+    var cutLine = svgEl('line', { x1: 118, x2: 182, stroke: '#1A1A1A', 'stroke-width': 2, 'stroke-dasharray': '5 4' }, plantSvg);
+    var cutLabel = svgText(plantSvg, 112, 0, 'cut', { 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: '#1A1A1A' });
+
+    /* cut end of the stem */
+    svgEl('circle', { cx: 150, cy: 100, r: 84, fill: '#EDF5E1', stroke: '#AED581', 'stroke-width': 3 }, sectionSvg);
+    var waterTubes = [];
+    for (var b = 0; b < 8; b++) {
+      var degrees = b * 45 + 22.5, radians = degrees * Math.PI / 180;
+      var foodX = 150 + Math.cos(radians) * 67, foodY = 100 + Math.sin(radians) * 67;
+      var waterX = 150 + Math.cos(radians) * 43, waterY = 100 + Math.sin(radians) * 43;
+      svgEl('ellipse', { cx: foodX, cy: foodY, rx: 6, ry: 11, fill: '#FFE0B2', stroke: '#EF6C00', 'stroke-width': 1.5, transform: 'rotate(' + degrees + ' ' + foodX + ' ' + foodY + ')' }, sectionSvg);
+      waterTubes.push(svgEl('ellipse', { cx: waterX, cy: waterY, rx: 10, ry: 12, fill: '#FFFFFF', stroke: '#78909C', 'stroke-width': 1.5, transform: 'rotate(' + degrees + ' ' + waterX + ' ' + waterY + ')' }, sectionSvg));
+    }
+    var legendWater = svgEl('ellipse', { cx: 52, cy: 207, rx: 10, ry: 8, fill: '#FFFFFF', stroke: '#78909C', 'stroke-width': 1.5 }, sectionSvg);
+    svgText(sectionSvg, 70, 212, 'water-carrying tubes (inner)', { 'font-size': 13.5 });
+    svgEl('ellipse', { cx: 52, cy: 231, rx: 10, ry: 6, fill: '#FFE0B2', stroke: '#EF6C00', 'stroke-width': 1.5 }, sectionSvg);
+    svgText(sectionSvg, 70, 236, 'food-carrying tubes (outer)', { 'font-size': 13.5 });
+
+    function render() {
+      var hours = Number(slider.value);
+      hoursValue.textContent = hours + (hours === 1 ? ' hour' : ' hours');
+      var height = models.dyeHeight(hours);
+      var frontY = stemY(height);
+      dyeLine.setAttribute('y2', frontY);
+      dyeLine.setAttribute('opacity', hours > 0 ? 1 : 0);
+      rootLines.forEach(function (line) { line.setAttribute('stroke', mixColor('#A1887F', RED, clamp(hours / 0.5, 0, 1))); });
+      leaves.forEach(function (leaf) { leaf.vein.setAttribute('opacity', clamp((leaf.node - frontY) / 36, 0, 1).toFixed(2)); });
+      var tint = models.petalTint(hours);
+      petals.forEach(function (petal) { petal.setAttribute('fill', mixColor('#FFFFFF', '#EF8A80', tint)); });
+      var cutY = stemY(CUT_FRACTION[cutName]);
+      cutLine.setAttribute('y1', cutY); cutLine.setAttribute('y2', cutY);
+      cutLabel.setAttribute('y', cutY + 5);
+      var reached = models.dyeReached(hours, cutName);
+      waterTubes.forEach(function (tube) { tube.setAttribute('fill', reached ? RED : '#FFFFFF'); tube.setAttribute('stroke', reached ? '#B71C1C' : '#78909C'); });
+      legendWater.setAttribute('fill', reached ? RED : '#FFFFFF');
+      legendWater.setAttribute('stroke', reached ? '#B71C1C' : '#78909C');
+      var where = cutName === 'low' ? 'near the bottom' : (cutName === 'middle' ? 'in the middle' : 'near the top');
+      if (hours === 0) {
+        readout.className = 'readout';
+        readout.innerHTML = 'The plant has just been placed in the red water. Nothing in the cut stem is stained yet.';
+      } else if (reached) {
+        readout.className = 'readout is-good';
+        readout.innerHTML = 'Cut ' + where + ': the <strong>water-carrying tubes are stained red</strong>. The food-carrying tubes are not stained.' + (tint > 0.4 ? ' The white petals are turning red too.' : '');
+      } else {
+        readout.className = 'readout';
+        readout.innerHTML = 'Cut ' + where + ': not stained yet. The red water has <strong>not reached this height</strong>. Let more time pass.';
+      }
+    }
+    function stopPlaying() { playing = false; playButton.innerHTML = '&#9654; Let time pass'; }
+    var lastTick = null;
+    function tick(timestamp) {
+      if (!playing) { return; }
+      if (lastTick === null) { lastTick = timestamp; }
+      var hours = Number(slider.value) + (timestamp - lastTick) / 1000 * 1.4;
+      lastTick = timestamp;
+      if (hours >= 8) { slider.value = 8; render(); stopPlaying(); return; }
+      slider.step = 'any';
+      slider.value = Math.round(hours * 100) / 100;
+      render();
+      window.requestAnimationFrame(tick);
+    }
+    playButton.addEventListener('click', function () {
+      if (playing) { stopPlaying(); slider.step = '0.5'; slider.value = Math.round(Number(slider.value) * 2) / 2; render(); return; }
+      if (Number(slider.value) >= 8) { slider.value = 0; }
+      if (reduceMotion) { slider.value = 8; render(); return; }
+      playing = true; lastTick = null; playButton.innerHTML = '&#10073;&#10073; Pause';
+      window.requestAnimationFrame(tick);
+    });
+    resetButton.addEventListener('click', function () { stopPlaying(); slider.step = '0.5'; slider.value = 0; render(); });
+    slider.addEventListener('input', function () { if (playing) { stopPlaying(); } slider.step = '0.5'; render(); });
+    cutGroup.addEventListener('click', function (event) {
+      var button = event.target.closest ? event.target.closest('button') : null;
+      if (!button) { return; }
+      cutName = button.getAttribute('data-cut');
+      setPressed(cutGroup, button);
+      render();
+    });
+    render();
+  }
+
+  /* =====================================================================
+     3. Flow explorer (two sets of tubes)
+     ===================================================================== */
+  function startFlow() {
+    var svgRoot = byId('flow-svg');
+    var waterSwitch = byId('flow-water'), foodSwitch = byId('flow-food'), readout = byId('flow-readout');
+    var WATER = '#1E88E5', WATER_LIGHT = '#90CAF9', FOOD = '#EF6C00', FOOD_LIGHT = '#FFCC80';
+
+    svgEl('rect', { x: 0, y: 352, width: 420, height: 118, fill: '#EFEBE9' }, svgRoot);
+    svgEl('line', { x1: 0, x2: 420, y1: 352, y2: 352, stroke: '#BCAAA4', 'stroke-width': 2 }, svgRoot);
+    /* roots */
+    ['M210,352 L210,442', 'M210,372 L150,405 L110,430', 'M210,372 L270,405 L310,430', 'M210,400 L170,435 L160,456', 'M210,400 L250,435 L260,456'].forEach(function (d, index) {
+      svgEl('path', { d: d, fill: 'none', stroke: '#BCAAA4', 'stroke-width': index === 0 ? 12 : 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svgRoot);
+    });
+    /* fruit stalk, stem, leaves, fruit, flower */
+    svgEl('path', { d: 'M205,120 L140,106 L133,125', fill: 'none', stroke: '#A5D6A7', 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svgRoot);
+    svgEl('rect', { x: 198, y: 70, width: 24, height: 286, rx: 10, fill: '#C8E6C9', stroke: '#81C784', 'stroke-width': 1.5 }, svgRoot);
+    [[199, 277, 85, 238, 34], [221, 277, 335, 238, 34], [199, 202, 95, 168, 30], [221, 202, 325, 168, 30]].forEach(function (leaf) {
+      svgEl('path', { d: leafPath(leaf[0], leaf[1], leaf[2], leaf[3], leaf[4]), fill: '#A5D6A7', stroke: '#66BB6A', 'stroke-width': 1.5 }, svgRoot);
+    });
+    svgEl('circle', { cx: 132, cy: 138, r: 19, fill: '#EF9A9A', stroke: '#E57373', 'stroke-width': 1.5 }, svgRoot);
+    for (var p = 0; p < 5; p++) {
+      var angle = (p * 72 - 90) * Math.PI / 180;
+      svgEl('circle', { cx: 210 + Math.cos(angle) * 15, cy: 52 + Math.sin(angle) * 15, r: 12, fill: '#F8BBD0', stroke: '#F48FB1', 'stroke-width': 1.2 }, svgRoot);
+    }
+    svgEl('circle', { cx: 210, cy: 52, r: 7, fill: '#FFD54F' }, svgRoot);
+
+    var waterRoutes = [
+      'M110,430 L150,405 L205,374 L205,273 L104,238',
+      'M310,430 L270,405 L212,374 L205,360 L205,285 L221,273 L318,238',
+      'M160,456 L170,435 L205,402 L205,198 L112,168',
+      'M260,456 L250,435 L212,402 L205,390 L205,210 L221,198 L308,168',
+      'M208,442 L205,352 L205,118 L140,104 L134,124',
+      'M208,442 L205,352 L205,84 L208,62'
+    ];
+    var foodRoutes = [
+      'M104,246 L199,283 L215,289 L215,374 L150,409 L112,433',
+      'M318,246 L215,281 L215,374 L270,409 L308,433',
+      'M112,176 L199,208 L215,206 L215,124 L142,110 L138,126',
+      'M308,176 L215,206 L215,84 L212,62',
+      'M308,176 L215,206 L215,352 L212,442',
+      'M112,176 L199,208 L215,214 L215,402 L250,439 L258,456'
+    ];
+    var waterGroup = svgEl('g', {}, svgRoot), foodGroup = svgEl('g', {}, svgRoot);
+    function drawRoutes(routes, group, colour) {
+      return routes.map(function (d) { return svgEl('path', { d: d, fill: 'none', stroke: colour, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, group); });
+    }
+    var waterPaths = drawRoutes(waterRoutes, waterGroup, WATER_LIGHT);
+    var foodPaths = drawRoutes(foodRoutes, foodGroup, FOOD_LIGHT);
+
+    function arrow(group, x, yFrom, yTo, colour) {
+      var direction = yTo < yFrom ? -1 : 1;
+      svgEl('line', { x1: x, x2: x, y1: yFrom, y2: yTo - direction * 8, stroke: colour, 'stroke-width': 4, 'stroke-linecap': 'round' }, group);
+      svgEl('path', { d: 'M' + (x - 8) + ',' + (yTo - direction * 11) + ' L' + x + ',' + yTo + ' L' + (x + 8) + ',' + (yTo - direction * 11) + ' Z', fill: colour }, group);
+    }
+    arrow(waterGroup, 184, 342, 304, WATER);
+    arrow(waterGroup, 184, 258, 222, WATER);
+    arrow(waterGroup, 184, 180, 144, WATER);
+    arrow(foodGroup, 236, 304, 342, FOOD);
+    arrow(foodGroup, 236, 180, 144, FOOD);
+    arrow(foodGroup, 236, 240, 222, FOOD);
+    arrow(foodGroup, 236, 240, 258, FOOD);
+
+    var waterFlow = createFlow(waterGroup, waterPaths, { color: WATER, radius: 4.5, spacing: 95, speed: 42 });
+    var foodFlow = createFlow(foodGroup, foodPaths, { color: FOOD, radius: 4.5, spacing: 95, speed: 42 });
+
+    svgText(svgRoot, 242, 44, 'flower');
+    svgText(svgRoot, 106, 122, 'fruit', { 'text-anchor': 'end' });
+    svgText(svgRoot, 414, 208, 'leaves make food', { 'text-anchor': 'end' });
+    svgText(svgRoot, 414, 376, 'roots absorb water', { 'text-anchor': 'end' });
+    svgText(svgRoot, 414, 393, 'and mineral salts', { 'text-anchor': 'end' });
+    svgText(svgRoot, 8, 300, 'stem');
+    svgEl('line', { x1: 44, y1: 296, x2: 196, y2: 296, stroke: '#8A8A8A', 'stroke-width': 1.2 }, svgRoot);
+    var waterNote = svgEl('g', {}, svgRoot), foodNote = svgEl('g', {}, svgRoot);
+    svgText(waterNote, 168, 312, 'water and', { fill: '#1A1A1A', 'font-weight': 700, 'font-size': 13.5, 'text-anchor': 'end' });
+    svgText(waterNote, 168, 329, 'mineral salts: up', { fill: '#1A1A1A', 'font-weight': 700, 'font-size': 13.5, 'text-anchor': 'end' });
+    svgText(foodNote, 252, 312, 'food: up', { fill: '#1A1A1A', 'font-weight': 700, 'font-size': 13.5 });
+    svgText(foodNote, 252, 329, 'and down', { fill: '#1A1A1A', 'font-weight': 700, 'font-size': 13.5 });
+
+    function render() {
+      var showWater = waterSwitch.checked, showFood = foodSwitch.checked;
+      waterGroup.style.display = showWater ? '' : 'none';
+      foodGroup.style.display = showFood ? '' : 'none';
+      waterNote.style.display = showWater ? '' : 'none';
+      foodNote.style.display = showFood ? '' : 'none';
+      var html = '';
+      if (showWater) { html += '<p><span class="legend-dot" style="background:' + WATER + '"></span><strong>Water and mineral salts</strong> are absorbed by the roots and carried <strong>up</strong> the stem to the leaves, fruit and flower.</p>'; }
+      if (showFood) { html += '<p' + (showWater ? ' style="margin-top:8px"' : '') + '><span class="legend-dot" style="background:' + FOOD + '"></span><strong>Food</strong> is made in the leaves and carried to <strong>all parts</strong>: up to the fruit and flower, and down to the roots.</p>'; }
+      if (!showWater && !showFood) { html = 'Both sets of tubes are switched off. Switch one on to see what it carries.'; }
+      readout.innerHTML = html;
+    }
+    waterSwitch.addEventListener('change', render);
+    foodSwitch.addEventListener('change', render);
+    render();
+    addAnimator(svgRoot, function (seconds) {
+      if (waterSwitch.checked) { waterFlow.update(seconds); }
+      if (foodSwitch.checked) { foodFlow.update(seconds); }
+    });
+  }
+
+  function startTubeSorter() {
+    createSorter(byId('tube-sorter'), {
+      bins: [
+        { id: 'water', label: 'Water-carrying tubes' },
+        { id: 'food', label: 'Food-carrying tubes' },
+        { id: 'both', label: 'Both kinds of tubes' }
+      ],
+      cards: [
+        { id: 'carries-food', text: 'Carry food (sugar)', why: 'Food-carrying tubes carry the food made in the leaves.', hint: 'Look at the name of the tube. Which one carries food?' },
+        { id: 'stained-red', text: 'Stained red in the dye experiment', why: 'The red-coloured water travels in the water-carrying tubes.', hint: 'The dye was mixed into the water. Which tubes carry water?' },
+        { id: 'whole-plant', text: 'Found in the roots, stem and leaves', why: 'Both kinds of tubes run through the whole plant.', hint: 'Water must reach every part, and so must food. So where are these tubes found?' },
+        { id: 'from-roots', text: 'Carry substances from the roots upwards', why: 'Water and mineral salts are absorbed by the roots and carried upwards.', hint: 'What do roots absorb? Which tubes carry it?' },
+        { id: 'from-leaves', text: 'Carry substances from the leaves to all parts, including the roots', why: 'Food is made in the leaves and carried to all parts of the plant.', hint: 'What is made in the leaves? Which tubes carry it?' },
+        { id: 'carries-water', text: 'Carry water and mineral salts', why: 'Water-carrying tubes carry water and mineral salts.', hint: 'Look at the name of the tube. Which one carries water?' },
+        { id: 'outer-ring', text: 'Removed when only the outer ring of a stem is cut away', why: 'Food-carrying tubes are nearer the outside of the stem. You will test this in Part 4.', hint: 'Look back at the cut stem in Part 2. Which tubes are nearer the outside?' }
+      ],
+      answerFor: models.tubeFor,
+      doneMessage: 'Water-carrying tubes take water and mineral salts up from the roots. Food-carrying tubes take food from the leaves to all parts.'
+    });
+  }
+
+  /* =====================================================================
+     4. Ring experiment
+     ===================================================================== */
+  function startRing() {
+    var svgRoot = byId('ring-svg');
+    var depthGroup = byId('ring-depth'), slider = byId('ring-weeks'), weeksValue = byId('ring-weeks-value');
+    var statusLeaves = byId('ring-status-leaves'), statusAbove = byId('ring-status-above'), statusRoots = byId('ring-status-roots'), readout = byId('ring-readout');
+    var depth = 'outer';
+    var BARK = '#A1887F', WATER = '#1E88E5', FOOD = '#EF6C00';
+
+    svgEl('rect', { x: 0, y: 345, width: 360, height: 95, fill: '#EFEBE9' }, svgRoot);
+    svgEl('line', { x1: 0, x2: 360, y1: 345, y2: 345, stroke: '#BCAAA4', 'stroke-width': 2 }, svgRoot);
+    var rootPaths = ['M180,345 L180,422', 'M176,352 L120,386 L88,410', 'M184,352 L240,386 L272,410', 'M178,378 L146,418', 'M182,378 L214,418'].map(function (d) {
+      return svgEl('path', { d: d, fill: 'none', stroke: '#8D6E63', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svgRoot);
+    });
+    ['M180,128 L130,86', 'M180,128 L230,86', 'M180,128 L180,60'].forEach(function (d) {
+      svgEl('path', { d: d, fill: 'none', stroke: BARK, 'stroke-width': 9, 'stroke-linecap': 'round' }, svgRoot);
+    });
+    var leaves = [
+      [130, 86, 78, 74, -1], [130, 86, 112, 36, -1], [180, 60, 150, 16, -1], [180, 60, 210, 16, 1],
+      [230, 86, 248, 36, 1], [230, 86, 282, 74, 1], [156, 108, 102, 124, -1], [204, 108, 258, 124, 1]
+    ].map(function (leaf) {
+      return { baseX: leaf[0], baseY: leaf[1], sign: leaf[4], element: svgEl('path', { d: leafPath(leaf[0], leaf[1], leaf[2], leaf[3], 26), fill: '#66BB6A', stroke: '#43A047', 'stroke-width': 1.5 }, svgRoot) };
+    });
+    var ringCore = svgEl('rect', { y: 244, height: 26, fill: '#F3E0B5', stroke: '#D7B98A', 'stroke-width': 1.5 }, svgRoot);
+    svgEl('rect', { x: 165, y: 268, width: 30, height: 80, fill: BARK }, svgRoot);
+    svgEl('rect', { x: 165, y: 120, width: 30, height: 126, rx: 4, fill: BARK }, svgRoot);
+    var swelling = svgEl('ellipse', { cx: 180, cy: 236, fill: BARK }, svgRoot);
+
+    var waterArrow = svgEl('g', {}, svgRoot);
+    var waterLine = svgEl('line', { x1: 140, x2: 140, y1: 322, stroke: WATER, 'stroke-width': 5, 'stroke-linecap': 'round' }, waterArrow);
+    var waterHead = svgEl('path', { fill: WATER }, waterArrow);
+    svgText(waterArrow, 130, 318, 'water', { 'text-anchor': 'end', fill: '#1A1A1A', 'font-weight': 700 });
+    var foodArrow = svgEl('g', {}, svgRoot);
+    svgEl('line', { x1: 222, x2: 222, y1: 150, y2: 212, stroke: FOOD, 'stroke-width': 5, 'stroke-linecap': 'round' }, foodArrow);
+    svgEl('path', { d: 'M213,210 L222,224 L231,210 Z', fill: FOOD }, foodArrow);
+    svgText(foodArrow, 232, 168, 'food', { fill: '#1A1A1A', 'font-weight': 700 });
+    function blockedMark(x, y) {
+      var group = svgEl('g', {}, svgRoot);
+      svgEl('circle', { cx: x, cy: y, r: 10, fill: '#FFFFFF', stroke: '#C62828', 'stroke-width': 2 }, group);
+      svgEl('path', { d: 'M' + (x - 4.5) + ',' + (y - 4.5) + ' L' + (x + 4.5) + ',' + (y + 4.5) + ' M' + (x + 4.5) + ',' + (y - 4.5) + ' L' + (x - 4.5) + ',' + (y + 4.5), stroke: '#C62828', 'stroke-width': 2.5, 'stroke-linecap': 'round', fill: 'none' }, group);
+      return group;
+    }
+    var foodBlocked = blockedMark(222, 257);
+    var waterBlocked = blockedMark(140, 257);
+    var swellingLabel = svgText(svgRoot, 240, 241, 'swelling', { fill: '#1A1A1A', 'font-weight': 700 });
+    var ringLabel = svgText(svgRoot, 122, 262, 'ring', { 'text-anchor': 'end', 'font-size': 13 });
+    var blockedFoodLabel = svgText(svgRoot, 238, 262, 'food cannot pass', { 'font-size': 13 });
+    var blockedWaterLabel = svgText(svgRoot, 122, 280, 'water cannot pass', { 'text-anchor': 'end', 'font-size': 13 });
+
+    var LEAF_TEXT = { fresh: 'Fresh and green. Water still reaches them.', wilting: 'Wilting. Not enough water is reaching them.', dead: 'Dead.' };
+    function render() {
+      var weeks = Number(slider.value);
+      var outcome = models.ringOutcome(depth, weeks);
+      weeksValue.textContent = 'Week ' + weeks;
+      var coreWidth = depth === 'outer' ? 18 : 6;
+      ringCore.setAttribute('x', 180 - coreWidth / 2);
+      ringCore.setAttribute('width', coreWidth);
+      ringLabel.textContent = depth === 'outer' ? 'ring' : 'deep cut';
+      swelling.setAttribute('rx', 15 + 14 * outcome.swelling);
+      swelling.setAttribute('ry', 4 + 11 * outcome.swelling);
+      swellingLabel.style.display = outcome.swelling >= 0.4 ? '' : 'none';
+      leaves.forEach(function (leaf) {
+        leaf.element.setAttribute('fill', mixColor('#66BB6A', '#BFA77A', 1 - outcome.leafHealth));
+        leaf.element.setAttribute('stroke', mixColor('#43A047', '#8D6E63', 1 - outcome.leafHealth));
+        leaf.element.setAttribute('transform', 'rotate(' + (leaf.sign * 58 * (1 - outcome.leafHealth)).toFixed(1) + ' ' + leaf.baseX + ' ' + leaf.baseY + ')');
+      });
+      rootPaths.forEach(function (path) { path.setAttribute('stroke', mixColor('#8D6E63', '#C9C5C2', 1 - outcome.rootHealth)); });
+      var waterMoving = outcome.rootHealth > 0;
+      var waterTop = outcome.waterPasses ? 196 : 288;
+      waterLine.setAttribute('y2', waterTop + 10);
+      waterHead.setAttribute('d', 'M131,' + (waterTop + 12) + ' L140,' + (waterTop - 2) + ' L149,' + (waterTop + 12) + ' Z');
+      waterArrow.style.display = waterMoving ? '' : 'none';
+      waterArrow.setAttribute('opacity', outcome.rootHealth < 0.5 ? 0.45 : 1);
+      waterBlocked.style.display = outcome.waterPasses ? 'none' : '';
+      blockedWaterLabel.style.display = outcome.waterPasses ? 'none' : '';
+      var foodMoving = outcome.leafHealth > 0.5;
+      foodArrow.style.display = foodMoving ? '' : 'none';
+      foodBlocked.style.display = foodMoving ? '' : 'none';
+      blockedFoodLabel.style.display = foodMoving && outcome.swelling < 0.4 ? '' : 'none';
+      blockedFoodLabel.setAttribute('y', 262);
+
+      var leafState = outcome.leafHealth >= 1 ? 'fresh' : (outcome.leafHealth > 0 ? 'wilting' : 'dead');
+      statusLeaves.textContent = LEAF_TEXT[leafState];
+      if (depth === 'outer') {
+        statusAbove.textContent = ['No change yet.', 'Starting to swell.', 'Swollen. Food has collected here.', 'Swollen. Food has collected here.', 'Swollen.'][outcome.stage];
+        statusRoots.textContent = ['Alive.', 'Alive, but no food is reaching them.', 'Getting weaker. No food is reaching them.', 'Dying. They have had no food for weeks.', 'Dead.'][outcome.stage];
+        readout.innerHTML = [
+          'The ring has just been cut. The <strong>food-carrying tubes</strong> are removed at the ring. The <strong>water-carrying tubes</strong> are still there.',
+          '<strong>Water still passes</strong> the ring, so the leaves stay fresh and keep making food. The <strong>food cannot pass</strong> the ring.',
+          'Food from the leaves <strong>collects above the ring</strong>, so that part <strong>swells</strong>. The roots get no food.',
+          'The <strong>roots are dying</strong> because they get no food. Dying roots cannot absorb enough water, so the leaves start to wilt.',
+          'The roots have died, so the plant can no longer absorb water. <strong>The whole plant dies.</strong>'
+        ][outcome.stage];
+      } else {
+        statusAbove.textContent = 'No swelling.';
+        statusRoots.textContent = outcome.rootHealth >= 1 ? (weeks === 0 ? 'Alive.' : 'Alive, but no food is reaching them.') : (outcome.rootHealth > 0 ? 'Dying. No food is reaching them.' : 'Dead.');
+        readout.innerHTML = [
+          'The deeper cut has just been made. <strong>Both</strong> the food-carrying tubes and the water-carrying tubes are removed at the cut.',
+          '<strong>Water cannot pass</strong> the cut, so no water reaches the leaves. The leaves <strong>wilt within a few days</strong>.',
+          'The leaves have died from lack of water. <strong>The plant dies much sooner</strong> than the plant with only the outer ring removed.'
+        ][outcome.stage];
+      }
+    }
+    depthGroup.addEventListener('click', function (event) {
+      var button = event.target.closest ? event.target.closest('button') : null;
+      if (!button) { return; }
+      depth = button.getAttribute('data-depth');
+      setPressed(depthGroup, button);
+      render();
+    });
+    slider.addEventListener('input', render);
+    render();
+  }
+
+  /* =====================================================================
+     5. Parts of the circulatory system + pulse counter
+     ===================================================================== */
+  var HEART_PATH = 'M12 21C5 15.5 2.5 12 2.5 8.5 2.5 5.7 4.7 3.5 7.4 3.5c1.8 0 3.5 1 4.6 2.6 1.1-1.6 2.8-2.6 4.6-2.6 2.7 0 4.9 2.2 4.9 5 0 3.5-2.5 7-9.5 12.5z';
+  function startParts() {
+    var svgRoot = byId('parts-svg'), buttons = byId('parts-buttons'), readout = byId('parts-readout');
+    var SKIN = '#ECEFF1', RED = '#E53935', BLUE = '#3949AB';
+    var part = 'heart';
+    svgEl('line', { x1: 112, y1: 102, x2: 62, y2: 215, stroke: SKIN, 'stroke-width': 26, 'stroke-linecap': 'round' }, svgRoot);
+    svgEl('line', { x1: 188, y1: 102, x2: 238, y2: 215, stroke: SKIN, 'stroke-width': 26, 'stroke-linecap': 'round' }, svgRoot);
+    svgEl('line', { x1: 130, y1: 222, x2: 122, y2: 375, stroke: SKIN, 'stroke-width': 30, 'stroke-linecap': 'round' }, svgRoot);
+    svgEl('line', { x1: 170, y1: 222, x2: 178, y2: 375, stroke: SKIN, 'stroke-width': 30, 'stroke-linecap': 'round' }, svgRoot);
+    svgEl('rect', { x: 140, y: 70, width: 20, height: 24, fill: SKIN }, svgRoot);
+    svgEl('rect', { x: 105, y: 86, width: 90, height: 146, rx: 22, fill: SKIN }, svgRoot);
+    svgEl('circle', { cx: 150, cy: 46, r: 30, fill: SKIN }, svgRoot);
+    var vesselGroup = svgEl('g', { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svgRoot);
+    var redRoutes = ['M160,140 L147,118 L147,42', 'M160,140 L122,106 L64,206', 'M160,140 L184,106 L236,206', 'M160,150 L148,205 L128,236 L121,368', 'M160,150 L166,205 L172,236 L177,368'];
+    var blueRoutes = ['M166,142 L154,116 L154,42', 'M164,146 L128,112 L70,212', 'M166,142 L178,112 L230,212', 'M164,152 L154,207 L135,238 L128,368', 'M168,152 L172,205 L179,236 L184,368'];
+    var redPaths = redRoutes.map(function (d) { return svgEl('path', { d: d, stroke: RED, 'stroke-width': 3 }, vesselGroup); });
+    var bluePaths = blueRoutes.map(function (d) { return svgEl('path', { d: d, stroke: BLUE, 'stroke-width': 3 }, vesselGroup); });
+    var redFlow = createFlow(svgRoot, redPaths, { color: '#B71C1C', radius: 4, spacing: 55, speed: 38 });
+    var blueFlow = createFlow(svgRoot, bluePaths, { color: '#1A237E', radius: 4, spacing: 55, speed: 38, reverse: true });
+    var halo = svgEl('circle', { cx: 162, cy: 143, r: 30, fill: 'none', stroke: RED, 'stroke-width': 3, 'stroke-dasharray': '5 5' }, svgRoot);
+    var heartGroup = svgEl('g', { transform: 'translate(141,121) scale(1.75)' }, svgRoot);
+    var heartShape = svgEl('path', { d: HEART_PATH, fill: RED, stroke: '#B71C1C', 'stroke-width': 0.6 }, heartGroup);
+    heartShape.style.transformOrigin = '12px 12px';
+    svgEl('line', { x1: 190, y1: 132, x2: 236, y2: 84, stroke: '#8A8A8A', 'stroke-width': 1.2 }, svgRoot);
+    svgText(svgRoot, 240, 80, 'heart', { fill: '#1A1A1A', 'font-weight': 700 });
+    svgEl('circle', { cx: 64, cy: 206, r: 9, fill: 'none', stroke: '#1A1A1A', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, svgRoot);
+    svgText(svgRoot, 58, 250, 'pulse', { 'text-anchor': 'middle', 'font-size': 13 });
+    svgText(svgRoot, 244, 300, 'blood', { 'font-size': 13 });
+    svgText(svgRoot, 244, 316, 'vessels', { 'font-size': 13 });
+    svgEl('line', { x1: 240, y1: 300, x2: 188, y2: 300, stroke: '#8A8A8A', 'stroke-width': 1.2 }, svgRoot);
+
+    var TEXT = {
+      heart: '<strong>Heart.</strong> A muscular pump about the size of your fist. It <strong>pumps blood</strong> to all parts of the body. It beats all the time, even when you sleep.',
+      vessels: '<strong>Blood vessels.</strong> Tubes that <strong>carry blood</strong> from the heart to all parts of the body, and from all parts of the body back to the heart.',
+      blood: '<strong>Blood.</strong> Blood <strong>carries substances</strong> around the body: oxygen, digested food and water to all parts, and carbon dioxide away from them.'
+    };
+    function render() {
+      readout.innerHTML = TEXT[part];
+      halo.style.display = part === 'heart' ? '' : 'none';
+      heartGroup.setAttribute('opacity', part === 'heart' ? 1 : 0.55);
+      heartShape.style.animation = part === 'heart' && !reduceMotion ? 'heartBeat 0.9s ease-in-out infinite' : 'none';
+      vesselGroup.setAttribute('opacity', part === 'heart' ? 0.4 : 1);
+      redPaths.concat(bluePaths).forEach(function (path) { path.setAttribute('stroke-width', part === 'vessels' ? 5 : 3); });
+      redFlow.setVisible(part === 'blood');
+      blueFlow.setVisible(part === 'blood');
+    }
+    buttons.addEventListener('click', function (event) {
+      var button = event.target.closest ? event.target.closest('button') : null;
+      if (!button) { return; }
+      part = button.getAttribute('data-part');
+      setPressed(buttons, button);
+      render();
+    });
+    render();
+    addAnimator(svgRoot, function (seconds) {
+      if (part === 'blood' || reduceMotion) { redFlow.update(seconds); blueFlow.update(seconds); }
+    });
+  }
+
+  function startPulse() {
+    var tapButton = byId('pulse-tap'), tapText = byId('pulse-tap-text'), timeLabel = byId('pulse-time'), timerFill = byId('pulse-timer-fill');
+    var countLabel = byId('pulse-count'), rateLabel = byId('pulse-rate'), readout = byId('pulse-readout'), resetButton = byId('pulse-reset');
+    var DURATION = 10;
+    var beats = 0, startTime = null, timerId = null, finished = false;
+    function finish() {
+      finished = true;
+      window.clearInterval(timerId); timerId = null;
+      tapButton.disabled = true;
+      tapText.textContent = 'Done';
+      timeLabel.textContent = '0.0 s left';
+      timerFill.style.width = '100%';
+      var rate = models.pulseRate(beats, DURATION);
+      rateLabel.textContent = rate;
+      readout.className = 'readout is-accent';
+      readout.innerHTML = '<strong>' + beats + ' beats</strong> in 10 seconds × 6 = <strong>' + rate + ' beats per minute</strong>. Now jump on the spot for one minute and measure again. What changes?';
+    }
+    function updateTimer() {
+      var elapsed = (Date.now() - startTime) / 1000;
+      if (elapsed >= DURATION) { finish(); return; }
+      timeLabel.textContent = (DURATION - elapsed).toFixed(1) + ' s left';
+      timerFill.style.width = (elapsed / DURATION * 100).toFixed(1) + '%';
+    }
+    function reset() {
+      if (timerId) { window.clearInterval(timerId); timerId = null; }
+      beats = 0; startTime = null; finished = false;
+      tapButton.disabled = false;
+      tapText.textContent = 'Tap';
+      timeLabel.textContent = '10.0 s left';
+      timerFill.style.width = '0%';
+      countLabel.textContent = '0';
+      rateLabel.textContent = '–';
+      readout.className = 'readout';
+      readout.innerHTML = 'Beats in 10 seconds × 6 = beats in one minute.';
+    }
+    tapButton.addEventListener('click', function () {
+      if (finished) { return; }
+      if (startTime === null) { startTime = Date.now(); timerId = window.setInterval(updateTimer, 100); }
+      beats++;
+      countLabel.textContent = String(beats);
+      tapButton.classList.add('is-beat');
+      window.setTimeout(function () { tapButton.classList.remove('is-beat'); }, 120);
+    });
+    resetButton.addEventListener('click', reset);
+    reset();
+  }
+
+  /* =====================================================================
+     6. Blood circulation loop
+     ===================================================================== */
+  function startCirculation() {
+    var svgRoot = byId('circulation-svg'), stepList = byId('circulation-steps');
+    var nextButton = byId('circulation-next'), playButton = byId('circulation-play');
+    var RED = '#E53935', BLUE = '#3949AB';
+    var STEPS = [
+      { title: 'Lungs → heart', blood: 'oxygen', detail: 'In the lungs, the blood takes in oxygen. This <strong>oxygen-rich blood</strong> flows to the heart.', d: 'M272,104 C352,118 362,190 258,216' },
+      { title: 'Heart → all parts of the body', blood: 'oxygen', detail: 'The heart <strong>pumps</strong> the oxygen-rich blood to all parts of the body.', d: 'M236,264 C340,284 352,352 296,372' },
+      { title: 'All parts of the body → heart', blood: 'carbon', detail: 'The body parts take in oxygen from the blood and give out carbon dioxide. This <strong>carbon-dioxide-rich blood</strong> flows back to the heart.', d: 'M124,372 C68,352 80,284 184,264' },
+      { title: 'Heart → lungs', blood: 'carbon', detail: 'The heart pumps the carbon-dioxide-rich blood to the lungs. There, carbon dioxide is removed and oxygen is taken in again.', d: 'M162,216 C58,190 68,118 148,104' }
+    ];
+    var step = 0, progress = 0, playing = false, segmentsPlayed = 0, reducedTimer = null;
+
+    /* lungs */
+    var lungs = svgEl('g', {}, svgRoot);
+    svgEl('path', { d: 'M203,40 C180,36 150,62 146,100 C144,120 160,126 180,120 C198,114 204,100 203,80 Z', fill: '#F8BBD0', stroke: '#F06292', 'stroke-width': 2 }, lungs);
+    svgEl('path', { d: 'M217,40 C240,36 270,62 274,100 C276,120 260,126 240,120 C222,114 216,100 217,80 Z', fill: '#F8BBD0', stroke: '#F06292', 'stroke-width': 2 }, lungs);
+    svgEl('path', { d: 'M210,22 V60', stroke: '#F06292', 'stroke-width': 5, 'stroke-linecap': 'round' }, lungs);
+    svgText(svgRoot, 210, 16, 'LUNGS', { 'text-anchor': 'middle', 'font-weight': 700, fill: '#1A1A1A', 'font-size': 15 });
+    svgText(svgRoot, 348, 56, 'blood takes in', { 'text-anchor': 'middle', 'font-size': 13 });
+    svgText(svgRoot, 348, 73, 'oxygen here', { 'text-anchor': 'middle', 'font-size': 13 });
+    svgText(svgRoot, 70, 56, 'carbon dioxide', { 'text-anchor': 'middle', 'font-size': 13 });
+    svgText(svgRoot, 70, 73, 'is removed here', { 'text-anchor': 'middle', 'font-size': 13 });
+    /* body */
+    var body = svgEl('rect', { x: 86, y: 376, width: 248, height: 82, rx: 16, fill: '#FFF3E0', stroke: '#FFB74D', 'stroke-width': 2 }, svgRoot);
+    svgText(svgRoot, 210, 400, 'ALL PARTS OF THE BODY', { 'text-anchor': 'middle', 'font-weight': 700, fill: '#1A1A1A', 'font-size': 15 });
+    svgText(svgRoot, 210, 421, 'take in oxygen from the blood,', { 'text-anchor': 'middle', 'font-size': 13 });
+    svgText(svgRoot, 210, 439, 'give out carbon dioxide to the blood', { 'text-anchor': 'middle', 'font-size': 13 });
+    /* heart */
+    var heartGroup = svgEl('g', { transform: 'translate(154.8,179.8) scale(4.6)' }, svgRoot);
+    svgEl('path', { d: HEART_PATH, fill: '#EF9A9A', stroke: '#E57373', 'stroke-width': 0.6 }, heartGroup);
+    /* vessels */
+    var segments = STEPS.map(function (stepConfig) {
+      var colour = stepConfig.blood === 'oxygen' ? RED : BLUE;
+      var path = svgEl('path', { d: stepConfig.d, fill: 'none', stroke: colour, 'stroke-width': 11, 'stroke-linecap': 'round' }, svgRoot);
+      var length = path.getTotalLength();
+      var end = path.getPointAtLength(length), before = path.getPointAtLength(length - 6);
+      var angle = Math.atan2(end.y - before.y, end.x - before.x) * 180 / Math.PI;
+      var head = svgEl('path', { d: 'M-4,-13 L16,0 L-4,13 Z', fill: colour, transform: 'translate(' + end.x.toFixed(1) + ',' + end.y.toFixed(1) + ') rotate(' + angle.toFixed(1) + ')' }, svgRoot);
+      return { path: path, head: head, length: length, colour: colour };
+    });
+    svgText(svgRoot, 210, 223, 'HEART', { 'text-anchor': 'middle', 'font-weight': 700, fill: '#1A1A1A', 'font-size': 15 });
+    svgText(svgRoot, 210, 240, 'pumps blood', { 'text-anchor': 'middle', 'font-size': 12.5, fill: '#1A1A1A' });
+    /* side labels */
+    svgEl('rect', { x: 286, y: 233, width: 12, height: 12, rx: 3, fill: RED }, svgRoot);
+    svgText(svgRoot, 303, 244, 'oxygen-rich blood', { 'font-size': 13, fill: '#1A1A1A', 'font-weight': 700 });
+    svgEl('rect', { x: 4, y: 228, width: 12, height: 12, rx: 3, fill: BLUE }, svgRoot);
+    svgText(svgRoot, 21, 239, 'carbon-dioxide-rich', { 'font-size': 13, fill: '#1A1A1A', 'font-weight': 700 });
+    svgText(svgRoot, 21, 255, 'blood', { 'font-size': 13, fill: '#1A1A1A', 'font-weight': 700 });
+    var cell = svgEl('circle', { r: 10, stroke: '#FFFFFF', 'stroke-width': 3 }, svgRoot);
+
+    var stepButtons = STEPS.map(function (stepConfig, index) {
+      var item = htmlEl('li', '', null, stepList);
+      var button = htmlEl('button', 'step-button', '<span class="step-number">' + (index + 1) + '</span><span><span class="step-title">' + stepConfig.title + '</span><span class="step-detail">' + stepConfig.detail + '</span></span>', item);
+      button.type = 'button';
+      button.setAttribute('data-blood', stepConfig.blood);
+      button.setAttribute('data-step', index);
+      button.addEventListener('click', function () { stopPlaying(); setStep(index); });
+      return button;
+    });
+    function placeCell() {
+      var segment = segments[step];
+      var point = segment.path.getPointAtLength(clamp(progress, 0, 1) * segment.length);
+      cell.setAttribute('cx', point.x.toFixed(1));
+      cell.setAttribute('cy', point.y.toFixed(1));
+      cell.setAttribute('fill', segment.colour === RED ? '#B71C1C' : '#1A237E');
+    }
+    function setStep(newStep) {
+      step = ((newStep % 4) + 4) % 4;
+      progress = reduceMotion ? 0.5 : 0;
+      segments.forEach(function (segment, index) {
+        segment.path.setAttribute('stroke-width', index === step ? 15 : 9);
+        segment.path.setAttribute('opacity', index === step ? 1 : 0.8);
+        segment.head.setAttribute('opacity', index === step ? 1 : 0.8);
+      });
+      stepButtons.forEach(function (button, index) { button.setAttribute('aria-pressed', index === step ? 'true' : 'false'); });
+      var stage = models.bloodStage(step);
+      body.setAttribute('stroke-width', stage.from === 'body' || stage.to === 'body' ? 3.5 : 2);
+      placeCell();
+    }
+    function stopPlaying() {
+      playing = false;
+      playButton.innerHTML = '&#9654; Play journey';
+      if (reducedTimer) { window.clearInterval(reducedTimer); reducedTimer = null; }
+    }
+    nextButton.addEventListener('click', function () { stopPlaying(); setStep(step + 1); });
+    playButton.addEventListener('click', function () {
+      if (playing) { stopPlaying(); return; }
+      playing = true; segmentsPlayed = 0;
+      playButton.innerHTML = '&#10073;&#10073; Pause';
+      setStep(0);
+      if (reduceMotion) {
+        reducedTimer = window.setInterval(function () {
+          segmentsPlayed++;
+          if (segmentsPlayed >= 4) { stopPlaying(); setStep(0); return; }
+          setStep(step + 1);
+        }, 2600);
+      }
+    });
+    setStep(0);
+    addAnimator(svgRoot, function (seconds, delta) {
+      if (reduceMotion) { return; }
+      progress += delta / 2.6;
+      if (progress >= 1) {
+        if (playing) {
+          segmentsPlayed++;
+          if (segmentsPlayed >= 4) { stopPlaying(); setStep(0); return; }
+          setStep(step + 1);
+        } else {
+          progress = 0;
+        }
+      }
+      placeCell();
+    });
+  }
+
+  /* =====================================================================
+     7. Exercise and heart rate
+     ===================================================================== */
+  function startExercise() {
+    var levelSlider = byId('exercise-level'), levelValue = byId('exercise-level-value');
+    var minuteSlider = byId('exercise-minute'), minuteValue = byId('exercise-minute-value');
+    var heartLabel = byId('exercise-heart-rate'), breathingLabel = byId('exercise-breathing-rate'), heartIcon = byId('exercise-heart');
+    var readout = byId('exercise-readout'), chart = byId('exercise-chart'), tableHolder = byId('exercise-table');
+    var LEFT = 58, RIGHT = 404, TOP = 36, BOTTOM = 214, MIN_RATE = 60, MAX_RATE = 200;
+    function xFor(minute) { return LEFT + (RIGHT - LEFT) * minute / 12; }
+    function yFor(rate) { return BOTTOM - (BOTTOM - TOP) * (rate - MIN_RATE) / (MAX_RATE - MIN_RATE); }
+
+    var band = svgEl('rect', { x: xFor(2), y: TOP, width: xFor(6) - xFor(2), height: BOTTOM - TOP, fill: '#E3F2FD' }, chart);
+    var bandLabel = svgText(chart, xFor(4), TOP + 17, '', { 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: '#1A1A1A' });
+    svgText(chart, xFor(1), TOP + 17, 'rest', { 'text-anchor': 'middle', 'font-size': 13.5 });
+    svgText(chart, xFor(9), TOP + 17, 'rest', { 'text-anchor': 'middle', 'font-size': 13.5 });
+    [60, 100, 140, 180].forEach(function (rate) {
+      svgEl('line', { x1: LEFT, x2: RIGHT, y1: yFor(rate), y2: yFor(rate), stroke: rate === 60 ? '#B0B0AB' : '#E8E8E4', 'stroke-width': 1 }, chart);
+      svgText(chart, LEFT - 8, yFor(rate) + 5, String(rate), { 'text-anchor': 'end', 'font-size': 13.5, fill: '#5C5C5C' });
+    });
+    for (var minute = 0; minute <= 12; minute += 2) {
+      svgEl('line', { x1: xFor(minute), x2: xFor(minute), y1: BOTTOM, y2: BOTTOM + 5, stroke: '#B0B0AB', 'stroke-width': 1 }, chart);
+      svgText(chart, xFor(minute), BOTTOM + 21, String(minute), { 'text-anchor': 'middle', 'font-size': 13.5, fill: '#5C5C5C' });
+    }
+    svgText(chart, (LEFT + RIGHT) / 2, 264, 'Time (minutes)', { 'text-anchor': 'middle', 'font-size': 14 });
+    svgText(chart, 16, (TOP + BOTTOM) / 2, 'Heart rate (beats per minute)', { 'text-anchor': 'middle', 'font-size': 14, transform: 'rotate(-90 16 ' + ((TOP + BOTTOM) / 2) + ')' });
+    var crosshair = svgEl('line', { y1: 28, y2: BOTTOM, stroke: '#8A8A8A', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, chart);
+    var line = svgEl('path', { fill: 'none', stroke: '#E53935', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, chart);
+    var marker = svgEl('circle', { r: 6, fill: '#E53935', stroke: '#FFFFFF', 'stroke-width': 2 }, chart);
+    var markerLabelBack = svgEl('rect', { height: 24, rx: 6, fill: '#1A1A1A' }, chart);
+    var markerLabel = svgText(chart, 0, 0, '', { 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: '#FFFFFF' });
+    var hitArea = svgEl('rect', { x: LEFT - 10, y: TOP, width: RIGHT - LEFT + 20, height: BOTTOM - TOP + 10, fill: 'transparent', style: 'cursor:crosshair' }, chart);
+
+    function render() {
+      var level = Number(levelSlider.value), selectedMinute = Number(minuteSlider.value);
+      var activity = ACTIVITY[level];
+      levelValue.textContent = activity.name;
+      levelSlider.setAttribute('aria-valuetext', activity.name);
+      minuteValue.textContent = 'minute ' + selectedMinute;
+      bandLabel.textContent = activity.name.toLowerCase();
+      band.setAttribute('fill', level === 0 ? '#F3F3F0' : '#E3F2FD');
+      var d = '';
+      for (var m = 0; m <= 12.001; m += 0.1) {
+        var exact = activityCurve(ACTIVITY[0].heart, activity.heart, m);
+        d += (m === 0 ? 'M' : ' L') + xFor(m).toFixed(1) + ',' + yFor(exact).toFixed(1);
+      }
+      line.setAttribute('d', d);
+      var heartRate = models.heartRateAt(level, selectedMinute), breathingRate = models.breathingRateAt(level, selectedMinute);
+      var markerX = xFor(selectedMinute), markerY = yFor(heartRate);
+      crosshair.setAttribute('x1', markerX); crosshair.setAttribute('x2', markerX);
+      marker.setAttribute('cx', markerX); marker.setAttribute('cy', markerY);
+      var labelText = heartRate + ' beats per minute';
+      var labelWidth = labelText.length * 7.4 + 16;
+      var labelX = clamp(markerX, LEFT + labelWidth / 2, RIGHT - labelWidth / 2);
+      var labelY = 22;
+      markerLabel.textContent = labelText;
+      markerLabel.setAttribute('x', labelX); markerLabel.setAttribute('y', labelY);
+      markerLabelBack.setAttribute('x', labelX - labelWidth / 2); markerLabelBack.setAttribute('y', labelY - 17); markerLabelBack.setAttribute('width', labelWidth);
+      heartLabel.textContent = heartRate;
+      breathingLabel.textContent = breathingRate;
+      heartIcon.style.animation = reduceMotion ? 'none' : 'heartBeat ' + (60 / heartRate).toFixed(2) + 's ease-in-out infinite';
+      var message;
+      if (level === 0) {
+        message = '<strong>Sitting the whole time.</strong> The muscles need only a little energy, so the heart rate stays at the resting rate of about 80 beats per minute.';
+      } else if (selectedMinute <= 2) {
+        message = '<strong>Resting before the activity.</strong> The heart beats at its resting rate. Move the “Read the graph at” slider forward to see what happens next.';
+      } else if (selectedMinute <= 6) {
+        message = '<strong>' + activity.name + '.</strong> The muscles work harder and need more energy. They need <strong>more oxygen and digested food</strong>, so the heart beats faster and breathing becomes faster. More carbon dioxide is removed too.';
+      } else {
+        message = '<strong>Resting after ' + activity.name.toLowerCase() + '.</strong> The muscles need less energy now, so the heart rate and breathing rate slowly return to the resting rate.';
+      }
+      readout.innerHTML = message;
+      var rowMinutes = '<tr><th scope="row">Minute</th>', rowRates = '<tr><th scope="row">Heart rate</th>';
+      for (var t = 0; t <= 12; t += 2) { rowMinutes += '<td>' + t + '</td>'; rowRates += '<td>' + models.heartRateAt(level, t) + '</td>'; }
+      tableHolder.innerHTML = '<table>' + rowMinutes + '</tr>' + rowRates + '</tr></table>';
+    }
+    function pointerToMinute(event) {
+      var box = chart.getBoundingClientRect();
+      if (!box.width) { return; }
+      var viewX = (event.clientX - box.left) / box.width * 420;
+      var value = clamp(Math.round((viewX - LEFT) / (RIGHT - LEFT) * 12 * 2) / 2, 0, 12);
+      minuteSlider.value = value;
+      render();
+    }
+    var dragging = false;
+    hitArea.addEventListener('pointerdown', function (event) { dragging = true; pointerToMinute(event); });
+    hitArea.addEventListener('pointermove', function (event) { if (dragging || event.pointerType === 'mouse') { pointerToMinute(event); } });
+    window.addEventListener('pointerup', function () { dragging = false; });
+    window.addEventListener('pointercancel', function () { dragging = false; });
+    levelSlider.addEventListener('input', render);
+    minuteSlider.addEventListener('input', render);
+    render();
+  }
+
+  function startOrder() {
+    var list = byId('order-list'), checkButton = byId('order-check'), feedback = byId('order-feedback');
+    var STEPS = [
+      'During exercise, the muscles work harder and need more energy.',
+      'The muscles need more oxygen and digested food to release more energy.',
+      'The heart beats faster to pump blood to the muscles at a faster rate.',
+      'More oxygen and digested food reach the muscles, and more carbon dioxide is carried away.',
+      'After the exercise, the heart rate slowly returns to the resting rate.'
+    ];
+    var order = [2, 4, 0, 3, 1];
+    var solved = false;
+    function render(showMarks) {
+      list.innerHTML = '';
+      order.forEach(function (stepIndex, position) {
+        var item = htmlEl('li', 'order-item', null, list);
+        if (showMarks) { item.classList.add(stepIndex === position ? 'is-right' : 'is-misplaced'); }
+        htmlEl('span', '', STEPS[stepIndex], item);
+        var buttons = htmlEl('span', 'order-buttons', null, item);
+        var up = htmlEl('button', '', '&#9650;', buttons), down = htmlEl('button', '', '&#9660;', buttons);
+        up.type = 'button'; down.type = 'button';
+        up.setAttribute('aria-label', 'Move step ' + (position + 1) + ' up');
+        down.setAttribute('aria-label', 'Move step ' + (position + 1) + ' down');
+        up.disabled = position === 0 || solved;
+        down.disabled = position === order.length - 1 || solved;
+        up.addEventListener('click', function () { move(position, -1); });
+        down.addEventListener('click', function () { move(position, 1); });
+      });
+    }
+    function move(position, change) {
+      var target = position + change;
+      if (target < 0 || target >= order.length || solved) { return; }
+      var held = order[position]; order[position] = order[target]; order[target] = held;
+      feedback.innerHTML = '';
+      render(false);
+      var focusButton = list.children[target].querySelectorAll('button')[change < 0 ? 0 : 1];
+      if (focusButton && !focusButton.disabled) { focusButton.focus(); } else { var other = list.children[target].querySelectorAll('button')[change < 0 ? 1 : 0]; if (other) { other.focus(); } }
+    }
+    checkButton.addEventListener('click', function () {
+      var correctCount = 0;
+      order.forEach(function (stepIndex, position) { if (stepIndex === position) { correctCount++; } });
+      if (correctCount === order.length) {
+        solved = true;
+        checkButton.disabled = true;
+        render(true);
+        feedback.innerHTML = feedbackHtml(true, '<strong>That is the full explanation.</strong> In an exam, remember to mention both what the muscles need more of (oxygen and digested food) and why (to release more energy).');
+      } else {
+        render(true);
+        feedback.innerHTML = feedbackHtml(false, '<strong>' + correctCount + ' of 5 steps are in the right place.</strong> Start with what the muscles are doing, then what they need, then what the heart does about it.');
+      }
+    });
+    render(false);
+  }
+
+  /* =====================================================================
+     8. Systems sorter
+     ===================================================================== */
+  function startSystemSorter() {
+    createSorter(byId('system-sorter'), {
+      bins: [
+        { id: 'respiratory', label: 'Respiratory system' },
+        { id: 'digestive', label: 'Digestive system' },
+        { id: 'circulatory', label: 'Circulatory system' }
+      ],
+      cards: [
+        { id: 'pumps-blood', text: 'The heart pumps blood', why: 'The heart is part of the circulatory system.', hint: 'Which system has the heart, blood vessels and blood?' },
+        { id: 'takes-oxygen', text: 'Takes in oxygen from the air', why: 'The respiratory system takes in oxygen when we breathe in.', hint: 'Which system has the nose, windpipe and lungs?' },
+        { id: 'breaks-food', text: 'Breaks down food into simpler substances', why: 'This is digestion, the job of the digestive system.', hint: 'Which system has the mouth, stomach and intestines?' },
+        { id: 'transports', text: 'Transports oxygen and digested food to all parts of the body', why: 'Transport is the job of the circulatory system.', hint: 'Which system is the transport system of the body?' },
+        { id: 'removes-carbon-dioxide', text: 'Removes carbon dioxide from the body when we breathe out', why: 'Carbon dioxide leaves the body through the lungs.', hint: 'Carbon dioxide leaves the body in the air we breathe out. Which system is that?' },
+        { id: 'food-into-blood', text: 'Digested food passes from here into the blood', why: 'Digested food passes from the digestive system into the blood, mainly at the small intestine.', hint: 'Where is the food digested?' }
+      ],
+      answerFor: models.systemFor,
+      doneMessage: 'The respiratory system supplies oxygen, the digestive system supplies digested food, and the circulatory system transports both to all parts of the body.'
+    });
+  }
+
+  /* =====================================================================
+     Check yourself quiz
+     ===================================================================== */
+  var QUIZ = [
+    {
+      question: '1. A white carnation is placed in blue-coloured water. After a day, its petals turn blue. What does this show?',
+      options: [
+        { text: 'Food-carrying tubes carry food from the petals to the roots.', why: 'The colour moved up from the water, not down from the petals.' },
+        { text: 'Water-carrying tubes carry water up the stem to all parts of the plant.', correct: true, why: 'The coloured water travelled up the water-carrying tubes in the stem to the petals.' },
+        { text: 'The petals absorb blue colour from the air.', why: 'The colour is in the water, not in the air.' }
+      ]
+    },
+    {
+      question: '2. In which direction does food travel in the food-carrying tubes?',
+      options: [
+        { text: 'Only upwards, from the roots to the leaves.', why: 'That describes water and mineral salts in the water-carrying tubes.' },
+        { text: 'Only downwards, from the leaves to the roots.', why: 'Food also travels up to parts above the leaves, such as flowers, fruits and growing tips.' },
+        { text: 'From the leaves to all parts of the plant.', correct: true, why: 'Food made in the leaves is carried both up and down to all parts of the plant.' }
+      ]
+    },
+    {
+      question: '3. A ring of the outer part of a stem is removed. Weeks later the leaves are still green and fresh. Why?',
+      options: [
+        { text: 'The water-carrying tubes were not removed, so water still reaches the leaves.', correct: true, why: 'Water-carrying tubes are deeper inside the stem, so they are still there to carry water to the leaves.' },
+        { text: 'The leaves do not need water.', why: 'Leaves need water. Without water they would wilt.' },
+        { text: 'The food-carrying tubes carry water to the leaves instead.', why: 'Food-carrying tubes carry food. Besides, they were removed at the ring.' }
+      ]
+    },
+    {
+      question: '4. The same plant dies after a longer time. What is the correct explanation?',
+      options: [
+        { text: 'The leaves could not get water, so they could not make food.', why: 'The water-carrying tubes were not removed, so the leaves still received water at first.' },
+        { text: 'The roots got no food and died, so the plant could no longer absorb water.', correct: true, why: 'Food could not pass the ring to reach the roots. The roots died, so no water was absorbed and the whole plant died.' },
+        { text: 'Too much food collected in the roots.', why: 'Food could not get past the ring, so it collected above the ring, not in the roots.' }
+      ]
+    },
+    {
+      question: '5. Which shows the correct path of oxygen-rich blood?',
+      options: [
+        { text: 'body parts → heart → lungs', why: 'That is the path of carbon-dioxide-rich blood.' },
+        { text: 'lungs → body parts → heart', why: 'Blood from the lungs goes to the heart first. The heart then pumps it to the body parts.' },
+        { text: 'lungs → heart → body parts', correct: true, why: 'Oxygen-rich blood flows from the lungs to the heart, and the heart pumps it to all parts of the body.' }
+      ]
+    },
+    {
+      question: '6. Mei runs up four flights of stairs. Both her breathing rate and her heart rate increase. Why does her breathing rate increase?',
+      options: [
+        { text: 'To take in more oxygen and remove more carbon dioxide.', correct: true, why: 'Her muscles need more oxygen to release more energy and produce more carbon dioxide, which must be removed.' },
+        { text: 'To cool down her blood.', why: 'Breathing faster is about exchanging gases. Think about which gases the muscles need and produce.' },
+        { text: 'To digest her food faster.', why: 'Breathing does not digest food. That is the job of the digestive system.' }
+      ]
+    },
+    {
+      question: '7. How does digested food reach the muscles in your arm?',
+      options: [
+        { text: 'It moves along the bones from the stomach.', why: 'Bones do not transport food.' },
+        { text: 'It passes into the blood and is carried there in the blood vessels.', correct: true, why: 'Digested food passes into the blood, and the circulatory system transports it to all parts of the body.' },
+        { text: 'It is carried there by the air we breathe in.', why: 'The air we breathe in supplies oxygen, not digested food.' }
+      ]
+    },
+    {
+      question: '8. Which statement is true for BOTH the plant transport system and the human circulatory system?',
+      options: [
+        { text: 'A heart pumps substances around.', why: 'Plants do not have a heart.' },
+        { text: 'Substances travel in one direction only, upwards.', why: 'Food in plants travels up and down, and blood in humans circulates round the body.' },
+        { text: 'It carries substances such as water and food to all parts.', correct: true, why: 'Both systems transport substances that the living thing needs to all its parts.' }
+      ]
+    }
+  ];
+  function startQuiz() {
+    var list = byId('quiz-list'), scoreValue = byId('quiz-score-value'), scoreNote = byId('quiz-score-note'), restartButton = byId('quiz-restart');
+    var answered = 0, firstTryScore = 0;
+    function showScore() {
+      scoreValue.textContent = firstTryScore + ' / ' + QUIZ.length;
+      if (answered < QUIZ.length) {
+        scoreNote.textContent = answered === 0 && saved.quizBest !== null
+          ? 'Your best score so far: ' + saved.quizBest + ' / ' + QUIZ.length + '. Answer all 8 questions to try again.'
+          : 'Answered ' + answered + ' of ' + QUIZ.length + ' questions.';
+      } else {
+        if (saved.quizBest === null || firstTryScore > saved.quizBest) { saved.quizBest = firstTryScore; }
+        saved.done['check-yourself'] = true;
+        saveProgress();
+        refreshProgress();
+        scoreNote.textContent = firstTryScore === QUIZ.length ? 'Full marks on the first try. Excellent work!'
+          : (firstTryScore >= 6 ? 'Well done. Go back to the parts you missed, then try again.' : 'Keep going. Revisit the parts above, then try the quiz again.');
+      }
+    }
+    function build() {
+      list.innerHTML = '';
+      answered = 0; firstTryScore = 0;
+      QUIZ.forEach(function (question, index) {
+        var wrapper = htmlEl('div', 'quiz-item', null, list);
+        var card = htmlEl('div', 'quick-check', null, wrapper);
+        card.setAttribute('data-quiz', index);
+        createQuickCheck(card, { label: 'Question ' + (index + 1) + ' of ' + QUIZ.length, question: question.question.replace(/^\d+\.\s*/, ''), options: question.options }, function (firstTry) {
+          answered++;
+          if (firstTry) { firstTryScore++; }
+          showScore();
+        });
+      });
+      showScore();
+    }
+    restartButton.addEventListener('click', function () {
+      build();
+      var top = byId('check-yourself');
+      if (top && top.scrollIntoView) { top.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
+    });
+    build();
+  }
+
+  /* =====================================================================
+     Page furniture: quick checks, nav, tooltips, print
+     ===================================================================== */
+  function startQuickChecks() {
+    var holders = document.querySelectorAll('.quick-check[data-check]');
+    for (var i = 0; i < holders.length; i++) {
+      (function (holder) {
+        var sectionId = holder.getAttribute('data-check');
+        var config = QUICK_CHECKS[sectionId];
+        if (!config) { return; }
+        createQuickCheck(holder, config, function () { markDone(sectionId); });
+      })(holders[i]);
+    }
+  }
+  function startNav() {
+    var chipStrip = byId('section-chips');
+    var chips = chipStrip.querySelectorAll('.chip');
+    function setCurrent(sectionId) {
+      for (var i = 0; i < chips.length; i++) {
+        var isCurrent = chips[i].getAttribute('data-target') === sectionId;
+        chips[i].classList.toggle('is-current', isCurrent);
+        if (isCurrent) { chips[i].setAttribute('aria-current', 'true'); } else { chips[i].removeAttribute('aria-current'); }
+        if (isCurrent && chipStrip.scrollWidth > chipStrip.clientWidth) {
+          var left = chips[i].offsetLeft - (chipStrip.clientWidth - chips[i].offsetWidth) / 2;
+          try { chipStrip.scrollTo({ left: left, behavior: reduceMotion ? 'auto' : 'smooth' }); } catch (error) { chipStrip.scrollLeft = left; }
+        }
+      }
+    }
+    var sections = document.querySelectorAll('[data-section]');
+    var queued = false, currentId = null;
+    function update() {
+      queued = false;
+      var line = window.innerHeight * 0.4, found = null;
+      for (var j = 0; j < sections.length; j++) {
+        if (sections[j].getBoundingClientRect().top <= line) { found = sections[j].id; }
+      }
+      if (sections.length && window.innerHeight + window.pageYOffset >= document.documentElement.scrollHeight - 4) { found = sections[sections.length - 1].id; }
+      if (found !== currentId) { currentId = found; setCurrent(found); }
+    }
+    window.addEventListener('scroll', function () {
+      if (!queued) { queued = true; (window.requestAnimationFrame || window.setTimeout)(update); }
+    }, { passive: true });
+    update();
+    /* A link that lands on #section jumps there at once; smooth scrolling starts only afterwards. */
+    window.setTimeout(function () { if (!reduceMotion) { document.documentElement.classList.add('is-smooth'); } }, 900);
+  }
+  function startTooltips() {
+    var pop = htmlEl('div', 'tip-pop', null, document.body);
+    pop.setAttribute('role', 'tooltip');
+    pop.id = 'term-tooltip';
+    pop.hidden = true;
+    var openTerm = null;
+    function close() {
+      if (openTerm) { openTerm.setAttribute('aria-expanded', 'false'); openTerm.removeAttribute('aria-describedby'); }
+      openTerm = null; pop.hidden = true;
+    }
+    function open(term) {
+      close();
+      openTerm = term;
+      pop.textContent = term.getAttribute('data-tip');
+      pop.hidden = false;
+      term.setAttribute('aria-expanded', 'true');
+      term.setAttribute('aria-describedby', 'term-tooltip');
+      var box = term.getBoundingClientRect();
+      var pageWidth = document.documentElement.clientWidth;
+      var popWidth = Math.min(260, pageWidth - 16);
+      pop.style.width = popWidth + 'px';
+      var left = clamp(box.left + box.width / 2 - popWidth / 2, 8, pageWidth - popWidth - 8);
+      pop.style.left = (left + window.pageXOffset) + 'px';
+      pop.style.top = (box.bottom + window.pageYOffset + 8) + 'px';
+    }
+    var terms = document.querySelectorAll('.term[data-tip]');
+    for (var i = 0; i < terms.length; i++) {
+      terms[i].setAttribute('aria-expanded', 'false');
+      terms[i].addEventListener('click', function (event) {
+        event.stopPropagation();
+        if (openTerm === event.currentTarget) { close(); } else { open(event.currentTarget); }
+      });
+      terms[i].addEventListener('blur', close);
+    }
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { close(); } });
+    window.addEventListener('resize', close);
+  }
+  function startPrint() {
+    var button = byId('print-button');
+    if (button) { button.addEventListener('click', function () { window.print(); }); }
+  }
+
+  /* =====================================================================
+     Start everything (each widget on its own, so one failure cannot stop the page)
+     ===================================================================== */
+  startWidget('progress', refreshProgress);
+  startWidget('quick-checks', startQuickChecks);
+  startWidget('roots', startRoots);
+  startWidget('dye', startDye);
+  startWidget('flow', startFlow);
+  startWidget('tube-sorter', startTubeSorter);
+  startWidget('ring', startRing);
+  startWidget('parts', startParts);
+  startWidget('pulse', startPulse);
+  startWidget('circulation', startCirculation);
+  startWidget('exercise', startExercise);
+  startWidget('order', startOrder);
+  startWidget('system-sorter', startSystemSorter);
+  startWidget('quiz', startQuiz);
+  startWidget('nav', startNav);
+  startWidget('tooltips', startTooltips);
+  startWidget('print', startPrint);
+  if (!reduceMotion && window.requestAnimationFrame) { window.requestAnimationFrame(animationFrame); }
+})();
+</script>
+</body>
+</html>

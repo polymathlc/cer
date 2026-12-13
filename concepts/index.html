@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Science Concept Apps · Polymath Learning Centre</title>
+<meta name="description" content="Interactive Primary Science concept apps from Polymath Learning Centre, topic by topic in the order schools teach them.">
+<style>
+  :root { --ink:#1f2a37; --muted:#5b6777; --line:#e3e8ef; --bg:#f6f8fb; --card:#fff; --blue:#2563eb; --p4:#0d9488; --p5:#2563eb; --p6:#7c3aed; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; font-family:"Century Gothic", CenturyGothic, AppleGothic, "Avenir Next", Avenir, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; }
+  header { max-width: 980px; margin: 0 auto; padding: 40px 22px 10px; }
+  .brand { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: clamp(26px, 5vw, 38px); margin: 8px 0 6px; }
+  header p { color: var(--muted); margin: 0; max-width: 640px; }
+  main { max-width: 980px; margin: 0 auto; padding: 10px 22px 60px; }
+  .level { margin-top: 34px; }
+  .level h2 { font-size: 20px; margin: 0 0 4px; display:flex; align-items:center; gap:10px; }
+  .pill { font-size: 12px; font-weight: 700; color:#fff; border-radius: 999px; padding: 3px 10px; }
+  .level p.note { color: var(--muted); margin: 0 0 14px; font-size: 14px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  a.card { display:block; text-decoration:none; color:inherit; background:var(--card); border:1px solid var(--line); border-radius: 16px; padding: 20px 20px 18px; transition: transform .15s, box-shadow .15s; }
+  a.card:hover, a.card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(31,42,55,.08); outline: none; }
+  .num { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .06em; }
+  .card h3 { margin: 6px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .soon { background: transparent; border: 1px dashed var(--line); border-radius: 16px; padding: 18px 20px; color: var(--muted); font-size: 14px; }
+  footer { text-align:center; color: var(--muted); font-size: 13px; padding: 20px 0 40px; }
+  @media (prefers-reduced-motion: reduce) { a.card { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Polymath Learning Centre</div>
+  <h1>Science Concept Apps</h1>
+  <p>Explore each Primary Science topic by doing: drag, test, predict and check. Topics are listed in the order schools teach them.</p>
+</header>
+<main id="levels"></main>
+<footer>Polymath Learning Centre · polymathlc.com.sg · v1.0.0</footer>
+<script>
+  // One entry per app, in teaching order. A level with no apps yet shows "coming soon".
+  var CONCEPT_APPS = {
+    P5: [
+      { slug: 'plant-reproduction', title: 'Reproduction in Plants', blurb: 'Flowers, pollination, fertilisation, fruits, seed dispersal, germination and spores.' },
+      { slug: 'human-reproduction', title: 'Reproduction in Humans', blurb: 'Reproductive cells and organs, fertilisation, development in the womb and inheritance.' },
+      { slug: 'water-cycle', title: 'Water and Its Changes of State', blurb: 'Melting, freezing, boiling, evaporation, condensation and the water cycle.' },
+      { slug: 'transport-systems', title: 'Transport Systems in Plants and Humans', blurb: 'Water-carrying and food-carrying tubes, the heart, blood and blood vessels.' },
+      { slug: 'respiratory-systems', title: 'Respiratory Systems in Humans and Plants', blurb: 'Breathing, gaseous exchange, inhaled and exhaled air, gills, breathing holes and leaf openings.' },
+      { slug: 'electrical-systems', title: 'Electrical Systems', blurb: 'Closed circuits, conductors and insulators, series and parallel circuits, and safety.' }
+    ],
+    P6: [],
+    P4: []
+  };
+  var LEVELS = [
+    { key: 'P4', name: 'Primary 4', color: 'var(--p4)' },
+    { key: 'P5', name: 'Primary 5', color: 'var(--p5)' },
+    { key: 'P6', name: 'Primary 6', color: 'var(--p6)' }
+  ];
+  var root = document.getElementById('levels');
+  LEVELS.forEach(function (lv) {
+    var apps = CONCEPT_APPS[lv.key] || [];
+    var sec = document.createElement('section');
+    sec.className = 'level'; sec.id = lv.key.toLowerCase();
+    var h = document.createElement('h2');
+    var pill = document.createElement('span'); pill.className = 'pill'; pill.style.background = lv.color; pill.textContent = lv.key;
+    h.appendChild(pill); h.appendChild(document.createTextNode(lv.name));
+    sec.appendChild(h);
+    if (!apps.length) {
+      var s = document.createElement('div'); s.className = 'soon'; s.textContent = 'Coming soon.';
+      sec.appendChild(s);
+    } else {
+      var grid = document.createElement('div'); grid.className = 'grid';
+      apps.forEach(function (a, i) {
+        var c = document.createElement('a'); c.className = 'card'; c.href = lv.key.toLowerCase() + '/' + a.slug + '/';
+        var n = document.createElement('div'); n.className = 'num'; n.textContent = 'TOPIC ' + (i + 1);
+        var t = document.createElement('h3'); t.textContent = a.title;
+        var p = document.createElement('p'); p.textContent = a.blurb;
+        c.appendChild(n); c.appendChild(t); c.appendChild(p); grid.appendChild(c);
+      });
+      sec.appendChild(grid);
+    }
+    root.appendChild(sec);
+  });
+  // P5 is the first level built; show it first.
+  var p5 = document.getElementById('p5'); if (p5) root.insertBefore(p5, root.firstChild);
+</script>
+</body>
+</html>

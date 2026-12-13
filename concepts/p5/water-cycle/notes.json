@@ -1,0 +1,103 @@
+{
+  "slug": "water-cycle",
+  "level": "P5",
+  "title": "Water and Its Changes of State",
+  "cerTopic": "Water and its 3 States",
+  "tagline": "Give water heat or take heat away, and it changes between ice, water and water vapour.",
+  "notes": [
+    {
+      "heading": "Three states of water",
+      "points": [
+        "Water exists as a **solid** (ice), a **liquid** (water) and a **gas** (**water vapour**).",
+        "**Water vapour cannot be seen.** Clouds, mist and the white \"steam\" we see are **tiny water droplets** (liquid)."
+      ],
+      "inApp": "Section 1: drag the temperature slider, then sort the cards into solid, liquid or gas."
+    },
+    {
+      "heading": "Heat and changes of state",
+      "points": [
+        "**Gains heat:** **melting** (ice to water), **boiling** and **evaporation** (water to water vapour).",
+        "**Loses heat:** **freezing** (water to ice) and **condensation** (water vapour to water).",
+        "Heat flows from a **hotter** place to a **colder** place. Changes of state are **reversible**."
+      ],
+      "inApp": "Section 2: label the four arrows on the map of changes of state."
+    },
+    {
+      "heading": "Melting point, freezing point and boiling point",
+      "points": [
+        "Ice melts at its **melting point, 0°C**. Water freezes at its **freezing point, 0°C**. Water boils at its **boiling point, 100°C**.",
+        "During **melting** and **boiling**, water still **gains heat** but its **temperature stays the same**. The heat gained is used to change its state.",
+        "On a temperature-time graph, this shows as **flat lines** at 0°C and 100°C."
+      ],
+      "inApp": "Section 3: press Start heating and watch the graph go flat twice."
+    },
+    {
+      "heading": "Boiling and evaporation",
+      "points": [
+        "**Boiling:** only at **100°C**, **throughout** the water, with bubbles of water vapour.",
+        "**Evaporation:** at **any temperature**, only at the **surface** of the water, with no bubbles.",
+        "Water evaporates faster with a **higher temperature**, **stronger wind**, **larger exposed surface area** and **lower humidity**.",
+        "**Evaporation causes cooling:** water gains heat from the object it is on, so the object loses heat."
+      ],
+      "inApp": "Section 5: run the towel-drying race as a fair test (change one variable only)."
+    },
+    {
+      "heading": "Condensation",
+      "points": [
+        "Warm **water vapour** touches a **cooler surface**, **loses heat** and **condenses into tiny water droplets**.",
+        "Cold glass: droplets form on the **outer surface**. The water vapour comes from the **surrounding air**.",
+        "Cover over hot soup: droplets form on the **inner surface**. The water vapour comes from the **hot soup**."
+      ],
+      "inApp": "Section 6: make the drink colder and see where the water droplets form."
+    },
+    {
+      "heading": "The water cycle and using water wisely",
+      "points": [
+        "Water in seas and rivers **gains heat from the Sun** and **evaporates**.",
+        "Water vapour rises, **loses heat** and **condenses** into tiny water droplets that form **clouds**. The droplets join and fall as **rain**.",
+        "The water cycle gives living things a **continuous supply of fresh water**.",
+        "All living things need water, so we must **conserve** water and keep it clean."
+      ],
+      "inApp": "Section 7: tap each step of the water cycle and change the heat from the Sun."
+    }
+  ],
+  "keywords": [
+    { "term": "solid", "meaning": "The state of water when it is ice. It has a definite shape and a definite volume." },
+    { "term": "water vapour", "meaning": "Water in the gaseous state. It cannot be seen." },
+    { "term": "melting", "meaning": "The change from ice to water when ice gains heat." },
+    { "term": "freezing", "meaning": "The change from water to ice when water loses heat." },
+    { "term": "boiling", "meaning": "Water changing into water vapour at 100°C, with bubbles forming throughout the water." },
+    { "term": "evaporation", "meaning": "Water changing into water vapour at its surface, at any temperature." },
+    { "term": "condensation", "meaning": "The change from water vapour to water when water vapour loses heat." },
+    { "term": "melting point", "meaning": "The temperature at which ice melts: 0°C." },
+    { "term": "freezing point", "meaning": "The temperature at which water freezes: 0°C." },
+    { "term": "boiling point", "meaning": "The temperature at which water boils: 100°C." },
+    { "term": "tiny water droplets", "meaning": "Liquid water that makes up clouds, mist and the white \"steam\" we can see." },
+    { "term": "exposed surface area", "meaning": "The area of water that is in contact with the surrounding air." },
+    { "term": "humidity", "meaning": "The amount of water vapour in the air." },
+    { "term": "fair test", "meaning": "An experiment in which only one variable is changed and the rest are kept the same." },
+    { "term": "water cycle", "meaning": "The continuous movement of water between the Earth's surface and the air." },
+    { "term": "conserve", "meaning": "To use water wisely and not waste it." }
+  ],
+  "recall": [
+    { "sentence": "Ice is water in the ____ state.", "answer": "solid" },
+    { "sentence": "When ice gains heat and changes into water, the process is called ____.", "answer": "melting" },
+    { "sentence": "When water loses heat and changes into ice, the process is called ____.", "answer": "freezing" },
+    { "sentence": "At 100°C, bubbles form throughout the water. This process is called ____.", "answer": "boiling" },
+    { "sentence": "Water changes into water vapour only at its surface and at any temperature in the process of ____.", "answer": "evaporation" },
+    { "sentence": "When water vapour loses heat to a cooler surface and changes into water, the process is called ____.", "answer": "condensation" },
+    { "sentence": "The gas that water changes into when it boils or evaporates is called ____. It cannot be seen.", "answer": "water vapour" },
+    { "sentence": "The temperature at which ice changes into water is called the ____ of ice.", "answer": "melting point" },
+    { "sentence": "The temperature at which water changes into ice is called the ____ of water.", "answer": "freezing point" },
+    { "sentence": "100°C is the ____ of water.", "answer": "boiling point" },
+    { "sentence": "Clouds and the white \"steam\" above hot soup can be seen because they are made of ____.", "answer": "tiny water droplets" },
+    { "sentence": "A wet towel dries faster when it is spread out because it has a larger ____.", "answer": "exposed surface area" },
+    { "sentence": "The amount of water vapour in the air is called ____.", "answer": "humidity" },
+    { "sentence": "In a ____, only one variable is changed and all the other variables are kept the same.", "answer": "fair test" },
+    { "sentence": "The continuous movement of water from the Earth's surface to the air and back again is called the ____.", "answer": "water cycle" }
+  ],
+  "shots": {
+    "1": "Heating ice: the temperature stays at 0°C while the ice melts and at 100°C while the water boils.",
+    "2": "The water cycle: evaporation, condensation into clouds, rain, then water flowing back to the sea."
+  }
+}

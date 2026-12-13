@@ -1,0 +1,110 @@
+{
+  "slug": "transport-systems",
+  "level": "P5",
+  "title": "Transport Systems in Plants and Humans",
+  "cerTopic": "Human and Plant Transport",
+  "tagline": "How water, food and oxygen travel to every part of a plant and of your body.",
+  "notes": [
+    {
+      "heading": "Roots absorb water and mineral salts",
+      "points": [
+        "**Roots** **absorb water and mineral salts** from the soil. They also hold the plant firmly in the soil.",
+        "Experiment: a plant stands in water covered by an **oil layer** (stops evaporation). The water level drops because the **roots absorb water**. The set-up without a plant is the **control**."
+      ],
+      "inApp": "Part 1: predict, then drag the Day slider to watch the water level drop."
+    },
+    {
+      "heading": "Water-carrying tubes",
+      "points": [
+        "**Water-carrying tubes** carry **water and mineral salts** from the **roots**, up the **stem**, to the leaves and **all parts of the plant**.",
+        "Dye experiment: a plant left in red-coloured water has its water-carrying tubes **stained red**. The colour moves from roots → stem → leaves and flowers.",
+        "In a stem, water-carrying tubes are nearer the **centre** and food-carrying tubes are nearer the **outside**."
+      ],
+      "inApp": "Part 2: let time pass in the red dye test, then cut the stem at three heights."
+    },
+    {
+      "heading": "Food-carrying tubes",
+      "points": [
+        "**Leaves make food (sugar)**. **Food-carrying tubes** carry food from the leaves to **all parts of the plant**.",
+        "Food moves **up** to the flowers, fruits and growing tips, and **down** to the stem and roots."
+      ],
+      "inApp": "Part 3: switch each set of tubes on and off, then sort the seven fact cards."
+    },
+    {
+      "heading": "The ring experiment",
+      "points": [
+        "Removing a **ring of the outer stem** removes the **food-carrying tubes** only. Water still reaches the leaves, so they stay fresh.",
+        "Food cannot pass the ring. It **collects above the ring**, so that part **swells**.",
+        "The roots get **no food** and die. The plant can no longer absorb water, so **the whole plant dies**.",
+        "A **deeper cut** removes both kinds of tubes. No water reaches the leaves, so they **wilt and die quickly**."
+      ],
+      "inApp": "Part 4: choose the cut depth and drag the Week slider to see the plant change."
+    },
+    {
+      "heading": "The human circulatory system",
+      "points": [
+        "The **heart** **pumps blood** to all parts of the body.",
+        "**Blood vessels** carry blood **to and from** all parts of the body.",
+        "**Blood** carries **oxygen, digested food, water** and **carbon dioxide**."
+      ],
+      "inApp": "Part 5: tap each part on the body, then measure your own pulse rate."
+    },
+    {
+      "heading": "Blood circulation",
+      "points": [
+        "**Oxygen-rich blood**: lungs → heart → all parts of the body.",
+        "**Carbon-dioxide-rich blood**: all parts of the body → heart → lungs.",
+        "At the **lungs**, the blood takes in oxygen and carbon dioxide is removed."
+      ],
+      "inApp": "Part 6: follow one drop of blood through the four steps of its journey."
+    },
+    {
+      "heading": "Exercise and systems working together",
+      "points": [
+        "During exercise, muscles need **more oxygen and digested food** to **release more energy** (respiration).",
+        "The **heart rate (pulse rate) increases** to pump blood faster, and **more carbon dioxide** is removed. The breathing rate increases too.",
+        "The **respiratory system** takes in oxygen, the **digestive system** digests food, and the **circulatory system** transports both to all parts of the body."
+      ],
+      "inApp": "Parts 7 and 8: move the Activity slider, read the graph, then order the explanation."
+    }
+  ],
+  "keywords": [
+    { "term": "roots", "meaning": "Plant parts that absorb water and mineral salts from the soil and hold the plant firmly." },
+    { "term": "mineral salts", "meaning": "Substances in the soil that plants need in small amounts to grow well." },
+    { "term": "water-carrying tubes", "meaning": "Tubes that carry water and mineral salts from the roots to all parts of the plant." },
+    { "term": "food-carrying tubes", "meaning": "Tubes that carry food made in the leaves to all parts of the plant." },
+    { "term": "leaves", "meaning": "Plant parts that make food (sugar) for the plant." },
+    { "term": "swelling", "meaning": "The bulge above a ring cut, where food collects because it cannot pass the ring." },
+    { "term": "circulatory system", "meaning": "The human transport system, made up of the heart, blood vessels and blood." },
+    { "term": "heart", "meaning": "The muscular organ that pumps blood to all parts of the body." },
+    { "term": "blood vessels", "meaning": "Tubes that carry blood to and from all parts of the body." },
+    { "term": "blood", "meaning": "The red liquid that carries oxygen, digested food, water and carbon dioxide around the body." },
+    { "term": "oxygen-rich blood", "meaning": "Blood carrying a lot of oxygen. It flows from the lungs to the heart, then to the body." },
+    { "term": "carbon-dioxide-rich blood", "meaning": "Blood carrying a lot of carbon dioxide. It flows from the body to the heart, then the lungs." },
+    { "term": "lungs", "meaning": "Organs where the blood takes in oxygen and carbon dioxide is removed from the blood." },
+    { "term": "pulse rate", "meaning": "The number of heartbeats in one minute, felt as pulses at the wrist or neck." },
+    { "term": "respiration", "meaning": "The process in which living things use oxygen and digested food to release energy." },
+    { "term": "digested food", "meaning": "Food that has been broken down into simpler substances that can pass into the blood." }
+  ],
+  "recall": [
+    { "sentence": "The ____ of a plant absorb water from the soil and hold the plant firmly.", "answer": "roots" },
+    { "sentence": "Besides water, roots also absorb ____ from the soil.", "answer": "mineral salts" },
+    { "sentence": "In the dye experiment, the ____ in the stem are stained red.", "answer": "water-carrying tubes" },
+    { "sentence": "Food is carried from the leaves to all parts of the plant by the ____.", "answer": "food-carrying tubes" },
+    { "sentence": "Food (sugar) for the plant is made in the ____.", "answer": "leaves" },
+    { "sentence": "When a ring of the outer stem is removed, a ____ forms just above the ring because food collects there.", "answer": "swelling" },
+    { "sentence": "The ____ is the organ that pumps blood to all parts of the body.", "answer": "heart" },
+    { "sentence": "Blood travels to and from all parts of the body inside tubes called ____.", "answer": "blood vessels" },
+    { "sentence": "The heart, blood vessels and blood make up the human ____.", "answer": "circulatory system" },
+    { "sentence": "The blood that flows from the lungs to the heart is called ____.", "answer": "oxygen-rich blood" },
+    { "sentence": "The blood that flows from the body parts back to the heart is called ____.", "answer": "carbon-dioxide-rich blood" },
+    { "sentence": "Blood takes in oxygen and gets rid of carbon dioxide at the ____.", "answer": "lungs" },
+    { "sentence": "Counting the beats felt at your wrist for one minute gives your ____.", "answer": "pulse rate" },
+    { "sentence": "Muscles use oxygen and digested food to release energy in a process called ____.", "answer": "respiration" },
+    { "sentence": "After food is broken down in the digestive system, the ____ passes into the blood.", "answer": "digested food" }
+  ],
+  "shots": {
+    "1": "Two sets of tubes in a plant: water-carrying tubes (blue) take water and mineral salts up from the roots; food-carrying tubes (orange) take food from the leaves to all parts.",
+    "2": "Blood circulation: oxygen-rich blood (red) flows lungs → heart → all parts of the body; carbon-dioxide-rich blood (blue) flows body → heart → lungs."
+  }
+}

@@ -1,0 +1,2471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reproduction in Humans · P5 Science · Polymath Learning Centre</title>
+<meta name="description" content="An interactive P5 Science concept app on reproduction in humans: reproductive cells, organs, fertilisation, development in the womb and inherited characteristics.">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-ink: #1565C0;
+  --accent-bg: #E3F2FD;
+  --male-light: #BBDEFB;
+  --male-base: #42A5F5;
+  --male-ink: #1565C0;
+  --male-bg: #E3F2FD;
+  --female-light: #F8BBD0;
+  --female-base: #EC6A9C;
+  --female-ink: #AD1457;
+  --female-bg: #FCE4EC;
+  --both-light: #D1C4E9;
+  --both-base: #7E57C2;
+  --both-ink: #4527A0;
+  --both-bg: #EDE7F6;
+  --plant-light: #C8E6C9;
+  --plant-base: #66BB6A;
+  --plant-ink: #2E7D32;
+  --plant-bg: #F1F8E9;
+  --good-bg: #E8F5E9;
+  --good-ink: #2E7D32;
+  --bad-bg: #FFF3E0;
+  --bad-ink: #B45309;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', sans-serif;
+  --transition-base: 0.25s ease;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; }
+body {
+  font-family: var(--font-family);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+input, button, select, textarea { font-family: inherit; }
+button { color: inherit; }
+svg { display: block; max-width: 100%; }
+svg text { font-family: var(--font-family); }
+
+/* ---------- Header ---------- */
+.site-header { border-bottom: 1px solid var(--border-subtle); background: var(--bg-primary); }
+.header-inner { max-width: 860px; margin: 0 auto; padding: var(--space-lg) var(--space-md) var(--space-md); position: relative; }
+.brand-label { padding-right: 52px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-ink); }
+.page-title { font-size: 2.1rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-top: var(--space-sm); }
+.page-tagline { font-size: 1.05rem; color: var(--text-secondary); margin-top: var(--space-sm); max-width: 620px; }
+.print-button {
+  position: absolute; top: var(--space-md); right: var(--space-md);
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle);
+  background: var(--bg-primary); box-shadow: var(--shadow-xs); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: box-shadow var(--transition-base), transform var(--transition-base);
+}
+.print-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+.progress-row { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-lg); }
+.progress-track { flex: 1; height: 8px; border-radius: var(--radius-full); background: var(--bg-tertiary); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; border-radius: var(--radius-full); background: var(--accent-base); transition: width 0.5s ease; }
+.progress-text { font-size: 0.8rem; color: var(--text-tertiary); white-space: nowrap; }
+.section-nav { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
+.nav-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: var(--radius-full);
+  border: 1.5px solid var(--border-subtle); background: var(--bg-primary);
+  font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); text-decoration: none;
+  transition: all var(--transition-base);
+}
+.nav-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip.is-current { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip.is-done::after { content: '✓'; color: var(--good-ink); font-weight: 700; }
+.nav-chip-number { color: var(--text-tertiary); font-weight: 700; }
+
+/* ---------- Layout ---------- */
+main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-2xl); }
+.lesson-section { padding-top: var(--space-2xl); scroll-margin-top: 8px; }
+.section-kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-ink); max-width: 680px; margin: 0 auto; }
+.section-heading { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; max-width: 680px; margin: 6px auto var(--space-md); }
+.prose { font-size: 1.06rem; color: var(--text-secondary); line-height: 1.75; max-width: 680px; margin: 0 auto var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.term {
+  display: inline; padding: 1px 6px; border: none; border-radius: 4px; cursor: help;
+  background: var(--accent-bg); color: var(--accent-ink); font-weight: 700; font-size: inherit; line-height: inherit;
+}
+.term:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.tooltip-bubble {
+  display: none; position: absolute; z-index: 50; max-width: 250px;
+  padding: 8px 12px; border-radius: var(--radius-md); background: #1A1A1A; color: #FFFFFF;
+  font-size: 0.82rem; line-height: 1.45; box-shadow: var(--shadow-md); pointer-events: none;
+}
+.tooltip-bubble.is-visible { display: block; }
+
+.widget-card {
+  max-width: 860px; margin: var(--space-lg) auto; padding: var(--space-lg);
+  background: var(--bg-secondary); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+}
+.widget-label {
+  display: flex; align-items: center; gap: var(--space-sm);
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink);
+}
+.widget-label::before { content: '✦'; font-size: 0.6rem; }
+.widget-title { font-size: 1.2rem; font-weight: 700; margin-top: 4px; line-height: 1.3; }
+.widget-help { font-size: 0.95rem; color: var(--text-secondary); margin-top: 4px; }
+.widget-body { margin-top: var(--space-md); }
+.widget-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; margin-top: var(--space-md); }
+.widget-message {
+  margin-top: var(--space-md); padding: 12px 16px; border-radius: var(--radius-md);
+  background: var(--bg-primary); border: 1px solid var(--border-subtle);
+  font-size: 0.95rem; color: var(--text-secondary); min-height: 48px;
+}
+.widget-message.is-good { background: var(--good-bg); border-color: #C8E6C9; color: var(--good-ink); }
+.widget-message.is-bad { background: var(--bad-bg); border-color: #FFE0B2; color: var(--bad-ink); }
+.widget-message strong { color: var(--text-primary); }
+
+.takeaway {
+  max-width: 680px; margin: var(--space-lg) auto; padding: var(--space-md) var(--space-lg);
+  background: var(--accent-bg); border-left: 4px solid var(--accent-base);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0; font-size: 1rem; line-height: 1.7;
+}
+.takeaway-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin-bottom: 4px; }
+.caution {
+  max-width: 680px; margin: var(--space-md) auto; padding: 12px 16px; border-radius: var(--radius-md);
+  background: var(--bad-bg); color: #7A4A0B; font-size: 0.95rem;
+}
+.caution strong { color: #5F3706; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: 11px 24px; border-radius: var(--radius-full); border: none; cursor: pointer;
+  font-size: 0.98rem; font-weight: 700; user-select: none; min-height: 44px;
+  transition: all var(--transition-base);
+}
+.btn:focus-visible, .nav-chip:focus-visible, .option-button:focus-visible, .place-chip:focus-visible, .drop-slot:focus-visible, .step-button:focus-visible, .part-hit:focus-visible, .choice-pill:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.btn-primary { background: var(--accent-light); color: var(--text-primary); box-shadow: var(--shadow-button); }
+.btn-primary:hover { background: var(--accent-base); box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+.btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--text-secondary); padding: 8px 14px; font-weight: 600; }
+.btn-ghost:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; box-shadow: none; }
+
+/* ---------- Quick check ---------- */
+.quick-check {
+  max-width: 680px; margin: var(--space-lg) auto 0; padding: var(--space-lg);
+  background: var(--bg-primary); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+}
+.quick-check-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+.question-block + .question-block { margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px dashed var(--border-subtle); }
+.question-text { font-size: 1.05rem; font-weight: 700; margin: 6px 0 var(--space-md); line-height: 1.45; }
+.option-list { display: grid; gap: var(--space-sm); }
+.option-button {
+  display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left;
+  padding: 12px 16px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle);
+  background: var(--bg-primary); font-size: 0.98rem; line-height: 1.45; cursor: pointer; min-height: 44px;
+  transition: all var(--transition-base);
+}
+.option-button:hover:not(:disabled) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); }
+.option-letter { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.option-button.is-correct { border-color: #81C784; background: var(--good-bg); }
+.option-button.is-correct .option-letter { background: #81C784; color: #FFFFFF; }
+.option-button.is-wrong { border-color: #FFCC80; background: var(--bad-bg); animation: gentleShake 0.4s ease; }
+.option-button:disabled { cursor: default; }
+.question-feedback { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--space-md); font-size: 0.95rem; line-height: 1.5; animation: slideUp 0.3s ease; }
+.question-feedback.is-good { color: var(--good-ink); }
+.question-feedback.is-bad { color: var(--bad-ink); }
+.feedback-mark { flex: none; width: 22px; height: 22px; }
+.feedback-mark path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; stroke-dashoffset: 30; animation: drawMark 0.45s ease forwards; }
+
+/* ---------- Chips and drop slots ---------- */
+.chip-tray { display: flex; flex-wrap: wrap; gap: var(--space-sm); min-height: 48px; padding: var(--space-sm); border-radius: var(--radius-md); background: var(--bg-tertiary); }
+.chip-tray:empty::after { content: 'All placed. Well done!'; font-size: 0.9rem; color: var(--good-ink); padding: 8px; font-weight: 700; }
+.place-chip {
+  padding: 9px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium);
+  background: var(--bg-primary); box-shadow: var(--shadow-button); cursor: grab;
+  font-size: 0.9rem; font-weight: 600; line-height: 1.35; text-align: left; touch-action: none; user-select: none;
+  min-height: 40px; max-width: 100%;
+  transition: box-shadow var(--transition-base), border-color var(--transition-base), background var(--transition-base);
+}
+.place-chip:hover { border-color: var(--accent-base); }
+.place-chip.is-selected { border-color: var(--accent-ink); background: var(--accent-bg); box-shadow: 0 0 0 3px var(--accent-light); }
+.place-chip.is-dragging { cursor: grabbing; z-index: 40; position: relative; box-shadow: var(--shadow-md); transition: none; }
+.place-chip.is-shaking { animation: gentleShake 0.4s ease; border-color: #FFB74D; }
+.placed-chip {
+  display: inline-block; padding: 6px 11px; border-radius: var(--radius-md); background: var(--bg-primary);
+  border: 1.5px solid #A5D6A7; font-size: 0.88rem; font-weight: 600; line-height: 1.35; animation: popIn 0.3s ease;
+}
+.drop-slot {
+  border: 2px dashed var(--border-medium); border-radius: var(--radius-md); background: var(--bg-primary);
+  min-height: 48px; padding: var(--space-sm); cursor: pointer;
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; align-content: flex-start;
+  transition: border-color var(--transition-base), background var(--transition-base);
+}
+.drop-slot.is-hover, .drop-slot.is-armed:hover { border-color: var(--accent-ink); background: var(--accent-bg); }
+.drop-slot.is-armed { border-color: var(--accent-base); }
+.drop-slot.is-filled { border-style: solid; border-color: #A5D6A7; background: var(--good-bg); cursor: default; }
+.slot-placeholder { font-size: 0.82rem; color: var(--text-tertiary); }
+
+.bin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); margin-top: var(--space-md); }
+.bin-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.bin-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.bin-grid .drop-slot { min-height: 120px; flex-direction: column; align-items: stretch; }
+
+.match-grid { display: grid; gap: var(--space-sm); margin-top: var(--space-md); }
+.match-row { display: grid; grid-template-columns: 130px 1fr; gap: var(--space-sm); align-items: stretch; }
+.match-name { display: flex; flex-direction: column; justify-content: center; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-primary); border: 1px solid var(--border-subtle); font-weight: 700; font-size: 0.95rem; }
+.match-name small { font-weight: 600; color: var(--text-tertiary); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* ---------- Segmented / pill choices ---------- */
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice-pill {
+  padding: 8px 14px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium);
+  background: var(--bg-primary); font-size: 0.88rem; font-weight: 600; cursor: pointer; min-height: 38px;
+  transition: all var(--transition-base);
+}
+.choice-pill:hover { border-color: var(--accent-base); }
+.choice-pill[aria-pressed="true"], .choice-pill[aria-checked="true"] { background: var(--accent-light); border-color: var(--accent-base); }
+
+.toggle-switch { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 700; font-size: 0.98rem; }
+.toggle-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.toggle-track { width: 54px; height: 30px; border-radius: var(--radius-full); background: var(--border-medium); position: relative; transition: background var(--transition-base); flex: none; }
+.toggle-thumb { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: var(--shadow-button); transition: transform var(--transition-base); }
+.toggle-switch input:checked + .toggle-track { background: var(--accent-base); }
+.toggle-switch input:checked + .toggle-track .toggle-thumb { transform: translateX(24px); }
+.toggle-switch input:focus-visible + .toggle-track { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.slider-input { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: var(--radius-full); background: var(--accent-light); outline: none; margin: 14px 0 12px; }
+.slider-input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+.slider-input::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+.slider-input:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; }
+.slider-ticks { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-tertiary); }
+.slider-ticks.is-placed { display: block; position: relative; height: 1.4em; }
+.slider-ticks.is-placed span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.slider-ticks.is-placed span:first-child { left: 0; transform: none; }
+.slider-ticks.is-placed span:last-child { right: 0; transform: none; }
+
+/* ---------- Section 1: continuity simulator ---------- */
+.village-controls { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; justify-content: space-between; }
+.village-stage { margin-top: var(--space-md); padding: var(--space-md); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.village-year { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.village-year-value { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.village-count { font-size: 0.95rem; color: var(--text-secondary); font-weight: 700; }
+.village-people { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; min-height: 92px; margin-top: var(--space-sm); }
+.village-person { width: 44px; height: 84px; animation: popIn 0.35s ease; }
+.village-empty { font-size: 1rem; font-weight: 700; color: var(--bad-ink); padding: 28px 0; }
+.village-legend { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-sm); font-size: 0.8rem; color: var(--text-secondary); }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 12px; height: 12px; border-radius: 50%; }
+.village-history { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: var(--space-sm); font-size: 0.85rem; color: var(--text-tertiary); }
+.history-chip { padding: 2px 10px; border-radius: var(--radius-full); background: var(--bg-tertiary); font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+/* ---------- Section 2: cells ---------- */
+.cell-compare { display: grid; grid-template-columns: 1fr; gap: var(--space-md); }
+.cell-stage { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm); }
+.cell-stage svg { width: 100%; height: auto; }
+
+/* ---------- Section 3: organs ---------- */
+.system-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.system-panel { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm) var(--space-sm) 0; }
+.system-panel-title { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 8px; border-radius: var(--radius-full); display: inline-block; }
+.system-panel-title.is-male { background: var(--male-bg); color: var(--male-ink); }
+.system-panel-title.is-female { background: var(--female-bg); color: var(--female-ink); }
+.system-panel svg { width: 100%; height: auto; }
+.part-hit { cursor: pointer; outline: none; }
+.part-hit .part-shape { transition: filter var(--transition-base), stroke-width var(--transition-base); }
+.part-hit:hover .part-shape, .part-hit.is-active .part-shape { filter: brightness(0.93) saturate(1.3); stroke-width: 3.5; }
+.part-hit:focus-visible .part-shape { stroke: #1A1A1A; stroke-width: 3.5; }
+.part-label-name { font-size: 15px; font-weight: 700; fill: #1A1A1A; }
+.part-label-job { font-size: 12.5px; fill: #4F4F4F; }
+.part-hit.is-active .part-label-name { fill: var(--accent-ink); }
+.leader-line { stroke: #8A8A8A; stroke-width: 1.2; fill: none; }
+
+/* ---------- Section 4: fertilisation ---------- */
+.fert-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: var(--space-md); align-items: stretch; }
+.fert-scene, .fert-zoom { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm); position: relative; }
+.fert-scene svg, .fert-zoom svg { width: 100%; height: auto; max-height: 268px; }
+.fert-zoom { display: flex; flex-direction: column; }
+.fert-zoom > div { flex: 1; display: flex; align-items: center; }
+.fert-zoom > div > svg { flex: 1; }
+.fert-zoom-label, .fert-scene-label { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-tertiary); padding: 2px 6px; }
+.fert-mover { transition: transform 0.9s ease, opacity 0.5s ease; }
+.zoom-frame { transition: opacity 0.5s ease; }
+.step-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: var(--space-md); }
+.step-button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; cursor: pointer;
+  border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle); background: var(--bg-primary);
+  font-size: 0.74rem; font-weight: 600; line-height: 1.25; text-align: center; color: var(--text-secondary);
+  transition: all var(--transition-base);
+}
+.step-button svg { width: 44px; height: 44px; }
+.step-button:hover { border-color: var(--accent-base); }
+.step-button[aria-current="step"] { border-color: var(--accent-ink); background: var(--accent-bg); color: var(--text-primary); box-shadow: var(--shadow-button); }
+.step-number { font-size: 0.68rem; font-weight: 700; color: var(--accent-ink); letter-spacing: 0.06em; }
+.predict-box { padding: var(--space-md); border-radius: var(--radius-md); background: var(--bg-primary); border: 1px solid var(--border-subtle); margin-bottom: var(--space-md); }
+.predict-question { font-weight: 700; font-size: 0.98rem; margin-bottom: var(--space-sm); }
+.predict-result { margin-top: var(--space-sm); font-size: 0.92rem; color: var(--text-secondary); }
+
+/* ---------- Section 5: womb ---------- */
+.womb-layout { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); align-items: center; }
+.womb-stage { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm); }
+.womb-stage svg { width: 100%; height: auto; }
+.womb-month { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+.womb-stage-name { font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+.womb-fact { font-size: 0.98rem; color: var(--text-secondary); margin-top: var(--space-sm); min-height: 4.8em; }
+.length-meter { margin-top: var(--space-md); }
+.length-meter-label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-secondary); font-weight: 700; }
+.length-track { height: 12px; border-radius: var(--radius-full); background: var(--bg-tertiary); margin-top: 4px; overflow: hidden; }
+.length-fill { height: 100%; border-radius: var(--radius-full); background: var(--both-base); transition: width 0.35s ease; min-width: 3px; }
+
+/* ---------- Section 6: inheritance ---------- */
+.family-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.parent-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-md); }
+.parent-card.is-father { border-top: 4px solid var(--male-base); }
+.parent-card.is-mother { border-top: 4px solid var(--female-base); }
+.parent-head { display: flex; align-items: center; gap: var(--space-md); }
+.parent-face { width: 96px; flex: none; }
+.parent-name { font-size: 1.1rem; font-weight: 700; }
+.parent-cell { font-size: 0.82rem; color: var(--text-secondary); }
+.trait-row { display: grid; grid-template-columns: 76px 1fr; gap: 8px; align-items: center; margin-top: 10px; }
+.trait-name { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); }
+.trait-row .choice-pill { padding: 6px 11px; font-size: 0.8rem; min-height: 34px; }
+.is-father .choice-pill[aria-pressed="true"] { background: var(--male-light); border-color: var(--male-base); }
+.is-mother .choice-pill[aria-pressed="true"] { background: var(--female-light); border-color: var(--female-base); }
+.half-diagram { margin-top: var(--space-md); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm); }
+.half-diagram svg { width: 100%; height: auto; max-width: 620px; margin: 0 auto; }
+.child-area { margin-top: var(--space-md); display: grid; grid-template-columns: 150px 1fr; gap: var(--space-md); align-items: center; background: var(--bg-primary); border: 1px solid var(--border-subtle); border-top: 4px solid var(--both-base); border-radius: var(--radius-md); padding: var(--space-md); }
+.child-face { width: 130px; margin: 0 auto; }
+.child-face.is-new { animation: popIn 0.4s ease; }
+.child-title { font-size: 1.05rem; font-weight: 700; }
+.child-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 0.88rem; }
+.child-table th, .child-table td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border-subtle); }
+.child-table th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); }
+.from-tag { display: inline-block; padding: 1px 9px; border-radius: var(--radius-full); font-size: 0.76rem; font-weight: 700; }
+.from-tag.is-father { background: var(--male-bg); color: var(--male-ink); }
+.from-tag.is-mother { background: var(--female-bg); color: var(--female-ink); }
+.from-tag.is-both { background: var(--both-bg); color: var(--both-ink); }
+.sibling-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); align-items: flex-end; }
+.sibling-face { width: 62px; text-align: center; font-size: 0.7rem; color: var(--text-tertiary); font-weight: 700; animation: popIn 0.3s ease; }
+
+/* ---------- Section 7: plants ---------- */
+.compare-flows { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.flow-panel { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm); }
+.flow-panel svg { width: 100%; height: auto; }
+.compare-table { display: grid; gap: 6px; margin-top: var(--space-md); }
+.compare-row { display: grid; grid-template-columns: 1.05fr 1fr 1fr; gap: 6px; align-items: stretch; }
+.compare-head { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 8px 10px; border-radius: var(--radius-md); text-align: center; }
+.compare-head.is-human { background: var(--both-bg); color: var(--both-ink); }
+.compare-head.is-plant { background: var(--plant-bg); color: var(--plant-ink); }
+.compare-label { display: flex; align-items: center; padding: 8px 10px; background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); font-size: 0.86rem; font-weight: 700; line-height: 1.3; }
+.compare-fixed { display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; border-radius: var(--radius-md); background: var(--accent-bg); border: 1.5px solid var(--accent-light); font-size: 0.88rem; font-weight: 700; }
+.compare-row .drop-slot { justify-content: center; align-content: center; text-align: center; }
+.compare-row.is-header .compare-label { background: transparent; border: none; }
+
+/* ---------- Section 8: stages ---------- */
+.stage-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: var(--space-md); position: relative; }
+.stage-slot-wrap { text-align: center; }
+.stage-slot-number { font-size: 0.72rem; font-weight: 700; color: var(--text-tertiary); letter-spacing: 0.06em; margin-bottom: 4px; }
+.stage-slots .drop-slot { min-height: 150px; justify-content: center; align-items: flex-end; padding: 6px 2px; }
+.stage-chip { padding: 6px 4px; width: 96px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.8rem; }
+.stage-chip svg { width: 62px; height: 96px; pointer-events: none; }
+.stage-slots .placed-chip { padding: 4px 2px; border: none; background: transparent; text-align: center; font-size: 0.78rem; width: 100%; }
+.stage-slots .placed-chip svg { width: 62px; max-width: 100%; height: auto; margin: 0 auto; }
+.stage-tray { justify-content: center; }
+.stage-arrow-note { text-align: center; font-size: 0.85rem; color: var(--text-secondary); margin-top: var(--space-sm); }
+.reproduce-pick { margin-top: var(--space-md); padding: var(--space-md); border-radius: var(--radius-md); background: var(--bg-primary); border: 1px solid var(--border-subtle); }
+
+/* ---------- Quiz ---------- */
+.quiz-card { max-width: 680px; margin: var(--space-lg) auto 0; padding: var(--space-lg); background: var(--bg-primary); border: 1.5px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quiz-progress { display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700; color: var(--text-tertiary); letter-spacing: 0.04em; }
+.quiz-dots { display: flex; gap: 5px; margin: 10px 0 var(--space-md); }
+.quiz-dot { flex: 1; height: 6px; border-radius: var(--radius-full); background: var(--bg-tertiary); }
+.quiz-dot.is-right { background: #81C784; }
+.quiz-dot.is-wrong { background: #FFB74D; }
+.quiz-dot.is-current { background: var(--accent-base); }
+.quiz-result-score { font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.quiz-review { margin-top: var(--space-md); display: grid; gap: var(--space-sm); font-size: 0.92rem; }
+.quiz-review-item { padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-secondary); border: 1px solid var(--border-subtle); }
+.quiz-review-item.is-wrong { background: var(--bad-bg); border-color: #FFE0B2; }
+
+/* ---------- Summary concept map ---------- */
+.concept-map { max-width: 760px; margin: var(--space-lg) auto 0; display: grid; gap: 0; justify-items: center; }
+.map-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); width: 100%; }
+.map-node { width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); box-shadow: var(--shadow-xs); text-align: center; font-size: 0.95rem; line-height: 1.45; }
+.map-node strong { display: block; font-size: 1.02rem; }
+.map-node.is-male { border-color: var(--male-light); background: var(--male-bg); }
+.map-node.is-female { border-color: var(--female-light); background: var(--female-bg); }
+.map-node.is-both { border-color: var(--both-light); background: var(--both-bg); }
+.map-node.is-plant { border-color: var(--plant-light); background: var(--plant-bg); }
+.map-node.is-wide { max-width: 520px; }
+.map-arrow { font-size: 0.8rem; color: var(--text-tertiary); text-align: center; padding: 4px 0; line-height: 1.3; }
+.map-arrow b { display: block; font-size: 1.1rem; color: var(--text-secondary); line-height: 1; }
+.summary-list { max-width: 680px; margin: var(--space-lg) auto 0; padding-left: 1.2em; color: var(--text-secondary); font-size: 1rem; line-height: 1.75; }
+.summary-list strong { color: var(--text-primary); }
+.reset-row { max-width: 680px; margin: var(--space-lg) auto 0; display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; font-size: 0.85rem; color: var(--text-tertiary); }
+
+.site-footer { border-top: 1px solid var(--border-subtle); padding: var(--space-lg) var(--space-md); text-align: center; font-size: 0.85rem; color: var(--text-tertiary); }
+
+/* ---------- Animations ---------- */
+@keyframes gentleShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes drawMark { to { stroke-dashoffset: 0; } }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.site-header .header-inner > * { animation: fadeInUp 0.5s ease both; }
+.site-header .header-inner > *:nth-child(2) { animation-delay: 0.06s; }
+.site-header .header-inner > *:nth-child(3) { animation-delay: 0.12s; }
+.site-header .header-inner > *:nth-child(4) { animation-delay: 0.18s; }
+.site-header .header-inner > .print-button { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 700px) {
+  .page-title { font-size: 1.7rem; padding-right: 48px; }
+  .section-heading { font-size: 1.4rem; }
+  .widget-card { padding: var(--space-md); }
+  .quick-check, .quiz-card { padding: var(--space-md); }
+  .system-grid, .fert-layout, .womb-layout, .family-grid, .compare-flows { grid-template-columns: 1fr; }
+  .bin-grid { grid-template-columns: 1fr; }
+  .bin-grid .drop-slot { min-height: 64px; }
+  .match-row { grid-template-columns: 104px 1fr; }
+  .child-area { grid-template-columns: 1fr; }
+  .compare-row { grid-template-columns: 1fr 1fr; }
+  .compare-row .compare-label { grid-column: 1 / -1; background: transparent; border: none; padding: 8px 2px 0; }
+  .compare-row.is-header .compare-label { display: none; }
+  .step-button { font-size: 0.66rem; padding: 6px 2px; }
+  .step-button svg { width: 34px; height: 34px; }
+  .stage-slots .drop-slot { min-height: 118px; }
+  .stage-chip { width: 84px; }
+  .map-row { gap: var(--space-sm); }
+  .map-node { padding: 10px 8px; font-size: 0.86rem; }
+  .takeaway { padding: var(--space-md); }
+}
+@media (max-width: 480px) {
+  .stage-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
+  .stage-slots .placed-chip { font-size: 0.8rem; }
+}
+@media (max-width: 400px) {
+  .header-inner, main { padding-left: 12px; padding-right: 12px; }
+  .nav-chip { padding: 6px 10px; font-size: 0.76rem; }
+  .trait-row { grid-template-columns: 64px 1fr; }
+}
+
+/* ---------- Print ---------- */
+@page { size: A4; margin: 15mm 18mm; }
+@media print {
+  body { background: #FFFFFF; color: #000000; }
+  .print-button, .section-nav, .progress-row, .widget-actions, .slider-input, .slider-ticks, .reset-row, .tooltip-bubble { display: none !important; }
+  .widget-card, .quick-check, .quiz-card, .takeaway { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+  .lesson-section { padding-top: 24px; }
+  * { animation: none !important; transition: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <p class="brand-label">Polymath Learning Centre · P5 Science</p>
+    <h1 class="page-title">Reproduction in Humans</h1>
+    <p class="page-tagline">How one sperm and one egg become a new person who takes after both parents.</p>
+    <button type="button" class="print-button" id="printButton" aria-label="Print this page" title="Print this page">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F4F4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+    </button>
+    <div class="progress-row" aria-live="polite">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 of 9 done</span>
+    </div>
+    <nav class="section-nav" id="sectionNav" aria-label="Sections"></nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= 1. WHY ================= -->
+<section id="why" data-section class="lesson-section">
+  <p class="section-kicker">Section 1</p>
+  <h2 class="section-heading">Why do humans reproduce?</h2>
+  <p class="prose">Every person is born, grows up, grows old and one day dies. If no new humans were born, there would be fewer and fewer people until there were none left.</p>
+  <p class="prose">Humans <button type="button" class="term" data-tip="To reproduce is to produce young of the same kind.">reproduce</button> to produce young of their own kind. This is how humans ensure the <strong>continuity of their kind</strong>.</p>
+
+  <div class="widget-card" id="villageWidget">
+    <p class="widget-label">Try it · Simulate</p>
+    <h3 class="widget-title">A village through the years</h3>
+    <p class="widget-help">Press the button to move 25 years ahead. Then switch reproduction off and see what changes.</p>
+    <div class="widget-body">
+      <div class="village-controls">
+        <label class="toggle-switch">
+          <input type="checkbox" id="villageReproduce" checked>
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span id="villageToggleText">Reproduction: ON</span>
+        </label>
+        <div class="widget-actions" style="margin-top:0">
+          <button type="button" class="btn btn-primary" id="villageStep">25 years later →</button>
+          <button type="button" class="btn btn-ghost" id="villageReset">Start again</button>
+        </div>
+      </div>
+      <div class="village-stage">
+        <div class="village-year">
+          <span class="village-year-value" id="villageYear">Year 0</span>
+          <span class="village-count" id="villageCount">12 people</span>
+        </div>
+        <div class="village-people" id="villagePeople" aria-hidden="true"></div>
+        <div class="village-legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:#90CAF9"></span>young</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#7E57C2"></span>adults</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#9E9E9E"></span>elderly</span>
+        </div>
+        <div class="village-history" id="villageHistory"></div>
+      </div>
+      <div class="widget-message" id="villageMessage" aria-live="polite">The village starts with 12 people: 4 young, 4 adults and 4 elderly.</div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    Humans reproduce to <strong>ensure the continuity of their kind</strong>. Without reproduction, there would be no young to replace those who die, and humans would die out.
+  </div>
+  <div class="quick-check" data-check="why"></div>
+</section>
+
+<!-- ================= 2. CELLS ================= -->
+<section id="cells" data-section class="lesson-section">
+  <p class="section-kicker">Section 2</p>
+  <h2 class="section-heading">Two special cells: sperm and egg</h2>
+  <p class="prose">A new human life starts from two special cells, one from the father and one from the mother. They are called <button type="button" class="term" data-tip="Reproductive cells are the special cells that join to start a new life: the sperm and the egg.">reproductive cells</button>.</p>
+  <p class="prose">The <strong>sperm</strong> is the <strong>male reproductive cell</strong>. The <strong>egg</strong> is the <strong>female reproductive cell</strong>. Each has a <button type="button" class="term" data-tip="The nucleus is the part of a cell that controls its activities and contains genetic information.">nucleus</button> that contains <strong>genetic information</strong>.</p>
+
+  <div class="widget-card" id="cellCompareWidget">
+    <p class="widget-label">Try it · Look closer</p>
+    <h3 class="widget-title">Compare the sperm and the egg</h3>
+    <p class="widget-help">Switch between the labelled view and the real size comparison.</p>
+    <div class="widget-body">
+      <div class="pill-row" role="group" aria-label="Choose a view">
+        <button type="button" class="choice-pill" data-cell-view="labelled" aria-pressed="true">Labelled view</button>
+        <button type="button" class="choice-pill" data-cell-view="scale" aria-pressed="false">Real size comparison</button>
+      </div>
+      <div class="cell-stage" id="cellStage" style="margin-top:12px"></div>
+      <div class="widget-message" id="cellMessage" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="widget-card" id="cellSortWidget">
+    <p class="widget-label">Try it · Sort</p>
+    <h3 class="widget-title">Sperm, egg or both?</h3>
+    <p class="widget-help">Drag each card into the correct box. Or tap a card, then tap a box.</p>
+    <div class="widget-body">
+      <div class="chip-tray" data-tray></div>
+      <div class="bin-grid">
+        <div><p class="bin-title"><span class="bin-dot" style="background:#42A5F5"></span>Sperm only</p><div class="drop-slot" data-slot="sperm" tabindex="0" role="button" aria-label="Sperm only box"></div></div>
+        <div><p class="bin-title"><span class="bin-dot" style="background:#EC6A9C"></span>Egg only</p><div class="drop-slot" data-slot="egg" tabindex="0" role="button" aria-label="Egg only box"></div></div>
+        <div><p class="bin-title"><span class="bin-dot" style="background:#7E57C2"></span>Both</p><div class="drop-slot" data-slot="both" tabindex="0" role="button" aria-label="Both box"></div></div>
+      </div>
+      <div class="widget-message" data-message aria-live="polite">10 cards to sort.</div>
+      <div class="widget-actions"><button type="button" class="btn btn-ghost" data-reset>Start again</button></div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    The <strong>sperm</strong> (male reproductive cell) is tiny and has a tail for swimming. The <strong>egg</strong> (female reproductive cell) is much larger and cannot move on its own. Both have a nucleus that contains genetic information.
+  </div>
+  <div class="quick-check" data-check="cells"></div>
+</section>
+
+<!-- ================= 3. ORGANS ================= -->
+<section id="organs" data-section class="lesson-section">
+  <p class="section-kicker">Section 3</p>
+  <h2 class="section-heading">The organs that produce the cells</h2>
+  <p class="prose">Reproductive cells are produced in special organs. In the <strong>male reproductive system</strong>, the <strong>testes</strong> produce sperm. In the <strong>female reproductive system</strong>, the <strong>ovaries</strong> produce eggs.</p>
+  <p class="prose">The female reproductive system also has the <strong>womb</strong> (also called the <button type="button" class="term" data-tip="Uterus is another name for the womb.">uterus</button>). The womb is where a fertilised egg develops into a baby. These systems mature as a person grows from an adolescent into an adult.</p>
+
+  <div class="widget-card" id="organWidget" data-shot="1">
+    <p class="widget-label">Try it · Explore</p>
+    <h3 class="widget-title">The human reproductive systems</h3>
+    <p class="widget-help">These are simple diagrams, not real pictures. Tap a part to read its job.</p>
+    <div class="widget-body">
+      <div class="system-grid">
+        <div class="system-panel"><span class="system-panel-title is-male">Male reproductive system</span><div id="maleSystem"></div></div>
+        <div class="system-panel"><span class="system-panel-title is-female">Female reproductive system</span><div id="femaleSystem"></div></div>
+      </div>
+      <div class="widget-message" id="organMessage" aria-live="polite"><strong>Remember:</strong> testes produce sperm, ovaries produce eggs, and the womb is where the fertilised egg develops.</div>
+    </div>
+  </div>
+
+  <div class="caution"><strong>Do not mix them up.</strong> The testes and ovaries are <strong>organs</strong>. Sperm and eggs are the <strong>cells</strong> that these organs produce.</div>
+
+  <div class="widget-card" id="organMatchWidget">
+    <p class="widget-label">Try it · Match</p>
+    <h3 class="widget-title">Which job belongs to which part?</h3>
+    <p class="widget-help">Drag each job to the correct name. Or tap a job, then tap the space beside the name.</p>
+    <div class="widget-body">
+      <div class="chip-tray" data-tray></div>
+      <div class="match-grid" data-rows></div>
+      <div class="widget-message" data-message aria-live="polite">5 jobs to match.</div>
+      <div class="widget-actions"><button type="button" class="btn btn-ghost" data-reset>Start again</button></div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <strong>Testes</strong> produce sperm. <strong>Ovaries</strong> produce eggs. The <strong>womb</strong> is where the fertilised egg develops into a baby.
+  </div>
+  <div class="quick-check" data-check="organs"></div>
+</section>
+
+<!-- ================= 4. FERTILISATION ================= -->
+<section id="fertilisation" data-section class="lesson-section">
+  <p class="section-kicker">Section 4</p>
+  <h2 class="section-heading">Fertilisation: two cells fuse into one</h2>
+  <p class="prose">Sperm from the father enter the female reproductive system and swim towards an egg. When a sperm reaches the egg, it can <button type="button" class="term" data-tip="To fuse means to join together and become one.">fuse</button> with it.</p>
+  <p class="prose">The fusion of a sperm with an egg is called <strong>fertilisation</strong>. It takes place in the female reproductive system and forms a <strong>fertilised egg</strong>.</p>
+
+  <div class="widget-card" id="predictWidget">
+    <p class="widget-label">Predict first</p>
+    <p class="predict-question" style="margin-top:6px">Millions of sperm swim towards one egg. How many sperm do you think fuse with the egg?</p>
+    <div class="pill-row" role="group" aria-label="Your prediction">
+      <button type="button" class="choice-pill" data-predict="one">Only one</button>
+      <button type="button" class="choice-pill" data-predict="few">A few</button>
+      <button type="button" class="choice-pill" data-predict="all">All of them</button>
+    </div>
+    <p class="predict-result" id="predictResult" aria-live="polite">Choose your prediction, then use the steps below to find out.</p>
+  </div>
+
+  <div class="widget-card" id="fertWidget" data-shot="2">
+    <p class="widget-label">Try it · Step through</p>
+    <h3 class="widget-title">From two cells to a baby</h3>
+    <div class="widget-body">
+      <div class="fert-layout">
+        <div class="fert-scene"><span class="fert-scene-label">Inside the female reproductive system</span><div id="fertScene"></div></div>
+        <div class="fert-zoom"><span class="fert-zoom-label">Magnified view</span><div id="fertZoom"></div></div>
+      </div>
+      <div class="step-strip" id="fertSteps" role="group" aria-label="Steps"></div>
+      <div class="widget-message" id="fertMessage" aria-live="polite"></div>
+      <div class="widget-actions">
+        <button type="button" class="btn btn-secondary" id="fertBack">← Back</button>
+        <button type="button" class="btn btn-primary" id="fertNext">Next step →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    <strong>Fertilisation</strong> is the fusion of a sperm (male reproductive cell) with an egg (female reproductive cell). Only <strong>one</strong> sperm fuses with the egg. Fertilisation forms a <strong>fertilised egg</strong>.
+  </div>
+  <div class="quick-check" data-check="fertilisation"></div>
+</section>
+
+<!-- ================= 5. WOMB ================= -->
+<section id="womb" data-section class="lesson-section">
+  <p class="section-kicker">Section 5</p>
+  <h2 class="section-heading">Developing in the womb</h2>
+  <p class="prose">The fertilised egg is a single cell. It divides again and again to form many cells, and it moves into the <strong>womb</strong>. There it develops into a baby over about 9 months (around 40 weeks).</p>
+  <p class="prose">For most of this time the developing baby is called a <button type="button" class="term" data-tip="A foetus is a developing baby in the womb, before it is born.">foetus</button>. In the womb the foetus is protected, and it gets digested food and oxygen from its mother through a cord.</p>
+
+  <div class="widget-card" id="wombWidget">
+    <p class="widget-label">Try it · Slide</p>
+    <h3 class="widget-title">Nine months in the womb</h3>
+    <p class="widget-help">Drag the slider to watch the fertilised egg develop into a baby.</p>
+    <div class="widget-body">
+      <div class="womb-layout">
+        <div class="womb-stage" id="wombStage"></div>
+        <div>
+          <p class="womb-month" id="wombMonth"></p>
+          <p class="womb-stage-name" id="wombName"></p>
+          <p class="womb-fact" id="wombFact" aria-live="polite"></p>
+          <div class="length-meter">
+            <div class="length-meter-label"><span>Length</span><span id="wombLength"></span></div>
+            <div class="length-track"><div class="length-fill" id="wombLengthFill"></div></div>
+            <div class="slider-ticks"><span>0 cm</span><span>25 cm</span><span>50 cm</span></div>
+          </div>
+        </div>
+      </div>
+      <label for="wombSlider" class="widget-help" style="display:block;margin-top:16px;font-weight:700">Time since fertilisation</label>
+      <input type="range" class="slider-input" id="wombSlider" min="0" max="10" step="1" value="0">
+      <div class="slider-ticks is-placed" aria-hidden="true"><span>Day 1</span><span style="left:calc(15px + (100% - 30px) * 0.4)">Month 3</span><span style="left:calc(15px + (100% - 30px) * 0.7)">Month 6</span><span>Month 9</span></div>
+    </div>
+  </div>
+
+  <div class="caution"><strong>Careful!</strong> A baby develops in the <strong>womb</strong>, not in the stomach. The stomach is part of the digestive system and it digests food.</div>
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    The fertilised egg develops into a <strong>foetus</strong> in the <strong>womb</strong>. After about 9 months, a baby is born.
+  </div>
+  <div class="quick-check" data-check="womb"></div>
+</section>
+
+<!-- ================= 6. INHERITANCE ================= -->
+<section id="inheritance" data-section class="lesson-section">
+  <p class="section-kicker">Section 6</p>
+  <h2 class="section-heading">Why you take after both parents</h2>
+  <p class="prose">The nucleus of the sperm contains genetic information from the father. The nucleus of the egg contains genetic information from the mother. At fertilisation the two come together, so the fertilised egg has genetic information from <strong>both parents</strong>.</p>
+  <p class="prose">This is why the young <button type="button" class="term" data-tip="To inherit is to receive characteristics from your parents through their genetic information.">inherit</button> <strong>characteristics</strong> (also called traits) from both parents, such as dimples, eye colour, type of hair and shape of earlobes.</p>
+
+  <div class="widget-card" id="inheritWidget">
+    <p class="widget-label">Try it · Mix and see</p>
+    <h3 class="widget-title">The family trait mixer</h3>
+    <p class="widget-help">Choose each parent's traits, then press the button to see a possible child. Press again for a brother or sister.</p>
+    <div class="widget-body">
+      <div class="family-grid" id="familyGrid"></div>
+      <div class="half-diagram" id="halfDiagram"></div>
+      <div class="widget-actions">
+        <button type="button" class="btn btn-primary" id="makeChild">Make a child</button>
+        <span class="widget-help" id="comboText" style="margin-top:0"></span>
+      </div>
+      <div class="child-area" id="childArea" hidden>
+        <div class="child-face" id="childFace"></div>
+        <div>
+          <p class="child-title" id="childTitle">Child 1</p>
+          <table class="child-table" aria-label="Where the child's traits came from">
+            <thead><tr><th>Trait</th><th>Child has</th><th>Like the…</th></tr></thead>
+            <tbody id="childRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sibling-row" id="siblingRow" aria-label="Children so far"></div>
+      <div class="widget-message" id="inheritMessage" aria-live="polite">Each parent passes on <strong>half</strong> of the child's genetic information: half is in the sperm and half is in the egg.</div>
+    </div>
+  </div>
+
+  <div class="caution"><strong>This mixer is a simple model.</strong> Real inheritance is more complicated. A child can even show a trait that neither parent shows, because genetic information can be passed down without being seen. Also, some things are <strong>not inherited</strong>: a scar, pierced ears or the languages you speak come from what happens to you after you are born.</div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    The young <strong>inherit characteristics from both parents</strong> because the fertilised egg gets genetic information from the nucleus of the sperm <strong>and</strong> the nucleus of the egg.
+  </div>
+  <div class="quick-check" data-check="inheritance"></div>
+</section>
+
+<!-- ================= 7. PLANTS ================= -->
+<section id="plants" data-section class="lesson-section">
+  <p class="section-kicker">Section 7</p>
+  <h2 class="section-heading">Humans and flowering plants compared</h2>
+  <p class="prose">Flowering plants also reproduce using male and female reproductive cells. The male reproductive cell is found in the <strong>pollen grain</strong>. The female reproductive cell (the egg cell) is found in the <strong>ovule</strong>.</p>
+  <p class="prose">After <button type="button" class="term" data-tip="Pollination is the transfer of pollen grains from the anther to the stigma.">pollination</button>, the male reproductive cell fuses with the egg cell in the ovule. This is <strong>fertilisation</strong> too. The fertilised ovule then develops into a <strong>seed</strong>.</p>
+
+  <div class="widget-card" id="plantWidget">
+    <p class="widget-label">Try it · Build the table</p>
+    <h3 class="widget-title">Same idea, different parts</h3>
+    <p class="widget-help">Look at the two pictures. Then drag each card into the correct space in the table (or tap a card, then tap a space).</p>
+    <div class="widget-body">
+      <div class="compare-flows">
+        <div class="flow-panel" id="humanFlow"></div>
+        <div class="flow-panel" id="plantFlow"></div>
+      </div>
+      <div class="chip-tray" data-tray style="margin-top:16px"></div>
+      <div class="compare-table" data-rows></div>
+      <div class="widget-message" data-message aria-live="polite">8 cards to place.</div>
+      <div class="widget-actions"><button type="button" class="btn btn-ghost" data-reset>Start again</button></div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    In both humans and flowering plants, a <strong>male reproductive cell fuses with a female reproductive cell</strong>. This is fertilisation. In humans the fertilised egg develops into a baby. In flowering plants the fertilised ovule develops into a seed.
+  </div>
+  <div class="quick-check" data-check="plants"></div>
+</section>
+
+<!-- ================= 8. STAGES ================= -->
+<section id="stages" data-section class="lesson-section">
+  <p class="section-kicker">Section 8</p>
+  <h2 class="section-heading">From baby to adult, and round again</h2>
+  <p class="prose">After a baby is born, it keeps growing and developing. A human goes through these stages: <strong>baby</strong>, <strong>child</strong>, <strong>adolescent</strong>, <strong>adult</strong> and <strong>old age</strong>.</p>
+  <p class="prose">When humans become adults, they are able to reproduce. Their children grow up and may have children of their own. Generation after generation, this ensures the continuity of humans.</p>
+
+  <div class="widget-card" id="stageWidget">
+    <p class="widget-label">Try it · Put in order</p>
+    <h3 class="widget-title">The stages of human development</h3>
+    <p class="widget-help">Drag each person to the correct place on the timeline, from youngest to oldest. Or tap a person, then tap a space.</p>
+    <div class="widget-body">
+      <div class="chip-tray stage-tray" data-tray></div>
+      <div class="stage-slots" data-rows></div>
+      <p class="stage-arrow-note">youngest → oldest</p>
+      <div class="widget-message" data-message aria-live="polite">5 stages to place.</div>
+      <div class="reproduce-pick" id="reproducePick" hidden>
+        <p class="predict-question">At which stage are humans able to reproduce?</p>
+        <div class="pill-row" id="reproducePills" role="group" aria-label="Choose a stage"></div>
+        <p class="predict-result" id="reproduceResult" aria-live="polite"></p>
+      </div>
+      <div class="widget-actions"><button type="button" class="btn btn-ghost" data-reset>Start again</button></div>
+    </div>
+  </div>
+
+  <div class="takeaway">
+    <p class="takeaway-label">Key idea</p>
+    Humans develop from <strong>baby</strong> to <strong>child</strong> to <strong>adolescent</strong> to <strong>adult</strong>. Adults can reproduce, so new babies are born and humans continue to exist.
+  </div>
+  <div class="quick-check" data-check="stages"></div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section id="quiz" data-section class="lesson-section">
+  <p class="section-kicker">Check yourself</p>
+  <h2 class="section-heading">Mixed quiz</h2>
+  <p class="prose">Nine questions on everything above. You get feedback straight away, and you can try the quiz again as many times as you like.</p>
+  <div class="quiz-card" id="quizCard"></div>
+</section>
+
+<!-- ================= SUMMARY ================= -->
+<section id="summary" data-section class="lesson-section">
+  <p class="section-kicker">Summary</p>
+  <h2 class="section-heading">The big picture</h2>
+  <p class="prose">Follow the arrows from the top to see how a new human life begins.</p>
+  <div class="concept-map" aria-label="Concept map of human reproduction">
+    <div class="map-row">
+      <div class="map-node is-male"><strong>Testes</strong>in the male reproductive system</div>
+      <div class="map-node is-female"><strong>Ovaries</strong>in the female reproductive system</div>
+    </div>
+    <div class="map-row"><div class="map-arrow">produce<b>↓</b></div><div class="map-arrow">produce<b>↓</b></div></div>
+    <div class="map-row">
+      <div class="map-node is-male"><strong>Sperm</strong>male reproductive cell: tiny, has a tail</div>
+      <div class="map-node is-female"><strong>Egg</strong>female reproductive cell: much larger</div>
+    </div>
+    <div class="map-arrow">one sperm fuses with the egg<b>↓</b></div>
+    <div class="map-node is-both is-wide"><strong>Fertilisation</strong>takes place in the female reproductive system</div>
+    <div class="map-arrow">forms<b>↓</b></div>
+    <div class="map-node is-both is-wide"><strong>Fertilised egg</strong>has genetic information from both parents</div>
+    <div class="map-arrow">develops in the womb into<b>↓</b></div>
+    <div class="map-node is-both is-wide"><strong>Foetus, then a baby</strong>inherits characteristics from both parents</div>
+    <div class="map-arrow">grows through child and adolescent into<b>↓</b></div>
+    <div class="map-node is-wide"><strong>Adult</strong>able to reproduce, which ensures the continuity of humans</div>
+    <div class="map-arrow">compare with<b>↓</b></div>
+    <div class="map-node is-plant is-wide"><strong>Flowering plants</strong>male reproductive cell (in the pollen grain) fuses with the egg cell (in the ovule); the fertilised ovule develops into a seed</div>
+  </div>
+  <ul class="summary-list">
+    <li>Humans reproduce to <strong>ensure the continuity of their kind</strong>.</li>
+    <li><strong>Testes</strong> produce sperm. <strong>Ovaries</strong> produce eggs.</li>
+    <li><strong>Fertilisation</strong> is the fusion of a sperm with an egg. It forms a fertilised egg.</li>
+    <li>The fertilised egg develops into a baby in the <strong>womb</strong>.</li>
+    <li>The young <strong>inherit characteristics from both parents</strong>.</li>
+    <li>Humans and flowering plants both need a male and a female reproductive cell to fuse.</li>
+  </ul>
+  <div class="reset-row">
+    <span>Your progress is saved on this device.</span>
+    <button type="button" class="btn btn-ghost" id="resetProgress">Reset progress</button>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <p>Polymath Learning Centre · polymathlc.com.sg</p>
+  <p>Reproduction in Humans · P5 Science · v1.0.0</p>
+</footer>
+<div class="tooltip-bubble" id="tooltipBubble" role="tooltip"></div>
+<script>
+(function () {
+  "use strict";
+
+  var SLUG = "human-reproduction";
+  var STORAGE_KEY = "polymath_concept_p5_" + SLUG;
+  var SECTION_LIST = [
+    { id: "why", label: "Why reproduce" },
+    { id: "cells", label: "Sperm and egg" },
+    { id: "organs", label: "Organs" },
+    { id: "fertilisation", label: "Fertilisation" },
+    { id: "womb", label: "In the womb" },
+    { id: "inheritance", label: "Inheritance" },
+    { id: "plants", label: "Plants compared" },
+    { id: "stages", label: "Life stages" },
+    { id: "quiz", label: "Quiz" },
+    { id: "summary", label: "Summary" }
+  ];
+  var TRACKED_SECTIONS = SECTION_LIST.slice(0, 9).map(function (section) { return section.id; });
+
+  /* ================= Pure models ================= */
+
+  var CELL_FEATURES = [
+    { id: "tail", text: "Has a tail for swimming", bin: "sperm", why: "Only the sperm has a tail. It swims towards the egg." },
+    { id: "tiny", text: "Is the much smaller cell", bin: "sperm", why: "A sperm is far smaller than an egg." },
+    { id: "testes", text: "Produced by the testes", bin: "sperm", why: "Testes produce sperm." },
+    { id: "malecell", text: "Male reproductive cell", bin: "sperm", why: "The sperm is the male reproductive cell." },
+    { id: "large", text: "Is the much larger cell", bin: "egg", why: "The egg is much larger than a sperm." },
+    { id: "ovaries", text: "Produced by the ovaries", bin: "egg", why: "Ovaries produce eggs." },
+    { id: "femalecell", text: "Female reproductive cell", bin: "egg", why: "The egg is the female reproductive cell." },
+    { id: "nomove", text: "Cannot swim on its own", bin: "egg", why: "The egg has no tail, so it cannot swim." },
+    { id: "nucleus", text: "Has a nucleus with genetic information", bin: "both", why: "Both cells have a nucleus that contains genetic information." },
+    { id: "needed", text: "Needed for fertilisation", bin: "both", why: "Fertilisation needs one sperm and one egg." }
+  ];
+
+  var ORGAN_JOBS = [
+    { id: "testes", name: "Testes", kind: "organ", job: "produce sperm" },
+    { id: "ovaries", name: "Ovaries", kind: "organ", job: "produce eggs" },
+    { id: "womb", name: "Womb", kind: "organ", job: "where the fertilised egg develops into a baby" },
+    { id: "sperm", name: "Sperm", kind: "cell", job: "the male reproductive cell" },
+    { id: "egg", name: "Egg", kind: "cell", job: "the female reproductive cell" }
+  ];
+
+  var FERTILISATION_STEPS = [
+    { id: "release", short: "Egg released", title: "1. An egg is released", label: "egg released",
+      text: "An ovary releases an egg. The egg moves into the tube that leads to the womb." },
+    { id: "swim", short: "Sperm swim", title: "2. Sperm swim to the egg", label: "sperm swimming",
+      text: "Sperm from the father enter the female reproductive system. Millions of them swim towards the egg using their tails." },
+    { id: "fuse", short: "Fertilisation", title: "3. Fertilisation", label: "fertilisation",
+      text: "One sperm fuses with the egg. This is fertilisation. After that, no other sperm can enter the egg." },
+    { id: "fertilised", short: "Fertilised egg", title: "4. A fertilised egg is formed", label: "fertilised egg",
+      text: "The fertilised egg has genetic information from both parents. It divides and moves into the womb." },
+    { id: "develop", short: "Develops in womb", title: "5. It develops in the womb", label: "developing baby",
+      text: "In the womb, the fertilised egg develops into a foetus. About 9 months later, a baby is born." }
+  ];
+
+  var DEVELOPMENT_TIMELINE = [
+    { time: "Day 1", name: "Fertilised egg", visual: "cell", lengthCm: 0.01, lengthText: "about 0.1 mm", scale: 0,
+      fact: "A single cell, formed when a sperm fused with an egg. It starts to divide as it travels towards the womb." },
+    { time: "Week 1", name: "Ball of cells", visual: "ball", lengthCm: 0.02, lengthText: "less than 1 mm", scale: 0,
+      fact: "The fertilised egg has divided many times. The ball of cells settles into the wall of the womb." },
+    { time: "Month 1", name: "Embryo", visual: "embryo", lengthCm: 0.5, lengthText: "about 5 mm", scale: 0,
+      fact: "It is about as long as a grain of rice. A tiny heart starts to beat." },
+    { time: "Month 2", name: "Embryo becomes a foetus", visual: "foetus", lengthCm: 3, lengthText: "about 3 cm", scale: 0.26,
+      fact: "Arms, legs, fingers and toes are forming. From now on it is called a foetus." },
+    { time: "Month 3", name: "Foetus", visual: "foetus", lengthCm: 8, lengthText: "about 8 cm", scale: 0.36,
+      fact: "All the main organs have formed. The foetus can move its arms and legs." },
+    { time: "Month 4", name: "Foetus", visual: "foetus", lengthCm: 15, lengthText: "about 15 cm", scale: 0.46,
+      fact: "The foetus grows quickly and its bones are getting harder." },
+    { time: "Month 5", name: "Foetus", visual: "foetus", lengthCm: 25, lengthText: "about 25 cm", scale: 0.56,
+      fact: "The mother can feel the foetus moving and kicking." },
+    { time: "Month 6", name: "Foetus", visual: "foetus", lengthCm: 30, lengthText: "about 30 cm", scale: 0.64,
+      fact: "The foetus can hear sounds, such as its mother's voice." },
+    { time: "Month 7", name: "Foetus", visual: "foetus", lengthCm: 37, lengthText: "about 37 cm", scale: 0.72,
+      fact: "The foetus can open and close its eyes." },
+    { time: "Month 8", name: "Foetus", visual: "foetus", lengthCm: 43, lengthText: "about 43 cm", scale: 0.8,
+      fact: "The foetus puts on weight quickly. There is less room to move in the womb." },
+    { time: "Month 9", name: "Ready to be born", visual: "foetus", lengthCm: 50, lengthText: "about 50 cm", scale: 0.88,
+      fact: "The foetus is fully developed. Soon it will be born as a baby." }
+  ];
+
+  var TRAITS = [
+    { id: "hair", name: "Hair", options: [ { value: "straight", label: "Straight" }, { value: "curly", label: "Curly" } ] },
+    { id: "eyes", name: "Eye colour", options: [ { value: "brown", label: "Brown" }, { value: "blue", label: "Blue" } ] },
+    { id: "dimples", name: "Dimples", options: [ { value: "yes", label: "Dimples" }, { value: "no", label: "No dimples" } ] },
+    { id: "earlobes", name: "Earlobes", options: [ { value: "free", label: "Free" }, { value: "attached", label: "Attached" } ] }
+  ];
+
+  var COMPARISON_ROWS = [
+    { id: "malecell", label: "Male reproductive cell", human: "sperm", plant: "male cell in the pollen grain" },
+    { id: "maleorgan", label: "Male part that produces it", human: "testes", plant: "anther" },
+    { id: "femalecell", label: "Female reproductive cell", human: "egg", plant: "egg cell in the ovule" },
+    { id: "fusion", label: "The two cells fuse. This is called…", human: "fertilisation", plant: "fertilisation", fixed: true },
+    { id: "result", label: "What develops after fertilisation", human: "a baby, in the womb", plant: "a seed, from the ovule" }
+  ];
+
+  var LIFE_STAGES = [
+    { id: "baby", name: "Baby", canReproduce: false },
+    { id: "child", name: "Child", canReproduce: false },
+    { id: "adolescent", name: "Adolescent", canReproduce: false },
+    { id: "adult", name: "Adult", canReproduce: true },
+    { id: "elderly", name: "Old age", canReproduce: false }
+  ];
+
+  var models = {
+    /* Village model: every 25 years the young become adults, adults become elderly,
+       the elderly die, and (if reproduction is on) every two adults have two children. */
+    nextGeneration: function (population, reproduce) {
+      return {
+        young: reproduce ? Math.floor(population.adult / 2) * 2 : 0,
+        adult: population.young,
+        elderly: population.adult
+      };
+    },
+    totalPeople: function (population) {
+      return population.young + population.adult + population.elderly;
+    },
+    cellFeatureBin: function (featureId) {
+      var match = CELL_FEATURES.filter(function (feature) { return feature.id === featureId; })[0];
+      return match ? match.bin : null;
+    },
+    organJob: function (partId) {
+      var match = ORGAN_JOBS.filter(function (part) { return part.id === partId; })[0];
+      return match ? match.job : null;
+    },
+    fertilisationStep: function (index) {
+      return FERTILISATION_STEPS[Math.max(0, Math.min(FERTILISATION_STEPS.length - 1, index))];
+    },
+    developmentAt: function (index) {
+      return DEVELOPMENT_TIMELINE[Math.max(0, Math.min(DEVELOPMENT_TIMELINE.length - 1, index))];
+    },
+    /* picks[traitId] is "father" or "mother": which parent the child resembles for that trait. */
+    inheritChild: function (father, mother, picks) {
+      var child = {};
+      TRAITS.forEach(function (trait) {
+        var same = father[trait.id] === mother[trait.id];
+        var source = picks[trait.id] === "mother" ? "mother" : "father";
+        child[trait.id] = {
+          value: source === "mother" ? mother[trait.id] : father[trait.id],
+          from: same ? "both" : source
+        };
+      });
+      return child;
+    },
+    countCombinations: function (father, mother) {
+      var differing = TRAITS.filter(function (trait) { return father[trait.id] !== mother[trait.id]; }).length;
+      return Math.pow(2, differing);
+    },
+    comparisonAnswer: function (rowId, column) {
+      var match = COMPARISON_ROWS.filter(function (row) { return row.id === rowId; })[0];
+      return match ? match[column] : null;
+    },
+    stageOrder: function () {
+      return LIFE_STAGES.map(function (stage) { return stage.id; });
+    },
+    canReproduce: function (stageId) {
+      var match = LIFE_STAGES.filter(function (stage) { return stage.id === stageId; })[0];
+      return !!(match && match.canReproduce);
+    }
+  };
+
+  window.ConceptApp = {
+    slug: SLUG,
+    version: "1.0.0",
+    sections: SECTION_LIST.map(function (section) { return section.id; }),
+    startErrors: [],
+    models: models
+  };
+
+  /* ================= Helpers ================= */
+
+  function byId(id) { return document.getElementById(id); }
+
+  function shuffleList(list) {
+    var copy = list.slice();
+    for (var index = copy.length - 1; index > 0; index--) {
+      var swap = Math.floor(Math.random() * (index + 1));
+      var held = copy[index]; copy[index] = copy[swap]; copy[swap] = held;
+    }
+    return copy;
+  }
+
+  function setMessage(element, html, tone) {
+    if (!element) { return; }
+    element.innerHTML = html;
+    element.classList.remove("is-good", "is-bad");
+    if (tone === "good") { element.classList.add("is-good"); }
+    if (tone === "bad") { element.classList.add("is-bad"); }
+  }
+
+  function restartAnimation(element, className) {
+    element.classList.remove(className);
+    void element.offsetWidth;
+    element.classList.add(className);
+  }
+
+  /* ---------- Saved progress ---------- */
+  var savedState = { done: {}, quizBest: null };
+  function loadState() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          savedState.done = parsed.done && typeof parsed.done === "object" ? parsed.done : {};
+          savedState.quizBest = typeof parsed.quizBest === "number" ? parsed.quizBest : null;
+        }
+      }
+    } catch (error) { /* storage unavailable: carry on without saving */ }
+  }
+  function saveState() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (error) { /* ignore */ }
+  }
+  function refreshProgress() {
+    var doneCount = TRACKED_SECTIONS.filter(function (id) { return savedState.done[id]; }).length;
+    var fill = byId("progressFill");
+    var text = byId("progressText");
+    if (fill) { fill.style.width = Math.round((doneCount / TRACKED_SECTIONS.length) * 100) + "%"; }
+    if (text) { text.textContent = doneCount + " of " + TRACKED_SECTIONS.length + " done"; }
+    SECTION_LIST.forEach(function (section) {
+      var chip = document.querySelector('[data-nav="' + section.id + '"]');
+      if (chip) { chip.classList.toggle("is-done", !!savedState.done[section.id]); }
+    });
+  }
+  function markSectionDone(sectionId) {
+    if (!savedState.done[sectionId]) {
+      savedState.done[sectionId] = true;
+      saveState();
+    }
+    refreshProgress();
+  }
+
+  /* ---------- SVG building blocks ---------- */
+  var INK = { maleLight: "#BBDEFB", male: "#42A5F5", maleDark: "#1565C0", femaleLight: "#FCE4EC", femaleMid: "#F8BBD0", female: "#EC6A9C", femaleDark: "#C2185B", skin: "#F6CDAE", skinLine: "#D29872", hair: "#3E2723" };
+
+  function svgWrap(viewBox, inner, label) {
+    return '<svg viewBox="' + viewBox + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + label + '">' + inner + "</svg>";
+  }
+
+  /* A sperm drawn at the origin with its head pointing right. */
+  function spermShape(scale, opacity) {
+    return '<g transform="scale(' + scale + ')" opacity="' + (opacity == null ? 1 : opacity) + '">' +
+      '<path d="M-8,0 q-7,-7 -14,0 t-14,0 t-14,0" fill="none" stroke="' + INK.male + '" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<ellipse cx="0" cy="0" rx="9.5" ry="6.5" fill="#90CAF9" stroke="#1E88E5" stroke-width="1.3"/>' +
+      '<ellipse cx="1.5" cy="0" rx="4.8" ry="3.4" fill="' + INK.maleDark + '"/></g>';
+  }
+
+  function splitNucleus(radius) {
+    return '<path d="M0,-' + radius + ' A' + radius + "," + radius + " 0 0 0 0," + radius + ' Z" fill="' + INK.maleDark + '"/>' +
+      '<path d="M0,-' + radius + ' A' + radius + "," + radius + " 0 0 1 0," + radius + ' Z" fill="' + INK.femaleDark + '"/>';
+  }
+
+  /* An egg drawn at the origin. */
+  function eggShape(radius, fertilised) {
+    var nucleusRadius = Math.max(2, radius * 0.3);
+    return '<circle r="' + radius + '" fill="#FDE7EF" stroke="' + INK.female + '" stroke-width="' + Math.max(1.2, radius * 0.045) + '"/>' +
+      (fertilised ? splitNucleus(nucleusRadius) : '<circle r="' + nucleusRadius + '" fill="' + INK.femaleDark + '"/>');
+  }
+
+  /* A curled foetus drawn around the origin (about 110 wide and 172 tall at scale 1). */
+  function foetusShape() {
+    var line = ' stroke="' + INK.skinLine + '" stroke-width="2.5" stroke-linejoin="round"';
+    return '<path d="M-25,-40 C-55,-10 -50,50 -10,70 C25,85 55,60 50,20 C47,-10 20,-45 -5,-48 Z" fill="' + INK.skin + '"' + line + "/>" +
+      '<ellipse cx="10" cy="48" rx="32" ry="15" transform="rotate(-20 10 48)" fill="' + INK.skin + '"' + line + "/>" +
+      '<ellipse cx="-24" cy="63" rx="12" ry="7" fill="' + INK.skin + '"' + line + "/>" +
+      '<circle cx="-15" cy="-62" r="30" fill="' + INK.skin + '"' + line + "/>" +
+      '<ellipse cx="-12" cy="-4" rx="24" ry="9" transform="rotate(35 -12 -4)" fill="' + INK.skin + '"' + line + "/>" +
+      '<path d="M-36,-60 q5,4 10,0" fill="none" stroke="#8D5B3F" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<path d="M-6,-66 q7,4 1,11" fill="none" stroke="' + INK.skinLine + '" stroke-width="2.2" stroke-linecap="round"/>';
+  }
+
+  /* Simple person figure for the village and the life-stage timeline. */
+  function personSvg(kind, shirtColour) {
+    var skin = "#F2C9A0";
+    var hair = kind === "elderly" ? "#BDBDBD" : "#4E342E";
+    var inner;
+    if (kind === "baby") {
+      inner = '<ellipse cx="31" cy="80" rx="13" ry="12" fill="' + shirtColour + '"/>' +
+        '<ellipse cx="18" cy="89" rx="8" ry="4.5" fill="' + skin + '"/><ellipse cx="44" cy="89" rx="8" ry="4.5" fill="' + skin + '"/>' +
+        '<ellipse cx="17" cy="76" rx="4" ry="7" transform="rotate(25 17 76)" fill="' + skin + '"/><ellipse cx="45" cy="76" rx="4" ry="7" transform="rotate(-25 45 76)" fill="' + skin + '"/>' +
+        '<circle cx="31" cy="59" r="12" fill="' + skin + '"/>' +
+        '<path d="M27,48 q4,-6 8,0" fill="none" stroke="' + hair + '" stroke-width="2.2" stroke-linecap="round"/>' +
+        '<circle cx="27" cy="59" r="1.4" fill="#3E2723"/><circle cx="35" cy="59" r="1.4" fill="#3E2723"/>' +
+        '<path d="M27.5,64 q3.5,3 7,0" fill="none" stroke="#B5524A" stroke-width="1.5" stroke-linecap="round"/>';
+      return svgWrap("0 0 62 96", inner, "Baby");
+    }
+    var spec = { child: { height: 54, head: 9 }, adolescent: { height: 71, head: 9.5 }, adult: { height: 87, head: 10 }, elderly: { height: 79, head: 10 } }[kind];
+    var ground = 94;
+    var headCentre = ground - spec.height + spec.head;
+    var neck = headCentre + spec.head;
+    var legLength = spec.height * 0.36;
+    var hip = ground - legLength;
+    var torsoWidth = spec.height * 0.2 + 10;
+    var left = 31 - torsoWidth / 2;
+    inner = '<rect x="' + (left + 1) + '" y="' + (hip - 3) + '" width="' + (torsoWidth / 2 - 2) + '" height="' + (legLength + 3) + '" rx="3" fill="#546E7A"/>' +
+      '<rect x="32" y="' + (hip - 3) + '" width="' + (torsoWidth / 2 - 2) + '" height="' + (legLength + 3) + '" rx="3" fill="#546E7A"/>' +
+      '<line x1="' + (left - 1.5) + '" y1="' + (neck + 6) + '" x2="' + (left - 4) + '" y2="' + (hip + 1) + '" stroke="' + skin + '" stroke-width="5" stroke-linecap="round"/>' +
+      '<line x1="' + (left + torsoWidth + 1.5) + '" y1="' + (neck + 6) + '" x2="' + (left + torsoWidth + 4) + '" y2="' + (hip + 1) + '" stroke="' + skin + '" stroke-width="5" stroke-linecap="round"/>' +
+      '<rect x="' + left + '" y="' + (neck + 1) + '" width="' + torsoWidth + '" height="' + (hip - neck) + '" rx="6" fill="' + shirtColour + '"/>' +
+      '<circle cx="31" cy="' + headCentre + '" r="' + spec.head + '" fill="' + skin + '"/>' +
+      '<path d="M' + (31 - spec.head) + "," + (headCentre - 1) + " A" + spec.head + "," + spec.head + " 0 0 1 " + (31 + spec.head) + "," + (headCentre - 1) + ' Q31,' + (headCentre - spec.head * 0.75) + " " + (31 - spec.head) + "," + (headCentre - 1) + ' Z" fill="' + hair + '"/>' +
+      '<circle cx="27.5" cy="' + (headCentre + 1.5) + '" r="1.2" fill="#3E2723"/><circle cx="34.5" cy="' + (headCentre + 1.5) + '" r="1.2" fill="#3E2723"/>' +
+      '<path d="M27.5,' + (headCentre + 5) + ' q3.5,2.6 7,0" fill="none" stroke="#B5524A" stroke-width="1.4" stroke-linecap="round"/>';
+    if (kind === "elderly") {
+      var stickX = left + torsoWidth + 5;
+      inner += '<path d="M' + (stickX - 4) + "," + (hip - 1) + " q4,-5 7,0 L" + (stickX + 4) + ',94" fill="none" stroke="#8D6E63" stroke-width="2.6" stroke-linecap="round"/>';
+    }
+    return svgWrap("0 0 62 96", inner, kind);
+  }
+
+  /* Schematic parts of the female reproductive system (shared by two widgets). */
+  function femaleParts(tubeWidth) {
+    return {
+      tubes: '<path d="M172,112 C140,84 104,88 92,120" fill="none" stroke="' + INK.femaleMid + '" stroke-width="' + tubeWidth + '" stroke-linecap="round" class="part-shape"/>' +
+        '<path d="M228,112 C260,84 296,88 308,120" fill="none" stroke="' + INK.femaleMid + '" stroke-width="' + tubeWidth + '" stroke-linecap="round" class="part-shape"/>',
+      ovaries: '<ellipse cx="86" cy="140" rx="22" ry="15" fill="' + INK.femaleMid + '" stroke="' + INK.female + '" stroke-width="2.2" class="part-shape"/>' +
+        '<ellipse cx="314" cy="140" rx="22" ry="15" fill="' + INK.femaleMid + '" stroke="' + INK.female + '" stroke-width="2.2" class="part-shape"/>' +
+        '<circle cx="78" cy="138" r="2.6" fill="#FFFFFF" opacity="0.9"/><circle cx="88" cy="144" r="2.6" fill="#FFFFFF" opacity="0.9"/><circle cx="94" cy="136" r="2.6" fill="#FFFFFF" opacity="0.9"/>' +
+        '<circle cx="306" cy="138" r="2.6" fill="#FFFFFF" opacity="0.9"/><circle cx="316" cy="144" r="2.6" fill="#FFFFFF" opacity="0.9"/><circle cx="322" cy="136" r="2.6" fill="#FFFFFF" opacity="0.9"/>',
+      womb: '<path d="M165,115 C165,92 235,92 235,115 C235,160 216,188 214,212 L186,212 C184,188 165,160 165,115 Z" fill="' + INK.femaleMid + '" stroke="' + INK.female + '" stroke-width="2.2" class="part-shape"/>' +
+        '<path d="M178,119 C178,105 222,105 222,119 C222,150 208,176 206,202 L194,202 C192,176 178,150 178,119 Z" fill="#FFF7FA"/>',
+      vagina: '<rect x="187" y="208" width="26" height="62" rx="10" fill="#FDEEF4" stroke="' + INK.female + '" stroke-width="2.2" class="part-shape"/>'
+    };
+  }
+
+  /* Schematic face used by the trait mixer. */
+  function faceSvg(traits, role) {
+    var skin = "#F2C9A0";
+    var skinLine = "#D7A377";
+    var hair = INK.hair;
+    var parts = "";
+    var index;
+    if (role === "mother") {
+      if (traits.hair === "curly") {
+        var sidePoints = [[22, 62], [18, 78], [20, 94], [26, 108], [98, 62], [102, 78], [100, 94], [94, 108]];
+        for (index = 0; index < sidePoints.length; index++) { parts += '<circle cx="' + sidePoints[index][0] + '" cy="' + sidePoints[index][1] + '" r="11" fill="' + hair + '"/>'; }
+      } else {
+        parts += '<path d="M22,60 C20,18 100,18 98,60 L101,112 C92,120 82,114 83,100 L37,100 C38,114 28,120 19,112 Z" fill="' + hair + '"/>';
+      }
+    }
+    [23, 97].forEach(function (earX) {
+      var inward = earX < 60 ? 1 : -1;
+      if (traits.earlobes === "free") {
+        parts += '<ellipse cx="' + earX + '" cy="70" rx="8" ry="11" fill="' + skin + '" stroke="' + skinLine + '" stroke-width="1.6"/>' +
+          '<circle cx="' + (earX - inward * 1.5) + '" cy="84" r="5.6" fill="' + skin + '" stroke="' + skinLine + '" stroke-width="1.6"/>';
+      } else {
+        parts += '<path d="M' + (earX + inward * 6) + ",58 C" + (earX - inward * 10) + ",56 " + (earX - inward * 10) + ",74 " + (earX + inward * 8) + ',90 Z" fill="' + skin + '" stroke="' + skinLine + '" stroke-width="1.6"/>';
+      }
+    });
+    parts += '<ellipse cx="60" cy="72" rx="34" ry="40" fill="' + skin + '" stroke="' + skinLine + '" stroke-width="1.6"/>';
+    if (traits.hair === "curly") {
+      for (index = 0; index <= 8; index++) {
+        var angle = (190 + index * 20) * Math.PI / 180;
+        parts += '<circle cx="' + (60 + 33 * Math.cos(angle)).toFixed(1) + '" cy="' + (58 + 28 * Math.sin(angle)).toFixed(1) + '" r="10.5" fill="' + hair + '"/>';
+      }
+      parts += '<circle cx="48" cy="38" r="10" fill="' + hair + '"/><circle cx="62" cy="36" r="10" fill="' + hair + '"/><circle cx="74" cy="39" r="10" fill="' + hair + '"/>';
+    } else {
+      parts += '<path d="M25,64 C20,20 100,20 95,64 C88,48 76,42 60,42 C44,42 32,48 25,64 Z" fill="' + hair + '"/>';
+    }
+    var iris = traits.eyes === "blue" ? "#1E88E5" : "#6D4C41";
+    [46, 74].forEach(function (eyeX) {
+      parts += '<ellipse cx="' + eyeX + '" cy="70" rx="7.8" ry="6.4" fill="#FFFFFF" stroke="#6B6B6B" stroke-width="1.2"/>' +
+        '<circle cx="' + eyeX + '" cy="70" r="4.6" fill="' + iris + '"/><circle cx="' + eyeX + '" cy="70" r="1.9" fill="#1A1A1A"/>';
+    });
+    parts += '<path d="M58,78 q2,6 5,5" fill="none" stroke="' + skinLine + '" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M47,92 Q60,104 73,92" fill="none" stroke="#B5524A" stroke-width="2.6" stroke-linecap="round"/>';
+    if (traits.dimples === "yes") {
+      parts += '<path d="M39,89 q-4,5 0,10" fill="none" stroke="#B67B55" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<path d="M81,89 q4,5 0,10" fill="none" stroke="#B67B55" stroke-width="2.4" stroke-linecap="round"/>';
+    }
+    return svgWrap("0 0 120 124", parts, "Face of the " + role);
+  }
+
+  /* ================= Shared widgets ================= */
+
+  /* Tooltips for key words (one shared bubble, hidden with display:none). */
+  function startTooltips() {
+    var bubble = byId("tooltipBubble");
+    var activeTerm = null;
+    function hide() { bubble.classList.remove("is-visible"); activeTerm = null; }
+    function show(term) {
+      activeTerm = term;
+      bubble.textContent = term.getAttribute("data-tip");
+      bubble.classList.add("is-visible");
+      var box = term.getBoundingClientRect();
+      var pageWidth = document.documentElement.clientWidth;
+      var bubbleWidth = bubble.offsetWidth;
+      var left = Math.max(8, Math.min(box.left, pageWidth - bubbleWidth - 8));
+      bubble.style.left = (left + window.pageXOffset) + "px";
+      bubble.style.top = (box.bottom + window.pageYOffset + 6) + "px";
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".term[data-tip]"), function (term) {
+      term.setAttribute("aria-describedby", "tooltipBubble");
+      term.addEventListener("mouseenter", function () { show(term); });
+      term.addEventListener("mouseleave", hide);
+      term.addEventListener("focus", function () { show(term); });
+      term.addEventListener("blur", hide);
+      term.addEventListener("click", function (event) {
+        event.stopPropagation();
+        show(term);
+      });
+    });
+    document.addEventListener("click", hide);
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape") { hide(); } });
+  }
+
+  function feedbackMark(isGood) {
+    return '<svg class="feedback-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (isGood ? "M4,13 L10,19 L20,6" : "M6,6 L18,18 M18,6 L6,18") + '"/></svg>';
+  }
+
+  /* Multiple-choice quick check with instant feedback. */
+  function renderQuickCheck(container, sectionId, questions) {
+    var solvedCount = 0;
+    container.innerHTML = '<p class="quick-check-label">Quick check</p>';
+    questions.forEach(function (question, questionIndex) {
+      var block = document.createElement("div");
+      block.className = "question-block";
+      var text = document.createElement("p");
+      text.className = "question-text";
+      text.textContent = question.text;
+      var list = document.createElement("div");
+      list.className = "option-list";
+      list.setAttribute("role", "group");
+      list.setAttribute("aria-label", "Answer choices for question " + (questionIndex + 1));
+      var feedback = document.createElement("div");
+      feedback.className = "question-feedback";
+      feedback.setAttribute("aria-live", "polite");
+      feedback.hidden = true;
+      question.options.forEach(function (option, optionIndex) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "option-button";
+        button.setAttribute("data-correct", option.correct ? "true" : "false");
+        button.innerHTML = '<span class="option-letter">' + "ABCD".charAt(optionIndex) + "</span><span></span>";
+        button.lastChild.textContent = option.text;
+        button.addEventListener("click", function () {
+          feedback.hidden = false;
+          if (option.correct) {
+            button.classList.add("is-correct");
+            Array.prototype.forEach.call(list.children, function (other) { other.disabled = true; });
+            feedback.className = "question-feedback is-good";
+            feedback.innerHTML = feedbackMark(true) + "<span><strong>Correct.</strong> " + option.note + "</span>";
+            solvedCount += 1;
+            if (solvedCount === questions.length) { markSectionDone(sectionId); }
+          } else {
+            button.classList.add("is-wrong");
+            button.disabled = true;
+            feedback.className = "question-feedback is-bad";
+            feedback.innerHTML = feedbackMark(false) + "<span><strong>Not quite.</strong> " + option.note + " Try again.</span>";
+          }
+        });
+        list.appendChild(button);
+      });
+      block.appendChild(text);
+      block.appendChild(list);
+      block.appendChild(feedback);
+      container.appendChild(block);
+    });
+  }
+
+  /* Drag-or-tap placing engine used by the sorters, matchers and table builder.
+     config: { chips: [{ id, html, accept, right }], multi, hint(chip, slotKey), doneText, onComplete, chipClass, placeholder } */
+  function createPlacer(root, config) {
+    var tray = root.querySelector("[data-tray]");
+    var message = root.querySelector("[data-message]");
+    var resetButton = root.querySelector("[data-reset]");
+    var selectedChip = null;
+    var placedCount = 0;
+    var mistakeCount = 0;
+    var chipLookup = {};
+    config.chips.forEach(function (chip) { chipLookup[chip.id] = chip; });
+
+    function slotList() { return Array.prototype.slice.call(root.querySelectorAll("[data-slot]")); }
+
+    function setSelected(chipElement) {
+      if (selectedChip) { selectedChip.classList.remove("is-selected"); selectedChip.setAttribute("aria-pressed", "false"); }
+      selectedChip = chipElement;
+      if (selectedChip) { selectedChip.classList.add("is-selected"); selectedChip.setAttribute("aria-pressed", "true"); }
+      slotList().forEach(function (slot) { slot.classList.toggle("is-armed", !!selectedChip && !slot.classList.contains("is-filled")); });
+    }
+
+    function slotAtPoint(clientX, clientY) {
+      var stack = document.elementsFromPoint ? document.elementsFromPoint(clientX, clientY) : [];
+      for (var index = 0; index < stack.length; index++) {
+        var candidate = stack[index].closest ? stack[index].closest("[data-slot]") : null;
+        if (candidate && root.contains(candidate)) { return candidate; }
+      }
+      return null;
+    }
+
+    function attemptPlace(chipElement, slot) {
+      var chip = chipLookup[chipElement.getAttribute("data-chip-id")];
+      var slotKey = slot.getAttribute("data-slot");
+      if (!config.multi && slot.classList.contains("is-filled")) {
+        restartAnimation(chipElement, "is-shaking");
+        setMessage(message, "That space is already filled. Try another space.", "bad");
+        return false;
+      }
+      if (chip.accept !== slotKey) {
+        mistakeCount += 1;
+        restartAnimation(chipElement, "is-shaking");
+        setMessage(message, config.hint ? config.hint(chip, slotKey) : "Not there. Try another space.", "bad");
+        return false;
+      }
+      var placed = document.createElement("span");
+      placed.className = "placed-chip";
+      placed.setAttribute("data-placed", chip.id);
+      placed.innerHTML = chip.html;
+      var placeholder = slot.querySelector(".slot-placeholder");
+      if (placeholder) { placeholder.remove(); }
+      slot.appendChild(placed);
+      if (!config.multi) { slot.classList.add("is-filled"); slot.removeAttribute("tabindex"); }
+      if (selectedChip === chipElement) { setSelected(null); }
+      chipElement.remove();
+      placedCount += 1;
+      if (placedCount === config.chips.length) {
+        setSelected(null);
+        setMessage(message, "<strong>All correct!</strong> " + (config.doneText || ""), "good");
+        if (config.onComplete) { config.onComplete(mistakeCount); }
+      } else {
+        setMessage(message, "<strong>Correct.</strong> " + (chip.right || "") + " " + (config.chips.length - placedCount) + " to go.", "good");
+      }
+      return true;
+    }
+
+    function makeChip(chip) {
+      var element = document.createElement("button");
+      element.type = "button";
+      element.className = "place-chip" + (config.chipClass ? " " + config.chipClass : "");
+      element.setAttribute("data-chip-id", chip.id);
+      element.setAttribute("aria-pressed", "false");
+      element.innerHTML = chip.html;
+      var dragStart = null;
+      var lastPoint = null;
+      var isDragging = false;
+      var suppressClick = false;
+      var hoverSlot = null;
+      var scrollFrame = null;
+
+      function clearHover() { if (hoverSlot) { hoverSlot.classList.remove("is-hover"); hoverSlot = null; } }
+      function endDrag() {
+        dragStart = null;
+        lastPoint = null;
+        isDragging = false;
+        if (scrollFrame) { window.cancelAnimationFrame(scrollFrame); scrollFrame = null; }
+        element.classList.remove("is-dragging");
+        element.style.transform = "";
+        clearHover();
+      }
+      /* Keep the card under the finger, even if the page scrolls during the drag. */
+      function followPointer() {
+        var moveX = lastPoint.x - dragStart.x;
+        var moveY = lastPoint.y - dragStart.y + (window.pageYOffset - dragStart.scrollY);
+        element.style.transform = "translate(" + moveX + "px," + moveY + "px)";
+        var under = slotAtPoint(lastPoint.x, lastPoint.y);
+        if (under !== hoverSlot) { clearHover(); hoverSlot = under; if (hoverSlot) { hoverSlot.classList.add("is-hover"); } }
+      }
+      /* Scroll the page gently when a card is dragged close to the top or bottom edge. */
+      function edgeScroll() {
+        scrollFrame = null;
+        if (!isDragging || !lastPoint) { return; }
+        var speed = lastPoint.y < 56 ? -10 : (lastPoint.y > window.innerHeight - 56 ? 10 : 0);
+        if (speed !== 0) {
+          var before = window.pageYOffset;
+          try { window.scrollBy({ top: speed, left: 0, behavior: "instant" }); } catch (error) { window.scrollBy(0, speed); }
+          if (window.pageYOffset !== before) { followPointer(); }
+        }
+        scrollFrame = window.requestAnimationFrame(edgeScroll);
+      }
+      element.addEventListener("pointerdown", function (event) {
+        if (event.button != null && event.button > 0) { return; }
+        dragStart = { x: event.clientX, y: event.clientY, id: event.pointerId, scrollY: window.pageYOffset };
+        isDragging = false;
+        try { element.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
+      });
+      element.addEventListener("pointermove", function (event) {
+        if (!dragStart || event.pointerId !== dragStart.id) { return; }
+        lastPoint = { x: event.clientX, y: event.clientY };
+        var moveX = event.clientX - dragStart.x;
+        var moveY = event.clientY - dragStart.y;
+        if (!isDragging && Math.sqrt(moveX * moveX + moveY * moveY) > 8) {
+          isDragging = true;
+          element.classList.add("is-dragging");
+          if (!scrollFrame && window.requestAnimationFrame) { scrollFrame = window.requestAnimationFrame(edgeScroll); }
+        }
+        if (isDragging) { followPointer(); }
+      });
+      element.addEventListener("pointerup", function (event) {
+        if (!dragStart) { return; }
+        var wasDragging = isDragging;
+        var target = wasDragging ? slotAtPoint(event.clientX, event.clientY) : null;
+        endDrag();
+        if (wasDragging) {
+          suppressClick = true;
+          window.setTimeout(function () { suppressClick = false; }, 0);
+          if (target) { attemptPlace(element, target); }
+        }
+      });
+      element.addEventListener("pointercancel", endDrag);
+      element.addEventListener("click", function () {
+        if (suppressClick) { suppressClick = false; return; }
+        setSelected(selectedChip === element ? null : element);
+        if (selectedChip) { setMessage(message, "Now tap the space where this card belongs.", null); }
+      });
+      return element;
+    }
+
+    function build() {
+      placedCount = 0;
+      mistakeCount = 0;
+      selectedChip = null;
+      tray.innerHTML = "";
+      slotList().forEach(function (slot) {
+        slot.innerHTML = config.multi ? "" : '<span class="slot-placeholder">' + (config.placeholder || "place here") + "</span>";
+        slot.classList.remove("is-filled", "is-armed", "is-hover");
+        slot.setAttribute("tabindex", "0");
+      });
+      shuffleList(config.chips).forEach(function (chip) { tray.appendChild(makeChip(chip)); });
+      setMessage(message, config.startText || (config.chips.length + " cards to place."), null);
+      if (config.onReset) { config.onReset(); }
+    }
+
+    function wireSlots() {
+      slotList().forEach(function (slot) {
+        function place() {
+          if (!config.multi && slot.classList.contains("is-filled")) { return; }
+          if (!selectedChip) { setMessage(message, "Choose a card first, then tap a space.", null); return; }
+          attemptPlace(selectedChip, slot);
+        }
+        slot.addEventListener("click", place);
+        slot.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); place(); }
+        });
+      });
+    }
+
+    wireSlots();
+    if (resetButton) { resetButton.addEventListener("click", build); }
+    build();
+    return { reset: build, placedCount: function () { return placedCount; } };
+  }
+
+  /* ================= Section widgets ================= */
+
+  /* 1. Village continuity simulator */
+  function startVillage() {
+    var START = { young: 4, adult: 4, elderly: 4 };
+    var population, year, history;
+    var toggle = byId("villageReproduce");
+    var people = byId("villagePeople");
+    var colours = { young: "#90CAF9", adult: "#7E57C2", elderly: "#9E9E9E" };
+    var figures = { young: "child", adult: "adult", elderly: "elderly" };
+
+    function draw(note, tone) {
+      var total = models.totalPeople(population);
+      byId("villageYear").textContent = "Year " + year;
+      byId("villageCount").textContent = total + (total === 1 ? " person" : " people");
+      var html = "";
+      ["young", "adult", "elderly"].forEach(function (group) {
+        for (var index = 0; index < population[group]; index++) {
+          html += '<span class="village-person">' + personSvg(figures[group], colours[group]) + "</span>";
+        }
+      });
+      people.innerHTML = total === 0 ? '<span class="village-empty">No one is left in the village.</span>' : html;
+      byId("villageHistory").innerHTML = "Number of people: " + history.map(function (count) { return '<span class="history-chip">' + count + "</span>"; }).join(" → ");
+      byId("villageToggleText").textContent = "Reproduction: " + (toggle.checked ? "ON" : "OFF");
+      byId("villageStep").disabled = total === 0;
+      setMessage(byId("villageMessage"), note, tone);
+    }
+    function reset() {
+      population = { young: START.young, adult: START.adult, elderly: START.elderly };
+      year = 0;
+      history = [models.totalPeople(population)];
+      draw("The village starts with 12 people: 4 young, 4 adults and 4 elderly.", null);
+    }
+    byId("villageStep").addEventListener("click", function () {
+      var before = models.totalPeople(population);
+      var hadAdults = population.adult > 0;
+      population = models.nextGeneration(population, toggle.checked);
+      year += 25;
+      var after = models.totalPeople(population);
+      history.push(after);
+      if (history.length > 8) { history.shift(); }
+      var note, tone = null;
+      if (after === 0) {
+        note = "<strong>The people of this village have died out.</strong> Without reproduction there were no young to replace those who died."; tone = "bad";
+      } else if (!toggle.checked) {
+        note = "The elderly have died and no babies were born. The number of people fell from " + before + " to " + after + "."; tone = "bad";
+      } else if (!hadAdults) {
+        note = "Reproduction is on, but there were no adults left to have children. The number of people fell from " + before + " to " + after + "."; tone = "bad";
+      } else if (after >= before) {
+        note = "The elderly have died, but the adults had children who replaced them. <strong>The village continues.</strong>"; tone = "good";
+      } else {
+        note = "Some children were born, but fewer than the number of people who died. The number fell from " + before + " to " + after + ".";
+      }
+      draw(note, tone);
+    });
+    toggle.addEventListener("change", function () {
+      draw(toggle.checked ? "Reproduction is on. Adults will have children in the next 25 years." : "Reproduction is off. Press the button to see what happens over the years.", null);
+    });
+    byId("villageReset").addEventListener("click", reset);
+    reset();
+  }
+
+  /* 2a. Sperm and egg comparison */
+  function startCellCompare() {
+    var stage = byId("cellStage");
+    var views = {
+      labelled: {
+        svg: function () {
+          var label = 'font-size="13.5" fill="#1A1A1A"';
+          var small = 'font-size="12" fill="#4F4F4F"';
+          return svgWrap("0 0 640 250",
+            '<text x="150" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="' + INK.maleDark + '">SPERM</text>' +
+            '<text x="150" y="44" text-anchor="middle" ' + small + ">male reproductive cell</text>" +
+            '<g transform="translate(222,130)">' + spermShape(3.1) + "</g>" +
+            '<path d="M222,112 L222,84" class="leader-line"/><text x="222" y="76" text-anchor="middle" ' + label + ' font-weight="700">head</text>' +
+            '<path d="M228,138 L246,176" class="leader-line"/><text x="250" y="192" text-anchor="middle" ' + label + ' font-weight="700">nucleus</text>' +
+            '<text x="250" y="208" text-anchor="middle" ' + small + ">contains genetic</text>" + '<text x="250" y="222" text-anchor="middle" ' + small + ">information</text>" +
+            '<path d="M110,140 L100,176" class="leader-line"/><text x="96" y="192" text-anchor="middle" ' + label + ' font-weight="700">tail</text>' +
+            '<text x="96" y="208" text-anchor="middle" ' + small + ">for swimming</text>" +
+            '<line x1="330" y1="20" x2="330" y2="232" stroke="#E8E8E4" stroke-width="1.5" stroke-dasharray="4 5"/>' +
+            '<text x="490" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="' + INK.femaleDark + '">EGG</text>' +
+            '<text x="490" y="44" text-anchor="middle" ' + small + ">female reproductive cell</text>" +
+            '<g transform="translate(470,145)">' + eggShape(82) + "</g>" +
+            '<path d="M488,132 L560,96" class="leader-line"/><text x="586" y="82" text-anchor="middle" ' + label + ' font-weight="700">nucleus</text>' +
+            '<text x="586" y="98" text-anchor="middle" ' + small + ">contains</text>" + '<text x="586" y="112" text-anchor="middle" ' + small + ">genetic</text>" + '<text x="586" y="126" text-anchor="middle" ' + small + ">information</text>" +
+            '<text x="596" y="196" text-anchor="middle" ' + small + ">no tail:</text>" + '<text x="596" y="210" text-anchor="middle" ' + small + ">cannot</text>" + '<text x="596" y="224" text-anchor="middle" ' + small + ">swim</text>",
+            "Labelled diagram of a sperm and an egg. The sperm has a head with a nucleus and a tail. The egg is round with a nucleus.");
+        },
+        note: "These drawings are <strong>not the same scale</strong>. The sperm is drawn bigger so that you can see its parts."
+      },
+      scale: {
+        svg: function () {
+          return svgWrap("0 0 640 250",
+            '<g transform="translate(410,125)">' + eggShape(104) + "</g>" +
+            '<g transform="translate(236,125)"><path d="M-4,0 q-7.5,-5 -15,0 t-15,0 t-15,0 t-15,0 t-15,0 t-15,0" fill="none" stroke="' + INK.male + '" stroke-width="1.4" stroke-linecap="round"/>' +
+            '<ellipse rx="4.4" ry="2.7" fill="#90CAF9" stroke="#1E88E5" stroke-width="1"/><ellipse cx="0.8" rx="2.2" ry="1.5" fill="' + INK.maleDark + '"/></g>' +
+            '<text x="190" y="100" text-anchor="middle" font-size="15" font-weight="700" fill="' + INK.maleDark + '">sperm</text>' +
+            '<text x="190" y="152" text-anchor="middle" font-size="12" fill="#4F4F4F">tiny: seen only</text><text x="190" y="167" text-anchor="middle" font-size="12" fill="#4F4F4F">under a microscope</text>' +
+            '<text x="410" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="' + INK.femaleDark + '">egg</text>' +
+            '<line x1="306" y1="238" x2="514" y2="238" stroke="#767676" stroke-width="1.5"/><line x1="306" y1="232" x2="306" y2="244" stroke="#767676" stroke-width="1.5"/><line x1="514" y1="232" x2="514" y2="244" stroke="#767676" stroke-width="1.5"/>' +
+            '<text x="410" y="190" text-anchor="middle" font-size="12" fill="#4F4F4F">about 0.1 mm wide</text>',
+            "A sperm and an egg drawn to the same scale. The egg is many times larger than the sperm.");
+        },
+        note: "Now both cells are drawn to the <strong>same scale</strong>. The egg is much larger than the sperm. It is one of the largest cells in the human body, yet it is only about 0.1 mm wide."
+      }
+    };
+    function show(viewName) {
+      stage.innerHTML = views[viewName].svg();
+      setMessage(byId("cellMessage"), views[viewName].note, null);
+      Array.prototype.forEach.call(document.querySelectorAll("[data-cell-view]"), function (pill) {
+        pill.setAttribute("aria-pressed", pill.getAttribute("data-cell-view") === viewName ? "true" : "false");
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cell-view]"), function (pill) {
+      pill.addEventListener("click", function () { show(pill.getAttribute("data-cell-view")); });
+    });
+    show("labelled");
+  }
+
+  /* 2b. Sperm / egg / both sorter */
+  function startCellSort() {
+    var binNames = { sperm: "the sperm only", egg: "the egg only", both: "both cells" };
+    createPlacer(byId("cellSortWidget"), {
+      multi: true,
+      chips: CELL_FEATURES.map(function (feature) {
+        return { id: feature.id, html: feature.text, accept: feature.bin, right: feature.why, bin: feature.bin };
+      }),
+      startText: "10 cards to sort.",
+      hint: function (chip, slotKey) {
+        if (chip.bin === "both") { return "Think again. This is true for the sperm <strong>and</strong> the egg."; }
+        if (slotKey === "both") { return "Not both. This is true for only one of the two cells."; }
+        return "Not " + binNames[slotKey] + ". Look at the pictures above and try again.";
+      },
+      doneText: "The sperm is tiny with a tail; the egg is much larger. Both have a nucleus that contains genetic information."
+    });
+  }
+
+  /* 3a. Organ explorer */
+  function startOrganExplorer() {
+    var info = {
+      testes: "<strong>Testes</strong> produce <strong>sperm</strong>, the male reproductive cells. There are two testes.",
+      duct: "<strong>Sperm duct:</strong> a tube that carries sperm away from each testis.",
+      penis: "<strong>Penis:</strong> sperm leave the male body through the penis.",
+      ovaries: "<strong>Ovaries</strong> produce <strong>eggs</strong>, the female reproductive cells. There are two ovaries. Usually one egg is released about once a month.",
+      tube: "<strong>Tube:</strong> a tube joins each ovary to the womb. A released egg travels along it. Fertilisation usually happens in this tube.",
+      womb: "<strong>Womb (uterus):</strong> where the <strong>fertilised egg develops</strong> into a baby. Its walls can stretch as the baby grows.",
+      vagina: "<strong>Vagina:</strong> sperm enter the female reproductive system here. It is also the passage through which a baby is born."
+    };
+    function part(key, label, inner) {
+      return '<g class="part-hit" data-part="' + key + '" tabindex="0" role="button" aria-label="' + label + '">' + inner + "</g>";
+    }
+    var maleInner =
+      part("duct", "Sperm duct",
+        '<path d="M166,168 C122,128 146,66 194,70" fill="none" stroke="#90CAF9" stroke-width="9" stroke-linecap="round" class="part-shape"/>' +
+        '<path d="M234,168 C278,128 254,66 206,70" fill="none" stroke="#90CAF9" stroke-width="9" stroke-linecap="round" class="part-shape"/>' +
+        '<path d="M104,92 L140,112" class="leader-line"/><text x="66" y="88" text-anchor="middle" class="part-label-name">Sperm duct</text>') +
+      part("testes", "Testes",
+        '<ellipse cx="158" cy="192" rx="22" ry="28" fill="' + INK.maleLight + '" stroke="' + INK.male + '" stroke-width="2.2" class="part-shape"/>' +
+        '<ellipse cx="242" cy="192" rx="22" ry="28" fill="' + INK.maleLight + '" stroke="' + INK.male + '" stroke-width="2.2" class="part-shape"/>' +
+        '<path d="M180,240 L164,221 M220,240 L236,221" class="leader-line"/>' +
+        '<text x="200" y="256" text-anchor="middle" class="part-label-name">Testes</text><text x="200" y="274" text-anchor="middle" class="part-label-job">produce sperm</text>') +
+      part("penis", "Penis",
+        '<rect x="185" y="62" width="30" height="130" rx="15" fill="#E3F2FD" stroke="' + INK.male + '" stroke-width="2.2" class="part-shape"/>' +
+        '<path d="M215,106 L262,106" class="leader-line"/><text x="268" y="111" class="part-label-name">Penis</text>');
+    var female = femaleParts(9);
+    var femaleInner =
+      part("tube", "Tube joining ovary to womb", '<g transform="translate(0,22)">' + female.tubes + "</g>" +
+        '<path d="M322,104 L298,116" class="leader-line"/><text x="338" y="100" text-anchor="middle" class="part-label-name">Tube</text>') +
+      part("ovaries", "Ovaries", '<g transform="translate(0,22)">' + female.ovaries + "</g>" +
+        '<path d="M86,192 L86,180" class="leader-line"/><text x="86" y="208" text-anchor="middle" class="part-label-name">Ovaries</text><text x="86" y="226" text-anchor="middle" class="part-label-job">produce eggs</text>') +
+      part("womb", "Womb", '<g transform="translate(0,22)">' + female.womb + "</g>" +
+        '<path d="M200,54 L200,114" class="leader-line"/><text x="200" y="26" text-anchor="middle" class="part-label-name">Womb (uterus)</text><text x="200" y="44" text-anchor="middle" class="part-label-job">where the fertilised egg develops</text>') +
+      part("vagina", "Vagina", '<g transform="translate(0,22)">' + female.vagina + "</g>" +
+        '<path d="M213,262 L236,262" class="leader-line"/><text x="242" y="267" class="part-label-name">Vagina</text>');
+    byId("maleSystem").innerHTML = svgWrap("0 0 400 300", maleInner, "Simple diagram of the male reproductive system showing the testes, sperm ducts and penis.");
+    byId("femaleSystem").innerHTML = svgWrap("0 0 400 300", femaleInner, "Simple diagram of the female reproductive system showing the ovaries, tubes, womb and vagina.");
+    var hits = Array.prototype.slice.call(byId("organWidget").querySelectorAll(".part-hit"));
+    function choose(hit) {
+      hits.forEach(function (other) { other.classList.toggle("is-active", other === hit); });
+      setMessage(byId("organMessage"), info[hit.getAttribute("data-part")], null);
+    }
+    hits.forEach(function (hit) {
+      hit.addEventListener("click", function () { choose(hit); });
+      hit.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(hit); }
+      });
+    });
+  }
+
+  /* 3b. Organ and cell job matcher */
+  function startOrganMatch() {
+    var widget = byId("organMatchWidget");
+    var rows = widget.querySelector("[data-rows]");
+    rows.innerHTML = ORGAN_JOBS.map(function (part) {
+      return '<div class="match-row"><div class="match-name"><small>' + part.kind + "</small>" + part.name + "</div>" +
+        '<div class="drop-slot" data-slot="' + part.id + '" tabindex="0" role="button" aria-label="Job of the ' + part.name.toLowerCase() + '"></div></div>';
+    }).join("");
+    var kinds = {};
+    ORGAN_JOBS.forEach(function (part) { kinds[part.id] = part; });
+    createPlacer(widget, {
+      multi: false,
+      placeholder: "job goes here",
+      chips: ORGAN_JOBS.map(function (part) {
+        return { id: part.id, html: part.job, accept: part.id, right: part.name + ": " + part.job + "." };
+      }),
+      startText: "5 jobs to match.",
+      hint: function (chip, slotKey) {
+        var chipPart = kinds[chip.id];
+        var slotPart = kinds[slotKey];
+        if (chipPart.kind !== slotPart.kind) {
+          return chipPart.kind === "cell"
+            ? "This card describes a <strong>cell</strong>, but the " + slotPart.name.toLowerCase() + " " + (slotPart.id === "womb" ? "is an <strong>organ</strong>." : "are <strong>organs</strong>.")
+            : "This card describes what an <strong>organ</strong> does, but the " + slotPart.name.toLowerCase() + " is a <strong>cell</strong>.";
+        }
+        if (chipPart.kind === "cell") { return "Wrong cell. Sperm come from the father and eggs come from the mother."; }
+        return "Wrong organ. Remember: testes are male, ovaries and the womb are female.";
+      },
+      doneText: "Organs produce the cells: testes produce sperm and ovaries produce eggs."
+    });
+  }
+
+  /* 4. Fertilisation stepper */
+  function startFertilisation() {
+    var currentStep = 0;
+    var prediction = null;
+    var reachedFusion = false;
+    var female = femaleParts(15);
+    var eggSpots = [[300, 110], [277, 96], [277, 96], [200, 142], [200, 142]];
+    var ringSpots = [[300, 110, 14], [240, 105, 22], [275, 96, 17], [200, 142, 14], [200, 152, 26]];
+    var spermSwim = [[252, 99, -8], [232, 110, -32], [213, 128, -55], [203, 160, -85], [198, 200, -92], [203, 240, -88]];
+
+    var spermHtml = "";
+    spermSwim.forEach(function (spot, index) {
+      spermHtml += '<g class="fert-mover" data-sperm="' + index + '"><g transform="rotate(' + spot[2] + ')">' + spermShape(0.42) + "</g></g>";
+    });
+    var sceneInner =
+      '<g transform="translate(0,8)">' + female.tubes + female.ovaries + female.womb + female.vagina +
+      '<text x="350" y="172" text-anchor="middle" font-size="13" fill="#4F4F4F">ovary</text>' +
+      '<text x="50" y="172" text-anchor="middle" font-size="13" fill="#4F4F4F">ovary</text>' +
+      '<path d="M128,206 L172,178" class="leader-line"/><text x="108" y="218" text-anchor="middle" font-size="13" fill="#4F4F4F">womb</text>' +
+      '<g class="fert-mover" id="fertFoetus" opacity="0" transform="translate(200,152)"><g transform="scale(0.2)">' + foetusShape() + "</g></g>" +
+      spermHtml +
+      '<g class="fert-mover" id="fertEgg"><g id="fertEggPlain">' + eggShape(6.5) + '</g><g id="fertEggDone">' + eggShape(6.5, true) + "</g></g>" +
+      '<circle id="fertRing" r="14" fill="none" stroke="#1A1A1A" stroke-width="1.6" stroke-dasharray="4 4"/>' +
+      '<path id="fertLeader" class="leader-line" d=""/>' +
+      '<text id="fertLabel" y="24" text-anchor="middle" font-size="15" font-weight="700" fill="#1A1A1A"></text>' +
+      "</g>";
+    byId("fertScene").innerHTML = svgWrap("0 0 400 290", sceneInner, "Diagram of the female reproductive system showing where the egg and sperm are at each step.");
+
+    var zoomLabel = 'text-anchor="middle" font-size="13.5" fill="#1A1A1A"';
+    function zoomSperm(x, y, angle, scale, opacity) {
+      return '<g transform="translate(' + x + "," + y + ") rotate(" + angle + ')">' + spermShape(scale, opacity) + "</g>";
+    }
+    var zoomFrames = [
+      '<g transform="translate(130,100)">' + eggShape(60) + "</g>" +
+        '<path d="M138,92 L196,48" class="leader-line"/><text x="212" y="42" ' + zoomLabel + ">nucleus</text>" +
+        '<text x="130" y="192" ' + zoomLabel + ' font-weight="700">egg</text><text x="130" y="210" text-anchor="middle" font-size="12" fill="#4F4F4F">female reproductive cell</text>',
+      '<g transform="translate(180,100)">' + eggShape(54) + "</g>" +
+        zoomSperm(104, 100, 0, 1.15) + zoomSperm(96, 56, 22, 1.05) + zoomSperm(100, 146, -22, 1.05) + zoomSperm(52, 82, 8, 0.95) + zoomSperm(56, 128, -10, 0.95) +
+        '<text x="130" y="192" ' + zoomLabel + ' font-weight="700">sperm swim towards the egg</text><text x="130" y="210" text-anchor="middle" font-size="12" fill="#4F4F4F">male reproductive cells</text>',
+      '<g transform="translate(160,100)">' + eggShape(60) + "</g>" +
+        zoomSperm(118, 100, 0, 1.3) + zoomSperm(70, 44, 30, 0.95, 0.3) + zoomSperm(72, 156, -30, 0.95, 0.3) + zoomSperm(40, 92, 5, 0.9, 0.3) +
+        '<path d="M118,90 L96,30" class="leader-line"/><text x="96" y="22" text-anchor="middle" font-size="12.5" fill="#1A1A1A">one sperm</text>' +
+        '<text x="130" y="192" ' + zoomLabel + ' font-weight="700">one sperm fuses with the egg</text><text x="130" y="210" text-anchor="middle" font-size="12" fill="#4F4F4F">this is fertilisation</text>',
+      '<g transform="translate(130,100)">' + eggShape(60, true) + "</g>" +
+        '<path d="M124,92 L62,44" class="leader-line"/><text x="58" y="26" text-anchor="middle" font-size="12" fill="' + INK.maleDark + '">from the</text><text x="58" y="40" text-anchor="middle" font-size="12" fill="' + INK.maleDark + '">father</text>' +
+        '<path d="M136,92 L198,44" class="leader-line"/><text x="204" y="26" text-anchor="middle" font-size="12" fill="' + INK.femaleDark + '">from the</text><text x="204" y="40" text-anchor="middle" font-size="12" fill="' + INK.femaleDark + '">mother</text>' +
+        '<text x="130" y="192" ' + zoomLabel + ' font-weight="700">fertilised egg</text><text x="130" y="210" text-anchor="middle" font-size="12" fill="#4F4F4F">genetic information from both parents</text>',
+      '<g transform="translate(46,96)">' + eggShape(20, true) + "</g>" +
+        '<text x="78" y="102" text-anchor="middle" font-size="18" fill="#767676">→</text>' +
+        '<g transform="translate(112,96)"><circle cx="-9" cy="-9" r="10" fill="#FDE7EF" stroke="' + INK.female + '" stroke-width="1.3"/><circle cx="9" cy="-9" r="10" fill="#FDE7EF" stroke="' + INK.female + '" stroke-width="1.3"/><circle cx="-9" cy="9" r="10" fill="#FDE7EF" stroke="' + INK.female + '" stroke-width="1.3"/><circle cx="9" cy="9" r="10" fill="#FDE7EF" stroke="' + INK.female + '" stroke-width="1.3"/><circle cx="0" cy="0" r="10" fill="#FDE7EF" stroke="' + INK.female + '" stroke-width="1.3"/></g>' +
+        '<text x="148" y="102" text-anchor="middle" font-size="18" fill="#767676">→</text>' +
+        '<g transform="translate(206,100) scale(0.68)">' + foetusShape() + "</g>" +
+        '<text x="46" y="140" text-anchor="middle" font-size="11.5" fill="#4F4F4F">one cell</text><text x="112" y="140" text-anchor="middle" font-size="11.5" fill="#4F4F4F">many cells</text>' +
+        '<text x="130" y="192" ' + zoomLabel + ' font-weight="700">develops into a foetus</text><text x="130" y="210" text-anchor="middle" font-size="12" fill="#4F4F4F">a baby is born after about 9 months</text>'
+    ];
+    byId("fertZoom").innerHTML = svgWrap("0 0 260 220", zoomFrames.map(function (frame, index) {
+      return '<g class="zoom-frame" data-frame="' + index + '">' + frame + "</g>";
+    }).join(""), "Magnified view of the cells at this step.");
+
+    var stepIcons = [
+      '<g transform="translate(22,22)">' + eggShape(13) + "</g>",
+      '<g transform="translate(30,12) rotate(-20)">' + spermShape(0.5) + '</g><g transform="translate(34,24)">' + spermShape(0.5) + '</g><g transform="translate(30,36) rotate(20)">' + spermShape(0.5) + "</g>",
+      '<g transform="translate(28,22)">' + eggShape(12) + '</g><g transform="translate(17,22)">' + spermShape(0.55) + "</g>",
+      '<g transform="translate(22,22)">' + eggShape(13, true) + "</g>",
+      '<path d="M8,12 C8,2 36,2 36,12 C36,26 28,32 27,40 L17,40 C16,32 8,26 8,12 Z" fill="' + INK.femaleMid + '" stroke="' + INK.female + '" stroke-width="1.5"/><g transform="translate(23,20) scale(0.13)">' + foetusShape() + "</g>"
+    ];
+    var strip = byId("fertSteps");
+    FERTILISATION_STEPS.forEach(function (step, index) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "step-button";
+      button.setAttribute("data-step", String(index));
+      button.innerHTML = '<span class="step-number">STEP ' + (index + 1) + '</span><svg viewBox="0 0 44 44" aria-hidden="true">' + stepIcons[index] + "</svg><span>" + step.short + "</span>";
+      button.addEventListener("click", function () { show(index); });
+      strip.appendChild(button);
+    });
+
+    function place(element, x, y) { element.style.transform = "translate(" + x + "px," + y + "px)"; }
+
+    function updatePrediction() {
+      var result = byId("predictResult");
+      var words = { one: "only one", few: "a few", all: "all of them" };
+      if (!prediction) { return; }
+      if (!reachedFusion) {
+        result.innerHTML = "You predicted <strong>" + words[prediction] + "</strong>. Step through to Step 3 to check.";
+      } else if (prediction === "one") {
+        result.innerHTML = "You predicted <strong>only one</strong>, and you were right. Only one sperm fuses with the egg.";
+      } else {
+        result.innerHTML = "You predicted <strong>" + words[prediction] + "</strong>. Look at Step 3: <strong>only one</strong> sperm fuses with the egg.";
+      }
+    }
+
+    function show(index) {
+      currentStep = Math.max(0, Math.min(FERTILISATION_STEPS.length - 1, index));
+      var step = FERTILISATION_STEPS[currentStep];
+      var egg = byId("fertEgg");
+      place(egg, eggSpots[currentStep][0], eggSpots[currentStep][1]);
+      egg.style.opacity = currentStep === 4 ? "0" : "1";
+      byId("fertEggPlain").style.display = currentStep >= 3 ? "none" : "";
+      byId("fertEggDone").style.display = currentStep >= 3 ? "" : "none";
+      byId("fertFoetus").style.opacity = currentStep === 4 ? "1" : "0";
+      spermSwim.forEach(function (spot, spermIndex) {
+        var sperm = byId("fertScene").querySelector('[data-sperm="' + spermIndex + '"]');
+        if (currentStep === 0) { place(sperm, 200, 258); sperm.style.opacity = "0"; }
+        else if (currentStep === 1) { place(sperm, spot[0], spot[1]); sperm.style.opacity = "1"; }
+        else if (currentStep === 2) {
+          if (spermIndex === 0) { place(sperm, 268, 97); sperm.style.opacity = "1"; } else { place(sperm, spot[0], spot[1]); sperm.style.opacity = "0.28"; }
+        } else { sperm.style.opacity = "0"; }
+      });
+      var ring = ringSpots[currentStep];
+      var ringElement = byId("fertRing");
+      ringElement.setAttribute("cx", ring[0]); ringElement.setAttribute("cy", ring[1]); ringElement.setAttribute("r", ring[2]);
+      var labelX = Math.max(84, Math.min(316, ring[0]));
+      var label = byId("fertLabel");
+      label.setAttribute("x", labelX);
+      label.textContent = step.label;
+      byId("fertLeader").setAttribute("d", "M" + labelX + ",31 L" + ring[0] + "," + (ring[1] - ring[2]));
+      Array.prototype.forEach.call(byId("fertZoom").querySelectorAll(".zoom-frame"), function (frame) {
+        var isCurrent = Number(frame.getAttribute("data-frame")) === currentStep;
+        frame.style.opacity = isCurrent ? "1" : "0";
+        frame.setAttribute("aria-hidden", isCurrent ? "false" : "true");
+      });
+      Array.prototype.forEach.call(strip.children, function (button, buttonIndex) {
+        if (buttonIndex === currentStep) { button.setAttribute("aria-current", "step"); } else { button.removeAttribute("aria-current"); }
+      });
+      setMessage(byId("fertMessage"), "<strong>" + step.title + "</strong><br>" + step.text, null);
+      byId("fertBack").disabled = currentStep === 0;
+      byId("fertNext").textContent = currentStep === FERTILISATION_STEPS.length - 1 ? "Start again ↺" : "Next step →";
+      if (currentStep >= 2 && !reachedFusion) { reachedFusion = true; }
+      updatePrediction();
+    }
+
+    byId("fertNext").addEventListener("click", function () { show(currentStep === FERTILISATION_STEPS.length - 1 ? 0 : currentStep + 1); });
+    byId("fertBack").addEventListener("click", function () { show(currentStep - 1); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-predict]"), function (pill) {
+      pill.setAttribute("aria-pressed", "false");
+      pill.addEventListener("click", function () {
+        prediction = pill.getAttribute("data-predict");
+        Array.prototype.forEach.call(document.querySelectorAll("[data-predict]"), function (other) {
+          other.setAttribute("aria-pressed", other === pill ? "true" : "false");
+        });
+        updatePrediction();
+      });
+    });
+    show(0);
+  }
+
+  /* 5. Development in the womb */
+  function startWomb() {
+    var slider = byId("wombSlider");
+    var stage = byId("wombStage");
+    slider.max = String(DEVELOPMENT_TIMELINE.length - 1);
+
+    function smallVisual(kind, scale) {
+      if (kind === "cell") { return '<g transform="scale(' + scale + ')">' + eggShape(5, true) + "</g>"; }
+      if (kind === "ball") {
+        var cells = "";
+        [[0, 0], [-4.5, -3.5], [4.5, -3.5], [-4.5, 3.5], [4.5, 3.5], [0, -6.5], [0, 6.5]].forEach(function (spot) {
+          cells += '<circle cx="' + spot[0] + '" cy="' + spot[1] + '" r="3.4" fill="#FDE7EF" stroke="' + INK.female + '" stroke-width="0.7"/>';
+        });
+        return '<g transform="scale(' + scale + ')">' + cells + "</g>";
+      }
+      return '<g transform="scale(' + scale + ')"><path d="M1,-9 C9,-9 10,4 3,9 C-2,12 -7,7 -4,3 C-2,0 -8,-2 -6,-6 C-4,-9 -1,-9 1,-9 Z" fill="' + INK.skin + '" stroke="' + INK.skinLine + '" stroke-width="1"/><circle cx="2" cy="-4.5" r="1" fill="#8D5B3F"/></g>';
+    }
+
+    function draw() {
+      var index = Number(slider.value);
+      var entry = models.developmentAt(index);
+      var inner =
+        '<path d="M60,95 C60,30 260,30 260,95 C260,190 205,235 198,285 L122,285 C115,235 60,190 60,95 Z" fill="' + INK.femaleMid + '" stroke="' + INK.female + '" stroke-width="2.5"/>' +
+        '<path d="M78,98 C78,50 242,50 242,98 C242,178 192,225 184,268 L136,268 C128,225 78,178 78,98 Z" fill="#FFF7FA"/>' +
+        '<path d="M34,34 L70,62" class="leader-line"/><text x="30" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="#1A1A1A">womb</text>';
+      if (entry.visual === "foetus") {
+        var centreX = 158, centreY = 150;
+        var bellyX = centreX + 32 * entry.scale, bellyY = centreY + 12 * entry.scale;
+        inner += '<ellipse cx="232" cy="96" rx="10" ry="26" transform="rotate(18 232 96)" fill="#E57373" opacity="0.75"/>' +
+          '<path d="M' + bellyX.toFixed(1) + "," + bellyY.toFixed(1) + " C" + (bellyX + 40).toFixed(1) + "," + (bellyY + 10).toFixed(1) + ' 250,140 228,104" fill="none" stroke="#E57373" stroke-width="3.5" stroke-linecap="round"/>' +
+          '<g transform="translate(' + centreX + "," + centreY + ") scale(" + entry.scale + ')">' + foetusShape() + "</g>" +
+          '<path d="M280,160 L243,128" class="leader-line"/><text x="292" y="176" text-anchor="middle" font-size="13" fill="#4F4F4F">cord</text>';
+      } else {
+        var spotY = entry.visual === "cell" ? 70 : 120;
+        var spotX = entry.visual === "cell" ? 226 : 196;
+        inner += '<g transform="translate(' + spotX + "," + spotY + ')">' + smallVisual(entry.visual, entry.visual === "embryo" ? 1 : 0.7) + "</g>" +
+          '<line x1="' + (spotX - 8) + '" y1="' + (spotY + 8) + '" x2="84" y2="200" stroke="#9E9E9E" stroke-width="1.2" stroke-dasharray="3 4"/>' +
+          '<circle cx="56" cy="238" r="48" fill="#FFFFFF" stroke="#9E9E9E" stroke-width="1.8"/>' +
+          '<g transform="translate(56,236)">' + smallVisual(entry.visual, entry.visual === "embryo" ? 3.2 : 4.2) + "</g>" +
+          '<text x="56" y="298" text-anchor="middle" font-size="11.5" fill="#767676">magnified</text>';
+      }
+      stage.innerHTML = svgWrap("0 0 320 302", inner, entry.time + ": " + entry.name + " in the womb.");
+      byId("wombMonth").textContent = entry.time;
+      byId("wombName").textContent = entry.name;
+      byId("wombFact").textContent = entry.fact;
+      byId("wombLength").textContent = entry.lengthText;
+      byId("wombLengthFill").style.width = Math.max(0.6, (entry.lengthCm / 50) * 100) + "%";
+      slider.setAttribute("aria-valuetext", entry.time + ", " + entry.name + ", " + entry.lengthText);
+    }
+    slider.addEventListener("input", draw);
+    slider.addEventListener("change", draw);
+    draw();
+  }
+
+  /* 6. Trait mixer */
+  function startInheritance() {
+    var parents = {
+      father: { hair: "straight", eyes: "brown", dimples: "yes", earlobes: "attached" },
+      mother: { hair: "curly", eyes: "blue", dimples: "no", earlobes: "free" }
+    };
+    var childCount = 0;
+    var lastKey = "";
+    var valueLabels = {
+      hair: { straight: "straight hair", curly: "curly hair" },
+      eyes: { brown: "brown eyes", blue: "blue eyes" },
+      dimples: { yes: "dimples", no: "no dimples" },
+      earlobes: { free: "free earlobes", attached: "attached earlobes" }
+    };
+    var grid = byId("familyGrid");
+    grid.innerHTML = ["father", "mother"].map(function (role) {
+      var rows = TRAITS.map(function (trait) {
+        return '<div class="trait-row"><span class="trait-name">' + trait.name + '</span><div class="pill-row" role="group" aria-label="' + role + " " + trait.name + '">' +
+          trait.options.map(function (option) {
+            return '<button type="button" class="choice-pill" data-role="' + role + '" data-trait="' + trait.id + '" data-value="' + option.value + '">' + option.label + "</button>";
+          }).join("") + "</div></div>";
+      }).join("");
+      return '<div class="parent-card is-' + role + '"><div class="parent-head"><div class="parent-face" data-face="' + role + '"></div><div><p class="parent-name">' +
+        (role === "father" ? "Father" : "Mother") + '</p><p class="parent-cell">' + (role === "father" ? "passes on genetic information in the <strong>sperm</strong>" : "passes on genetic information in the <strong>egg</strong>") + "</p></div></div>" + rows + "</div>";
+    }).join("");
+
+    byId("halfDiagram").innerHTML = svgWrap("-22 0 620 128",
+      '<g transform="translate(96,50)">' + spermShape(1.5) + "</g>" +
+      '<text x="80" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + INK.maleDark + '">sperm</text><text x="80" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">half, from the father</text>' +
+      '<text x="165" y="58" text-anchor="middle" font-size="24" fill="#767676">+</text>' +
+      '<g transform="translate(245,48)">' + eggShape(32) + "</g>" +
+      '<text x="245" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + INK.femaleDark + '">egg</text><text x="245" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">half, from the mother</text>' +
+      '<text x="345" y="58" text-anchor="middle" font-size="24" fill="#767676">→</text>' +
+      '<g transform="translate(470,48)">' + eggShape(32, true) + "</g>" +
+      '<text x="470" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="#4527A0">fertilised egg</text><text x="470" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">genetic information from both parents</text>',
+      "A sperm carries half of the genetic information from the father. An egg carries half from the mother. Together they form a fertilised egg with genetic information from both parents.");
+
+    function refreshParents() {
+      ["father", "mother"].forEach(function (role) {
+        grid.querySelector('[data-face="' + role + '"]').innerHTML = faceSvg(parents[role], role);
+      });
+      Array.prototype.forEach.call(grid.querySelectorAll(".choice-pill"), function (pill) {
+        var isOn = parents[pill.getAttribute("data-role")][pill.getAttribute("data-trait")] === pill.getAttribute("data-value");
+        pill.setAttribute("aria-pressed", isOn ? "true" : "false");
+      });
+      var combos = models.countCombinations(parents.father, parents.mother);
+      byId("comboText").textContent = combos === 1
+        ? "These parents show the same traits, so this model gives 1 combination."
+        : "This model can give " + combos + " different combinations for these parents.";
+    }
+
+    function clearChildren() {
+      childCount = 0;
+      lastKey = "";
+      byId("childArea").hidden = true;
+      byId("siblingRow").innerHTML = "";
+      byId("makeChild").textContent = "Make a child";
+    }
+
+    function makeChild() {
+      var combos = models.countCombinations(parents.father, parents.mother);
+      var child, key, tries = 0;
+      do {
+        var picks = {};
+        TRAITS.forEach(function (trait) { picks[trait.id] = Math.random() < 0.5 ? "father" : "mother"; });
+        child = models.inheritChild(parents.father, parents.mother, picks);
+        key = TRAITS.map(function (trait) { return child[trait.id].value; }).join("|");
+        tries += 1;
+      } while (combos > 1 && key === lastKey && tries < 20);
+      lastKey = key;
+      childCount += 1;
+      var childTraits = {};
+      TRAITS.forEach(function (trait) { childTraits[trait.id] = child[trait.id].value; });
+      var face = byId("childFace");
+      face.innerHTML = faceSvg(childTraits, "child");
+      restartAnimation(face, "is-new");
+      byId("childTitle").textContent = "Child " + childCount;
+      byId("childRows").innerHTML = TRAITS.map(function (trait) {
+        var from = child[trait.id].from;
+        var tagText = from === "both" ? "both parents" : from;
+        return "<tr><td>" + trait.name + "</td><td>" + valueLabels[trait.id][child[trait.id].value] + '</td><td><span class="from-tag is-' + from + '">' + tagText + "</span></td></tr>";
+      }).join("");
+      byId("childArea").hidden = false;
+      byId("makeChild").textContent = "Make a brother or sister";
+      var row = byId("siblingRow");
+      if (row.children.length >= 8) { row.removeChild(row.firstChild); }
+      var mini = document.createElement("div");
+      mini.className = "sibling-face";
+      mini.innerHTML = faceSvg(childTraits, "child") + "Child " + childCount;
+      row.appendChild(mini);
+      var fatherLike = TRAITS.filter(function (trait) { return child[trait.id].from === "father"; }).length;
+      var motherLike = TRAITS.filter(function (trait) { return child[trait.id].from === "mother"; }).length;
+      var note;
+      if (combos === 1) {
+        note = "Both parents show the same traits, so in this model every child shows them too. Change one parent's traits and try again.";
+      } else if (fatherLike > 0 && motherLike > 0) {
+        note = "Child " + childCount + " is like the father in some ways and like the mother in others. The fertilised egg had genetic information from <strong>both parents</strong>.";
+      } else {
+        note = "This time the traits shown look like one parent's, but <strong>half</strong> of the child's genetic information still came from each parent.";
+      }
+      if (childCount >= 2 && combos > 1) { note += " Brothers and sisters get different mixes, so they look alike but not exactly the same."; }
+      setMessage(byId("inheritMessage"), note, null);
+    }
+
+    grid.addEventListener("click", function (event) {
+      var pill = event.target.closest ? event.target.closest(".choice-pill") : null;
+      if (!pill) { return; }
+      parents[pill.getAttribute("data-role")][pill.getAttribute("data-trait")] = pill.getAttribute("data-value");
+      refreshParents();
+      clearChildren();
+      setMessage(byId("inheritMessage"), "Traits changed. Press the button to see a possible child of these parents.", null);
+    });
+    byId("makeChild").addEventListener("click", makeChild);
+    refreshParents();
+  }
+
+  /* 7. Humans and flowering plants */
+  function startPlants() {
+    var caption = 'text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1A1A"';
+    var sub = 'text-anchor="middle" font-size="11" fill="#4F4F4F"';
+    var sign = 'text-anchor="middle" font-size="20" fill="#767676"';
+    byId("humanFlow").innerHTML = svgWrap("0 0 400 158",
+      '<text x="12" y="20" font-size="12" font-weight="700" fill="#4527A0" letter-spacing="1">HUMANS</text>' +
+      '<g transform="translate(72,74)">' + spermShape(1.05) + "</g>" + '<text x="58" y="122" ' + caption + '>sperm</text><text x="58" y="138" ' + sub + ">male cell</text>" +
+      '<text x="104" y="81" ' + sign + ">+</text>" +
+      '<g transform="translate(152,74)">' + eggShape(24) + "</g>" + '<text x="152" y="122" ' + caption + '>egg</text><text x="152" y="138" ' + sub + ">female cell</text>" +
+      '<text x="200" y="81" ' + sign + ">→</text>" +
+      '<g transform="translate(250,74)">' + eggShape(24, true) + "</g>" + '<text x="250" y="122" ' + caption + '>fertilised egg</text>' +
+      '<text x="298" y="81" ' + sign + ">→</text>" +
+      '<g transform="translate(350,72) scale(0.34)">' + foetusShape() + "</g>" + '<text x="346" y="122" ' + caption + '>baby</text><text x="346" y="138" ' + sub + ">develops in womb</text>",
+      "In humans, a sperm fuses with an egg to form a fertilised egg, which develops into a baby in the womb.");
+    var ovule = function (done) {
+      return '<ellipse rx="19" ry="25" fill="#DCEDC8" stroke="#66BB6A" stroke-width="2"/>' + (done ? '<g transform="translate(0,6)">' + splitNucleus(7) + "</g>" : '<circle cy="6" r="7" fill="' + INK.femaleDark + '"/>');
+    };
+    var spikes = "";
+    for (var spike = 0; spike < 10; spike++) {
+      var turn = spike * 36 * Math.PI / 180;
+      spikes += '<circle cx="' + (17 * Math.cos(turn)).toFixed(1) + '" cy="' + (17 * Math.sin(turn)).toFixed(1) + '" r="2.6" fill="#F9A825"/>';
+    }
+    byId("plantFlow").innerHTML = svgWrap("0 0 400 158",
+      '<text x="12" y="20" font-size="12" font-weight="700" fill="#2E7D32" letter-spacing="1">FLOWERING PLANTS</text>' +
+      '<g transform="translate(58,74)">' + spikes + '<circle r="17" fill="#FFF59D" stroke="#F9A825" stroke-width="2"/><circle r="6" fill="' + INK.maleDark + '"/></g>' +
+      '<text x="58" y="122" ' + caption + '>pollen grain</text><text x="58" y="138" ' + sub + ">male cell inside</text>" +
+      '<text x="104" y="81" ' + sign + ">+</text>" +
+      '<g transform="translate(152,72)">' + ovule(false) + "</g>" + '<text x="152" y="122" ' + caption + '>ovule</text><text x="152" y="138" ' + sub + ">egg cell inside</text>" +
+      '<text x="200" y="81" ' + sign + ">→</text>" +
+      '<g transform="translate(250,72)">' + ovule(true) + "</g>" + '<text x="250" y="122" ' + caption + '>fertilised ovule</text>' +
+      '<text x="298" y="81" ' + sign + ">→</text>" +
+      '<g transform="translate(346,74)"><path d="M-20,-4 C-20,-22 20,-24 22,-2 C23,14 8,20 0,12 C-8,20 -20,12 -20,-4 Z" fill="#A1887F" stroke="#6D4C41" stroke-width="2"/><path d="M0,12 C-3,6 -2,0 2,-4" fill="none" stroke="#6D4C41" stroke-width="1.6" stroke-linecap="round"/></g>' +
+      '<text x="346" y="122" ' + caption + '>seed</text>',
+      "In flowering plants, the male reproductive cell from a pollen grain fuses with the egg cell in an ovule. The fertilised ovule develops into a seed.");
+
+    var widget = byId("plantWidget");
+    var table = widget.querySelector("[data-rows]");
+    var rowsHtml = '<div class="compare-row is-header"><div class="compare-label"></div><div class="compare-head is-human">Humans</div><div class="compare-head is-plant">Flowering plants</div></div>';
+    COMPARISON_ROWS.forEach(function (row) {
+      rowsHtml += '<div class="compare-row"><div class="compare-label">' + row.label + "</div>";
+      ["human", "plant"].forEach(function (column) {
+        rowsHtml += row.fixed
+          ? '<div class="compare-fixed">' + row[column] + "</div>"
+          : '<div class="drop-slot" data-slot="' + row.id + "-" + column + '" tabindex="0" role="button" aria-label="' + row.label + ", " + (column === "human" ? "humans" : "flowering plants") + '"></div>';
+      });
+      rowsHtml += "</div>";
+    });
+    table.innerHTML = rowsHtml;
+    var chips = [];
+    COMPARISON_ROWS.forEach(function (row) {
+      if (row.fixed) { return; }
+      ["human", "plant"].forEach(function (column) {
+        chips.push({ id: row.id + "-" + column, html: row[column], accept: row.id + "-" + column, column: column, rowLabel: row.label, right: row.label + " (" + (column === "human" ? "humans" : "flowering plants") + "): " + row[column] + "." });
+      });
+    });
+    createPlacer(widget, {
+      multi: false,
+      placeholder: "?",
+      chips: chips,
+      startText: "8 cards to place.",
+      hint: function (chip, slotKey) {
+        var slotColumn = slotKey.split("-")[1];
+        if (chip.column !== slotColumn) {
+          return "That card is about " + (chip.column === "human" ? "<strong>humans</strong>" : "<strong>flowering plants</strong>") + ". Try the other column.";
+        }
+        return "Right column, wrong row. Read the row headings again.";
+      },
+      doneText: "Humans and flowering plants use different parts, but in both a male reproductive cell fuses with a female reproductive cell."
+    });
+  }
+
+  /* 8. Life stages */
+  function startStages() {
+    var widget = byId("stageWidget");
+    var shirts = { baby: "#90CAF9", child: "#81C784", adolescent: "#FFB74D", adult: "#7E57C2", elderly: "#9E9E9E" };
+    var slots = widget.querySelector("[data-rows]");
+    slots.innerHTML = LIFE_STAGES.map(function (stage, index) {
+      return '<div class="stage-slot-wrap"><p class="stage-slot-number">' + (index + 1) + '</p><div class="drop-slot" data-slot="stage-' + index + '" tabindex="0" role="button" aria-label="Timeline place ' + (index + 1) + '"></div></div>';
+    }).join("");
+    var pick = byId("reproducePick");
+    var pills = byId("reproducePills");
+    var result = byId("reproduceResult");
+    var feedback = {
+      baby: "Not yet. A baby's reproductive system is not developed enough.",
+      child: "Not yet. A child's reproductive system is not developed enough.",
+      adolescent: "Nearly. The reproductive system is still maturing during adolescence. Humans are able to reproduce when they become adults.",
+      adult: "Yes. Adults are able to reproduce. Their babies grow up and become adults too, so humans continue to exist.",
+      elderly: "Think again. Which stage comes just before old age?"
+    };
+    pills.innerHTML = LIFE_STAGES.map(function (stage) {
+      return '<button type="button" class="choice-pill" data-stage="' + stage.id + '" aria-pressed="false">' + stage.name + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(pills.children, function (pill) {
+      pill.addEventListener("click", function () {
+        var stageId = pill.getAttribute("data-stage");
+        Array.prototype.forEach.call(pills.children, function (other) { other.setAttribute("aria-pressed", other === pill ? "true" : "false"); });
+        result.textContent = feedback[stageId];
+        result.style.color = models.canReproduce(stageId) ? "#2E7D32" : "#B45309";
+      });
+    });
+    createPlacer(widget, {
+      multi: false,
+      chipClass: "stage-chip",
+      placeholder: "",
+      chips: LIFE_STAGES.map(function (stage, index) {
+        return { id: stage.id, html: personSvg(stage.id, shirts[stage.id]) + "<span>" + stage.name + "</span>", accept: "stage-" + index, order: index, name: stage.name, right: stage.name + " is stage " + (index + 1) + "." };
+      }),
+      startText: "5 stages to place.",
+      hint: function (chip, slotKey) {
+        var slotIndex = Number(slotKey.split("-")[1]);
+        return chip.order > slotIndex
+          ? "Too early. This stage (" + chip.name.toLowerCase() + ") comes later than place " + (slotIndex + 1) + "."
+          : "Too late. This stage (" + chip.name.toLowerCase() + ") comes earlier than place " + (slotIndex + 1) + ".";
+      },
+      doneText: "Baby → child → adolescent → adult → old age. Now answer the question below.",
+      onComplete: function () { pick.hidden = false; },
+      onReset: function () {
+        pick.hidden = true;
+        result.textContent = "";
+        Array.prototype.forEach.call(pills.children, function (pill) { pill.setAttribute("aria-pressed", "false"); });
+      }
+    });
+  }
+
+  /* ================= Quick checks ================= */
+  var QUICK_CHECKS = {
+    why: [
+      { text: "Why do humans reproduce?", options: [
+        { text: "To grow taller and stronger", note: "Growing does not make new humans." },
+        { text: "To ensure the continuity of their kind", correct: true, note: "New humans replace those who die, so humans continue to exist." },
+        { text: "To get energy for their activities", note: "Energy comes from food, not from reproduction." },
+        { text: "To live for a longer time", note: "Reproduction does not make a person live longer. It produces young." }
+      ] }
+    ],
+    cells: [
+      { text: "Which statement about a sperm and an egg is correct?", options: [
+        { text: "The egg is smaller than the sperm.", note: "It is the other way round. Look at the real size comparison." },
+        { text: "Both cells are produced in the womb.", note: "The womb does not produce reproductive cells." },
+        { text: "The sperm is much smaller than the egg and has a tail.", correct: true, note: "The tail helps the sperm swim towards the egg." },
+        { text: "Only the egg has a nucleus.", note: "Both the sperm and the egg have a nucleus." }
+      ] }
+    ],
+    organs: [
+      { text: "Kai says, “The womb produces eggs.” Is he correct?", options: [
+        { text: "Yes. The womb produces eggs and the ovaries produce sperm.", note: "Ovaries do not produce sperm. Testes do." },
+        { text: "Yes. Eggs are produced where the baby develops.", note: "The baby develops in the womb, but eggs are produced somewhere else." },
+        { text: "No. The testes produce eggs.", note: "Testes are in the male reproductive system. They produce sperm." },
+        { text: "No. The ovaries produce eggs. The womb is where the fertilised egg develops.", correct: true, note: "Ovaries produce eggs; the womb is where the fertilised egg develops into a baby." }
+      ] }
+    ],
+    fertilisation: [
+      { text: "What is fertilisation?", options: [
+        { text: "The fusion of a sperm with an egg", correct: true, note: "Fertilisation is the fusion of the male reproductive cell with the female reproductive cell." },
+        { text: "The release of an egg from an ovary", note: "That happens before fertilisation." },
+        { text: "The development of a baby in the womb", note: "That happens after fertilisation." },
+        { text: "The birth of a baby", note: "Birth happens about 9 months after fertilisation." }
+      ] },
+      { text: "Where does fertilisation take place in humans?", options: [
+        { text: "In the testes", note: "Testes produce sperm, but the sperm must reach the egg first." },
+        { text: "Outside the body", note: "In humans, the sperm fuses with the egg inside the mother's body." },
+        { text: "In the female reproductive system", correct: true, note: "The sperm swim to the egg, which is inside the female reproductive system." },
+        { text: "In the stomach", note: "The stomach is part of the digestive system." }
+      ] }
+    ],
+    womb: [
+      { text: "Where does a fertilised egg develop into a baby?", options: [
+        { text: "In the stomach", note: "The stomach digests food. It is not part of the reproductive system." },
+        { text: "In the ovary", note: "The ovary produces eggs, but the baby does not develop there." },
+        { text: "In the womb", correct: true, note: "The womb protects the foetus as it develops for about 9 months." },
+        { text: "In the testes", note: "Testes are in the male reproductive system." }
+      ] }
+    ],
+    inheritance: [
+      { text: "Mei has dimples like her father and curly hair like her mother. Why does she have characteristics of both parents?", options: [
+        { text: "She copied her parents as she grew up.", note: "Dimples and hair type cannot be copied. They are inherited." },
+        { text: "The fertilised egg had genetic information from both the sperm and the egg.", correct: true, note: "The sperm carries genetic information from the father, and the egg carries genetic information from the mother." },
+        { text: "Girls get all their genetic information from their mothers.", note: "Every child, boy or girl, gets genetic information from both parents." },
+        { text: "She ate the same food as her parents.", note: "Food does not pass on characteristics such as dimples." }
+      ] },
+      { text: "Which of these is NOT inherited from parents?", options: [
+        { text: "Eye colour", note: "Eye colour is inherited." },
+        { text: "Dimples", note: "Dimples are inherited." },
+        { text: "Shape of earlobes", note: "The shape of earlobes is inherited." },
+        { text: "A scar on the knee", correct: true, note: "A scar comes from an injury after birth. It is not passed on through genetic information." }
+      ] }
+    ],
+    plants: [
+      { text: "What happens in the reproduction of BOTH humans and flowering plants?", options: [
+        { text: "Pollen grains are transferred to a stigma.", note: "That is pollination. It happens only in flowering plants." },
+        { text: "A male reproductive cell fuses with a female reproductive cell.", correct: true, note: "This is fertilisation, and it happens in both." },
+        { text: "The young develops in a womb.", note: "Plants do not have a womb." },
+        { text: "Seeds are dispersed.", note: "Only plants produce and disperse seeds." }
+      ] }
+    ],
+    stages: [
+      { text: "Which shows the stages of human development in the correct order?", options: [
+        { text: "baby → adolescent → child → adult", note: "A child comes before an adolescent." },
+        { text: "child → baby → adolescent → adult", note: "A baby is the youngest stage." },
+        { text: "baby → child → adult → adolescent", note: "An adolescent grows into an adult, not the other way round." },
+        { text: "baby → child → adolescent → adult", correct: true, note: "Adults are able to reproduce, which ensures the continuity of humans." }
+      ] }
+    ]
+  };
+
+  function startQuickChecks() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-check]"), function (container) {
+      var sectionId = container.getAttribute("data-check");
+      try {
+        renderQuickCheck(container, sectionId, QUICK_CHECKS[sectionId]);
+      } catch (error) {
+        window.ConceptApp.startErrors.push("quick-check " + sectionId + ": " + error.message);
+      }
+    });
+  }
+
+  /* ================= Final quiz ================= */
+  var QUIZ_QUESTIONS = [
+    { text: "What do the testes do?", options: ["Produce eggs", "Produce sperm", "Protect the foetus", "Digest food"], answer: 1,
+      why: "Testes are in the male reproductive system and they produce sperm." },
+    { text: "Which of these is a reproductive CELL, not an organ?", options: ["Ovary", "Womb", "Egg", "Testis"], answer: 2,
+      why: "The egg is the female reproductive cell. Ovaries, the womb and testes are organs." },
+    { text: "Many sperm reach an egg. How many sperm fuse with the egg?", options: ["One", "Two", "About ten", "All of them"], answer: 0,
+      why: "Only one sperm fuses with the egg during fertilisation." },
+    { text: "What happens to the fertilised egg after fertilisation?", options: ["It moves to the testes.", "It stays in the ovary and becomes a new egg.", "It is digested in the stomach.", "It develops into a foetus in the womb."], answer: 3,
+      why: "The fertilised egg divides, moves into the womb and develops into a foetus there." },
+    { text: "Genetic information is found in which part of the sperm and the egg?", options: ["The tail", "The nucleus", "The womb", "The outer covering"], answer: 1,
+      why: "The nucleus of each reproductive cell contains genetic information." },
+    { text: "Ravi has his mother's eye colour and his father's earlobes. This shows that…", options: ["boys only take after their fathers.", "characteristics come from the food we eat.", "the young inherit characteristics from both parents.", "characteristics are learnt from parents."], answer: 2,
+      why: "The fertilised egg has genetic information from both the father and the mother." },
+    { text: "A man's testes cannot produce sperm. Why can he not have a baby of his own?", options: ["There are no sperm to fuse with an egg, so fertilisation cannot take place.", "The egg cannot be released from the ovary.", "The womb cannot protect the foetus.", "The baby cannot get oxygen."], answer: 0,
+      why: "Fertilisation needs a sperm to fuse with an egg. Without sperm, no fertilised egg can form." },
+    { text: "In a flowering plant, where is the male reproductive cell found?", options: ["In the ovule", "In the seed", "In the roots", "In the pollen grain"], answer: 3,
+      why: "The pollen grain contains the male reproductive cell. The ovule contains the egg cell." },
+    { text: "What would happen if humans stopped reproducing?", options: ["Humans would live longer.", "In time there would be no humans left.", "Nothing would change.", "Adults would turn back into children."], answer: 1,
+      why: "Humans reproduce to ensure the continuity of their kind. Without young, humans would die out." }
+  ];
+
+  function startQuiz() {
+    var card = byId("quizCard");
+    var position = 0;
+    var results = [];
+
+    function dots() {
+      return '<div class="quiz-dots" aria-hidden="true">' + QUIZ_QUESTIONS.map(function (question, index) {
+        var state = index < results.length ? (results[index] ? "is-right" : "is-wrong") : (index === position ? "is-current" : "");
+        return '<span class="quiz-dot ' + state + '"></span>';
+      }).join("") + "</div>";
+    }
+
+    function showQuestion() {
+      var question = QUIZ_QUESTIONS[position];
+      card.innerHTML = '<div class="quiz-progress"><span>QUESTION ' + (position + 1) + " OF " + QUIZ_QUESTIONS.length + "</span><span>" +
+        results.filter(Boolean).length + " correct so far</span></div>" + dots();
+      var text = document.createElement("p");
+      text.className = "question-text";
+      text.textContent = question.text;
+      var list = document.createElement("div");
+      list.className = "option-list";
+      var feedback = document.createElement("div");
+      feedback.className = "question-feedback";
+      feedback.setAttribute("aria-live", "polite");
+      feedback.hidden = true;
+      var nextButton = document.createElement("button");
+      nextButton.type = "button";
+      nextButton.className = "btn btn-primary";
+      nextButton.id = "quizNext";
+      nextButton.textContent = position === QUIZ_QUESTIONS.length - 1 ? "See my score" : "Next question →";
+      nextButton.hidden = true;
+      nextButton.style.marginTop = "16px";
+      question.options.forEach(function (optionText, optionIndex) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "option-button";
+        button.setAttribute("data-correct", optionIndex === question.answer ? "true" : "false");
+        button.innerHTML = '<span class="option-letter">' + "ABCD".charAt(optionIndex) + "</span><span></span>";
+        button.lastChild.textContent = optionText;
+        button.addEventListener("click", function () {
+          var isRight = optionIndex === question.answer;
+          results.push(isRight);
+          Array.prototype.forEach.call(list.children, function (other, otherIndex) {
+            other.disabled = true;
+            if (otherIndex === question.answer) { other.classList.add("is-correct"); }
+          });
+          if (!isRight) { button.classList.add("is-wrong"); }
+          feedback.hidden = false;
+          feedback.className = "question-feedback " + (isRight ? "is-good" : "is-bad");
+          feedback.innerHTML = feedbackMark(isRight) + "<span><strong>" + (isRight ? "Correct." : "Not quite.") + "</strong> " + question.why + "</span>";
+          nextButton.hidden = false;
+          nextButton.focus();
+        });
+        list.appendChild(button);
+      });
+      nextButton.addEventListener("click", function () {
+        position += 1;
+        if (position >= QUIZ_QUESTIONS.length) { showResult(); } else { showQuestion(); }
+      });
+      card.appendChild(text);
+      card.appendChild(list);
+      card.appendChild(feedback);
+      card.appendChild(nextButton);
+    }
+
+    function showResult() {
+      var score = results.filter(Boolean).length;
+      var total = QUIZ_QUESTIONS.length;
+      if (savedState.quizBest == null || score > savedState.quizBest) { savedState.quizBest = score; saveState(); }
+      markSectionDone("quiz");
+      var praise = score === total ? "Full marks! You know this topic very well."
+        : score >= total - 2 ? "Well done. Look at the ones you missed, then try again."
+        : "Keep going. Look at the answers below, revisit those sections and try again.";
+      var review = "";
+      QUIZ_QUESTIONS.forEach(function (question, index) {
+        if (!results[index]) {
+          review += '<div class="quiz-review-item is-wrong"><strong>Q' + (index + 1) + ". " + question.text + "</strong><br>Answer: " + question.options[question.answer] + "<br>" + question.why + "</div>";
+        }
+      });
+      card.innerHTML = '<div class="quiz-progress"><span>YOUR SCORE</span><span>Best so far: ' + savedState.quizBest + " / " + total + "</span></div>" + dots() +
+        '<p class="quiz-result-score" id="quizScore">' + score + " / " + total + '</p><p class="widget-help">' + praise + "</p>" +
+        (review ? '<div class="quiz-review">' + review + "</div>" : "") +
+        '<div class="widget-actions"><button type="button" class="btn btn-primary" id="quizRetry">Try the quiz again</button></div>';
+      byId("quizRetry").addEventListener("click", function () { position = 0; results = []; showQuestion(); });
+    }
+
+    showQuestion();
+  }
+
+  /* ================= Page chrome ================= */
+  function startNavigation() {
+    var nav = byId("sectionNav");
+    nav.innerHTML = SECTION_LIST.map(function (section, index) {
+      var number = index < 8 ? '<span class="nav-chip-number">' + (index + 1) + "</span>" : "";
+      return '<a class="nav-chip" href="#' + section.id + '" data-nav="' + section.id + '">' + number + section.label + "</a>";
+    }).join("");
+    if ("IntersectionObserver" in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            Array.prototype.forEach.call(nav.children, function (chip) {
+              chip.classList.toggle("is-current", chip.getAttribute("data-nav") === entry.target.id);
+            });
+          }
+        });
+      }, { rootMargin: "-35% 0px -60% 0px" });
+      Array.prototype.forEach.call(document.querySelectorAll("[data-section]"), function (section) { observer.observe(section); });
+    }
+  }
+
+  function startPageButtons() {
+    byId("printButton").addEventListener("click", function () { window.print(); });
+    byId("resetProgress").addEventListener("click", function () {
+      savedState = { done: {}, quizBest: null };
+      try { window.localStorage.removeItem(STORAGE_KEY); } catch (error) { /* ignore */ }
+      refreshProgress();
+      window.location.hash = "";
+      window.location.reload();
+    });
+  }
+
+  /* ================= Start everything ================= */
+  function safeStart(name, starter) {
+    try { starter(); } catch (error) {
+      window.ConceptApp.startErrors.push(name + ": " + (error && error.message ? error.message : String(error)));
+    }
+  }
+
+  function startApp() {
+    loadState();
+    safeStart("navigation", startNavigation);
+    safeStart("tooltips", startTooltips);
+    safeStart("village", startVillage);
+    safeStart("cell-compare", startCellCompare);
+    safeStart("cell-sort", startCellSort);
+    safeStart("organ-explorer", startOrganExplorer);
+    safeStart("organ-match", startOrganMatch);
+    safeStart("fertilisation", startFertilisation);
+    safeStart("womb", startWomb);
+    safeStart("inheritance", startInheritance);
+    safeStart("plants", startPlants);
+    safeStart("stages", startStages);
+    startQuickChecks();
+    safeStart("quiz", startQuiz);
+    safeStart("page-buttons", startPageButtons);
+    safeStart("progress", refreshProgress);
+    safeStart("hash-jump", jumpToHash);
+  }
+
+  /* A worksheet QR code may point at one section, for example #fertilisation. */
+  function jumpToHash() {
+    var id = (window.location.hash || "").replace("#", "");
+    if (!id) { return; }
+    var target = document.getElementById(id);
+    if (!target || !target.hasAttribute("data-section")) { return; }
+    window.setTimeout(function () {
+      try { target.scrollIntoView({ behavior: "instant", block: "start" }); } catch (error) { target.scrollIntoView(true); }
+    }, 60);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startApp);
+  } else {
+    startApp();
+  }
+})();
+</script>
+</body>
+</html>

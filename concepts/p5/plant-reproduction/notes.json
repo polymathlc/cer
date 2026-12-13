@@ -1,0 +1,203 @@
+{
+  "slug": "plant-reproduction",
+  "level": "P5",
+  "title": "Reproduction in Plants",
+  "cerTopic": "Plant Reproduction",
+  "tagline": "From flower to fruit to seed to a new plant: how plants make more of their own kind.",
+  "notes": [
+    {
+      "heading": "Why living things reproduce",
+      "points": [
+        "Living things **reproduce** to **ensure the continuity of their kind**. Without reproduction, their kind would die out.",
+        "Flowering plants reproduce from **seeds**. The **flower** is the reproductive part of the plant."
+      ],
+      "inApp": "Section 1: switch reproduction off in the garden and press Next year."
+    },
+    {
+      "heading": "Parts of a flower",
+      "points": [
+        "**Stamen** (male part) = **anther** + **filament**. The anther produces **pollen grains**, which contain the male reproductive cells. The filament holds the anther up.",
+        "**Pistil** or **carpel** (female part) = **stigma** + **style** + **ovary**. The stigma receives pollen grains. The style joins the stigma to the ovary.",
+        "The ovary contains the **ovules**. Each ovule contains a **female reproductive cell** (egg cell).",
+        "**Petals** are often brightly coloured to attract insects. **Sepals** protect the flower when it is a bud."
+      ],
+      "inApp": "Section 2: tap each part of the flower, then play Which part does this job?"
+    },
+    {
+      "heading": "Pollination",
+      "points": [
+        "**Pollination** is the transfer of pollen grains from the **anther** to the **stigma**.",
+        "**Insect-pollinated** flowers: large, brightly coloured petals, scent and nectar; sticky stigma inside the flower; fewer, larger pollen grains that are sticky or rough.",
+        "**Wind-pollinated** flowers: small, dull petals, no scent or nectar; anthers and **feathery stigmas** hang out of the flower; plenty of small, light, smooth pollen grains."
+      ],
+      "inApp": "Section 3: drag the bee from flower to flower, then blow the wind and count the pollen grains."
+    },
+    {
+      "heading": "Fertilisation and fruit formation",
+      "points": [
+        "After pollination, a **pollen tube** grows from the pollen grain down the style to an ovule.",
+        "**Fertilisation**: the **male reproductive cell** fuses with the **female reproductive cell** in the ovule. Pollination always comes before fertilisation.",
+        "After fertilisation, the **ovary** develops into the **fruit** and each **ovule** develops into a **seed**. The petals, stamens, stigma and style **wither and drop off**."
+      ],
+      "inApp": "Sections 4 and 5: step through fertilisation, then slide the flower-to-fruit time lapse."
+    },
+    {
+      "heading": "Seed dispersal",
+      "points": [
+        "By **wind**: light, with **wing-like structures** or fine hairs (angsana, dandelion). By **water**: a **fibrous husk** traps air so the fruit floats (coconut).",
+        "By **animals**: fleshy, sweet, brightly coloured fruits are eaten (papaya), or **hook-like structures** cling to fur (love grass). By **splitting**: the ripe fruit splits open and flings the seeds out (balsam).",
+        "Dispersal prevents **overcrowding**, so young plants do not **compete** with one another and the parent plant for **water, sunlight, space and mineral salts**."
+      ],
+      "inApp": "Section 6: predict how each fruit is dispersed, then try the near-or-far slider."
+    },
+    {
+      "heading": "Germination",
+      "points": [
+        "Seeds need **water, air (oxygen) and warmth** to germinate. **Light is not needed.**",
+        "The **root** grows out first, then the **shoot**.",
+        "The **seed leaves** provide food for the seedling until its green leaves can make food. Then the seed leaves shrivel and drop off."
+      ],
+      "inApp": "Section 7: run a fair test with the four switches, then drag the day slider."
+    },
+    {
+      "heading": "Reproduction from spores",
+      "points": [
+        "**Ferns** and **mosses** are non-flowering plants. They have no flowers, fruits or seeds, and reproduce from **spores**.",
+        "**Fungi** such as mushrooms and bread mould also reproduce from spores. Spores are tiny and light, and are carried by wind."
+      ],
+      "inApp": "Section 8: burst the spore bags under the fern leaf, then sort seeds and spores."
+    }
+  ],
+  "keywords": [
+    {
+      "term": "reproduce",
+      "meaning": "To make new living things of the same kind."
+    },
+    {
+      "term": "anther",
+      "meaning": "The part of the stamen that produces pollen grains."
+    },
+    {
+      "term": "filament",
+      "meaning": "The stalk of the stamen that holds the anther up."
+    },
+    {
+      "term": "stigma",
+      "meaning": "The part of the pistil that receives pollen grains."
+    },
+    {
+      "term": "style",
+      "meaning": "The part of the pistil that joins the stigma to the ovary."
+    },
+    {
+      "term": "ovary",
+      "meaning": "The part that contains the ovules. It develops into the fruit."
+    },
+    {
+      "term": "ovule",
+      "meaning": "Contains the female reproductive cell. It develops into a seed."
+    },
+    {
+      "term": "pollination",
+      "meaning": "The transfer of pollen grains from the anther to the stigma."
+    },
+    {
+      "term": "fertilisation",
+      "meaning": "The fusion of the male reproductive cell with the female reproductive cell."
+    },
+    {
+      "term": "pollen tube",
+      "meaning": "A tube that grows from a pollen grain down the style to an ovule."
+    },
+    {
+      "term": "seed dispersal",
+      "meaning": "The scattering of seeds away from the parent plant."
+    },
+    {
+      "term": "overcrowding",
+      "meaning": "Too many plants growing close together and competing with one another."
+    },
+    {
+      "term": "fibrous husk",
+      "meaning": "A thick covering that traps air, so the fruit floats on water."
+    },
+    {
+      "term": "germination",
+      "meaning": "When a seed begins to grow into a young plant."
+    },
+    {
+      "term": "seed leaves",
+      "meaning": "The parts of a seed that store food for the seedling."
+    },
+    {
+      "term": "spores",
+      "meaning": "Tiny, light structures that ferns, mosses and fungi reproduce from."
+    }
+  ],
+  "recall": [
+    {
+      "sentence": "Living things ____ to ensure the continuity of their kind.",
+      "answer": "reproduce"
+    },
+    {
+      "sentence": "Pollen grains are produced in the ____ of a flower.",
+      "answer": "anther"
+    },
+    {
+      "sentence": "In a stamen, the ____ is the stalk that holds the anther up.",
+      "answer": "filament"
+    },
+    {
+      "sentence": "During pollination, pollen grains land on the ____ of a flower.",
+      "answer": "stigma"
+    },
+    {
+      "sentence": "The transfer of pollen grains from the anther to the stigma is called ____.",
+      "answer": "pollination"
+    },
+    {
+      "sentence": "After pollination, a ____ grows out of the pollen grain and down the style to an ovule.",
+      "answer": "pollen tube"
+    },
+    {
+      "sentence": "The fusion of the male reproductive cell with the female reproductive cell is called ____.",
+      "answer": "fertilisation"
+    },
+    {
+      "sentence": "After fertilisation, the ____ of the flower develops into the fruit.",
+      "answer": "ovary"
+    },
+    {
+      "sentence": "After fertilisation, each ____ inside the ovary develops into a seed.",
+      "answer": "ovule"
+    },
+    {
+      "sentence": "The scattering of seeds away from the parent plant is called ____.",
+      "answer": "seed dispersal"
+    },
+    {
+      "sentence": "A coconut can float on water because its ____ traps air.",
+      "answer": "fibrous husk"
+    },
+    {
+      "sentence": "Seeds are dispersed far from the parent plant to prevent ____, so that young plants need not compete for water, sunlight, space and mineral salts.",
+      "answer": "overcrowding"
+    },
+    {
+      "sentence": "When a seed has water, air and warmth, ____ takes place and the seed grows into a young plant.",
+      "answer": "germination"
+    },
+    {
+      "sentence": "Before its green leaves grow, a seedling gets its food from its ____.",
+      "answer": "seed leaves"
+    },
+    {
+      "sentence": "Ferns and mosses do not produce seeds. They reproduce from ____.",
+      "answer": "spores"
+    }
+  ],
+  "shots": {
+    "1": "Parts of a flower and their functions. Stamen (male part) = anther + filament. Pistil or carpel (female part) = stigma + style + ovary.",
+    "2": "After fertilisation, the petals, stamens, stigma and style wither and drop off. The ovary develops into the fruit and the ovules develop into seeds."
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "electrical-systems",
+  "level": "P5",
+  "title": "Electrical Systems",
+  "cerTopic": "Electrical Systems",
+  "tagline": "Build closed circuits, test materials and find out what makes a bulb glow brighter or dimmer.",
+  "notes": [
+    {
+      "heading": "What a circuit needs",
+      "points": [
+        "An **electric circuit** is an electrical system: a **battery**, wires, a bulb and a **switch** work together.",
+        "An **electric current** flows only when there is a **source of electrical energy** (a battery) and a **closed circuit**.",
+        "A **circuit diagram** shows a circuit with **circuit symbols**. In the battery symbol, the longer line is the positive (+) end."
+      ],
+      "inApp": "Section 1: use the three toggles to find every way to stop the bulb from lighting."
+    },
+    {
+      "heading": "Open and closed circuits",
+      "points": [
+        "**Closed circuit**: no gaps, so current flows and the bulb lights up. **Open circuit**: there is a gap, so no current flows.",
+        "A bulb does not light up when the switch is open, a wire is loose, the bulb has **fused** or there is no battery.",
+        "Batteries must face the same way. Two batteries **facing opposite ways** push against each other and no current flows."
+      ],
+      "inApp": "Section 3: tap the fault in each of the five circuits, then fix it."
+    },
+    {
+      "heading": "Conductors and insulators",
+      "points": [
+        "**Electrical conductors** allow electric current to flow through them: metals (copper, iron, steel, aluminium) and **graphite**.",
+        "**Electrical insulators** do not allow electric current to flow through them: plastic, rubber, wood, glass and cloth.",
+        "In a **circuit tester**, a conductor placed across the gap closes the circuit, so the bulb lights up.",
+        "A wire has copper inside to let current flow and a plastic covering outside to prevent an **electric shock**."
+      ],
+      "inApp": "Section 4: predict, then test all ten objects in the circuit tester."
+    },
+    {
+      "heading": "Batteries and bulbs in series",
+      "points": [
+        "**In series** means joined one after another in a **single path**.",
+        "**More batteries** in series: **more current** flows, so the bulb is **brighter**.",
+        "**More bulbs** in series: **less current** flows, so each bulb is **dimmer**.",
+        "If one bulb in series fuses, there is a gap in the only path, so **all the bulbs go out**."
+      ],
+      "inApp": "Section 5: fill in the results table in the series lab."
+    },
+    {
+      "heading": "Bulbs in parallel",
+      "points": [
+        "**In parallel** means each bulb is on its **own path** to the battery.",
+        "Each bulb in parallel is **as bright as one bulb alone**.",
+        "If one bulb fuses, the **other bulbs stay lit**, because their own paths are still closed circuits."
+      ],
+      "inApp": "Section 6: tap a bulb to make it fuse and compare the two circuits. Section 7: build your own."
+    },
+    {
+      "heading": "Electricity at home",
+      "points": [
+        "Home appliances are connected **in parallel**, so each one can be switched on and off **without affecting the others**.",
+        "Do not touch switches with **wet hands**: tap water can conduct electricity and cause an electric shock.",
+        "**Overloading** a socket makes too much current flow. The wires overheat and may cause a **fire**.",
+        "Do not use wires with **damaged insulation**, and never push objects into a socket."
+      ],
+      "inApp": "Section 8: wire the room in series, then in parallel, and sort the six safety pictures."
+    }
+  ],
+  "keywords": [
+    { "term": "electric circuit", "meaning": "A battery, wires and other components joined so that electric current can flow." },
+    { "term": "electric current", "meaning": "The flow of electricity around a closed circuit." },
+    { "term": "battery", "meaning": "The source of electrical energy in a circuit." },
+    { "term": "closed circuit", "meaning": "A circuit with no gaps, so electric current can flow." },
+    { "term": "open circuit", "meaning": "A circuit with a gap, so no electric current can flow." },
+    { "term": "switch", "meaning": "A component that opens or closes a circuit." },
+    { "term": "circuit diagram", "meaning": "A drawing of a circuit that uses circuit symbols." },
+    { "term": "electrical conductor", "meaning": "A material that allows electric current to flow through it, such as a metal." },
+    { "term": "electrical insulator", "meaning": "A material that does not allow electric current to flow through it, such as plastic." },
+    { "term": "graphite", "meaning": "The material in pencil lead. It is not a metal but it conducts electricity." },
+    { "term": "circuit tester", "meaning": "A circuit with a gap, used to find out if an object conducts electricity." },
+    { "term": "series", "meaning": "An arrangement with components joined one after another in a single path." },
+    { "term": "parallel", "meaning": "An arrangement with each bulb on its own path to the battery." },
+    { "term": "fused", "meaning": "Describes a bulb whose filament has broken, leaving a gap in the circuit." },
+    { "term": "overloading", "meaning": "Plugging too many appliances into one socket, so too much current flows." },
+    { "term": "electric shock", "meaning": "An injury caused when electric current flows through the body." }
+  ],
+  "recall": [
+    { "sentence": "The source of electrical energy in a torch is the ____.", "answer": "battery" },
+    { "sentence": "The flow of electricity around a circuit is called an ____.", "answer": "electric current" },
+    { "sentence": "A circuit with no gaps, in which electric current can flow, is called a ____.", "answer": "closed circuit" },
+    { "sentence": "A loose wire leaves a gap, so the circuit becomes an ____ and the bulb goes out.", "answer": "open circuit" },
+    { "sentence": "The component used to open or close a circuit is a ____.", "answer": "switch" },
+    { "sentence": "A drawing of a circuit that uses symbols for the components is called a ____.", "answer": "circuit diagram" },
+    { "sentence": "Copper allows electric current to flow through it, so copper is an ____.", "answer": "electrical conductor" },
+    { "sentence": "Rubber does not allow electric current to flow through it, so rubber is an ____.", "answer": "electrical insulator" },
+    { "sentence": "Pencil lead is not a metal, but it conducts electricity because it is made of ____.", "answer": "graphite" },
+    { "sentence": "To find out whether a spoon conducts electricity, place it across the gap of a ____.", "answer": "circuit tester" },
+    { "sentence": "Bulbs joined one after another in a single path are arranged in ____.", "answer": "series" },
+    { "sentence": "Bulbs that are each on their own path to the battery are arranged in ____.", "answer": "parallel" },
+    { "sentence": "When the filament of a bulb breaks, we say the bulb has ____.", "answer": "fused" },
+    { "sentence": "Plugging too many appliances into one socket is called ____ and it may cause a fire.", "answer": "overloading" },
+    { "sentence": "Touching a switch with wet hands is dangerous because you may get an ____.", "answer": "electric shock" }
+  ],
+  "shots": {
+    "1": "Bulbs in series share one path and are dimmer. Bulbs in parallel are each on their own path and are as bright as one bulb alone.",
+    "2": "A circuit tester. The iron nail closes the gap, so the bulb lights up: iron is an electrical conductor."
+  }
+}

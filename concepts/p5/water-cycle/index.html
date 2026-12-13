@@ -1,0 +1,2580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water and Its Changes of State | P5 Science | Polymath Learning Centre</title>
+<meta name="description" content="An interactive P5 Science lesson on the three states of water, changes of state, evaporation, condensation and the water cycle.">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-ink: #1565C0;
+  --accent-bg: #E3F2FD;
+  --warm-ink: #C62828;
+  --warm-light: #FFCDD2;
+  --warm-bg: #FFF1F0;
+  --cool-ink: #1565C0;
+  --cool-bg: #E3F2FD;
+  --good-ink: #2E7D32;
+  --good-bg: #EDF7EE;
+  --good-border: #A5D6A7;
+  --bad-ink: #C62828;
+  --bad-bg: #FFF1F0;
+  --bad-border: #EF9A9A;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', sans-serif;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-family); color: var(--text-primary); background: var(--bg-primary); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+input, button, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--text-primary); color: #fff; padding: 8px 14px; border-radius: 0 0 8px 0; z-index: 50; }
+.skip-link:focus { left: 0; }
+
+/* ===== Header ===== */
+.page-header { padding: var(--space-lg) var(--space-md) var(--space-md); border-bottom: 1px solid var(--border-subtle); animation: fadeInUp 0.5s ease both; }
+.header-inner { max-width: 860px; margin: 0 auto; }
+.header-row { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.brand-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); }
+.level-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; padding: 3px 10px; border-radius: var(--radius-full); background: var(--accent-bg); color: var(--accent-ink); white-space: nowrap; }
+.print-button { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-primary); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-xs); transition: box-shadow var(--transition-base), transform var(--transition-base); }
+@media (hover: hover) { .print-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.page-title { font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-bottom: var(--space-sm); }
+.tagline { font-size: 1.05rem; color: var(--text-secondary); max-width: 640px; }
+.progress-row { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-lg); }
+.progress-track { flex: 1; height: 8px; background: var(--bg-tertiary); border-radius: var(--radius-full); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--accent-base); border-radius: var(--radius-full); transition: width 0.5s ease; }
+.progress-text { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ===== Section nav ===== */
+.section-nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border-subtle); }
+.section-nav-inner { max-width: 892px; margin: 0 auto; display: flex; gap: 8px; padding: 10px var(--space-md); overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.nav-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius-full); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); color: var(--text-secondary); font-size: 0.82rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast); }
+@media (hover: hover) { .nav-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.nav-chip.is-active { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip .chip-number { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.nav-chip.is-done .chip-number { color: var(--good-ink); }
+.nav-chip.is-done .chip-number::before { content: "\2713\00a0"; }
+
+/* ===== Sections ===== */
+main { padding: 0 var(--space-md); }
+.lesson-section { max-width: 860px; margin: 0 auto; padding: var(--space-2xl) 0 var(--space-lg); scroll-margin-top: 56px; border-bottom: 1px solid var(--border-subtle); }
+.lesson-section:last-of-type { border-bottom: none; }
+.section-head { display: flex; align-items: center; gap: 14px; max-width: 700px; margin: 0 auto var(--space-lg); }
+.section-number { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-light); color: var(--text-primary); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.section-heading { font-size: clamp(1.3rem, 4vw, 1.6rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
+.section-done-tag { display: none; margin-left: auto; font-size: 0.75rem; font-weight: 700; color: var(--good-ink); background: var(--good-bg); border-radius: var(--radius-full); padding: 4px 10px; white-space: nowrap; }
+.lesson-section.is-done .section-done-tag { display: inline-block; }
+.prose { max-width: 700px; margin: 0 auto var(--space-lg); font-size: 1.06rem; line-height: 1.75; color: var(--text-secondary); }
+.prose p + p { margin-top: var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.prose ul { margin: var(--space-sm) 0 0 1.2em; }
+.prose li { margin-bottom: 6px; }
+.term { padding: 1px 7px; background: var(--accent-bg); color: var(--accent-ink); border-radius: 5px; font-weight: 700; white-space: nowrap; }
+.term-warm { background: var(--warm-bg); color: var(--warm-ink); }
+.takeaway { max-width: 700px; margin: var(--space-lg) auto; padding: var(--space-md) var(--space-lg); background: var(--accent-bg); border-left: 4px solid var(--accent-base); border-radius: 0 var(--radius-md) var(--radius-md) 0; line-height: 1.7; }
+.takeaway-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.next-row { max-width: 700px; margin: var(--space-lg) auto 0; display: flex; justify-content: flex-end; }
+
+/* ===== Widget card ===== */
+.widget-card { max-width: 860px; margin: var(--space-lg) auto var(--space-xl); padding: var(--space-lg); background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.widget-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.widget-title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+.widget-hint { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: var(--space-md); }
+.widget-note { font-size: 0.92rem; color: var(--text-secondary); margin-top: var(--space-md); }
+.panel { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-md); }
+.live-message { background: var(--bg-primary); border: 1px solid var(--accent-light); border-radius: var(--radius-md); padding: 12px var(--space-md); font-size: 0.98rem; line-height: 1.6; margin-top: var(--space-md); }
+.live-message strong { font-weight: 700; }
+.split { display: grid; grid-template-columns: 1fr; gap: var(--space-lg); align-items: center; }
+@media (min-width: 700px) { .split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } .split.split-wide-left { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } .split.split-narrow-left { grid-template-columns: 220px minmax(0, 1fr); } }
+
+/* ===== Buttons ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 24px; min-height: 44px; border-radius: var(--radius-full); font-size: 0.98rem; font-weight: 700; border: none; text-decoration: none; color: var(--text-primary); transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); user-select: none; -webkit-user-select: none; }
+.btn-primary { background: var(--accent-light); box-shadow: var(--shadow-button); }
+@media (hover: hover) { .btn-primary:hover { background: #90CAF9; box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+@media (hover: hover) { .btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); } }
+.btn-small { padding: 7px 16px; min-height: 38px; font-size: 0.88rem; }
+.btn[disabled] { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--bg-tertiary); padding: 4px; border-radius: var(--radius-full); }
+.segmented button { border: none; background: transparent; padding: 8px 16px; min-height: 38px; border-radius: var(--radius-full); font-weight: 700; font-size: 0.9rem; color: var(--text-secondary); transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast); }
+.segmented button[aria-pressed="true"] { background: var(--bg-primary); color: var(--text-primary); box-shadow: var(--shadow-button); }
+
+/* ===== Sliders ===== */
+.slider-group { display: flex; flex-direction: column; gap: 6px; }
+.slider-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 0.88rem; font-weight: 700; color: var(--text-secondary); }
+.slider-value { font-size: 0.98rem; font-weight: 700; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.slider-temperature { --slider-track: linear-gradient(90deg, #90CAF9 0%, #BBDEFB 30%, #FFE0B2 65%, #EF9A9A 100%); }
+
+/* ===== Toggle switch ===== */
+.switch-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.switch { position: relative; flex: 0 0 auto; width: 52px; height: 30px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch .switch-track { position: absolute; inset: 0; border-radius: 999px; background: var(--border-medium); transition: background var(--transition-base); }
+.switch .switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-button); transition: transform var(--transition-base); }
+.switch input:checked + .switch-track { background: var(--accent-dark); }
+.switch input:checked + .switch-track::after { transform: translateX(22px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.switch-text { font-size: 0.95rem; line-height: 1.4; }
+.switch-text small { display: block; color: var(--text-tertiary); font-size: 0.82rem; }
+
+/* ===== Quick check and quiz ===== */
+.quick-check { max-width: 700px; margin: var(--space-xl) auto 0; padding: var(--space-lg); background: var(--bg-primary); border: 1.5px solid var(--accent-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quick-check-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 6px; }
+.question-text { font-size: 1.05rem; font-weight: 700; line-height: 1.45; margin-bottom: var(--space-md); }
+.option-list { display: grid; gap: 10px; }
+.option-button { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 12px 16px; min-height: 48px; background: var(--bg-primary); border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); font-size: 0.98rem; line-height: 1.45; transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .option-button:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); } }
+.option-button .option-letter { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.option-button.is-correct { border-color: var(--good-border); background: var(--good-bg); color: var(--text-primary); opacity: 1; }
+.option-button.is-correct .option-letter { background: var(--good-ink); color: #fff; }
+.option-button.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+.option-button.is-wrong .option-letter { background: var(--bad-ink); color: #fff; }
+.option-button[disabled] { cursor: default; }
+.option-button[disabled]:not(.is-correct):not(.is-wrong) { opacity: 0.6; }
+.feedback { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--space-md); padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.55; animation: fadeInUp 0.3s ease both; }
+.feedback.is-good { background: var(--good-bg); border: 1px solid var(--good-border); }
+.feedback.is-bad { background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.feedback-icon { flex: 0 0 auto; width: 24px; height: 24px; margin-top: 1px; }
+.feedback-icon path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawStroke 0.45s ease forwards 0.1s; }
+.feedback.is-good .feedback-icon path { stroke: var(--good-ink); }
+.feedback.is-bad .feedback-icon path { stroke: var(--bad-ink); }
+.shake { animation: shake 0.35s ease; }
+.quiz-item { max-width: 700px; margin: 0 auto var(--space-lg); padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quiz-number { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 6px; }
+.quiz-result { max-width: 700px; margin: 0 auto; padding: var(--space-lg); text-align: center; background: var(--accent-bg); border-radius: var(--radius-lg); }
+.quiz-score { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0 0 var(--space-md); }
+.mini-table th, .mini-table td { border: 1px solid var(--border-medium); padding: 6px 8px; text-align: center; font-weight: 400; }
+.mini-table th { background: var(--bg-tertiary); font-weight: 700; }
+
+/* ===== Sorter ===== */
+.sorter-pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; margin-bottom: var(--space-md); }
+.sort-card { padding: 9px 14px; min-height: 42px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.92rem; font-weight: 600; text-align: left; line-height: 1.35; box-shadow: var(--shadow-xs); transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .sort-card:hover { border-color: var(--accent-base); } }
+.sort-card[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); box-shadow: var(--shadow-button-hover); transform: translateY(-2px); }
+.sorter-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sort-bin { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left; padding: 12px; min-height: 96px; border-radius: var(--radius-md); border: 2px dashed var(--border-medium); background: var(--bg-primary); transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .sort-bin:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.sort-bin-title { font-weight: 700; font-size: 0.95rem; }
+.sort-bin-sub { font-size: 0.78rem; color: var(--text-tertiary); font-weight: 600; }
+.sort-bin-items { display: flex; flex-direction: column; gap: 5px; }
+.sort-placed { font-size: 0.84rem; line-height: 1.35; padding: 5px 9px; border-radius: 7px; background: var(--good-bg); border: 1px solid var(--good-border); animation: scaleIn 0.25s ease both; }
+.sorter-status { margin-top: var(--space-md); font-size: 0.95rem; min-height: 1.6em; }
+.sorter-status.is-bad { color: var(--bad-ink); }
+.sorter-status.is-good { color: var(--good-ink); font-weight: 700; }
+
+/* ===== Section 1: state switcher ===== */
+.state-jar { width: 100%; max-width: 250px; margin: 0 auto; }
+.big-reading { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.state-chip { display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: var(--radius-full); background: var(--accent-bg); color: var(--accent-ink); font-weight: 700; font-size: 0.98rem; }
+.slider-marks { position: relative; height: 34px; font-size: 0.72rem; color: var(--text-tertiary); font-weight: 700; line-height: 1.2; }
+.slider-marks span { position: absolute; top: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.slider-marks span::before { content: ""; display: block; width: 2px; height: 6px; background: var(--border-medium); margin: 0 auto 2px; }
+.property-list { list-style: none; display: grid; gap: 6px; margin-top: var(--space-md); font-size: 0.94rem; }
+.property-list li { display: flex; gap: 8px; align-items: baseline; }
+.property-mark { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+.property-mark.is-yes { background: var(--good-bg); color: var(--good-ink); }
+.property-mark.is-no { background: var(--bg-tertiary); color: var(--text-tertiary); }
+
+/* ===== State map (sections 2 and summary) ===== */
+.state-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+.state-tile { background: var(--bg-primary); border: 1.5px solid var(--accent-light); border-radius: var(--radius-md); padding: 12px 8px; text-align: center; box-shadow: var(--shadow-xs); }
+.state-tile svg { width: 54px; height: 54px; margin: 0 auto 4px; }
+.state-tile-name { font-weight: 700; font-size: 1rem; line-height: 1.2; }
+.state-tile-kind { font-size: 0.8rem; color: var(--text-tertiary); font-weight: 700; }
+.state-link { display: grid; gap: 8px; }
+.state-arrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 54px; padding: 8px 10px; border-radius: var(--radius-md); border: 1.5px dashed var(--border-medium); background: var(--bg-primary); text-align: left; font-size: 0.88rem; line-height: 1.25; transition: border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { button.state-arrow:hover { border-color: var(--accent-base); } }
+.state-arrow[aria-pressed="true"] { border-style: solid; border-color: var(--accent-ink); background: var(--accent-bg); box-shadow: var(--shadow-button); }
+.state-arrow .arrow-icon { flex: 0 0 auto; width: 26px; height: 26px; }
+.state-arrow.is-backward .arrow-icon { transform: rotate(180deg); }
+.state-arrow-text { display: flex; flex-direction: column; min-width: 0; }
+.state-arrow-name { font-weight: 700; }
+.state-arrow-heat { font-size: 0.78rem; font-weight: 700; }
+.state-arrow.is-gain { border-style: solid; border-color: var(--warm-light); background: var(--warm-bg); }
+.state-arrow.is-gain .state-arrow-heat, .state-arrow.is-gain .arrow-icon { color: var(--warm-ink); }
+.state-arrow.is-loss { border-style: solid; border-color: var(--accent-light); background: var(--cool-bg); }
+.state-arrow.is-loss .state-arrow-heat, .state-arrow.is-loss .arrow-icon { color: var(--cool-ink); }
+.state-arrow .arrow-icon { color: var(--text-tertiary); }
+@media (max-width: 660px) {
+  .state-map { grid-template-columns: 1fr; }
+  .state-link { grid-template-columns: 1fr 1fr; }
+  .state-arrow .arrow-icon { transform: rotate(90deg); }
+  .state-arrow.is-backward .arrow-icon { transform: rotate(-90deg); }
+  .state-tile { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; padding: 8px 12px; }
+  .state-tile svg { margin: 0; width: 44px; height: 44px; }
+}
+.choice-group { margin-top: 12px; }
+.choice-group-label { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-chip { padding: 8px 14px; min-height: 40px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-weight: 700; font-size: 0.9rem; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .choice-chip:hover { border-color: var(--accent-base); } }
+.choice-chip[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); }
+.choice-chip.is-correct { border-color: var(--good-border); background: var(--good-bg); }
+.choice-chip.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+
+/* ===== Section 3: heating lab ===== */
+.lab-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.lab-head .widget-title { margin-bottom: 0; }
+.lab-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: start; }
+@media (min-width: 700px) { .lab-layout { grid-template-columns: 210px minmax(0, 1fr); } }
+.lab-scene { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 8px; }
+.lab-scene svg { width: 100%; max-width: 210px; margin: 0 auto; }
+.lab-reading { text-align: center; padding: 0 0 2px; }
+.lab-reading .state-chip { margin-top: 2px; white-space: nowrap; }
+.lab-reading .big-reading { font-size: 1.5rem; }
+.lab-reading .state-chip { font-size: 0.85rem; }
+.lab-graph-wrap { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 8px 6px 4px; min-width: 0; }
+.lab-graph { width: 100%; height: 300px; }
+.lab-graph text { font-family: var(--font-family); }
+.stage-list { list-style: none; display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: var(--space-md); }
+@media (min-width: 620px) { .stage-list { grid-template-columns: 1fr 1fr; } }
+.stage-list li { display: flex; gap: 8px; align-items: flex-start; font-size: 0.84rem; line-height: 1.35; padding: 6px 10px; border-radius: var(--radius-sm); border: 1.5px solid transparent; background: var(--bg-primary); }
+.stage-list li.is-current { border-color: var(--accent-base); background: var(--accent-bg); }
+.stage-badge { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: #0D47A1; color: #fff; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.lab-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: var(--space-md); }
+.lab-controls .slider-group { flex: 1 1 200px; min-width: 0; }
+
+/* ===== Section 4: kettle ===== */
+.kettle-scene { width: 100%; max-width: 340px; margin: 0 auto; }
+.hotspot-row { padding: 12px 0; border-top: 1px solid var(--border-subtle); }
+.hotspot-row:first-child { border-top: none; padding-top: 0; }
+.hotspot-question { display: flex; gap: 8px; align-items: baseline; font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; }
+.hotspot-letter { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--text-primary); color: #fff; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; }
+.hotspot-answer { font-size: 0.9rem; line-height: 1.5; margin-top: 8px; color: var(--text-secondary); }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: var(--space-md); background: var(--bg-primary); border-radius: var(--radius-md); overflow: hidden; }
+.compare-table th, .compare-table td { border: 1px solid var(--border-subtle); padding: 9px 10px; text-align: left; vertical-align: top; line-height: 1.4; }
+.compare-table thead th { background: var(--accent-bg); }
+.compare-table tbody th { font-weight: 700; color: var(--text-secondary); width: 28%; }
+
+/* ===== Section 5: evaporation race ===== */
+.race-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-md); }
+@media (min-width: 640px) { .race-grid { grid-template-columns: 1fr 1fr; } }
+.race-setup { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; min-width: 0; }
+.race-setup-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+.race-time { font-size: 0.88rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.race-scene { width: 100%; border-radius: var(--radius-sm); }
+.race-setup .slider-group { margin-top: 6px; }
+.race-setup .slider-label.is-different { color: var(--accent-ink); }
+.race-setup .slider-label.is-different .slider-value { color: var(--accent-ink); }
+.wet-bar { height: 10px; border-radius: 999px; background: var(--bg-tertiary); overflow: hidden; margin: 6px 0 2px; }
+.wet-bar-fill { height: 100%; width: 100%; background: var(--accent-base); border-radius: 999px; }
+.fair-badge { margin-top: var(--space-md); padding: 10px 14px; border-radius: var(--radius-md); font-size: 0.95rem; line-height: 1.5; }
+.fair-badge.is-fair { background: var(--good-bg); border: 1px solid var(--good-border); }
+.fair-badge.is-unfair { background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.fair-badge.is-same { background: var(--bg-tertiary); border: 1px solid var(--border-subtle); }
+.thermo-scene { width: 100%; max-width: 200px; margin: 0 auto; }
+
+/* ===== Section 6: condensation ===== */
+.condense-scene { width: 100%; max-width: 320px; margin: 0 auto; }
+.droplet { transition: opacity 0.5s ease; }
+
+/* ===== Section 7: water cycle ===== */
+.cycle-layout { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: start; }
+@media (min-width: 760px) { .cycle-layout { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } }
+.cycle-stage-wrap { position: relative; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle); background: #F4FAFF; }
+.cycle-svg { width: 100%; height: auto; }
+.cycle-label { position: absolute; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 3px; border-radius: 999px; background: rgba(255,255,255,0.94); border: 1px solid var(--border-subtle); font-size: 0.8rem; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: var(--shadow-xs); pointer-events: none; transition: opacity var(--transition-base); }
+.cycle-label b { width: 20px; height: 20px; border-radius: 50%; background: #0D47A1; color: #fff; font-size: 0.72rem; display: inline-flex; align-items: center; justify-content: center; }
+.cycle-tag { position: absolute; font-size: 0.72rem; font-weight: 700; color: #546E7A; white-space: nowrap; pointer-events: none; }
+@media (max-width: 480px) { .cycle-label { font-size: 0.7rem; padding: 2px 7px 2px 2px; } .cycle-label b { width: 17px; height: 17px; font-size: 0.66rem; } .cycle-tag { display: none; } }
+.cycle-part { transition: opacity 0.3s ease; }
+.cycle-stage-wrap[data-focus="1"] .cycle-part:not(.part-1), .cycle-stage-wrap[data-focus="2"] .cycle-part:not(.part-2), .cycle-stage-wrap[data-focus="3"] .cycle-part:not(.part-3), .cycle-stage-wrap[data-focus="4"] .cycle-part:not(.part-4) { opacity: 0.18; }
+.cycle-stage-wrap[data-focus="1"] .cycle-label:not(.part-1), .cycle-stage-wrap[data-focus="2"] .cycle-label:not(.part-2), .cycle-stage-wrap[data-focus="3"] .cycle-label:not(.part-3), .cycle-stage-wrap[data-focus="4"] .cycle-label:not(.part-4) { opacity: 0.25; }
+.cycle-flow { stroke-dasharray: 7 7; }
+.cycle-stage-wrap.is-playing .cycle-flow { animation: dashFlow var(--flow-duration, 1.4s) linear infinite; }
+.cycle-stage-wrap.is-playing .rain-drop { animation: rainFall var(--rain-duration, 0.9s) linear infinite; }
+.cycle-stage-wrap.is-playing .cloud-drift { animation: cloudDrift 6s ease-in-out infinite alternate; }
+.cycle-steps { list-style: none; display: grid; gap: 8px; }
+.cycle-step { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; padding: 9px 12px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); font-size: 0.86rem; line-height: 1.4; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .cycle-step:hover { border-color: var(--accent-base); } }
+.cycle-step[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); }
+.cycle-step b { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: #0D47A1; color: #fff; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.cycle-step .cycle-step-title { display: block; font-size: 0.92rem; font-weight: 700; }
+.cycle-controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: var(--space-md); }
+.cycle-controls .slider-group { flex: 1 1 220px; min-width: 0; }
+.order-slots { list-style: none; display: grid; gap: 8px; margin-bottom: var(--space-md); counter-reset: orderSlot; }
+.order-slots li { counter-increment: orderSlot; display: flex; gap: 10px; align-items: center; min-height: 46px; padding: 8px 12px; border-radius: var(--radius-md); border: 2px dashed var(--border-medium); background: var(--bg-primary); font-size: 0.92rem; line-height: 1.4; color: var(--text-tertiary); }
+.order-slots li::before { content: counter(orderSlot); flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); color: var(--text-secondary); font-weight: 700; font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; }
+.order-slots li.is-filled { border-style: solid; border-color: var(--good-border); background: var(--good-bg); color: var(--text-primary); }
+.order-slots li.is-filled::before { background: var(--good-ink); color: #fff; }
+
+/* ===== Section 8: water saver ===== */
+.need-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; max-width: 700px; margin: 0 auto var(--space-lg); }
+.need-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; box-shadow: var(--shadow-xs); font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); }
+.need-card svg { width: 40px; height: 40px; margin-bottom: 6px; }
+.need-card strong { display: block; color: var(--text-primary); margin-bottom: 2px; }
+.saver-list { display: grid; gap: 0; }
+.saver-list .switch-row { border-top: 1px solid var(--border-subtle); }
+.saver-list .switch-row:first-child { border-top: none; }
+.saver-litres { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.95rem; }
+.meter-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 62px; gap: 10px; align-items: center; font-size: 0.88rem; font-weight: 700; margin-top: 8px; }
+.meter-track { height: 18px; border-radius: 999px; background: var(--bg-tertiary); overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+.meter-fill.is-before { background: #B0BEC5; }
+.meter-fill.is-now { background: var(--accent-base); }
+.meter-value { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ===== Summary ===== */
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; max-width: 860px; margin: 0 auto var(--space-lg); }
+.summary-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow-xs); font-size: 0.94rem; line-height: 1.55; color: var(--text-secondary); }
+.summary-card h3 { font-size: 1rem; color: var(--text-primary); margin-bottom: 6px; }
+.summary-card strong { color: var(--text-primary); }
+.checklist { list-style: none; display: grid; gap: 4px; }
+.checklist label { display: flex; gap: 12px; align-items: flex-start; padding: 9px 4px; font-size: 0.98rem; line-height: 1.45; cursor: pointer; }
+.checklist input { flex: 0 0 auto; width: 22px; height: 22px; margin-top: 1px; accent-color: #1E88E5; }
+
+.page-footer { max-width: 860px; margin: var(--space-xl) auto 0; padding: var(--space-lg) var(--space-md) var(--space-xl); text-align: center; font-size: 0.82rem; color: var(--text-tertiary); border-top: 1px solid var(--border-subtle); }
+
+/* ===== Animations ===== */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes dashFlow { to { stroke-dashoffset: -28; } }
+@keyframes rainFall { from { transform: translateY(-10px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(46px); opacity: 0; } }
+@keyframes cloudDrift { from { transform: translateX(0); } to { transform: translateX(-14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .feedback-icon path { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 420px) {
+  main { padding: 0 12px; }
+  .widget-card { padding: 16px 14px; }
+  .quick-check, .quiz-item { padding: 18px 14px; }
+  .lesson-section { padding-top: 48px; }
+}
+
+@media print {
+  @page { size: A4; margin: 15mm 18mm; }
+  body { background: #fff; color: #000; }
+  .section-nav, .print-button, .next-row, .skip-link, .lab-controls, .cycle-controls, input[type="range"], .button-row { display: none !important; }
+  .widget-card, .quick-check, .quiz-item, .takeaway, .summary-card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+  .lesson-section { padding-top: 24px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+
+<header class="page-header" id="top">
+  <div class="header-inner">
+    <div class="header-row">
+      <span class="brand-label">Polymath Learning Centre</span>
+      <span class="level-tag">P5 Science</span>
+      <button class="print-button" type="button" id="printButton" aria-label="Print this page" title="Print this page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F4F4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+      </button>
+    </div>
+    <h1 class="page-title">Water and Its Changes of State</h1>
+    <p class="tagline">Give water heat or take heat away, and watch it change between ice, water and water vapour.</p>
+    <div class="progress-row" aria-live="polite">
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 of 10 done</span>
+    </div>
+  </div>
+</header>
+
+<nav class="section-nav" aria-label="Sections">
+  <div class="section-nav-inner" id="sectionNav">
+    <a class="nav-chip" href="#three-states" data-nav="three-states"><span class="chip-number">1</span>Three states</a>
+    <a class="nav-chip" href="#heat-changes" data-nav="heat-changes"><span class="chip-number">2</span>Heat and changes</a>
+    <a class="nav-chip" href="#heating-graph" data-nav="heating-graph"><span class="chip-number">3</span>Heating graph</a>
+    <a class="nav-chip" href="#boiling-evaporation" data-nav="boiling-evaporation"><span class="chip-number">4</span>Boiling or evaporation</a>
+    <a class="nav-chip" href="#evaporation" data-nav="evaporation"><span class="chip-number">5</span>Faster evaporation</a>
+    <a class="nav-chip" href="#condensation" data-nav="condensation"><span class="chip-number">6</span>Condensation</a>
+    <a class="nav-chip" href="#water-cycle" data-nav="water-cycle"><span class="chip-number">7</span>Water cycle</a>
+    <a class="nav-chip" href="#water-matters" data-nav="water-matters"><span class="chip-number">8</span>Water matters</a>
+    <a class="nav-chip" href="#check-yourself" data-nav="check-yourself"><span class="chip-number">9</span>Check yourself</a>
+    <a class="nav-chip" href="#summary" data-nav="summary"><span class="chip-number">10</span>Summary</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ================= 1 ================= -->
+<section class="lesson-section" id="three-states" data-section="three-states">
+  <div class="section-head"><span class="section-number">1</span><h2 class="section-heading">Water has three states</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>The ice in your drink, the water from the tap and the water vapour in the air around you are all <strong>water</strong>. Water can exist in three states: as a <span class="term">solid</span> (ice), a <span class="term">liquid</span> (water) and a <span class="term">gas</span> (water vapour).</p>
+    <p>It is the same substance each time. Only its <strong>state</strong> is different. Heat a jar of ice and see for yourself.</p>
+  </div>
+
+  <article class="widget-card" id="stateSwitcherCard">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">Change the temperature of the water in the jar</h3>
+    <p class="widget-hint">Drag the slider, or tap a button, to heat or cool the jar.</p>
+    <div class="split">
+      <div><svg class="state-jar" id="stateJar" viewBox="0 0 240 230" role="img" aria-label="A jar of water"></svg></div>
+      <div>
+        <div class="big-reading" id="stateTemperature">25°C</div>
+        <div class="state-chip" id="stateName">liquid: water</div>
+        <div class="slider-group" style="margin-top:16px">
+          <label class="slider-label" for="stateSlider"><span>Temperature of the water</span></label>
+          <input type="range" class="slider-temperature" id="stateSlider" min="-20" max="120" step="1" value="25">
+          <div class="slider-marks" aria-hidden="true"><span style="left:14.3%">0°C</span><span style="left:85.7%">100°C</span></div>
+        </div>
+        <div class="button-row" id="statePresets">
+          <button class="btn btn-secondary btn-small" type="button" data-temperature="-10">−10°C</button>
+          <button class="btn btn-secondary btn-small" type="button" data-temperature="0">0°C</button>
+          <button class="btn btn-secondary btn-small" type="button" data-temperature="25">25°C</button>
+          <button class="btn btn-secondary btn-small" type="button" data-temperature="100">100°C</button>
+          <button class="btn btn-secondary btn-small" type="button" data-temperature="110">110°C</button>
+        </div>
+        <ul class="property-list" id="stateProperties"></ul>
+      </div>
+    </div>
+    <div class="live-message" id="stateMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>Some things made of water are easy to mix up. Clouds, mist and the white "steam" above hot soup can all be <strong>seen</strong>, so they are not gases. They are made of <strong>tiny water droplets</strong>, which are liquid. <strong>Water vapour</strong> is a gas that <strong>cannot be seen</strong>.</p>
+  </div>
+
+  <article class="widget-card" id="stateSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Solid, liquid or gas?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs in.</p>
+    <div id="stateSorter"></div>
+  </article>
+
+  <div class="quick-check" data-quick-check="three-states"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#heat-changes">Next: Heat and changes</a></div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="lesson-section" id="heat-changes" data-section="heat-changes">
+  <div class="section-head"><span class="section-number">2</span><h2 class="section-heading">Heat makes water change state</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Water changes from one state to another when it <span class="term term-warm">gains heat</span> or <span class="term">loses heat</span>.</p>
+    <ul>
+      <li><strong>Melting</strong>: ice gains heat and changes into water.</li>
+      <li><strong>Freezing</strong>: water loses heat and changes into ice.</li>
+      <li><strong>Boiling</strong> and <strong>evaporation</strong>: water gains heat and changes into water vapour.</li>
+      <li><strong>Condensation</strong>: water vapour loses heat and changes into water.</li>
+    </ul>
+    <p>Heat always flows from a <strong>hotter</strong> place to a <strong>colder</strong> place. An ice cube on your palm melts because it gains heat from your warmer hand.</p>
+  </div>
+
+  <article class="widget-card" id="stateMapCard">
+    <div class="widget-label">Build it</div>
+    <h3 class="widget-title">Label every change of state</h3>
+    <p class="widget-hint">Tap an arrow. Then choose the name of the process and whether heat is gained or lost.</p>
+    <div id="stateMapBuilder"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    <strong>Gains heat:</strong> melting, boiling, evaporation. <strong>Loses heat:</strong> freezing, condensation. A change of state is <strong>reversible</strong>: no new substance is formed.
+  </div>
+
+  <div class="quick-check" data-quick-check="heat-changes"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#heating-graph">Next: Heating graph</a></div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="lesson-section" id="heating-graph" data-section="heating-graph">
+  <div class="section-head"><span class="section-number">3</span><h2 class="section-heading">Melting point, freezing point and boiling point</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Each change of state happens at a fixed temperature.</p>
+    <ul>
+      <li>Ice melts at <strong>0°C</strong>. This is the <span class="term">melting point</span> of ice.</li>
+      <li>Water freezes at <strong>0°C</strong>. This is the <span class="term">freezing point</span> of water.</li>
+      <li>Water boils at <strong>100°C</strong>. This is the <span class="term">boiling point</span> of water.</li>
+    </ul>
+    <p>Something surprising happens while ice is melting and while water is boiling. Heat some ice and watch the thermometer and the graph.</p>
+  </div>
+
+  <article class="widget-card" id="heatingLabCard" data-shot="1">
+    <div class="lab-head">
+      <div>
+        <div class="widget-label">Experiment</div>
+        <h3 class="widget-title" id="labTitle">Heat ice and plot temperature against time</h3>
+      </div>
+      <div class="segmented" id="labMode" role="group" aria-label="Choose the experiment">
+        <button type="button" data-mode="heating" aria-pressed="true">Heating ice</button>
+        <button type="button" data-mode="cooling" aria-pressed="false">Cooling water</button>
+      </div>
+    </div>
+    <div class="lab-layout">
+      <div class="lab-scene">
+        <div class="lab-reading">
+          <div class="big-reading" id="labTemperature">−20°C</div>
+          <div class="state-chip" id="labState">ice</div>
+        </div>
+        <svg id="labScene" viewBox="0 0 220 250" role="img" aria-label="Beaker being heated"></svg>
+      </div>
+      <div class="lab-graph-wrap" id="labGraphWrap">
+        <svg class="lab-graph" id="labGraph" role="img" aria-label="Graph of temperature against time"></svg>
+      </div>
+    </div>
+    <ol class="stage-list" id="labStages"></ol>
+    <div class="lab-controls">
+      <button class="btn btn-primary" type="button" id="labPlay">Start heating</button>
+      <button class="btn btn-secondary" type="button" id="labReset">Reset</button>
+      <div class="slider-group">
+        <label class="slider-label" for="labTime"><span>Time</span><span class="slider-value" id="labTimeValue">0 min</span></label>
+        <input type="range" id="labTime" min="0" max="18" step="0.1" value="0">
+      </div>
+    </div>
+    <div class="live-message" id="labMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    During <strong>melting</strong> and <strong>boiling</strong>, the water is still gaining heat but its <strong>temperature stays the same</strong>. The heat gained is used to change the state of the water, not to raise its temperature. On the graph, this shows up as a <strong>flat line</strong> at 0°C and at 100°C.
+  </div>
+
+  <div class="quick-check" data-quick-check="heating-graph"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#boiling-evaporation">Next: Boiling or evaporation</a></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="lesson-section" id="boiling-evaporation" data-section="boiling-evaporation">
+  <div class="section-head"><span class="section-number">4</span><h2 class="section-heading">Boiling and evaporation are not the same</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>In both <strong>boiling</strong> and <strong>evaporation</strong>, water gains heat and changes into water vapour. But they happen in different ways.</p>
+    <p>Boiling happens only at <strong>100°C</strong>, and bubbles form <strong>throughout</strong> the water. Evaporation happens at <strong>any temperature</strong>, and only at the <strong>surface</strong> of the water. That is why a puddle dries up even though it never boils.</p>
+    <p>First, look closely at a boiling kettle. What exactly is in each spot?</p>
+  </div>
+
+  <article class="widget-card" id="kettleCard">
+    <div class="widget-label">Look closer</div>
+    <h3 class="widget-title">What is at A, B and C?</h3>
+    <p class="widget-hint">Choose an answer for each letter.</p>
+    <div class="split">
+      <div><svg class="kettle-scene" id="kettleScene" viewBox="0 0 340 270" role="img" aria-label="A kettle of boiling water with three labelled spots"></svg></div>
+      <div id="kettleQuestions"></div>
+    </div>
+  </article>
+
+  <article class="widget-card" id="boilSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Boiling, evaporation or both?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs in.</p>
+    <div id="boilSorter"></div>
+    <div id="boilTable" hidden>
+      <table class="compare-table">
+        <thead><tr><th></th><th>Boiling</th><th>Evaporation</th></tr></thead>
+        <tbody>
+          <tr><th>Temperature</th><td>Only at 100°C (the boiling point)</td><td>At any temperature</td></tr>
+          <tr><th>Where</th><td>Throughout the water</td><td>Only at the surface of the water</td></tr>
+          <tr><th>Bubbles</th><td>Bubbles of water vapour form</td><td>No bubbles</td></tr>
+          <tr><th>Speed</th><td>Fast</td><td>Slow</td></tr>
+          <tr><th>Same</th><td colspan="2">Water gains heat and changes from a liquid into a gas (water vapour).</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <div class="quick-check" data-quick-check="boiling-evaporation"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#evaporation">Next: Faster evaporation</a></div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="lesson-section" id="evaporation" data-section="evaporation">
+  <div class="section-head"><span class="section-number">5</span><h2 class="section-heading">What makes water evaporate faster?</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Wet clothes dry because the water in them <strong>evaporates</strong>. Four factors affect the <strong>rate of evaporation</strong>:</p>
+    <ul>
+      <li><strong>Temperature of the surroundings</strong>: the higher the temperature, the faster water evaporates.</li>
+      <li><strong>Wind</strong>: the stronger the wind, the faster water evaporates.</li>
+      <li><strong>Exposed surface area</strong>: the larger the area of water in contact with the air, the faster water evaporates.</li>
+      <li><strong>Humidity</strong> (the amount of water vapour in the air): the lower the humidity, the faster water evaporates.</li>
+    </ul>
+    <p>To find out what one factor does, scientists carry out a <span class="term">fair test</span>: change <strong>only one</strong> variable and keep all the others the same.</p>
+  </div>
+
+  <article class="widget-card" id="raceCard">
+    <div class="widget-label">Experiment</div>
+    <h3 class="widget-title">The towel-drying race</h3>
+    <p class="widget-hint">Each towel holds the same amount of water. Set up A and B, then start the race. Which towel dries first?</p>
+    <div class="race-grid" id="raceGrid"></div>
+    <div class="fair-badge" id="fairBadge" aria-live="polite"></div>
+    <div class="button-row" style="margin-top:16px">
+      <button class="btn btn-primary" type="button" id="raceStart">Start the race</button>
+      <button class="btn btn-secondary" type="button" id="raceMatch">Make B the same as A</button>
+    </div>
+    <div class="live-message" id="raceMessage" aria-live="polite" hidden></div>
+  </article>
+
+  <div class="prose">
+    <p><strong>Evaporation causes cooling.</strong> Water needs heat to evaporate. It gains this heat from whatever it is touching, so that object loses heat and becomes cooler. Test it with a thermometer in a room at 30°C.</p>
+  </div>
+
+  <article class="widget-card" id="coolingCard">
+    <div class="widget-label">Predict, then test</div>
+    <h3 class="widget-title">Can a fan make a thermometer colder?</h3>
+    <p class="widget-hint">Before you flip a switch, guess what the reading will be.</p>
+    <div class="split split-narrow-left">
+      <div><svg class="thermo-scene" id="coolingScene" viewBox="0 0 200 246" role="img" aria-label="A thermometer in a room"></svg></div>
+      <div>
+        <div class="big-reading" id="coolingReading">30°C</div>
+        <div class="saver-list" style="margin-top:8px">
+          <div class="switch-row">
+            <span class="switch"><input type="checkbox" id="coolingWet" aria-labelledby="coolingWetText"><span class="switch-track"></span></span>
+            <span class="switch-text" id="coolingWetText">Wrap a wet cloth around the bulb</span>
+          </div>
+          <div class="switch-row">
+            <span class="switch"><input type="checkbox" id="coolingFan" aria-labelledby="coolingFanText"><span class="switch-track"></span></span>
+            <span class="switch-text" id="coolingFanText">Switch on the fan</span>
+          </div>
+        </div>
+        <div class="live-message" id="coolingMessage" aria-live="polite"></div>
+      </div>
+    </div>
+  </article>
+
+  <div class="quick-check" data-quick-check="evaporation"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#condensation">Next: Condensation</a></div>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="lesson-section" id="condensation" data-section="condensation">
+  <div class="section-head"><span class="section-number">6</span><h2 class="section-heading">Condensation: water vapour becomes water</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p><span class="term">Condensation</span> is the change of state from water vapour (a gas) to water (a liquid). It happens when water vapour <strong>loses heat</strong>.</p>
+    <p>When warm water vapour touches a <strong>cooler surface</strong>, it loses heat to that surface and <strong>condenses into tiny water droplets</strong>. This is why a glass of iced water looks "sweaty". The water did not leak through the glass!</p>
+  </div>
+
+  <article class="widget-card" id="glassCard">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">Make a glass "sweat"</h3>
+    <p class="widget-hint">The air in the room is at 30°C. Change the temperature of the drink.</p>
+    <div class="split">
+      <div><svg class="condense-scene" id="glassScene" viewBox="0 0 300 240" role="img" aria-label="A glass of drink on a table"></svg></div>
+      <div>
+        <div class="slider-group">
+          <label class="slider-label" for="glassSlider"><span>Temperature of the drink</span><span class="slider-value" id="glassValue">5°C</span></label>
+          <input type="range" class="slider-temperature" id="glassSlider" min="2" max="30" step="1" value="5">
+        </div>
+        <div class="live-message" id="glassMessage" aria-live="polite"></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="widget-card" id="soupCard">
+    <div class="widget-label">Predict, then test</div>
+    <h3 class="widget-title">A cover over hot soup</h3>
+    <p class="widget-hint">A cool glass cover is placed over a bowl of hot soup. Where will water droplets form?</p>
+    <div class="split">
+      <div><svg class="condense-scene" id="soupScene" viewBox="0 0 300 240" role="img" aria-label="A bowl of hot soup under a glass cover"></svg></div>
+      <div>
+        <div class="choice-chips" id="soupChoices">
+          <button class="choice-chip" type="button" data-choice="outer">On the outer surface (top) of the cover</button>
+          <button class="choice-chip" type="button" data-choice="inner">On the inner surface (underside) of the cover</button>
+        </div>
+        <div class="live-message" id="soupMessage" aria-live="polite">Make your prediction.</div>
+      </div>
+    </div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">How to explain condensation</div>
+    Say three things: (1) where the <strong>water vapour</strong> comes from, (2) the <strong>cooler surface</strong> it touches, and (3) that it <strong>loses heat and condenses into tiny water droplets</strong>.
+  </div>
+
+  <div class="quick-check" data-quick-check="condensation"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#water-cycle">Next: Water cycle</a></div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="lesson-section" id="water-cycle" data-section="water-cycle">
+  <div class="section-head"><span class="section-number">7</span><h2 class="section-heading">The water cycle</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Evaporation and condensation happen all over the Earth, all the time. Together they move water from the Earth's surface into the air and back again. This never-ending movement of water is called the <span class="term">water cycle</span>.</p>
+    <p>The <strong>Sun</strong> is the source of heat that drives the water cycle.</p>
+  </div>
+
+  <article class="widget-card" id="cycleCard" data-shot="2">
+    <div class="widget-label">Explore</div>
+    <h3 class="widget-title">Follow the water around the cycle</h3>
+    <div class="cycle-layout">
+      <div>
+        <div class="cycle-stage-wrap" id="cycleStage" data-focus="0"></div>
+        <div class="cycle-controls">
+          <button class="btn btn-primary" type="button" id="cyclePlay">Play</button>
+          <div class="slider-group">
+            <label class="slider-label" for="cycleSun"><span>Heat from the Sun</span><span class="slider-value" id="cycleSunValue">medium</span></label>
+            <input type="range" id="cycleSun" min="1" max="3" step="1" value="2">
+          </div>
+        </div>
+        <div class="live-message" id="cycleMessage" aria-live="polite"></div>
+      </div>
+      <ol class="cycle-steps" id="cycleSteps"></ol>
+    </div>
+  </article>
+
+  <article class="widget-card" id="orderCard">
+    <div class="widget-label">Build it</div>
+    <h3 class="widget-title">Put the water cycle in order</h3>
+    <p class="widget-hint">Start with water in the sea. Tap the steps in the correct order.</p>
+    <div id="orderBuilder"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Why the water cycle is important</div>
+    The water cycle returns water to the Earth's surface as rain. It ensures a <strong>continuous supply of fresh water</strong> for living things.
+  </div>
+
+  <div class="quick-check" data-quick-check="water-cycle"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#water-matters">Next: Water matters</a></div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="lesson-section" id="water-matters" data-section="water-matters">
+  <div class="section-head"><span class="section-number">8</span><h2 class="section-heading">Water matters: use it wisely</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p><strong>All living things need water to survive.</strong> Water is needed for many life processes.</p>
+  </div>
+  <div class="need-grid">
+    <div class="need-card">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="10" r="6" fill="#BBDEFB"/><path d="M9 36c0-9 4-15 11-15s11 6 11 15" fill="#BBDEFB"/><path d="M20 24v8" stroke="#1565C0" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <strong>Humans and animals</strong>Water helps to digest food, transport digested food and oxygen around the body, remove waste and keep the body cool.
+    </div>
+    <div class="need-card">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 37V17" stroke="#66BB6A" stroke-width="2.6" stroke-linecap="round"/><path d="M20 22c-9 0-12-5-12-11 8 0 12 4 12 11zM20 18c0-7 4-11 12-11 0 7-4 11-12 11z" fill="#A5D6A7"/></svg>
+      <strong>Plants</strong>Plants need water to make food. Water also carries mineral salts from the roots to all parts of the plant. Seeds need water to germinate.
+    </div>
+    <div class="need-card">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 26c5-5 9-5 14 0s9 5 14 0 5-3 6-2v13H3z" fill="#BBDEFB"/><path d="M12 22c4-5 10-5 14-1l5-4v10l-5-4c-4 4-10 4-14-1z" fill="#64B5F6"/></svg>
+      <strong>Homes for living things</strong>Fish and many other organisms live in water. Polluted water can harm or kill them.
+    </div>
+  </div>
+  <div class="prose">
+    <p>The water cycle gives us fresh water again and again, but only a small part of the Earth's water is fresh water that we can use. So we must <strong>conserve water</strong> (use it wisely) and keep it <strong>clean</strong>.</p>
+  </div>
+
+  <article class="widget-card" id="saverCard">
+    <div class="widget-label">Try it</div>
+    <h3 class="widget-title">How much water can one person save in a day?</h3>
+    <p class="widget-hint">Switch on each water-saving habit. The numbers are rough estimates.</p>
+    <div class="saver-list" id="saverList"></div>
+    <div style="margin-top:16px">
+      <div class="meter-row"><span>Wasteful day</span><div class="meter-track"><div class="meter-fill is-before" id="saverBefore" style="width:100%"></div></div><span class="meter-value" id="saverBeforeValue"></span></div>
+      <div class="meter-row"><span>Your day</span><div class="meter-track"><div class="meter-fill is-now" id="saverNow" style="width:100%"></div></div><span class="meter-value" id="saverNowValue"></span></div>
+    </div>
+    <div class="live-message" id="saverMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="quick-check" data-quick-check="water-matters"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#check-yourself">Next: Check yourself</a></div>
+</section>
+
+<!-- ================= 9 ================= -->
+<section class="lesson-section" id="check-yourself" data-section="check-yourself">
+  <div class="section-head"><span class="section-number">9</span><h2 class="section-heading">Check yourself</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose"><p>Ten mixed questions. You get one try for each, so think before you tap.</p></div>
+  <div id="quizList"></div>
+  <div class="quiz-result" id="quizResult" hidden>
+    <div class="quiz-score" id="quizScore"></div>
+    <p id="quizComment" style="margin:6px 0 16px"></p>
+    <button class="btn btn-primary" type="button" id="quizRetry">Try the quiz again</button>
+  </div>
+</section>
+
+<!-- ================= 10 ================= -->
+<section class="lesson-section" id="summary" data-section="summary">
+  <div class="section-head"><span class="section-number">10</span><h2 class="section-heading">Summary</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose"><p>Here is the whole topic on one concept map. <span style="color:#C62828;font-weight:700">Red</span> arrows show heat gained. <span style="color:#1565C0;font-weight:700">Blue</span> arrows show heat lost.</p></div>
+
+  <article class="widget-card" id="summaryMapCard">
+    <div class="widget-label">Concept map</div>
+    <h3 class="widget-title">Changes of state of water</h3>
+    <div id="summaryMap" style="margin-top:12px"></div>
+  </article>
+
+  <div class="summary-grid">
+    <div class="summary-card"><h3>Fixed temperatures</h3>Ice melts and water freezes at <strong>0°C</strong>. Water boils at <strong>100°C</strong>. The temperature <strong>stays the same</strong> during melting, freezing and boiling.</div>
+    <div class="summary-card"><h3>Boiling and evaporation</h3>Boiling: only at 100°C, throughout the water, with bubbles. Evaporation: at <strong>any temperature</strong>, only at the <strong>surface</strong>.</div>
+    <div class="summary-card"><h3>Faster evaporation</h3>Higher temperature, stronger wind, larger <strong>exposed surface area</strong> and lower humidity. Evaporation causes <strong>cooling</strong>.</div>
+    <div class="summary-card"><h3>Condensation</h3>Warm water vapour touches a <strong>cooler surface</strong>, <strong>loses heat</strong> and condenses into <strong>tiny water droplets</strong>.</div>
+    <div class="summary-card"><h3>Seen or unseen?</h3><strong>Water vapour</strong> is a gas and cannot be seen. Clouds, mist and the white "steam" we see are <strong>tiny water droplets</strong> (liquid).</div>
+    <div class="summary-card"><h3>Water cycle</h3>Evaporation, then condensation into clouds, then rain. It gives living things a <strong>continuous supply of fresh water</strong>.</div>
+  </div>
+
+  <article class="widget-card" id="checklistCard">
+    <div class="widget-label">Before you go</div>
+    <h3 class="widget-title">I can ...</h3>
+    <ul class="checklist" id="checklist"></ul>
+  </article>
+</section>
+
+</main>
+
+<footer class="page-footer">Polymath Learning Centre · polymathlc.com.sg · <span id="versionText">v1.0.0</span></footer>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   Core: models, progress, shared components
+   ============================================================ */
+const SLUG = 'water-cycle';
+const STORAGE_KEY = 'polymath_concept_p5_water-cycle';
+const SECTION_IDS = ['three-states', 'heat-changes', 'heating-graph', 'boiling-evaporation', 'evaporation', 'condensation', 'water-cycle', 'water-matters', 'check-yourself', 'summary'];
+const startErrors = [];
+const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+const LAB_CURVES = {
+  heating: [[0, -20], [2, 0], [6, 0], [12, 100], [18, 100]],
+  cooling: [[0, 40], [5, 0], [12, 0], [16, -20], [18, -20]]
+};
+const RACE_BASE_MINUTES = 270;
+const RACE_FACTORS = {
+  temperature: [1, 1.5, 2],
+  wind: [1, 1.5, 2],
+  area: [1, 1.5, 2],
+  humidity: [2, 1.5, 1]
+};
+const SAVER_HABITS = [
+  { id: 'shower', label: 'Take a 5-minute shower', detail: 'instead of a 10-minute shower', before: 90, after: 45 },
+  { id: 'teeth', label: 'Use a mug to brush your teeth', detail: 'instead of leaving the tap running', before: 24, after: 1 },
+  { id: 'dishes', label: 'Wash the dishes in a filled sink', detail: 'instead of under a running tap', before: 30, after: 10 },
+  { id: 'plants', label: 'Water the plants with rice-washing water', detail: 'instead of fresh tap water', before: 5, after: 0 }
+];
+
+const models = {
+  /* State of pure water at a given temperature in degrees Celsius. */
+  stateOfWater: function (temperature) {
+    if (temperature < 0) return 'solid';
+    if (temperature === 0) return 'solid-liquid';
+    if (temperature < 100) return 'liquid';
+    if (temperature === 100) return 'liquid-gas';
+    return 'gas';
+  },
+  /* Temperature shown by the thermometer in the heating or cooling experiment. */
+  labTemperature: function (mode, minute) {
+    const curve = LAB_CURVES[mode] || LAB_CURVES.heating;
+    const clamped = Math.max(0, Math.min(18, minute));
+    for (let index = 0; index < curve.length - 1; index += 1) {
+      const start = curve[index];
+      const end = curve[index + 1];
+      if (clamped <= end[0]) {
+        const fraction = (clamped - start[0]) / (end[0] - start[0]);
+        return start[1] + (end[1] - start[1]) * fraction;
+      }
+    }
+    return curve[curve.length - 1][1];
+  },
+  /* Stage number 0 to 3 and how far through the stage (0 to 1). */
+  labStage: function (mode, minute) {
+    const curve = LAB_CURVES[mode] || LAB_CURVES.heating;
+    const clamped = Math.max(0, Math.min(18, minute));
+    for (let index = 0; index < curve.length - 1; index += 1) {
+      if (clamped < curve[index + 1][0] || index === curve.length - 2) {
+        return { index: index, fraction: (clamped - curve[index][0]) / (curve[index + 1][0] - curve[index][0]) };
+      }
+    }
+    return { index: 3, fraction: 1 };
+  },
+  /* Minutes for a wet towel to dry. Each setting is a level 0, 1 or 2. */
+  dryingTime: function (setup) {
+    const speed = RACE_FACTORS.temperature[setup.temperature] * RACE_FACTORS.wind[setup.wind] * RACE_FACTORS.area[setup.area] * RACE_FACTORS.humidity[setup.humidity];
+    return Math.round(RACE_BASE_MINUTES / speed);
+  },
+  /* Which variables are different between two set-ups. */
+  differentVariables: function (setupA, setupB) {
+    return ['temperature', 'wind', 'area', 'humidity'].filter(function (key) { return setupA[key] !== setupB[key]; });
+  },
+  /* Thermometer reading in a 30 degree room. */
+  wetBulbReading: function (isWet, isFanOn) {
+    if (!isWet) return 30;
+    return isFanOn ? 25 : 27;
+  },
+  /* How much condensation forms on a glass in 30 degree air: 0 (none) to 1 (a lot). */
+  condensationAmount: function (drinkTemperature) {
+    if (drinkTemperature >= 24) return 0;
+    return Math.min(1, (24 - drinkTemperature) / 18);
+  },
+  /* Litres of water used in a day, given the list of habit ids switched on. */
+  waterUse: function (habitsOn) {
+    return SAVER_HABITS.reduce(function (total, habit) {
+      return total + (habitsOn.indexOf(habit.id) >= 0 ? habit.after : habit.before);
+    }, 0);
+  }
+};
+
+window.ConceptApp = { slug: SLUG, version: 'v1.0.0', sections: SECTION_IDS.slice(), startErrors: startErrors, models: models };
+
+function startWidget(name, startFunction) {
+  try {
+    startFunction();
+  } catch (error) {
+    startErrors.push({ widget: name, message: String((error && error.message) || error) });
+  }
+}
+
+function byId(id) { return document.getElementById(id); }
+function formatTemperature(value) {
+  const rounded = Math.round(value);
+  return (rounded < 0 ? '−' + Math.abs(rounded) : String(rounded)) + '°C';
+}
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function shakeElement(element) {
+  if (reducedMotion || !element) return;
+  element.classList.remove('shake');
+  void element.offsetWidth;
+  element.classList.add('shake');
+}
+const TICK_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+function feedbackHtml(isGood, html) {
+  return '<div class="feedback ' + (isGood ? 'is-good' : 'is-bad') + '" role="status">' + (isGood ? TICK_ICON : CROSS_ICON) + '<div>' + html + '</div></div>';
+}
+
+/* ---------- Progress ---------- */
+let progress = { done: {}, checklist: [], quizBest: null };
+function loadProgress() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      progress.done = (parsed.done && typeof parsed.done === 'object') ? parsed.done : {};
+      progress.checklist = Array.isArray(parsed.checklist) ? parsed.checklist : [];
+      progress.quizBest = typeof parsed.quizBest === 'number' ? parsed.quizBest : null;
+    }
+  } catch (error) { /* storage not available: carry on without saving */ }
+}
+function saveProgress() {
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (error) { /* ignore */ }
+}
+function refreshProgress() {
+  let doneCount = 0;
+  SECTION_IDS.forEach(function (sectionId) {
+    const isDone = !!progress.done[sectionId];
+    if (isDone) doneCount += 1;
+    const section = byId(sectionId);
+    if (section) section.classList.toggle('is-done', isDone);
+    const chip = document.querySelector('[data-nav="' + sectionId + '"]');
+    if (chip) chip.classList.toggle('is-done', isDone);
+  });
+  const fill = byId('progressFill');
+  const text = byId('progressText');
+  if (fill) fill.style.width = (doneCount / SECTION_IDS.length * 100) + '%';
+  if (text) text.textContent = doneCount + ' of ' + SECTION_IDS.length + ' done';
+}
+function markSectionDone(sectionId) {
+  if (!progress.done[sectionId]) {
+    progress.done[sectionId] = true;
+    saveProgress();
+  }
+  refreshProgress();
+}
+
+/* ---------- Quick check (retry until correct) ---------- */
+function renderQuickCheck(container, config, onCorrect) {
+  const letters = ['A', 'B', 'C', 'D'];
+  container.innerHTML = '<div class="quick-check-label">Quick check</div>' +
+    '<p class="question-text">' + config.question + '</p>' +
+    '<div class="option-list">' + config.options.map(function (option, index) {
+      return '<button class="option-button" type="button" data-index="' + index + '"><span class="option-letter">' + letters[index] + '</span><span>' + option.text + '</span></button>';
+    }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div>';
+  const feedbackSlot = container.querySelector('.feedback-slot');
+  const buttons = Array.prototype.slice.call(container.querySelectorAll('.option-button'));
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const option = config.options[Number(button.dataset.index)];
+      if (option.correct) {
+        button.classList.add('is-correct');
+        buttons.forEach(function (other) { other.disabled = true; });
+        feedbackSlot.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + option.feedback);
+        if (onCorrect) onCorrect();
+      } else {
+        button.classList.add('is-wrong');
+        button.disabled = true;
+        shakeElement(button);
+        feedbackSlot.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + option.feedback + ' Try again.');
+      }
+    });
+  });
+}
+
+/* ---------- Sorter (tap a card, then tap a box) ---------- */
+function createSorter(root, config) {
+  root.innerHTML = '<div class="sorter-pool" role="group" aria-label="Cards to sort"></div><div class="sorter-bins"></div><p class="sorter-status" aria-live="polite"></p>';
+  const pool = root.querySelector('.sorter-pool');
+  const binsElement = root.querySelector('.sorter-bins');
+  const status = root.querySelector('.sorter-status');
+  const placed = {};
+  let selectedIndex = 0;
+  let placedCount = 0;
+
+  config.cards.forEach(function (card, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-card';
+    button.dataset.index = String(index);
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = card.text;
+    button.addEventListener('click', function () { selectCard(index); });
+    pool.appendChild(button);
+  });
+  config.bins.forEach(function (bin) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-bin';
+    button.dataset.bin = bin.id;
+    button.innerHTML = '<span class="sort-bin-title">' + bin.title + '</span>' + (bin.sub ? '<span class="sort-bin-sub">' + bin.sub + '</span>' : '') + '<span class="sort-bin-items"></span>';
+    button.addEventListener('click', function () { dropInto(bin.id, button); });
+    binsElement.appendChild(button);
+  });
+
+  function cardButton(index) { return pool.querySelector('[data-index="' + index + '"]'); }
+  function selectCard(index) {
+    selectedIndex = index;
+    Array.prototype.forEach.call(pool.children, function (child) {
+      child.setAttribute('aria-pressed', child.dataset.index === String(index) ? 'true' : 'false');
+    });
+  }
+  function selectNext() {
+    for (let index = 0; index < config.cards.length; index += 1) {
+      if (!placed[index]) { selectCard(index); return; }
+    }
+    selectedIndex = -1;
+  }
+  function dropInto(binId, binButton) {
+    if (selectedIndex < 0 || placed[selectedIndex]) {
+      status.className = 'sorter-status';
+      status.textContent = placedCount === config.cards.length ? config.doneText : 'Tap a card first.';
+      return;
+    }
+    const card = config.cards[selectedIndex];
+    if (card.bin === binId) {
+      placed[selectedIndex] = true;
+      placedCount += 1;
+      const chosenButton = cardButton(selectedIndex);
+      if (chosenButton) chosenButton.remove();
+      const item = document.createElement('span');
+      item.className = 'sort-placed';
+      item.innerHTML = card.text;
+      binButton.querySelector('.sort-bin-items').appendChild(item);
+      status.className = 'sorter-status is-good';
+      status.innerHTML = '✓ ' + (card.why || 'Correct.');
+      selectNext();
+      if (placedCount === config.cards.length) {
+        pool.hidden = true;
+        status.innerHTML = '✓ ' + config.doneText;
+        if (config.onDone) config.onDone();
+      }
+    } else {
+      status.className = 'sorter-status is-bad';
+      status.innerHTML = card.hint || 'Not that box. Try another one.';
+      shakeElement(cardButton(selectedIndex));
+    }
+  }
+  selectNext();
+  return { placedCount: function () { return placedCount; } };
+}
+
+/* ---------- Small animation helper ---------- */
+function animateValue(from, to, durationMs, onUpdate, onDone) {
+  if (reducedMotion || durationMs <= 0 || !window.requestAnimationFrame) {
+    onUpdate(to);
+    if (onDone) onDone();
+    return function () {};
+  }
+  let cancelled = false;
+  const startTime = performance.now();
+  function frame(now) {
+    if (cancelled) return;
+    const fraction = Math.min(1, (now - startTime) / durationMs);
+    onUpdate(from + (to - from) * fraction);
+    if (fraction < 1) window.requestAnimationFrame(frame);
+    else if (onDone) onDone();
+  }
+  window.requestAnimationFrame(frame);
+  return function () { cancelled = true; };
+}
+
+/* ============================================================
+   Section 1: state switcher
+   ============================================================ */
+function iceCubeSvg(x, y, size) {
+  return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + size.toFixed(1) + '" height="' + size.toFixed(1) + '" rx="' + (size * 0.18).toFixed(1) + '" fill="#EAF5FE" stroke="#90CAF9" stroke-width="2"/>' +
+    '<path d="M' + (x + size * 0.22).toFixed(1) + ' ' + (y + size * 0.62).toFixed(1) + ' L' + (x + size * 0.22).toFixed(1) + ' ' + (y + size * 0.25).toFixed(1) + ' L' + (x + size * 0.55).toFixed(1) + ' ' + (y + size * 0.25).toFixed(1) + '" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+}
+
+function startStateSwitcher() {
+  const jar = byId('stateJar');
+  const slider = byId('stateSlider');
+  const temperatureText = byId('stateTemperature');
+  const nameText = byId('stateName');
+  const propertyList = byId('stateProperties');
+  const message = byId('stateMessage');
+
+  const STATE_INFO = {
+    'solid': {
+      name: 'solid: ice',
+      properties: [[true, 'Definite shape'], [true, 'Definite volume'], [true, 'Can be seen']],
+      message: 'Below 0°C, water is a <strong>solid</strong> called ice. Ice has a definite shape and a definite volume.'
+    },
+    'solid-liquid': {
+      name: 'ice + water',
+      properties: null,
+      message: '<strong>0°C</strong> is the melting point of ice and the freezing point of water. Ice at 0°C melts if it gains heat. Water at 0°C freezes if it loses heat.'
+    },
+    'liquid': {
+      name: 'liquid: water',
+      properties: [[false, 'No definite shape (takes the shape of the jar)'], [true, 'Definite volume'], [true, 'Can be seen']],
+      message: 'Between 0°C and 100°C, water is a <strong>liquid</strong>. It has a definite volume but no definite shape. (A little water also evaporates slowly at any temperature. You will meet this in Section 4.)'
+    },
+    'liquid-gas': {
+      name: 'water + water vapour',
+      properties: null,
+      message: '<strong>100°C</strong> is the boiling point of water. Boiling water changes into water vapour as it keeps gaining heat.'
+    },
+    'gas': {
+      name: 'gas: water vapour',
+      properties: [[false, 'No definite shape'], [false, 'No definite volume (spreads out to fill the jar)'], [false, 'Cannot be seen']],
+      message: 'Above 100°C, all the water has changed into <strong>water vapour</strong>, a gas. Water vapour spreads out to fill the whole jar. The jar looks empty because water vapour cannot be seen.'
+    }
+  };
+
+  function jarContents(state) {
+    const waterTop = { 'solid-liquid': 122, 'liquid': 104, 'liquid-gas': 118 }[state];
+    let html = '';
+    if (waterTop) {
+      html += '<rect x="62" y="' + waterTop + '" width="116" height="' + (202 - waterTop) + '" fill="#BBDEFB"/>' +
+        '<path d="M62 ' + waterTop + ' H178" stroke="#64B5F6" stroke-width="3"/>';
+    }
+    if (state === 'solid') {
+      html += iceCubeSvg(68, 166, 34) + iceCubeSvg(104, 167, 34) + iceCubeSvg(140, 166, 34) + iceCubeSvg(86, 132, 34) + iceCubeSvg(122, 133, 34) + iceCubeSvg(104, 99, 34);
+    } else if (state === 'solid-liquid') {
+      html += iceCubeSvg(70, 108, 30) + iceCubeSvg(106, 112, 30) + iceCubeSvg(141, 107, 30);
+    } else if (state === 'liquid-gas') {
+      [[80, 180, 5], [98, 150, 4], [118, 172, 6], [138, 140, 4], [156, 184, 5], [150, 158, 3.5], [104, 128, 3.5], [128, 192, 4]].forEach(function (bubble) {
+        html += '<circle cx="' + bubble[0] + '" cy="' + bubble[1] + '" r="' + bubble[2] + '" fill="#FFFFFF" stroke="#64B5F6" stroke-width="1.5"/>';
+      });
+      html += '<text x="120" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="#78909C">water vapour</text>' +
+        '<path d="M120 108 V90 M114 96 L120 89 L126 96" fill="none" stroke="#90A4AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (state === 'gas') {
+      html += '<text x="120" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#78909C">water vapour</text>' +
+        '<text x="120" y="136" text-anchor="middle" font-size="12" fill="#78909C">(cannot be seen)</text>' +
+        '<g fill="none" stroke="#B0BEC5" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 5"><path d="M92 98 L74 66"/><path d="M148 98 L166 66"/><path d="M92 150 L74 184"/><path d="M148 150 L166 184"/></g>';
+    }
+    return html;
+  }
+
+  function render() {
+    const temperature = Number(slider.value);
+    const state = models.stateOfWater(temperature);
+    const info = STATE_INFO[state];
+    temperatureText.textContent = formatTemperature(temperature);
+    nameText.textContent = info.name;
+    message.innerHTML = info.message;
+    if (info.properties) {
+      propertyList.innerHTML = info.properties.map(function (property) {
+        return '<li><span class="property-mark ' + (property[0] ? 'is-yes' : 'is-no') + '">' + (property[0] ? '✓' : '✕') + '</span><span>' + property[1] + '</span></li>';
+      }).join('');
+    } else {
+      propertyList.innerHTML = '<li><span class="property-mark is-yes">2</span><span>Two states exist together at this temperature.</span></li>';
+    }
+    slider.setAttribute('aria-valuetext', formatTemperature(temperature) + ', ' + info.name);
+    jar.innerHTML = '<defs><clipPath id="stateJarClip"><path d="M62 48 H178 V188 Q178 202 164 202 H76 Q62 202 62 188 Z"/></clipPath></defs>' +
+      '<g clip-path="url(#stateJarClip)">' + jarContents(state) + '</g>' +
+      '<path d="M60 46 V188 Q60 204 76 204 H164 Q180 204 180 188 V46" fill="none" stroke="#90A4AE" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="52" y="30" width="136" height="17" rx="6" fill="#B0BEC5"/>' +
+      '<path d="M36 214 H204" stroke="#D4D4CF" stroke-width="3" stroke-linecap="round"/>';
+  }
+
+  slider.addEventListener('input', render);
+  byId('statePresets').addEventListener('click', function (event) {
+    const button = event.target.closest('[data-temperature]');
+    if (!button) return;
+    slider.value = button.dataset.temperature;
+    render();
+  });
+  render();
+}
+
+function startStateSorter() {
+  createSorter(byId('stateSorter'), {
+    bins: [
+      { id: 'solid', title: 'Solid', sub: 'ice' },
+      { id: 'liquid', title: 'Liquid', sub: 'water' },
+      { id: 'gas', title: 'Gas', sub: 'water vapour' }
+    ],
+    cards: [
+      { text: 'Rain', bin: 'liquid', why: 'Rain is drops of liquid water.' },
+      { text: 'Ice cube', bin: 'solid', why: 'Ice is water in the solid state.' },
+      { text: 'Clouds', bin: 'liquid', why: 'Clouds are made of tiny water droplets, which are liquid.', hint: 'We can see clouds, so they cannot be water vapour. What are clouds made of?' },
+      { text: 'Water vapour in the air', bin: 'gas', why: 'Water vapour is water in the gaseous state.' },
+      { text: 'Snow', bin: 'solid', why: 'Snow is made of tiny pieces of ice.' },
+      { text: 'White mist above a boiling kettle', bin: 'liquid', why: 'The white mist is tiny water droplets. They are liquid, so we can see them.', hint: 'You can see the white mist, so it is not a gas. Water vapour cannot be seen.' },
+      { text: 'Inside the bubbles in boiling water', bin: 'gas', why: 'The bubbles in boiling water contain water vapour.', hint: 'The bubbles are not liquid water. Boiling changes water into ...?' },
+      { text: 'Droplets on a cold can', bin: 'liquid', why: 'The droplets are liquid water.' }
+    ],
+    doneText: 'All sorted! Remember: if you can see it, it is not water vapour.'
+  });
+}
+
+/* ============================================================
+   Section 2 and summary: map of changes of state
+   ============================================================ */
+const ARROW_ICON = '<svg class="arrow-icon" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 13 H20 M14 6.5 L21 13 L14 19.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const STATE_TILES = {
+  ice: '<div class="state-tile"><svg viewBox="0 0 54 54" aria-hidden="true">' + iceCubeSvg(11, 11, 32) + '</svg><div><div class="state-tile-name">Ice</div><div class="state-tile-kind">solid</div></div></div>',
+  water: '<div class="state-tile"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M27 7 C20 18 13 25 13 34 a14 14 0 0 0 28 0 C41 25 34 18 27 7 Z" fill="#BBDEFB" stroke="#64B5F6" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 34 a7 7 0 0 0 5 7" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg><div><div class="state-tile-name">Water</div><div class="state-tile-kind">liquid</div></div></div>',
+  vapour: '<div class="state-tile"><svg viewBox="0 0 54 54" aria-hidden="true"><g fill="none" stroke="#90A4AE" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 6"><path d="M15 44 q-7 -9 0 -17 q7 -8 0 -17"/><path d="M27 44 q-7 -9 0 -17 q7 -8 0 -17"/><path d="M39 44 q-7 -9 0 -17 q7 -8 0 -17"/></g></svg><div><div class="state-tile-name">Water vapour</div><div class="state-tile-kind">gas</div></div></div>'
+};
+const STATE_ARROWS = [
+  { id: 'melt', from: 'ice', to: 'water', link: 0, backward: false, process: 'melting', heat: 'gain', label: 'melting', extra: 'at 0°C' },
+  { id: 'freeze', from: 'water', to: 'ice', link: 0, backward: true, process: 'freezing', heat: 'loss', label: 'freezing', extra: 'at 0°C' },
+  { id: 'boil', from: 'water', to: 'water vapour', link: 1, backward: false, process: 'boiling or evaporation', heat: 'gain', label: 'boiling or evaporation', extra: 'boiling at 100°C, evaporation at any temperature' },
+  { id: 'condense', from: 'water vapour', to: 'water', link: 1, backward: true, process: 'condensation', heat: 'loss', label: 'condensation', extra: 'on a cooler surface' }
+];
+function solvedArrowInner(arrow, withExtra) {
+  return ARROW_ICON + '<span class="state-arrow-text"><span class="state-arrow-name">' + arrow.label + '</span><span class="state-arrow-heat">' + (arrow.heat === 'gain' ? 'gains heat' : 'loses heat') + '</span>' + (withExtra ? '<span style="font-size:0.74rem;color:#5C5C5C">' + arrow.extra + '</span>' : '') + '</span>';
+}
+
+function startStateMapBuilder() {
+  const root = byId('stateMapBuilder');
+  const PROCESS_OPTIONS = ['melting', 'freezing', 'boiling or evaporation', 'condensation'];
+  const solved = {};
+  let currentId = 'melt';
+  let chosenProcess = null;
+  let chosenHeat = null;
+
+  function linkHtml(linkIndex) {
+    return '<div class="state-link">' + STATE_ARROWS.filter(function (arrow) { return arrow.link === linkIndex; }).map(function (arrow) {
+      return '<button type="button" class="state-arrow' + (arrow.backward ? ' is-backward' : '') + '" data-arrow="' + arrow.id + '" aria-pressed="false" aria-label="Change from ' + arrow.from + ' to ' + arrow.to + '">' + ARROW_ICON + '<span class="state-arrow-text"><span class="state-arrow-name">?</span></span></button>';
+    }).join('') + '</div>';
+  }
+  root.innerHTML = '<div class="state-map">' + STATE_TILES.ice + linkHtml(0) + STATE_TILES.water + linkHtml(1) + STATE_TILES.vapour + '</div>' +
+    '<div class="panel" style="margin-top:16px"><div id="mapPrompt" style="font-weight:700"></div>' +
+    '<div class="choice-group"><div class="choice-group-label">This process is called</div><div class="choice-chips" id="mapProcessChips">' + PROCESS_OPTIONS.map(function (option) {
+      return '<button type="button" class="choice-chip" data-process="' + option + '" aria-pressed="false">' + option + '</button>';
+    }).join('') + '</div></div>' +
+    '<div class="choice-group"><div class="choice-group-label">During this change, heat is</div><div class="choice-chips" id="mapHeatChips">' +
+    '<button type="button" class="choice-chip" data-heat="gain" aria-pressed="false">gained</button><button type="button" class="choice-chip" data-heat="loss" aria-pressed="false">lost</button></div></div>' +
+    '<div id="mapFeedback" aria-live="polite"></div></div>';
+
+  const prompt = byId('mapPrompt');
+  const feedback = byId('mapFeedback');
+  const processChips = Array.prototype.slice.call(root.querySelectorAll('[data-process]'));
+  const heatChips = Array.prototype.slice.call(root.querySelectorAll('[data-heat]'));
+  function arrowById(id) { return STATE_ARROWS.filter(function (arrow) { return arrow.id === id; })[0]; }
+
+  function resetChips() {
+    chosenProcess = null;
+    chosenHeat = null;
+    processChips.concat(heatChips).forEach(function (chip) {
+      chip.setAttribute('aria-pressed', 'false');
+      chip.classList.remove('is-correct', 'is-wrong');
+      chip.disabled = false;
+    });
+  }
+  function selectArrow(id, keepFeedback) {
+    currentId = id;
+    Array.prototype.forEach.call(root.querySelectorAll('button.state-arrow'), function (button) {
+      button.setAttribute('aria-pressed', button.dataset.arrow === id ? 'true' : 'false');
+    });
+    resetChips();
+    const arrow = arrowById(id);
+    if (!keepFeedback) feedback.innerHTML = '';
+    if (solved[id]) {
+      prompt.innerHTML = arrow.from + ' → ' + arrow.to + ': <span style="font-weight:400">' + arrow.label + ', heat is ' + (arrow.heat === 'gain' ? 'gained' : 'lost') + '.</span>';
+      processChips.concat(heatChips).forEach(function (chip) { chip.disabled = true; });
+    } else {
+      prompt.textContent = 'Arrow chosen: ' + arrow.from + ' → ' + arrow.to;
+    }
+  }
+  function evaluate() {
+    if (!chosenProcess || !chosenHeat) return;
+    const arrow = arrowById(currentId);
+    const processRight = chosenProcess === arrow.process;
+    const heatRight = chosenHeat === arrow.heat;
+    processChips.forEach(function (chip) {
+      if (chip.dataset.process === chosenProcess) chip.classList.add(processRight ? 'is-correct' : 'is-wrong');
+    });
+    heatChips.forEach(function (chip) {
+      if (chip.dataset.heat === chosenHeat) chip.classList.add(heatRight ? 'is-correct' : 'is-wrong');
+    });
+    if (processRight && heatRight) {
+      solved[arrow.id] = true;
+      const button = root.querySelector('[data-arrow="' + arrow.id + '"]');
+      button.classList.add(arrow.heat === 'gain' ? 'is-gain' : 'is-loss');
+      button.innerHTML = solvedArrowInner(arrow, false);
+      const remaining = STATE_ARROWS.filter(function (other) { return !solved[other.id]; });
+      const sentence = arrow.from.charAt(0).toUpperCase() + arrow.from.slice(1) + ' ' + (arrow.heat === 'gain' ? 'gains' : 'loses') + ' heat and changes into ' + arrow.to + '. This is ' + arrow.label + '.';
+      if (remaining.length) {
+        feedback.innerHTML = feedbackHtml(true, sentence + ' Now do the next arrow.');
+        window.setTimeout(function () { if (currentId === arrow.id) selectArrow(remaining[0].id, true); }, reducedMotion ? 0 : 900);
+      } else {
+        processChips.concat(heatChips).forEach(function (chip) { chip.disabled = true; });
+        feedback.innerHTML = feedbackHtml(true, sentence + ' <strong>All four changes are labelled.</strong> Changes towards water vapour need heat to be gained. Changes towards ice need heat to be lost.');
+      }
+    } else {
+      let hint = '';
+      if (!processRight) hint += 'Check the name of the process: the change is from ' + arrow.from + ' to ' + arrow.to + '. ';
+      if (!heatRight) hint += 'Think: must the ' + arrow.from + ' be heated or cooled for this change to happen?';
+      feedback.innerHTML = feedbackHtml(false, hint + ' Change your red answer.');
+      shakeElement(feedback.firstElementChild);
+      if (!processRight) chosenProcess = null;
+      if (!heatRight) chosenHeat = null;
+    }
+  }
+
+  root.addEventListener('click', function (event) {
+    const arrowButton = event.target.closest('button.state-arrow');
+    if (arrowButton) { selectArrow(arrowButton.dataset.arrow); return; }
+    const processChip = event.target.closest('[data-process]');
+    if (processChip && !processChip.disabled) {
+      processChips.forEach(function (chip) { chip.setAttribute('aria-pressed', chip === processChip ? 'true' : 'false'); chip.classList.remove('is-correct', 'is-wrong'); });
+      chosenProcess = processChip.dataset.process;
+      evaluate();
+      return;
+    }
+    const heatChip = event.target.closest('[data-heat]');
+    if (heatChip && !heatChip.disabled) {
+      heatChips.forEach(function (chip) { chip.setAttribute('aria-pressed', chip === heatChip ? 'true' : 'false'); chip.classList.remove('is-correct', 'is-wrong'); });
+      chosenHeat = heatChip.dataset.heat;
+      evaluate();
+    }
+  });
+  selectArrow('melt');
+}
+
+function startSummaryMap() {
+  function linkHtml(linkIndex) {
+    return '<div class="state-link">' + STATE_ARROWS.filter(function (arrow) { return arrow.link === linkIndex; }).map(function (arrow) {
+      return '<div class="state-arrow ' + (arrow.backward ? 'is-backward ' : '') + (arrow.heat === 'gain' ? 'is-gain' : 'is-loss') + '">' + solvedArrowInner(arrow, true) + '</div>';
+    }).join('') + '</div>';
+  }
+  byId('summaryMap').innerHTML = '<div class="state-map">' + STATE_TILES.ice + linkHtml(0) + STATE_TILES.water + linkHtml(1) + STATE_TILES.vapour + '</div>';
+}
+
+/* ============================================================
+   Section 3: heating and cooling lab with live graph
+   ============================================================ */
+function startHeatingLab() {
+  const graph = byId('labGraph');
+  const graphWrap = byId('labGraphWrap');
+  const scene = byId('labScene');
+  const temperatureText = byId('labTemperature');
+  const stateText = byId('labState');
+  const stageList = byId('labStages');
+  const playButton = byId('labPlay');
+  const resetButton = byId('labReset');
+  const timeSlider = byId('labTime');
+  const timeValue = byId('labTimeValue');
+  const message = byId('labMessage');
+  const modeButtons = Array.prototype.slice.call(byId('labMode').querySelectorAll('button'));
+  const title = byId('labTitle');
+
+  const LAB_TEXT = {
+    heating: {
+      title: 'Heat ice and plot temperature against time',
+      start: 'Start heating',
+      intro: 'A beaker of ice at −20°C is heated. <strong>Predict:</strong> will the line on the graph keep going up all the time? Press <strong>Start heating</strong> to find out.',
+      states: ['ice', 'ice + water', 'water', 'water + water vapour'],
+      stages: [
+        '<strong>Ice gets warmer.</strong> Its temperature rises to 0°C.',
+        '<strong>Melting.</strong> Temperature stays at 0°C until all the ice has melted.',
+        '<strong>Water gets hotter.</strong> Its temperature rises to 100°C.',
+        '<strong>Boiling.</strong> Temperature stays at 100°C as water changes into water vapour.'
+      ],
+      messages: [
+        'The ice gains heat from the flame, so its temperature rises. It is still a solid.',
+        'The ice has reached its <strong>melting point, 0°C</strong>. It is still gaining heat, but its temperature <strong>stays at 0°C</strong>. The heat gained is used to change the ice into water.',
+        'All the ice has melted. The water gains heat from the flame, so its temperature rises.',
+        'The water has reached its <strong>boiling point, 100°C</strong>. It is still gaining heat, but its temperature <strong>stays at 100°C</strong>. Bubbles of water vapour form throughout the water.'
+      ],
+      plateauWords: [[4.5, 0, 'melting'], [15, 100, 'boiling']],
+      badges: [[1, -10, 13, 12], [4, 0, 0, -13], [9, 50, -16, -4], [15, 100, 0, -13]],
+      zeroLabel: 'melting point 0°C'
+    },
+    cooling: {
+      title: 'Cool water and plot temperature against time',
+      start: 'Start cooling',
+      intro: 'A beaker of water at 40°C is put into a freezer at −20°C. Press <strong>Start cooling</strong> and watch for the flat part of the graph.',
+      states: ['water', 'water + ice', 'ice', 'ice'],
+      stages: [
+        '<strong>Water gets colder.</strong> Its temperature falls to 0°C.',
+        '<strong>Freezing.</strong> Temperature stays at 0°C until all the water has frozen.',
+        '<strong>Ice gets colder.</strong> Its temperature falls below 0°C.',
+        '<strong>Same as the freezer.</strong> The ice stays at −20°C.'
+      ],
+      messages: [
+        'The water is warmer than the freezer, so it loses heat to the freezer. Its temperature falls.',
+        'The water has reached its <strong>freezing point, 0°C</strong>. It is still losing heat, but its temperature <strong>stays at 0°C</strong> until all the water has changed into ice.',
+        'All the water has frozen. The ice is still warmer than the freezer, so it keeps losing heat and its temperature falls.',
+        'The ice is now at the same temperature as the freezer, −20°C. It no longer loses heat, so its temperature stays the same.'
+      ],
+      plateauWords: [[8.5, 0, 'freezing']],
+      badges: [[2.5, 20, 16, -2], [8.5, 0, 0, -13], [14, -10, 16, -2], [17, -20, 0, -13]],
+      zeroLabel: 'freezing point 0°C'
+    }
+  };
+
+  let mode = 'heating';
+  let minute = 0;
+  let playing = false;
+  let lastFrameTime = 0;
+  let stepTimer = null;
+  let geometry = null;
+
+  function buildStaticGraph() {
+    const wrapWidth = graphWrap.clientWidth || 560;
+    const width = Math.max(236, wrapWidth - 14);
+    const height = width < 420 ? 250 : 262;
+    const margin = { left: 52, right: 12, top: 14, bottom: 40 };
+    const plotWidth = width - margin.left - margin.right;
+    const plotHeight = height - margin.top - margin.bottom;
+    const xOf = function (minuteValue) { return margin.left + minuteValue / 18 * plotWidth; };
+    const yOf = function (temperatureValue) { return margin.top + (120 - temperatureValue) / 150 * plotHeight; };
+    geometry = { xOf: xOf, yOf: yOf };
+    const text = LAB_TEXT[mode];
+    let html = '';
+    for (let temperatureTick = -20; temperatureTick <= 120; temperatureTick += 20) {
+      const y = yOf(temperatureTick).toFixed(1);
+      html += '<line x1="' + margin.left + '" y1="' + y + '" x2="' + (width - margin.right) + '" y2="' + y + '" stroke="#EDEDE9" stroke-width="1"/>' +
+        '<text x="' + (margin.left - 11) + '" y="' + (Number(y) + 4) + '" text-anchor="end" font-size="11" fill="#5C5C5C">' + (temperatureTick < 0 ? '−' + Math.abs(temperatureTick) : temperatureTick) + '</text>';
+    }
+    for (let minuteTick = 0; minuteTick <= 18; minuteTick += 2) {
+      const x = xOf(minuteTick).toFixed(1);
+      html += '<line x1="' + x + '" y1="' + (height - margin.bottom) + '" x2="' + x + '" y2="' + (height - margin.bottom + 4) + '" stroke="#8A8A8A" stroke-width="1"/>' +
+        '<text x="' + x + '" y="' + (height - margin.bottom + 16) + '" text-anchor="middle" font-size="11" fill="#5C5C5C">' + minuteTick + '</text>';
+    }
+    html += '<line x1="' + margin.left + '" y1="' + margin.top + '" x2="' + margin.left + '" y2="' + (height - margin.bottom) + '" stroke="#8A8A8A" stroke-width="1.5"/>' +
+      '<line x1="' + margin.left + '" y1="' + (height - margin.bottom) + '" x2="' + (width - margin.right) + '" y2="' + (height - margin.bottom) + '" stroke="#8A8A8A" stroke-width="1.5"/>' +
+      '<text x="' + (margin.left + plotWidth / 2) + '" y="' + (height - 6) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#1A1A1A">Time (min)</text>' +
+      '<text transform="translate(12 ' + (margin.top + plotHeight / 2) + ') rotate(-90)" text-anchor="middle" font-size="12" font-weight="700" fill="#1A1A1A">Temperature (°C)</text>';
+    /* reference lines at 0 and 100 */
+    html += '<line x1="' + margin.left + '" y1="' + yOf(100) + '" x2="' + (width - margin.right) + '" y2="' + yOf(100) + '" stroke="#EF9A9A" stroke-width="1.5" stroke-dasharray="5 4"/>' +
+      '<text x="' + (margin.left + 6) + '" y="' + (yOf(100) - 6) + '" font-size="11" font-weight="700" fill="#C62828">boiling point 100°C</text>' +
+      '<line x1="' + margin.left + '" y1="' + yOf(0) + '" x2="' + (width - margin.right) + '" y2="' + yOf(0) + '" stroke="#90CAF9" stroke-width="1.5" stroke-dasharray="5 4"/>' +
+      '<text x="' + (width - margin.right - 4) + '" y="' + (yOf(0) - 6) + '" text-anchor="end" font-size="11" font-weight="700" fill="#1565C0">' + text.zeroLabel + '</text>';
+    /* full path of the experiment, drawn lightly */
+    const points = LAB_CURVES[mode].map(function (point) { return xOf(point[0]).toFixed(1) + ',' + yOf(point[1]).toFixed(1); }).join(' ');
+    html += '<polyline points="' + points + '" fill="none" stroke="#90CAF9" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
+    text.plateauWords.forEach(function (word) {
+      html += '<text x="' + xOf(word[0]).toFixed(1) + '" y="' + (yOf(word[1]) + 18).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#0D47A1">' + word[2] + '</text>';
+    });
+    text.badges.forEach(function (badge, index) {
+      const cx = xOf(badge[0]) + badge[2];
+      const cy = yOf(badge[1]) + badge[3];
+      html += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="9" fill="#0D47A1"/><text x="' + cx.toFixed(1) + '" y="' + (cy + 3.8).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">' + (index + 1) + '</text>';
+    });
+    graph.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    graph.style.height = height + 'px';
+    graph.innerHTML = html + '<g id="labGraphLive"></g>';
+  }
+
+  function renderLiveGraph() {
+    const live = graph.querySelector('#labGraphLive');
+    if (!live || !geometry) return;
+    const curve = LAB_CURVES[mode];
+    const points = [];
+    for (let index = 0; index < curve.length; index += 1) {
+      if (curve[index][0] <= minute) points.push(curve[index]);
+    }
+    const temperature = models.labTemperature(mode, minute);
+    points.push([minute, temperature]);
+    const pointText = points.map(function (point) { return geometry.xOf(point[0]).toFixed(1) + ',' + geometry.yOf(point[1]).toFixed(1); }).join(' ');
+    live.innerHTML = (minute > 0 ? '<polyline points="' + pointText + '" fill="none" stroke="#0D47A1" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>' : '') +
+      '<circle cx="' + geometry.xOf(minute).toFixed(1) + '" cy="' + geometry.yOf(temperature).toFixed(1) + '" r="6" fill="#FFFFFF" stroke="#0D47A1" stroke-width="3.5"/>';
+  }
+
+  function renderScene(stage, temperature) {
+    const bottom = 188;
+    let contents = '';
+    let above = '';
+    let waterHeight = 0;
+    if (mode === 'heating') {
+      if (stage.index === 1) waterHeight = 70 * stage.fraction;
+      if (stage.index === 2) waterHeight = 70;
+      if (stage.index === 3) waterHeight = 70 - 28 * stage.fraction;
+    } else {
+      waterHeight = stage.index <= 1 ? 70 : 0;
+    }
+    const surface = bottom - waterHeight;
+    if (waterHeight > 0.5) {
+      contents += '<rect x="57" y="' + surface.toFixed(1) + '" width="106" height="' + (waterHeight + 2).toFixed(1) + '" fill="#BBDEFB"/><path d="M57 ' + surface.toFixed(1) + ' H163" stroke="#64B5F6" stroke-width="2.5"/>';
+    }
+    if (mode === 'heating' && stage.index <= 1) {
+      const meltFraction = stage.index === 0 ? 0 : stage.fraction;
+      const cubeCount = stage.index === 0 ? 5 : Math.max(meltFraction >= 0.995 ? 0 : 1, Math.round(5 * (1 - meltFraction)));
+      const size = 25 - 10 * meltFraction;
+      const rowOneY = Math.min(surface - size * 0.4, bottom - size);
+      const rowOne = [60, 86, 112];
+      const rowTwo = [73, 99];
+      for (let index = 0; index < Math.min(3, cubeCount); index += 1) contents += iceCubeSvg(rowOne[index] + (25 - size) / 2, rowOneY, size);
+      for (let index = 0; index < cubeCount - 3; index += 1) contents += iceCubeSvg(rowTwo[index] + (25 - size) / 2, rowOneY - size + 1, size);
+    }
+    if (mode === 'heating' && stage.index === 3) {
+      for (let index = 0; index < 9; index += 1) {
+        const phase = (minute * 1.9 + index * 0.37) % 1;
+        const x = 66 + (index * 29) % 66;
+        const y = bottom - 4 - phase * (waterHeight - 6);
+        contents += '<circle cx="' + x + '" cy="' + y.toFixed(1) + '" r="' + (2.5 + (index % 3)) + '" fill="#FFFFFF" stroke="#64B5F6" stroke-width="1.3"/>';
+      }
+      const drift = reducedMotion ? 0 : Math.sin(minute * 2.2) * 3;
+      above += '<g fill="#DDE5EA" stroke="#C3CFD6" stroke-width="1"><ellipse cx="' + (84 + drift).toFixed(1) + '" cy="44" rx="17" ry="9"/><ellipse cx="' + (108 - drift).toFixed(1) + '" cy="35" rx="19" ry="10"/><ellipse cx="' + (64 - drift).toFixed(1) + '" cy="33" rx="13" ry="8"/></g>' +
+        '<text x="92" y="16" font-size="9.5" font-weight="700" fill="#546E7A" text-anchor="middle">steam: tiny water droplets</text>';
+      contents += '<text x="97" y="92" font-size="9.5" fill="#546E7A" text-anchor="middle" font-weight="700">water vapour</text><text x="97" y="104" font-size="9" fill="#546E7A" text-anchor="middle">(cannot be seen)</text>';
+    }
+    if (mode === 'cooling' && stage.index >= 1) {
+      const iceHeight = stage.index === 1 ? 70 * stage.fraction : 70;
+      if (iceHeight > 0.5) {
+        contents += '<rect x="57" y="' + (bottom - 70).toFixed(1) + '" width="106" height="' + iceHeight.toFixed(1) + '" fill="#EAF5FE" stroke="#90CAF9" stroke-width="2"/>' +
+          '<path d="M68 ' + (bottom - 62) + ' l14 0 M68 ' + (bottom - 62) + ' l0 ' + Math.min(18, iceHeight - 8).toFixed(1) + '" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="' + (iceHeight > 14 ? 1 : 0) + '"/>';
+      }
+    }
+    const columnTop = 172 - (temperature + 30) / 150 * 130;
+    const thermometer = '<rect x="139" y="26" width="10" height="154" rx="5" fill="#FFFFFF" stroke="#90A4AE" stroke-width="1.5"/>' +
+      '<rect x="142" y="' + columnTop.toFixed(1) + '" width="4" height="' + (178 - columnTop).toFixed(1) + '" fill="#E53935"/>' +
+      '<circle cx="144" cy="179" r="7" fill="#E53935" stroke="#90A4AE" stroke-width="1.5"/>' +
+      '<path d="M149 146 h5 M149 59.3 h5" stroke="#78909C" stroke-width="1.5"/>' +
+      '<text x="156" y="149.500" font-size="9" fill="#5C5C5C">0</text><text x="156" y="62.800" font-size="9" fill="#5C5C5C">100</text>';
+    let surroundings = '';
+    if (mode === 'heating') {
+      surroundings = '<path d="M40 194 H180" stroke="#78909C" stroke-width="4" stroke-linecap="round"/>' +
+        '<path d="M52 194 L42 244 M168 194 L178 244" stroke="#90A4AE" stroke-width="4" stroke-linecap="round"/>' +
+        '<rect x="96" y="226" width="28" height="18" rx="3" fill="#B0BEC5"/>' +
+        '<path d="M110 198 C122 210 122 220 110 226 C98 220 98 210 110 198 Z" fill="#FFB74D"/><path d="M110 208 C116 214 116 221 110 225 C104 221 104 214 110 208 Z" fill="#FFE082"/>';
+    } else {
+      surroundings = '<rect x="10" y="6" width="200" height="238" rx="14" fill="#F1F8FE" stroke="#90CAF9" stroke-width="2.5"/>' +
+        '<path d="M22 194 H198" stroke="#90CAF9" stroke-width="3" stroke-linecap="round"/>' +
+        '<text x="24" y="26" font-size="11" font-weight="700" fill="#1565C0">freezer −20°C</text>' +
+        '<g stroke="#90CAF9" stroke-width="2" stroke-linecap="round"><path d="M34 214 v20 M24 224 h20 M27 217 l14 14 M41 217 l-14 14"/><path d="M186 214 v20 M176 224 h20 M179 217 l14 14 M193 217 l-14 14"/></g>';
+    }
+    scene.innerHTML = surroundings + above +
+      '<defs><clipPath id="labBeakerClip"><path d="M57 72 H163 V182 Q163 188 157 188 H63 Q57 188 57 182 Z"/></clipPath></defs>' +
+      '<g clip-path="url(#labBeakerClip)">' + contents + '</g>' +
+      '<path d="M50 70 Q55 70 55 76 V182 Q55 190 63 190 H157 Q165 190 165 182 V76 Q165 70 170 70" fill="none" stroke="#78909C" stroke-width="3" stroke-linecap="round"/>' +
+      thermometer;
+  }
+
+  function render() {
+    const text = LAB_TEXT[mode];
+    const stage = models.labStage(mode, minute);
+    const temperature = models.labTemperature(mode, minute);
+    temperatureText.textContent = formatTemperature(temperature);
+    stateText.textContent = text.states[stage.index];
+    timeValue.textContent = (Math.round(minute * 10) / 10).toFixed(1).replace('.0', '') + ' min';
+    timeSlider.value = String(minute);
+    timeSlider.setAttribute('aria-valuetext', timeValue.textContent + ', ' + formatTemperature(temperature) + ', ' + text.states[stage.index]);
+    Array.prototype.forEach.call(stageList.children, function (item, index) {
+      item.classList.toggle('is-current', minute > 0 && index === stage.index);
+    });
+    const newMessage = minute <= 0 ? text.intro : text.messages[stage.index];
+    if (message.dataset.shown !== mode + ':' + (minute <= 0 ? 'intro' : stage.index)) {
+      message.dataset.shown = mode + ':' + (minute <= 0 ? 'intro' : stage.index);
+      message.innerHTML = newMessage;
+    }
+    renderLiveGraph();
+    renderScene(stage, temperature);
+    if (playing) playButton.textContent = 'Pause';
+    else if (minute >= 18) playButton.textContent = 'Start again';
+    else if (minute > 0) playButton.textContent = 'Continue';
+    else playButton.textContent = text.start;
+  }
+
+  function stop() {
+    playing = false;
+    if (stepTimer) { window.clearInterval(stepTimer); stepTimer = null; }
+  }
+  function frame(now) {
+    if (!playing) return;
+    const elapsed = Math.min(0.1, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+    minute = Math.min(18, minute + elapsed * 1.5);
+    if (minute >= 18) stop();
+    render();
+    if (playing) window.requestAnimationFrame(frame);
+  }
+  function play() {
+    if (minute >= 18) minute = 0;
+    playing = true;
+    if (reducedMotion || !window.requestAnimationFrame) {
+      stepTimer = window.setInterval(function () {
+        minute = Math.min(18, Math.round((minute + 1) * 10) / 10);
+        if (minute >= 18) stop();
+        render();
+      }, 600);
+    } else {
+      lastFrameTime = performance.now();
+      window.requestAnimationFrame(frame);
+    }
+    render();
+  }
+  function setMode(newMode) {
+    stop();
+    mode = newMode;
+    minute = 0;
+    modeButtons.forEach(function (button) { button.setAttribute('aria-pressed', button.dataset.mode === mode ? 'true' : 'false'); });
+    title.textContent = LAB_TEXT[mode].title;
+    stageList.innerHTML = LAB_TEXT[mode].stages.map(function (stageText, index) {
+      return '<li><span class="stage-badge">' + (index + 1) + '</span><span>' + stageText + '</span></li>';
+    }).join('');
+    scene.setAttribute('aria-label', mode === 'heating' ? 'Beaker of ice being heated over a flame' : 'Beaker of water in a freezer');
+    buildStaticGraph();
+    render();
+  }
+
+  playButton.addEventListener('click', function () { if (playing) { stop(); render(); } else { play(); } });
+  resetButton.addEventListener('click', function () { stop(); minute = 0; render(); });
+  timeSlider.addEventListener('input', function () { stop(); minute = Number(timeSlider.value); render(); });
+  modeButtons.forEach(function (button) { button.addEventListener('click', function () { setMode(button.dataset.mode); }); });
+
+  let lastWidth = 0;
+  function handleResize() {
+    const width = graphWrap.clientWidth;
+    if (width && width !== lastWidth) { lastWidth = width; buildStaticGraph(); renderLiveGraph(); }
+  }
+  if (window.ResizeObserver) { new ResizeObserver(handleResize).observe(graphWrap); }
+  else { window.addEventListener('resize', handleResize); }
+
+  setMode('heating');
+  lastWidth = graphWrap.clientWidth;
+  window.ConceptApp.lab = { setMinute: function (value) { stop(); minute = Math.max(0, Math.min(18, value)); render(); }, getMinute: function () { return minute; } };
+}
+
+/* ============================================================
+   Section 4: kettle hotspots and boiling / evaporation sorter
+   ============================================================ */
+function startKettle() {
+  const scene = byId('kettleScene');
+  const questions = byId('kettleQuestions');
+  function hotspot(x, y, letter) {
+    return '<circle cx="' + x + '" cy="' + y + '" r="13" fill="#1A1A1A" stroke="#FFFFFF" stroke-width="2"/><text x="' + x + '" y="' + (y + 4.5) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">' + letter + '</text>';
+  }
+  scene.innerHTML =
+    '<rect x="40" y="238" width="230" height="16" rx="5" fill="#CFD8DC"/>' +
+    '<path d="M118 238 C126 226 126 222 118 214 M150 238 C160 224 160 220 150 210 M182 238 C190 226 190 222 182 214" fill="none" stroke="#FFB74D" stroke-width="5" stroke-linecap="round"/>' +
+    /* handle */
+    '<path d="M104 112 C104 52 206 52 206 112" fill="none" stroke="#78909C" stroke-width="8" stroke-linecap="round"/>' +
+    /* spout */
+    '<path d="M218 176 L262 112 L282 124 L238 204 Z" fill="#ECEFF1" stroke="#90A4AE" stroke-width="3" stroke-linejoin="round"/>' +
+    /* body */
+    '<defs><clipPath id="kettleBodyClip"><path d="M76 210 Q66 136 118 116 H192 Q244 136 234 210 Z"/></clipPath></defs>' +
+    '<path d="M76 210 Q66 136 118 116 H192 Q244 136 234 210 Z" fill="#F5F7F8"/>' +
+    '<g clip-path="url(#kettleBodyClip)"><rect x="60" y="150" width="190" height="70" fill="#BBDEFB"/><path d="M60 150 H250" stroke="#64B5F6" stroke-width="3"/>' +
+    '<g fill="#FFFFFF" stroke="#64B5F6" stroke-width="1.5"><circle cx="100" cy="190" r="6"/><circle cx="122" cy="168" r="4"/><circle cx="178" cy="172" r="5"/><circle cx="200" cy="194" r="6"/><circle cx="182" cy="200" r="3.5"/><circle cx="112" cy="204" r="3.5"/><circle cx="206" cy="164" r="3.5"/><circle cx="96" cy="164" r="3"/></g></g>' +
+    '<path d="M76 210 Q66 136 118 116 H192 Q244 136 234 210 Z" fill="none" stroke="#90A4AE" stroke-width="3" stroke-linejoin="round"/>' +
+    '<rect x="112" y="106" width="86" height="12" rx="6" fill="#B0BEC5"/><rect x="146" y="96" width="18" height="12" rx="5" fill="#78909C"/>' +
+    /* steam cloud: tiny water droplets */
+    '<g fill="#E1E8EC" stroke="#C3CFD6" stroke-width="1.2"><ellipse cx="262" cy="44" rx="26" ry="16"/><ellipse cx="292" cy="34" rx="28" ry="18"/><ellipse cx="300" cy="58" rx="24" ry="14"/><ellipse cx="240" cy="28" rx="18" ry="11"/></g>' +
+    /* invisible gap: dashed guide */
+    '<path d="M276 110 Q284 92 280 76" fill="none" stroke="#B0BEC5" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>' +
+    '<path d="M300 98 L286 96" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round"/>' +
+    hotspot(150, 186, 'A') + hotspot(314, 100, 'B') + hotspot(276, 44, 'C');
+
+  const OPTIONS = [['air', 'air'], ['vapour', 'water vapour (gas)'], ['droplets', 'tiny water droplets (liquid)']];
+  const ROWS = [
+    { letter: 'A', question: 'Inside the bubbles in the boiling water', answer: 'vapour',
+      right: 'The bubbles contain <strong>water vapour</strong>. During boiling, water changes into water vapour throughout the water, not only at the surface.',
+      wrong: { air: 'Not air. The bubbles come from the water itself as it changes state.', droplets: 'Tiny water droplets are liquid. Inside a bubble there is a gas.' } },
+    { letter: 'B', question: 'The clear space just outside the spout', answer: 'vapour',
+      right: 'Hot <strong>water vapour</strong> is rushing out here. Water vapour is a gas that cannot be seen, so this space looks empty.',
+      wrong: { air: 'Something is rushing out of the spout here. You just cannot see it.', droplets: 'Tiny water droplets can be seen, but this space looks clear.' } },
+    { letter: 'C', question: 'The white "steam" that you can see', answer: 'droplets',
+      right: 'The hot water vapour loses heat to the cooler surrounding air and <strong>condenses into tiny water droplets</strong>. These are liquid, so we can see them.',
+      wrong: { air: 'Air cannot be seen, but this white cloud can be seen.', vapour: 'Water vapour is a gas that cannot be seen. This white cloud can be seen, so it is not water vapour.' } }
+  ];
+  questions.innerHTML = ROWS.map(function (row, rowIndex) {
+    return '<div class="hotspot-row" data-row="' + rowIndex + '"><div class="hotspot-question"><span class="hotspot-letter">' + row.letter + '</span><span>' + row.question + '</span></div><div class="choice-chips">' +
+      OPTIONS.map(function (option) { return '<button type="button" class="choice-chip" data-option="' + option[0] + '">' + option[1] + '</button>'; }).join('') +
+      '</div><div class="hotspot-answer" aria-live="polite"></div></div>';
+  }).join('');
+  questions.addEventListener('click', function (event) {
+    const chip = event.target.closest('[data-option]');
+    if (!chip || chip.disabled) return;
+    const rowElement = chip.closest('[data-row]');
+    const row = ROWS[Number(rowElement.dataset.row)];
+    const answer = rowElement.querySelector('.hotspot-answer');
+    if (chip.dataset.option === row.answer) {
+      chip.classList.add('is-correct');
+      Array.prototype.forEach.call(rowElement.querySelectorAll('.choice-chip'), function (other) { other.disabled = true; });
+      answer.innerHTML = '✓ ' + row.right;
+    } else {
+      chip.classList.add('is-wrong');
+      chip.disabled = true;
+      shakeElement(chip);
+      answer.innerHTML = row.wrong[chip.dataset.option] + ' Try again.';
+    }
+  });
+}
+
+function startBoilSorter() {
+  createSorter(byId('boilSorter'), {
+    bins: [
+      { id: 'boiling', title: 'Boiling only' },
+      { id: 'both', title: 'Both' },
+      { id: 'evaporation', title: 'Evaporation only' }
+    ],
+    cards: [
+      { text: 'Happens only at 100°C', bin: 'boiling', why: 'Water boils only at its boiling point, 100°C.', hint: 'Think of a puddle drying up. Is the puddle at 100°C?' },
+      { text: 'Water changes into water vapour', bin: 'both', why: 'Both boiling and evaporation change liquid water into water vapour.', hint: 'What does a puddle change into when it dries? What does boiling water change into?' },
+      { text: 'Takes place only at the surface of the water', bin: 'evaporation', why: 'Evaporation takes place only at the surface of the water.', hint: 'In boiling, bubbles form everywhere in the water, not only at the surface.' },
+      { text: 'Bubbles form throughout the water', bin: 'boiling', why: 'In boiling, bubbles of water vapour form throughout the water.', hint: 'Do you see bubbles in a puddle that is drying up?' },
+      { text: 'Can happen at any temperature', bin: 'evaporation', why: 'Evaporation can take place at any temperature.', hint: 'Water boils at one fixed temperature only.' },
+      { text: 'Water gains heat', bin: 'both', why: 'Water must gain heat to change into water vapour, in boiling and in evaporation.', hint: 'Changing from a liquid to a gas always needs heat. Does that fit only one box?' },
+      { text: 'Wet clothes drying on a line', bin: 'evaporation', why: 'The water in the clothes evaporates. It never reaches 100°C.', hint: 'The clothes are nowhere near 100°C.' },
+      { text: 'Water bubbling in a kettle', bin: 'boiling', why: 'The bubbling water in the kettle is boiling at 100°C.', hint: 'Bubbles throughout the water tell you which process this is.' }
+    ],
+    doneText: 'All sorted! Compare boiling and evaporation in the table below.',
+    onDone: function () { byId('boilTable').hidden = false; }
+  });
+}
+
+/* ============================================================
+   Section 5: towel-drying race (fair test) and cooling by evaporation
+   ============================================================ */
+function startRace() {
+  const grid = byId('raceGrid');
+  const badge = byId('fairBadge');
+  const startButton = byId('raceStart');
+  const matchButton = byId('raceMatch');
+  const message = byId('raceMessage');
+  const VARIABLES = [
+    { key: 'temperature', label: 'Temperature of surroundings', short: 'temperature of the surroundings', values: ['20°C (cool)', '30°C (warm)', '40°C (hot)'], conclusion: 'The higher the temperature of the surroundings, the faster the water evaporates.' },
+    { key: 'wind', label: 'Wind', short: 'wind', values: ['no wind', 'gentle wind', 'strong wind'], conclusion: 'The stronger the wind, the faster the water evaporates.' },
+    { key: 'area', label: 'Exposed surface area', short: 'exposed surface area', values: ['small (folded twice)', 'medium (folded once)', 'large (spread out)'], conclusion: 'The larger the exposed surface area, the faster the water evaporates.' },
+    { key: 'humidity', label: 'Humidity', short: 'humidity', values: ['low (dry air)', 'medium', 'high (damp air)'], conclusion: 'The lower the humidity (the less water vapour in the air), the faster the water evaporates.' }
+  ];
+  const setups = {
+    A: { temperature: 1, wind: 0, area: 1, humidity: 1 },
+    B: { temperature: 1, wind: 2, area: 1, humidity: 1 }
+  };
+  const wetness = { A: 1, B: 1 };
+  let cancelRace = null;
+  let racing = false;
+
+  grid.innerHTML = ['A', 'B'].map(function (name) {
+    return '<div class="race-setup" data-setup="' + name + '"><div class="race-setup-title"><span>Towel ' + name + '</span><span class="race-time" data-role="time"></span></div>' +
+      '<svg class="race-scene" viewBox="0 0 260 130" role="img" aria-label="Towel ' + name + ' drying on a line"></svg>' +
+      '<div class="wet-bar" aria-hidden="true"><div class="wet-bar-fill"></div></div>' +
+      VARIABLES.map(function (variable) {
+        const inputId = 'race' + name + variable.key;
+        return '<div class="slider-group"><label class="slider-label" for="' + inputId + '" style="flex-wrap:wrap"><span>' + variable.label + '</span><span class="slider-value" data-value="' + variable.key + '"></span></label>' +
+          '<input type="range" id="' + inputId + '" min="0" max="2" step="1" data-key="' + variable.key + '" value="' + setups[name][variable.key] + '"></div>';
+      }).join('') + '</div>';
+  }).join('');
+
+  function mixColour(amount) {
+    /* amount 1 = soaking wet (blue), 0 = dry (cream) */
+    const wet = [100, 181, 246];
+    const dry = [250, 243, 224];
+    const channel = function (index) { return Math.round(dry[index] + (wet[index] - dry[index]) * amount); };
+    return 'rgb(' + channel(0) + ',' + channel(1) + ',' + channel(2) + ')';
+  }
+  function sceneHtml(setup, wetAmount, name) {
+    const background = ['#F1F7FD', '#FFF9EC', '#FFF0DC'][setup.temperature];
+    const sunRadius = [9, 13, 17][setup.temperature];
+    const towelWidth = [46, 86, 128][setup.area];
+    const towelLeft = 147 - towelWidth / 2;
+    let html = '<rect width="260" height="130" rx="8" fill="' + background + '"/>';
+    html += '<circle cx="30" cy="28" r="' + sunRadius + '" fill="#FFD54F"/><g stroke="#FFD54F" stroke-width="2.5" stroke-linecap="round">';
+    for (let ray = 0; ray < 8; ray += 1) {
+      const angle = ray * Math.PI / 4;
+      html += '<path d="M' + (30 + Math.cos(angle) * (sunRadius + 4)).toFixed(1) + ' ' + (28 + Math.sin(angle) * (sunRadius + 4)).toFixed(1) + ' L' + (30 + Math.cos(angle) * (sunRadius + 4 + sunRadius * 0.45)).toFixed(1) + ' ' + (28 + Math.sin(angle) * (sunRadius + 4 + sunRadius * 0.45)).toFixed(1) + '"/>';
+    }
+    html += '</g>';
+    /* humidity gauge: a drop outline that is more filled when the air holds more water vapour */
+    const fillTop = [33, 25, 12][setup.humidity];
+    html += '<defs><clipPath id="raceDropClip' + name + '"><rect x="224" y="' + fillTop + '" width="28" height="40"/></clipPath></defs>' +
+      '<path d="M238 8 C232 18 227 24 227 31 a11 11 0 0 0 22 0 C249 24 244 18 238 8 Z" fill="#64B5F6" clip-path="url(#raceDropClip' + name + ')"/>' +
+      '<path d="M238 8 C232 18 227 24 227 31 a11 11 0 0 0 22 0 C249 24 244 18 238 8 Z" fill="none" stroke="#1E88E5" stroke-width="2" stroke-linejoin="round"/>';
+    /* poles and line */
+    html += '<path d="M66 122 V44 M228 122 V44" stroke="#A1887F" stroke-width="5" stroke-linecap="round"/><path d="M66 50 H228" stroke="#8D6E63" stroke-width="2"/><path d="M8 123 H252" stroke="#D7CCC8" stroke-width="3" stroke-linecap="round"/>';
+    /* wind */
+    const windLines = [[], [[70, 22], [92, 26]], [[62, 26], [78, 30], [94, 26], [108, 22]]][setup.wind];
+    windLines.forEach(function (line) {
+      html += '<path d="M8 ' + line[0] + ' q8 -7 16 0 t16 0 h' + (line[1] - 26) + '" fill="none" stroke="#90A4AE" stroke-width="2.5" stroke-linecap="round"/>';
+    });
+    /* towel */
+    const skew = [0, -5, -11][setup.wind];
+    html += '<g transform="translate(' + towelLeft + ' 50) skewX(' + skew + ')">' +
+      '<rect x="0" y="0" width="' + towelWidth + '" height="62" rx="3" fill="' + mixColour(wetAmount) + '" stroke="#5C8FC0" stroke-width="2"/>';
+    const folds = [2, 1, 0][setup.area];
+    for (let fold = 1; fold <= folds; fold += 1) {
+      const foldX = towelWidth * fold / (folds + 1);
+      html += '<path d="M' + foldX.toFixed(1) + ' 2 V60" stroke="#5C8FC0" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    }
+    html += '<path d="M0 52 H' + towelWidth + '" stroke="#FFFFFF" stroke-width="2" opacity="0.7"/>';
+    if (wetAmount > 0.45) {
+      html += '<path d="M' + (towelWidth * 0.3).toFixed(1) + ' 66 q-3 5 0 7 q3 -2 0 -7 Z M' + (towelWidth * 0.7).toFixed(1) + ' 68 q-3 5 0 7 q3 -2 0 -7 Z" fill="#64B5F6"/>';
+    }
+    html += '</g>';
+    html += '<rect x="' + (towelLeft + 6).toFixed(1) + '" y="45" width="5" height="11" rx="2" fill="#8D6E63"/><rect x="' + (towelLeft + towelWidth - 11).toFixed(1) + '" y="45" width="5" height="11" rx="2" fill="#8D6E63"/>';
+    return html;
+  }
+
+  function setupElement(name) { return grid.querySelector('[data-setup="' + name + '"]'); }
+  function renderSetup(name) {
+    const element = setupElement(name);
+    const different = models.differentVariables(setups.A, setups.B);
+    element.querySelector('.race-scene').innerHTML = sceneHtml(setups[name], wetness[name], name);
+    element.querySelector('.wet-bar-fill').style.width = (wetness[name] * 100).toFixed(1) + '%';
+    VARIABLES.forEach(function (variable) {
+      const valueText = variable.values[setups[name][variable.key]];
+      const valueElement = element.querySelector('[data-value="' + variable.key + '"]');
+      valueElement.textContent = valueText;
+      valueElement.parentElement.classList.toggle('is-different', different.indexOf(variable.key) >= 0);
+      const input = element.querySelector('input[data-key="' + variable.key + '"]');
+      input.value = String(setups[name][variable.key]);
+      input.setAttribute('aria-valuetext', valueText);
+    });
+  }
+  function variableNames(keys) {
+    const names = keys.map(function (key) { return VARIABLES.filter(function (variable) { return variable.key === key; })[0].short; });
+    if (names.length <= 1) return names.join('');
+    return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  }
+  function renderBadge() {
+    const different = models.differentVariables(setups.A, setups.B);
+    if (different.length === 0) {
+      badge.className = 'fair-badge is-same';
+      badge.innerHTML = 'A and B are exactly the same. Change <strong>one</strong> variable for towel B.';
+    } else if (different.length === 1) {
+      badge.className = 'fair-badge is-fair';
+      badge.innerHTML = '✓ <strong>Fair test.</strong> Only the ' + variableNames(different) + ' is different. All the other variables are kept the same.';
+    } else {
+      badge.className = 'fair-badge is-unfair';
+      badge.innerHTML = '✕ <strong>Not a fair test.</strong> ' + different.length + ' variables are different: ' + variableNames(different) + '. Change only one variable.';
+    }
+  }
+  function resetRace() {
+    if (cancelRace) { cancelRace(); cancelRace = null; }
+    racing = false;
+    wetness.A = 1;
+    wetness.B = 1;
+    startButton.disabled = false;
+    startButton.textContent = 'Start the race';
+    message.hidden = true;
+    ['A', 'B'].forEach(function (name) { setupElement(name).querySelector('[data-role="time"]').textContent = ''; });
+  }
+  function renderAll() { renderSetup('A'); renderSetup('B'); renderBadge(); }
+
+  function finishRace(timeA, timeB) {
+    racing = false;
+    startButton.disabled = false;
+    startButton.textContent = 'Race again';
+    const different = models.differentVariables(setups.A, setups.B);
+    let text;
+    if (timeA === timeB) {
+      text = 'Both towels dried in <strong>' + timeA + ' min</strong>. ' + (different.length === 0 ? 'The two set-ups are the same, so nothing can be compared. Change one variable for towel B.' : 'More than one variable was changed, so this is not a fair test.');
+    } else {
+      const winner = timeA < timeB ? 'A' : 'B';
+      text = 'Towel <strong>' + winner + '</strong> dried first. Towel A took <strong>' + timeA + ' min</strong> and towel B took <strong>' + timeB + ' min</strong>. ';
+      if (different.length === 1) {
+        const variable = VARIABLES.filter(function (item) { return item.key === different[0]; })[0];
+        text += 'Only the ' + variable.short + ' was different, so we can conclude: <strong>' + variable.conclusion + '</strong>';
+      } else {
+        text += 'But ' + different.length + ' variables were different (' + variableNames(different) + '), so this is <strong>not a fair test</strong>. We cannot tell which variable made the water evaporate faster.';
+      }
+    }
+    message.innerHTML = text;
+    message.hidden = false;
+  }
+  function startRaceRun() {
+    resetRace();
+    const timeA = models.dryingTime(setups.A);
+    const timeB = models.dryingTime(setups.B);
+    const longest = Math.max(timeA, timeB);
+    racing = true;
+    startButton.disabled = true;
+    startButton.textContent = 'Drying ...';
+    const timeTextA = setupElement('A').querySelector('[data-role="time"]');
+    const timeTextB = setupElement('B').querySelector('[data-role="time"]');
+    cancelRace = animateValue(0, longest, 4500, function (simulatedMinute) {
+      wetness.A = Math.max(0, 1 - simulatedMinute / timeA);
+      wetness.B = Math.max(0, 1 - simulatedMinute / timeB);
+      timeTextA.textContent = wetness.A > 0 ? Math.round(simulatedMinute) + ' min' : 'Dry in ' + timeA + ' min ✓';
+      timeTextB.textContent = wetness.B > 0 ? Math.round(simulatedMinute) + ' min' : 'Dry in ' + timeB + ' min ✓';
+      renderSetup('A');
+      renderSetup('B');
+    }, function () {
+      cancelRace = null;
+      finishRace(timeA, timeB);
+    });
+  }
+
+  grid.addEventListener('input', function (event) {
+    const input = event.target.closest('input[data-key]');
+    if (!input) return;
+    const name = input.closest('[data-setup]').dataset.setup;
+    setups[name][input.dataset.key] = Number(input.value);
+    resetRace();
+    renderAll();
+  });
+  startButton.addEventListener('click', function () { if (!racing) startRaceRun(); });
+  matchButton.addEventListener('click', function () {
+    setups.B = { temperature: setups.A.temperature, wind: setups.A.wind, area: setups.A.area, humidity: setups.A.humidity };
+    resetRace();
+    renderAll();
+  });
+  renderAll();
+}
+
+function startCooling() {
+  const scene = byId('coolingScene');
+  const reading = byId('coolingReading');
+  const wetSwitch = byId('coolingWet');
+  const fanSwitch = byId('coolingFan');
+  const message = byId('coolingMessage');
+  let shownReading = 30;
+  let cancelTween = null;
+  const MESSAGES = {
+    'dry-off': 'The thermometer reads 30°C, the temperature of the room. Predict what each switch will do, then try it.',
+    'dry-on': '<strong>No change!</strong> The fan only blows air that is also at 30°C. There is no water to evaporate, so the bulb does not lose heat. (A fan helps to cool <em>you</em> because it makes the sweat on your skin evaporate faster.)',
+    'wet-off': '<strong>The reading drops to 27°C.</strong> The water in the cloth gains heat from the bulb and evaporates. The bulb loses heat, so it becomes cooler.',
+    'wet-on': '<strong>The reading drops further, to 25°C.</strong> The wind makes the water evaporate faster, so the bulb loses heat faster.'
+  };
+  function draw() {
+    const isWet = wetSwitch.checked;
+    const isFanOn = fanSwitch.checked;
+    const columnTop = 178 - (shownReading - 20) / 15 * 140;
+    let html = '<rect width="200" height="246" rx="12" fill="#FFFFFF" stroke="#E8E8E4"/>';
+    /* fan */
+    html += '<path d="M40 150 V214 M22 214 H58" stroke="#90A4AE" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="120" r="27" fill="#F5F7F8" stroke="#90A4AE" stroke-width="3"/>' +
+      '<g fill="' + (isFanOn ? '#64B5F6' : '#B0BEC5') + '"><ellipse cx="40" cy="106" rx="7" ry="12"/><ellipse cx="52" cy="127" rx="7" ry="12" transform="rotate(120 52 127)"/><ellipse cx="28" cy="127" rx="7" ry="12" transform="rotate(-120 28 127)"/></g><circle cx="40" cy="120" r="5" fill="#546E7A"/>';
+    if (isFanOn) {
+      html += '<g fill="none" stroke="#90A4AE" stroke-width="2.5" stroke-linecap="round"><path d="M74 100 q7 -6 14 0 t14 0"/><path d="M74 122 q7 -6 14 0 t14 0"/><path d="M74 144 q7 -6 14 0 t14 0"/></g>';
+    }
+    /* thermometer */
+    html += '<rect x="130" y="22" width="18" height="172" rx="9" fill="#FFFFFF" stroke="#90A4AE" stroke-width="2"/>' +
+      '<rect x="136" y="' + columnTop.toFixed(1) + '" width="6" height="' + (196 - columnTop).toFixed(1) + '" fill="#E53935"/>';
+    [20, 25, 30, 35].forEach(function (tick) {
+      const y = 178 - (tick - 20) / 15 * 140;
+      html += '<path d="M148 ' + y.toFixed(1) + ' h6" stroke="#78909C" stroke-width="1.5"/><text x="158" y="' + (y + 4).toFixed(1) + '" font-size="11" fill="#5C5C5C">' + tick + '</text>';
+    });
+    html += '<circle cx="139" cy="204" r="15" fill="#E53935" stroke="#90A4AE" stroke-width="2"/>';
+    if (isWet) {
+      html += '<rect x="118" y="184" width="42" height="42" rx="12" fill="#90CAF9" opacity="0.9" stroke="#42A5F5" stroke-width="2"/>' +
+        '<path d="M124 198 q5 -4 10 0 t10 0 t10 0 M124 212 q5 -4 10 0 t10 0 t10 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>' +
+        '<text x="139" y="237" text-anchor="middle" font-size="10" font-weight="700" fill="#1565C0">wet cloth</text>';
+    }
+    scene.innerHTML = html;
+  }
+  function update() {
+    const isWet = wetSwitch.checked;
+    const isFanOn = fanSwitch.checked;
+    const target = models.wetBulbReading(isWet, isFanOn);
+    message.innerHTML = MESSAGES[(isWet ? 'wet' : 'dry') + '-' + (isFanOn ? 'on' : 'off')];
+    if (cancelTween) cancelTween();
+    cancelTween = animateValue(shownReading, target, 900, function (value) {
+      shownReading = value;
+      reading.textContent = formatTemperature(value);
+      draw();
+    });
+    draw();
+  }
+  wetSwitch.addEventListener('change', update);
+  fanSwitch.addEventListener('change', update);
+  update();
+}
+
+/* ============================================================
+   Section 6: condensation
+   ============================================================ */
+function startGlass() {
+  const scene = byId('glassScene');
+  const slider = byId('glassSlider');
+  const valueText = byId('glassValue');
+  const message = byId('glassMessage');
+  /* droplet positions on the outer surface of the glass: [x, y, radius] */
+  const DROPLETS = [];
+  (function buildDroplets() {
+    /* nine droplets down each side of the glass, listed in a mixed order so that a few droplets are spread out */
+    const order = [4, 0, 7, 2, 5, 8, 1, 6, 3];
+    order.forEach(function (row, position) {
+      [0, 1].forEach(function (side) {
+        const y = 96 + row * 11.5 + (side === 0 ? 0 : 5);
+        const leftEdge = 105 + (y - 50) / 150 * 10;
+        const rightEdge = 195 - (y - 50) / 150 * 10;
+        const gap = 5 + (row % 2) * 1.5;
+        DROPLETS.push([side === 0 ? leftEdge - gap : rightEdge + gap, y, 2.6 + ((row + side + position) % 3) * 0.6]);
+      });
+    });
+  })();
+
+  function render() {
+    const temperature = Number(slider.value);
+    const amount = models.condensationAmount(temperature);
+    const visibleCount = Math.round(amount * DROPLETS.length);
+    valueText.textContent = formatTemperature(temperature);
+    slider.setAttribute('aria-valuetext', formatTemperature(temperature));
+    let html = '<rect x="0" y="200" width="300" height="12" rx="4" fill="#D7CCC8"/>';
+    html += '<text x="10" y="22" font-size="12" font-weight="700" fill="#5C5C5C">Air in the room: 30°C</text>';
+    if (amount >= 0.7) html += '<ellipse cx="150" cy="201" rx="' + (44 + amount * 14).toFixed(0) + '" ry="3.5" fill="#90CAF9"/>';
+    /* drink */
+    html += '<path d="M107.300 85 H192.700 L185 198 H115 Z" fill="#FFE0B2"/><path d="M107.300 85 H192.700" stroke="#FFB74D" stroke-width="2.5"/>';
+    if (temperature <= 10) html += iceCubeSvg(120, 76, 24) + iceCubeSvg(152, 80, 24);
+    html += '<path d="M105 50 L115 200 H185 L195 50" fill="none" stroke="#78909C" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    DROPLETS.forEach(function (droplet, index) {
+      html += '<ellipse class="droplet" cx="' + droplet[0].toFixed(1) + '" cy="' + droplet[1].toFixed(1) + '" rx="' + droplet[2].toFixed(1) + '" ry="' + (droplet[2] * 1.25).toFixed(1) + '" fill="#E3F2FD" stroke="#1E88E5" stroke-width="1.2" opacity="' + (index < visibleCount ? 1 : 0) + '"/>';
+    });
+    if (amount > 0) {
+      html += '<text x="48" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#546E7A">water vapour</text><text x="48" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#546E7A">in the air</text>' +
+        '<path d="M52 134 Q70 150 96 150 M88 144 L97 150 L88 156" fill="none" stroke="#78909C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 0"/>' +
+        '<text x="252" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#1565C0">tiny water</text><text x="252" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#1565C0">droplets</text>' +
+        '<path d="M244 134 Q230 148 206 150" fill="none" stroke="#1565C0" stroke-width="2" stroke-linecap="round"/>';
+    }
+    scene.innerHTML = html;
+    if (amount === 0) {
+      message.innerHTML = temperature >= 30
+        ? '<strong>No water droplets.</strong> The glass is at the same temperature as the surrounding air, so water vapour does not lose heat to it.'
+        : '<strong>No water droplets.</strong> The glass is only a little cooler than the surrounding air. The water vapour does not lose enough heat to condense.';
+    } else {
+      message.innerHTML = '<strong>Water droplets form on the outer surface of the glass.</strong> Water vapour in the surrounding air touches the cooler surface of the glass, loses heat and condenses into tiny water droplets.' + (amount >= 0.7 ? ' The colder the glass, the more droplets form.' : '');
+    }
+  }
+  slider.addEventListener('input', render);
+  render();
+}
+
+function startSoup() {
+  const scene = byId('soupScene');
+  const choices = byId('soupChoices');
+  const message = byId('soupMessage');
+  let revealed = false;
+  function render() {
+    let html = '<rect x="0" y="200" width="300" height="12" rx="4" fill="#D7CCC8"/>';
+    /* bowl and soup */
+    html += '<path d="M84 150 Q84 198 150 198 Q216 198 216 150 Z" fill="#FFFFFF" stroke="#90A4AE" stroke-width="3" stroke-linejoin="round"/>' +
+      '<ellipse cx="150" cy="150" rx="66" ry="9" fill="#FFCC80" stroke="#FFB74D" stroke-width="2"/>' +
+      '<text x="150" y="180" text-anchor="middle" font-size="11" font-weight="700" fill="#8D6E63">hot soup</text>';
+    /* glass cover */
+    html += '<path d="M48 198 V140 Q48 46 150 46 Q252 46 252 140 V198" fill="rgba(187,222,251,0.18)" stroke="#64B5F6" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<rect x="140" y="32" width="20" height="14" rx="6" fill="#64B5F6"/>' +
+      '<text x="262" y="28" text-anchor="end" font-size="11" font-weight="700" fill="#1565C0">cool glass cover</text>';
+    if (revealed) {
+      html += '<g fill="none" stroke="#EF5350" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M120 136 q-7 -10 0 -20 q7 -10 0 -20 M114 102 L120 95 L126 102"/><path d="M150 132 q-7 -10 0 -20 q7 -10 0 -20 M144 98 L150 91 L156 98"/><path d="M180 136 q-7 -10 0 -20 q7 -10 0 -20 M174 102 L180 95 L186 102"/></g>' +
+        '<text x="150" y="80" text-anchor="middle" font-size="10.5" font-weight="700" fill="#C62828">warm water vapour</text>';
+      [[60, 120], [58, 150], [66, 96], [80, 76], [100, 62], [124, 55], [176, 55], [200, 62], [220, 76], [234, 96], [242, 120], [242, 152], [60, 176], [240, 178]].forEach(function (point, index) {
+        html += '<ellipse cx="' + point[0] + '" cy="' + point[1] + '" rx="' + (3 + index % 2) + '" ry="' + (4 + index % 2) + '" fill="#E3F2FD" stroke="#1E88E5" stroke-width="1.3"/>';
+      });
+    }
+    scene.innerHTML = html;
+  }
+  choices.addEventListener('click', function (event) {
+    const chip = event.target.closest('[data-choice]');
+    if (!chip || chip.disabled) return;
+    if (chip.dataset.choice === 'inner') {
+      revealed = true;
+      chip.classList.add('is-correct');
+      Array.prototype.forEach.call(choices.children, function (other) { other.disabled = true; });
+      message.innerHTML = '✓ <strong>Correct.</strong> Water in the hot soup evaporates. The warm water vapour rises and touches the cooler <strong>inner surface</strong> of the cover. It loses heat and condenses into tiny water droplets.';
+      render();
+    } else {
+      chip.classList.add('is-wrong');
+      chip.disabled = true;
+      shakeElement(chip);
+      message.innerHTML = 'Not quite. Where does the warm water vapour come from? It comes from the hot soup, which is <strong>under</strong> the cover. Try again.';
+    }
+  });
+  render();
+}
+
+/* ============================================================
+   Section 7: water cycle
+   ============================================================ */
+function startCycle() {
+  const stage = byId('cycleStage');
+  const steps = byId('cycleSteps');
+  const playButton = byId('cyclePlay');
+  const sunSlider = byId('cycleSun');
+  const sunValue = byId('cycleSunValue');
+  const message = byId('cycleMessage');
+  const STEPS = [
+    { title: 'Evaporation', text: 'Water in the sea, rivers and lakes <strong>gains heat</strong> from the Sun and evaporates to form water vapour.' },
+    { title: 'Condensation', text: 'The water vapour rises. High up, the air is cooler. The water vapour <strong>loses heat</strong> and condenses into tiny water droplets, which form clouds.' },
+    { title: 'Rain', text: 'The tiny water droplets join to form bigger, heavier drops. They fall as rain.' },
+    { title: 'Back to the sea', text: 'Rainwater flows into rivers and back to the sea. The cycle starts again.' }
+  ];
+  const SUN_LEVELS = [
+    { name: 'weak', message: '<strong>Weak heat from the Sun.</strong> Water still evaporates, but slowly. Less water vapour rises, so fewer clouds form and less rain falls.' },
+    { name: 'medium', message: '<strong>The Sun heats the sea.</strong> Water evaporates, the water vapour rises and condenses into clouds, and rain falls. Tap a step to see where it happens.' },
+    { name: 'strong', message: '<strong>Strong heat from the Sun.</strong> Water gains heat faster, so it evaporates faster. More water vapour rises, so more clouds form and more rain falls.' }
+  ];
+  let focus = 0;
+  let playing = false;
+
+  function cloudHtml(cx, cy, scale, fill, stroke) {
+    const parts = [[-30, 6, 20], [-8, -8, 26], [20, -2, 22], [40, 8, 16], [4, 10, 24]];
+    return '<g transform="translate(' + cx + ' ' + cy + ') scale(' + scale + ')">' + parts.map(function (part) {
+      return '<circle cx="' + part[0] + '" cy="' + part[1] + '" r="' + part[2] + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3"/>';
+    }).join('') + parts.map(function (part) {
+      return '<circle cx="' + part[0] + '" cy="' + part[1] + '" r="' + (part[2] - 0.5) + '" fill="' + fill + '"/>';
+    }).join('') + '</g>';
+  }
+  function sceneSvg(level) {
+    const sunScale = [0.75, 0.9, 1.05][level];
+    const cloudScale = [0.78, 1, 1.2][level];
+    const arrowCount = level + 1;
+    const rainCount = [4, 8, 12][level];
+    let html = '<svg class="cycle-svg" viewBox="0 0 640 400" role="img" aria-label="Diagram of the water cycle: evaporation from the sea, condensation into clouds, rain, and water flowing back to the sea">';
+    html += '<rect width="640" height="400" fill="#F4FAFF"/>';
+    /* sun */
+    html += '<g transform="translate(580 58) scale(' + sunScale + ')"><circle r="30" fill="#FFD54F"/><g stroke="#FFD54F" stroke-width="5" stroke-linecap="round">';
+    for (let ray = 0; ray < 10; ray += 1) {
+      const angle = ray * Math.PI / 5;
+      html += '<path d="M' + (Math.cos(angle) * 38).toFixed(1) + ' ' + (Math.sin(angle) * 38).toFixed(1) + ' L' + (Math.cos(angle) * 50).toFixed(1) + ' ' + (Math.sin(angle) * 50).toFixed(1) + '"/>';
+    }
+    html += '</g></g>';
+    /* sea */
+    html += '<path d="M300 322 Q325 314 350 322 T400 322 T450 322 T500 322 T550 322 T600 322 T650 322 V400 H300 Z" fill="#BBDEFB"/>' +
+      '<path d="M380 350 q12 -7 24 0 t24 0 M470 372 q12 -7 24 0 t24 0 M550 346 q12 -7 24 0 t24 0" fill="none" stroke="#90CAF9" stroke-width="3" stroke-linecap="round"/>';
+    /* mountains and land */
+    html += '<path d="M0 310 L118 138 L190 228 L236 182 L352 320 L0 330 Z" fill="#C9D8C3"/><path d="M118 138 L96 170 L112 164 L122 176 L136 162 Z" fill="#FFFFFF" opacity="0.9"/>' +
+      '<path d="M0 400 V292 Q120 268 250 300 Q320 316 372 336 Q392 352 400 400 Z" fill="#DCEBD2"/>';
+    /* river */
+    html += '<path class="cycle-part part-4" d="M170 226 C188 252 214 262 232 284 C258 314 320 320 384 344" fill="none" stroke="#64B5F6" stroke-width="11" stroke-linecap="round"/>' +
+      '<path class="cycle-part part-4 cycle-flow" d="M170 226 C188 252 214 262 232 284 C258 314 320 320 384 344" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>' +
+      '<path class="cycle-part part-4" d="M352 322 L376 340 L348 344" fill="none" stroke="#0D47A1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>';
+    /* evaporation arrows */
+    [[480, 0], [430, 1], [530, 2]].forEach(function (arrow) {
+      if (arrow[1] >= arrowCount) return;
+      const x = arrow[0];
+      html += '<g class="cycle-part part-1"><path class="cycle-flow" d="M' + x + ' 312 q-14 -24 0 -46 q14 -24 0 -46 q-14 -24 0 -46 q10 -16 2 -30" fill="none" stroke="#E53935" stroke-width="4" stroke-linecap="round"/>' +
+        '<path d="M' + (x - 9) + ' 152 L' + (x + 2) + ' 138 L' + (x + 12) + ' 153" fill="none" stroke="#E53935" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>';
+    });
+    /* clouds: forming over the sea (2), raining over the land (3) */
+    html += '<g class="cycle-part part-2"><g class="cloud-drift">' + cloudHtml(455, 84, cloudScale, '#ECEFF1', '#B0BEC5') + '</g>' +
+      '<path d="M362 84 H272 M286 74 L272 84 L286 94" fill="none" stroke="#78909C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 0"/></g>';
+    html += '<g class="cycle-part part-3">' + cloudHtml(160, 74, cloudScale * 1.05, '#CFD8DC', '#90A4AE');
+    for (let drop = 0; drop < rainCount; drop += 1) {
+      const x = 112 + (drop * 37) % 104;
+      const y = 112 + (drop * 23) % 44;
+      html += '<path class="rain-drop" style="animation-delay:' + (-(drop * 0.17)).toFixed(2) + 's" d="M' + x + ' ' + y + ' l-5 15" stroke="#1E88E5" stroke-width="3.5" stroke-linecap="round"/>';
+    }
+    html += '</g></svg>';
+    return html;
+  }
+  function overlayHtml() {
+    return '<span class="cycle-label part-1" style="left:62%;top:86%"><b>1</b>Evaporation</span>' +
+      '<span class="cycle-label part-2" style="left:44%;top:2%"><b>2</b>Condensation</span>' +
+      '<span class="cycle-label part-3" style="left:35%;top:31%"><b>3</b>Rain</span>' +
+      '<span class="cycle-label part-4" style="left:8%;top:87%"><b>4</b>Back to the sea</span>' +
+      '<span class="cycle-tag" style="right:6.500%;top:29%">Sun</span>' +
+      '<span class="cycle-tag" style="left:2%;top:2%">clouds: tiny water droplets</span>' +
+      '<span class="cycle-tag" style="left:41%;top:66%">river</span>' +
+      '<span class="cycle-tag" style="right:3%;top:92%">sea</span>' +
+      '<span class="cycle-tag" style="right:35.500%;top:55%;color:#C62828">water vapour rises</span>';
+  }
+  function render() {
+    const level = Number(sunSlider.value) - 1;
+    stage.innerHTML = sceneSvg(level) + overlayHtml();
+    stage.dataset.focus = String(focus);
+    stage.style.setProperty('--flow-duration', ['2.2s', '1.4s', '0.8s'][level]);
+    stage.style.setProperty('--rain-duration', ['1.3s', '0.9s', '0.6s'][level]);
+    sunValue.textContent = SUN_LEVELS[level].name;
+    sunSlider.setAttribute('aria-valuetext', SUN_LEVELS[level].name);
+    message.innerHTML = focus ? '<strong>' + focus + '. ' + STEPS[focus - 1].title + '.</strong> ' + STEPS[focus - 1].text : SUN_LEVELS[level].message;
+    Array.prototype.forEach.call(steps.querySelectorAll('.cycle-step'), function (button, index) {
+      button.setAttribute('aria-pressed', focus === index + 1 ? 'true' : 'false');
+    });
+  }
+  function setPlaying(value) {
+    playing = value;
+    stage.classList.toggle('is-playing', playing);
+    playButton.textContent = playing ? 'Pause' : 'Play';
+  }
+  steps.innerHTML = STEPS.map(function (step, index) {
+    return '<li><button type="button" class="cycle-step" data-step="' + (index + 1) + '" aria-pressed="false"><b>' + (index + 1) + '</b><span><span class="cycle-step-title">' + step.title + '</span>' + step.text + '</span></button></li>';
+  }).join('');
+  steps.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-step]');
+    if (!button) return;
+    const step = Number(button.dataset.step);
+    focus = focus === step ? 0 : step;
+    render();
+  });
+  sunSlider.addEventListener('input', function () {
+    focus = 0;
+    render();
+    if (!reducedMotion && !playing) setPlaying(true);
+  });
+  playButton.addEventListener('click', function () { setPlaying(!playing); });
+  if (reducedMotion) playButton.hidden = true;
+  render();
+}
+
+function startOrderBuilder() {
+  const root = byId('orderBuilder');
+  const STEPS = [
+    'Water in the sea gains heat from the Sun and evaporates.',
+    'Water vapour rises, loses heat and condenses into tiny water droplets. Clouds form.',
+    'The water droplets join, become bigger and heavier, and fall as rain.',
+    'Rainwater flows into rivers and back to the sea.'
+  ];
+  const shownOrder = [2, 0, 3, 1];
+  let nextIndex = 0;
+  root.innerHTML = '<ol class="order-slots">' + STEPS.map(function () { return '<li>...</li>'; }).join('') + '</ol>' +
+    '<div class="sorter-pool" style="flex-direction:column">' + shownOrder.map(function (stepIndex) {
+      return '<button type="button" class="sort-card" data-step="' + stepIndex + '">' + STEPS[stepIndex] + '</button>';
+    }).join('') + '</div><p class="sorter-status" aria-live="polite"></p>';
+  const slots = root.querySelectorAll('.order-slots li');
+  const status = root.querySelector('.sorter-status');
+  const pool = root.querySelector('.sorter-pool');
+  pool.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-step]');
+    if (!button) return;
+    if (Number(button.dataset.step) === nextIndex) {
+      slots[nextIndex].textContent = STEPS[nextIndex];
+      slots[nextIndex].classList.add('is-filled');
+      button.remove();
+      nextIndex += 1;
+      if (nextIndex === STEPS.length) {
+        pool.hidden = true;
+        status.className = 'sorter-status is-good';
+        status.textContent = '✓ Correct order: evaporation, condensation, rain, then back to the sea. Then it all happens again.';
+      } else {
+        status.className = 'sorter-status is-good';
+        status.textContent = '✓ Yes. What happens next?';
+      }
+    } else {
+      status.className = 'sorter-status is-bad';
+      status.textContent = nextIndex === 0 ? 'Not yet. Start with the water in the sea.' : 'Not yet. Something else must happen before this step.';
+      shakeElement(button);
+    }
+  });
+}
+
+/* ============================================================
+   Section 8: water saver
+   ============================================================ */
+function startSaver() {
+  const list = byId('saverList');
+  const message = byId('saverMessage');
+  list.innerHTML = SAVER_HABITS.map(function (habit) {
+    return '<div class="switch-row"><span class="switch"><input type="checkbox" id="saver-' + habit.id + '" data-habit="' + habit.id + '" aria-labelledby="saver-text-' + habit.id + '"><span class="switch-track"></span></span>' +
+      '<span class="switch-text" id="saver-text-' + habit.id + '">' + habit.label + '<small>' + habit.detail + '</small></span>' +
+      '<span class="saver-litres" data-litres="' + habit.id + '"></span></div>';
+  }).join('');
+  function render() {
+    const habitsOn = Array.prototype.filter.call(list.querySelectorAll('input'), function (input) { return input.checked; }).map(function (input) { return input.dataset.habit; });
+    const before = models.waterUse([]);
+    const now = models.waterUse(habitsOn);
+    SAVER_HABITS.forEach(function (habit) {
+      const isOn = habitsOn.indexOf(habit.id) >= 0;
+      const litres = list.querySelector('[data-litres="' + habit.id + '"]');
+      litres.textContent = (isOn ? habit.after : habit.before) + ' L';
+      litres.style.color = isOn ? '#2E7D32' : '';
+    });
+    byId('saverBeforeValue').textContent = before + ' L';
+    byId('saverNowValue').textContent = now + ' L';
+    byId('saverNow').style.width = (now / before * 100).toFixed(1) + '%';
+    const saved = before - now;
+    if (saved === 0) {
+      message.innerHTML = 'No water saved yet. Switch on a habit to see how much water it saves.';
+    } else {
+      message.innerHTML = 'You save about <strong>' + saved + ' litres</strong> of water a day. That is about <strong>' + Math.round(saved / 1.5) + '</strong> big 1.5-litre bottles' + (habitsOn.length === SAVER_HABITS.length ? '. Small habits add up to a big saving!' : '.');
+    }
+  }
+  list.addEventListener('change', render);
+  render();
+}
+
+/* ============================================================
+   Quick checks, quiz, checklist, navigation
+   ============================================================ */
+const QUICK_CHECKS = {
+  'three-states': {
+    question: 'Which of these is water in the gaseous state?',
+    options: [
+      { text: 'The white mist above a cup of hot tea', feedback: 'We can see the mist, so it is made of tiny water droplets (liquid).' },
+      { text: 'Clouds in the sky', feedback: 'We can see clouds. They are made of tiny water droplets (liquid).' },
+      { text: 'Water vapour in the air', correct: true, feedback: 'Water vapour is a gas. It is all around us, but it cannot be seen.' },
+      { text: 'Frost in a freezer', feedback: 'Frost is ice, which is a solid.' }
+    ]
+  },
+  'heat-changes': {
+    question: 'A tray of water is put into a freezer. After a few hours it has become ice. What happened to the water?',
+    options: [
+      { text: 'It gained heat from the freezer and froze.', feedback: 'The freezer is colder than the water, so heat cannot flow from the freezer to the water.' },
+      { text: 'It lost heat to the colder freezer and froze.', correct: true, feedback: 'Heat flows from the warmer water to the colder freezer. Water freezes when it loses heat.' },
+      { text: 'It lost heat to the freezer and melted.', feedback: 'Changing from water to ice is called freezing, not melting.' },
+      { text: 'It gained coldness from the freezer.', feedback: 'There is no "coldness" that flows. Only heat flows, from a hotter place to a colder place.' }
+    ]
+  },
+  'heating-graph': {
+    question: 'A beaker of ice is being heated over a flame. The ice is at 0°C and is melting. What is true while the ice is melting?',
+    options: [
+      { text: 'The ice gains heat and its temperature rises.', feedback: 'Look at the flat part of the graph. Does the temperature change during melting?' },
+      { text: 'The ice gains heat, but its temperature stays at 0°C.', correct: true, feedback: 'The heat gained is used to change the ice into water, so the temperature stays at 0°C until all the ice has melted.' },
+      { text: 'The ice stops gaining heat, so its temperature stays at 0°C.', feedback: 'The flame is still on, so the ice is still gaining heat.' },
+      { text: 'The ice loses heat to the flame.', feedback: 'The flame is much hotter than the ice. Heat flows from the flame to the ice.' }
+    ]
+  },
+  'boiling-evaporation': {
+    question: 'A wet floor in an air-conditioned room at 22°C becomes dry after some time. Why?',
+    options: [
+      { text: 'The water boiled at 22°C.', feedback: 'Water boils only at 100°C.' },
+      { text: 'The water evaporated. Evaporation can take place at any temperature.', correct: true, feedback: 'The water gained heat from the surroundings and changed into water vapour at its surface.' },
+      { text: 'The water condensed.', feedback: 'Condensation is water vapour changing into water. Here, water is changing into water vapour.' },
+      { text: 'Water can only become water vapour at 100°C, so the water is still there.', feedback: 'The floor really is dry. Think about how puddles dry up.' }
+    ]
+  },
+  'evaporation': {
+    question: 'Why do you feel cold when you step out of a swimming pool?',
+    options: [
+      { text: 'The water on your skin gains heat from your body and evaporates, so your body loses heat.', correct: true, feedback: 'Evaporation causes cooling. A windy day makes you feel even colder because the water evaporates faster.' },
+      { text: 'The water on your skin loses heat to your body.', feedback: 'If your body gained heat, you would feel warmer, not colder.' },
+      { text: 'The water on your skin freezes.', feedback: 'Water freezes at 0°C. Your skin is much warmer than that.' },
+      { text: 'The wind gives coldness to your skin.', feedback: 'Coldness does not flow. Think about which way the heat moves.' }
+    ]
+  },
+  'condensation': {
+    question: 'After a hot shower, the bathroom mirror turns misty. Why?',
+    options: [
+      { text: 'Water from the shower splashes onto the mirror.', feedback: 'The mist forms evenly all over the mirror, even far from the shower.' },
+      { text: 'Water vapour gains heat from the mirror and evaporates.', feedback: 'Water vapour is already a gas, so it cannot evaporate. And the mirror is cooler, not hotter.' },
+      { text: 'Warm water vapour from the hot shower touches the cooler mirror, loses heat and condenses into tiny water droplets.', correct: true, feedback: 'You named the source of the water vapour, the cooler surface, and what happens: it loses heat and condenses.' },
+      { text: 'Cold air from the mirror changes into water.', feedback: 'Air does not change into water. The droplets come from water vapour.' }
+    ]
+  },
+  'water-cycle': {
+    question: 'How are clouds formed?',
+    options: [
+      { text: 'Water vapour rises, gains heat and evaporates into clouds.', feedback: 'Water vapour is already a gas. High in the sky the air is cooler, so it loses heat.' },
+      { text: 'Water vapour rises, loses heat in the cooler air and condenses into tiny water droplets.', correct: true, feedback: 'Clouds are made of many tiny water droplets.' },
+      { text: 'Water in the sea boils and turns into clouds.', feedback: 'The sea never reaches 100°C. Water leaves the sea by evaporation.' },
+      { text: 'Clouds are water vapour that we can see.', feedback: 'Water vapour cannot be seen. Clouds can be seen, so they are not water vapour.' }
+    ]
+  },
+  'water-matters': {
+    question: 'The water cycle keeps bringing us rain. Why must we still conserve water?',
+    options: [
+      { text: 'Only a small part of the Earth’s water is fresh water that we can use.', correct: true, feedback: 'Most of the Earth’s water is salty sea water, so we must use fresh water wisely.' },
+      { text: 'The water cycle will stop if we use too much water.', feedback: 'The water cycle is driven by heat from the Sun. It does not stop.' },
+      { text: 'Rain is not made of water.', feedback: 'Rain is water that has condensed from water vapour.' },
+      { text: 'Water that we use at home disappears forever.', feedback: 'Used water is not destroyed. It can be treated, and water also returns through the water cycle.' }
+    ]
+  }
+};
+
+const QUIZ_ITEMS = [
+  { question: 'In which process does water <u>lose</u> heat?', options: ['Melting', 'Boiling', 'Evaporation', 'Condensation'], answer: 3,
+    explain: 'In condensation, water vapour loses heat and changes into water. Melting, boiling and evaporation all need heat to be gained.' },
+  { question: 'Ice is heated until it becomes boiling water. A graph of temperature against time shows a flat line at 100°C. What is happening during this flat part?', options: ['The heater has been switched off.', 'The water is boiling. It is gaining heat, but its temperature stays the same.', 'The water is freezing.', 'The water has stopped gaining heat.'], answer: 1,
+    explain: 'During boiling, the temperature stays at 100°C. The heat gained is used to change the water into water vapour.' },
+  { question: 'A cold can of drink is taken out of the refrigerator. Soon, water droplets form on the outside of the can. Where does this water come from?', options: ['The drink leaks through the can.', 'Water vapour in the surrounding air condenses on the cold can.', 'The cold can melts a little.', 'Cold air changes into water.'], answer: 1,
+    explain: 'Water vapour in the surrounding air touches the cooler surface of the can, loses heat and condenses into tiny water droplets.' },
+  { question: 'The white "steam" that you see above a bowl of hot noodles is', options: ['water vapour, a gas', 'smoke', 'tiny water droplets, a liquid', 'hot air'], answer: 2,
+    explain: 'Water vapour cannot be seen. The white "steam" is tiny water droplets, formed when water vapour loses heat to the cooler air and condenses.' },
+  { question: 'Which statement about evaporation is correct?', options: ['It takes place only at 100°C.', 'It takes place throughout the water.', 'It takes place at the surface of the water, at any temperature.', 'Water loses heat when it evaporates.'], answer: 2,
+    explain: 'Evaporation takes place only at the surface of the water and at any temperature. Water gains heat when it evaporates.' },
+  { question: 'A wet towel dries faster when it is spread out than when it is folded. Why?', options: ['The spread-out towel has a larger exposed surface area.', 'The spread-out towel holds less water.', 'The spread-out towel is at a higher temperature.', 'The air is more humid around the spread-out towel.'], answer: 0,
+    explain: 'The larger the exposed surface area, the more water is in contact with the air, and the faster the water evaporates.' },
+  { question: 'What is inside the bubbles that form in boiling water?', options: ['Air', 'Water vapour', 'Tiny water droplets', 'Nothing'], answer: 1,
+    explain: 'During boiling, water changes into water vapour throughout the water. The bubbles contain water vapour.' },
+  { question: 'On a hot day, you sweat. How does sweating help to keep your body cool?', options: ['Sweat is cold water from inside the body.', 'Sweat gains heat from your body and evaporates, so your body loses heat.', 'Sweat loses heat to your body.', 'Sweat stops heat from the Sun reaching your skin.'], answer: 1,
+    explain: 'Evaporation causes cooling. The sweat gains heat from your skin as it evaporates, so your body loses heat.' },
+  { question: 'Ravi wants to find out how <u>wind</u> affects the rate of evaporation. Which two set-ups should he compare?' +
+      '<table class="mini-table" style="margin-top:12px"><tr><th>Set-up</th><th>Temperature</th><th>Wind</th><th>Exposed surface area</th></tr>' +
+      '<tr><td>P</td><td>30°C</td><td>no wind</td><td>large</td></tr><tr><td>Q</td><td>30°C</td><td>strong wind</td><td>large</td></tr>' +
+      '<tr><td>R</td><td>35°C</td><td>strong wind</td><td>small</td></tr><tr><td>S</td><td>35°C</td><td>no wind</td><td>large</td></tr></table>',
+    options: ['P and Q', 'P and R', 'Q and R', 'P and S'], answer: 0,
+    explain: 'In a fair test, only one variable is changed. P and Q differ only in wind. (P and S would test temperature instead.)' },
+  { question: 'Which shows the correct order of the water cycle, starting with water in the sea?', options: ['condensation → evaporation → rain', 'evaporation → rain → condensation', 'evaporation → condensation → rain', 'rain → condensation → evaporation'], answer: 2,
+    explain: 'Water evaporates from the sea, the water vapour condenses into tiny water droplets that form clouds, and the water falls as rain.' }
+];
+
+const CHECKLIST_ITEMS = [
+  'name the three states of water and say which one cannot be seen.',
+  'say whether heat is gained or lost in melting, freezing, boiling, evaporation and condensation.',
+  'explain why a temperature-time graph has flat parts at 0°C and 100°C.',
+  'give two differences between boiling and evaporation.',
+  'name four factors that affect the rate of evaporation.',
+  'explain condensation using the words "loses heat" and "cooler surface".',
+  'describe the water cycle and say why it is important.'
+];
+
+function startQuickChecks() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-quick-check]'), function (container) {
+    const sectionId = container.dataset.quickCheck;
+    const config = QUICK_CHECKS[sectionId];
+    if (!config) return;
+    startWidget('quick-check:' + sectionId, function () {
+      renderQuickCheck(container, config, function () { markSectionDone(sectionId); });
+    });
+  });
+}
+
+function startQuiz() {
+  const list = byId('quizList');
+  const result = byId('quizResult');
+  const scoreText = byId('quizScore');
+  const comment = byId('quizComment');
+  const letters = ['A', 'B', 'C', 'D'];
+  let answered = 0;
+  let score = 0;
+
+  function build() {
+    answered = 0;
+    score = 0;
+    result.hidden = true;
+    list.innerHTML = QUIZ_ITEMS.map(function (item, itemIndex) {
+      return '<div class="quiz-item" data-item="' + itemIndex + '"><div class="quiz-number">Question ' + (itemIndex + 1) + ' of ' + QUIZ_ITEMS.length + '</div>' +
+        '<div class="question-text">' + item.question + '</div><div class="option-list">' + item.options.map(function (option, optionIndex) {
+          return '<button class="option-button" type="button" data-option="' + optionIndex + '"><span class="option-letter">' + letters[optionIndex] + '</span><span>' + option + '</span></button>';
+        }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div></div>';
+    }).join('');
+  }
+  list.addEventListener('click', function (event) {
+    const button = event.target.closest('.option-button');
+    if (!button || button.disabled) return;
+    const itemElement = button.closest('[data-item]');
+    const item = QUIZ_ITEMS[Number(itemElement.dataset.item)];
+    const chosen = Number(button.dataset.option);
+    const buttons = itemElement.querySelectorAll('.option-button');
+    Array.prototype.forEach.call(buttons, function (other) { other.disabled = true; });
+    buttons[item.answer].classList.add('is-correct');
+    const isRight = chosen === item.answer;
+    if (isRight) { score += 1; } else { button.classList.add('is-wrong'); shakeElement(button); }
+    itemElement.querySelector('.feedback-slot').innerHTML = feedbackHtml(isRight, (isRight ? '<strong>Correct!</strong> ' : '<strong>The answer is ' + letters[item.answer] + '.</strong> ') + item.explain);
+    answered += 1;
+    if (answered === QUIZ_ITEMS.length) {
+      scoreText.textContent = score + ' / ' + QUIZ_ITEMS.length;
+      comment.textContent = score === QUIZ_ITEMS.length ? 'Full marks! You really know your changes of state.' : (score >= 7 ? 'Well done. Read the explanations for the ones you missed.' : 'Good effort. Go back to the sections for the questions you missed, then try again.');
+      result.hidden = false;
+      if (progress.quizBest === null || score > progress.quizBest) progress.quizBest = score;
+      markSectionDone('check-yourself');
+      saveProgress();
+    }
+  });
+  byId('quizRetry').addEventListener('click', function () {
+    build();
+    const section = byId('check-yourself');
+    if (section && section.scrollIntoView) section.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  });
+  build();
+}
+
+function startChecklist() {
+  const list = byId('checklist');
+  list.innerHTML = CHECKLIST_ITEMS.map(function (text, index) {
+    const checked = progress.checklist.indexOf(index) >= 0;
+    return '<li><label><input type="checkbox" data-check="' + index + '"' + (checked ? ' checked' : '') + '><span>I can ' + escapeHtml(text) + '</span></label></li>';
+  }).join('');
+  list.addEventListener('change', function () {
+    progress.checklist = Array.prototype.filter.call(list.querySelectorAll('input'), function (input) { return input.checked; }).map(function (input) { return Number(input.dataset.check); });
+    saveProgress();
+    if (progress.checklist.length === CHECKLIST_ITEMS.length) markSectionDone('summary');
+  });
+}
+
+function startNavigation() {
+  const nav = byId('sectionNav');
+  const chips = {};
+  Array.prototype.forEach.call(nav.querySelectorAll('[data-nav]'), function (chip) { chips[chip.dataset.nav] = chip; });
+  function setActive(sectionId) {
+    Object.keys(chips).forEach(function (id) {
+      const isActive = id === sectionId;
+      chips[id].classList.toggle('is-active', isActive);
+      if (isActive) {
+        chips[id].setAttribute('aria-current', 'true');
+        const target = chips[id].offsetLeft - (nav.clientWidth - chips[id].offsetWidth) / 2;
+        if (nav.scrollTo) nav.scrollTo({ left: Math.max(0, target), behavior: reducedMotion ? 'auto' : 'smooth' });
+        else nav.scrollLeft = Math.max(0, target);
+      } else {
+        chips[id].removeAttribute('aria-current');
+      }
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { if (entry.isIntersecting) setActive(entry.target.id); });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    SECTION_IDS.forEach(function (sectionId) { const section = byId(sectionId); if (section) observer.observe(section); });
+  }
+  byId('printButton').addEventListener('click', function () { window.print(); });
+}
+
+/* ============================================================
+   Start everything
+   ============================================================ */
+function startApp() {
+  loadProgress();
+  startWidget('progress', refreshProgress);
+  startWidget('navigation', startNavigation);
+  startWidget('state-switcher', startStateSwitcher);
+  startWidget('state-sorter', startStateSorter);
+  startWidget('state-map-builder', startStateMapBuilder);
+  startWidget('heating-lab', startHeatingLab);
+  startWidget('kettle', startKettle);
+  startWidget('boil-sorter', startBoilSorter);
+  startWidget('evaporation-race', startRace);
+  startWidget('cooling', startCooling);
+  startWidget('cold-glass', startGlass);
+  startWidget('hot-soup', startSoup);
+  startWidget('water-cycle', startCycle);
+  startWidget('order-builder', startOrderBuilder);
+  startWidget('water-saver', startSaver);
+  startWidget('quick-checks', startQuickChecks);
+  startWidget('quiz', startQuiz);
+  startWidget('summary-map', startSummaryMap);
+  startWidget('checklist', startChecklist);
+  startWidget('hash-jump', jumpToHash);
+}
+function jumpToHash() {
+  const sectionId = decodeURIComponent((window.location.hash || '').slice(1));
+  if (SECTION_IDS.indexOf(sectionId) < 0) return;
+  const target = byId(sectionId);
+  const jump = function () { try { target.scrollIntoView({ behavior: 'instant', block: 'start' }); } catch (error) { target.scrollIntoView(true); } };
+  jump();
+  if (window.requestAnimationFrame) window.requestAnimationFrame(jump);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startApp);
+else startApp();
+})();
+</script>
+</body>
+</html>
