@@ -1,0 +1,112 @@
+{
+  "slug": "human-reproduction",
+  "level": "P5",
+  "title": "Reproduction in Humans",
+  "cerTopic": "Human Reproduction",
+  "tagline": "How one sperm and one egg become a new person who takes after both parents.",
+  "notes": [
+    {
+      "heading": "Why humans reproduce",
+      "points": [
+        "Humans **reproduce** to ensure the **continuity of their kind**.",
+        "Without reproduction, there would be no young to replace those who die, and humans would **die out**."
+      ],
+      "inApp": "Switch reproduction off in the village simulator and move ahead 25 years at a time."
+    },
+    {
+      "heading": "The reproductive cells: sperm and egg",
+      "points": [
+        "The **sperm** is the **male reproductive cell**. It is tiny and has a **tail** for swimming.",
+        "The **egg** is the **female reproductive cell**. It is **much larger** than a sperm and cannot swim.",
+        "Both cells have a **nucleus** that contains **genetic information**."
+      ],
+      "inApp": "Open the real size comparison, then sort the ten cards into sperm, egg or both."
+    },
+    {
+      "heading": "The reproductive organs",
+      "points": [
+        "**Testes** (male reproductive system) produce **sperm**.",
+        "**Ovaries** (female reproductive system) produce **eggs**.",
+        "The **womb** is where the **fertilised egg develops** into a baby.",
+        "Testes, ovaries and the womb are **organs**. Sperm and eggs are **cells**."
+      ],
+      "inApp": "Tap each part of the two diagrams, then match the five jobs to their names."
+    },
+    {
+      "heading": "Fertilisation",
+      "points": [
+        "**Fertilisation** is the **fusion of a sperm with an egg**.",
+        "It takes place in the **female reproductive system** and forms a **fertilised egg**.",
+        "Many sperm swim towards the egg, but only **one sperm** fuses with it."
+      ],
+      "inApp": "Make a prediction, then step through the five stages from egg release to the womb."
+    },
+    {
+      "heading": "Development in the womb",
+      "points": [
+        "The fertilised egg divides, moves into the **womb** and develops into a **foetus**.",
+        "After about **9 months**, a baby is born.",
+        "A baby develops in the womb, **not in the stomach**."
+      ],
+      "inApp": "Drag the slider from Day 1 to Month 9 and watch the length change."
+    },
+    {
+      "heading": "Inheriting characteristics",
+      "points": [
+        "The fertilised egg has **genetic information from both parents**: half from the sperm and half from the egg.",
+        "So the young **inherit characteristics from both parents**, such as dimples, eye colour and shape of earlobes.",
+        "A scar, pierced ears and the languages you speak are **not inherited**."
+      ],
+      "inApp": "Choose each parent's traits in the trait mixer and make several children."
+    },
+    {
+      "heading": "Flowering plants and life stages",
+      "points": [
+        "In both humans and flowering plants, a **male reproductive cell fuses with a female reproductive cell**. This is fertilisation.",
+        "In plants the male cell is in the **pollen grain** and the egg cell is in the **ovule**. The fertilised ovule develops into a **seed**.",
+        "Only flowering plants need **pollination** before fertilisation.",
+        "Humans develop from baby to child to adolescent to **adult**. Adults are able to reproduce."
+      ],
+      "inApp": "Build the comparison table, then put the five life stages in order."
+    }
+  ],
+  "keywords": [
+    { "term": "reproduce", "meaning": "To produce young of the same kind." },
+    { "term": "reproductive cells", "meaning": "Special cells, the sperm and the egg, that fuse to start a new life." },
+    { "term": "sperm", "meaning": "The male reproductive cell. It is tiny and has a tail for swimming." },
+    { "term": "egg", "meaning": "The female reproductive cell. It is much larger than a sperm." },
+    { "term": "testes", "meaning": "Organs in the male reproductive system that produce sperm." },
+    { "term": "ovaries", "meaning": "Organs in the female reproductive system that produce eggs." },
+    { "term": "womb", "meaning": "The organ where the fertilised egg develops into a baby. Also called the uterus." },
+    { "term": "fertilisation", "meaning": "The fusion of a male reproductive cell with a female reproductive cell." },
+    { "term": "fertilised egg", "meaning": "The cell formed when a sperm fuses with an egg." },
+    { "term": "foetus", "meaning": "A developing baby in the womb, before it is born." },
+    { "term": "nucleus", "meaning": "The part of a cell that contains genetic information." },
+    { "term": "genetic information", "meaning": "Instructions in the nucleus that decide characteristics such as eye colour." },
+    { "term": "inherit", "meaning": "To receive characteristics from your parents." },
+    { "term": "characteristics", "meaning": "Features such as dimples, eye colour and shape of earlobes. Also called traits." },
+    { "term": "pollen grain", "meaning": "The part of a flower that contains the male reproductive cell." },
+    { "term": "ovule", "meaning": "The part of a flower that contains the egg cell. It develops into a seed after fertilisation." }
+  ],
+  "recall": [
+    { "sentence": "Humans ____ to ensure the continuity of their kind.", "answer": "reproduce" },
+    { "sentence": "In humans, the male reproductive cell, which has a tail for swimming, is the ____.", "answer": "sperm" },
+    { "sentence": "In humans, the female reproductive cell, which is much larger than a sperm, is the ____.", "answer": "egg" },
+    { "sentence": "The sperm and the egg are called ____ because they fuse to start a new life.", "answer": "reproductive cells" },
+    { "sentence": "Sperm are produced by the ____ in the male reproductive system.", "answer": "testes" },
+    { "sentence": "Eggs are produced by the ____ in the female reproductive system.", "answer": "ovaries" },
+    { "sentence": "The fusion of a sperm with an egg is called ____.", "answer": "fertilisation" },
+    { "sentence": "When a sperm fuses with an egg, a ____ is formed.", "answer": "fertilised egg" },
+    { "sentence": "The fertilised egg develops into a baby in the mother's ____.", "answer": "womb" },
+    { "sentence": "A developing baby in the womb is called a ____.", "answer": "foetus" },
+    { "sentence": "Genetic information is found in the ____ of the sperm and of the egg.", "answer": "nucleus" },
+    { "sentence": "The young look like both parents because they ____ characteristics from both of them.", "answer": "inherit" },
+    { "sentence": "Dimples, eye colour and the shape of earlobes are ____ that are passed from parents to their young.", "answer": "characteristics" },
+    { "sentence": "In a flowering plant, the male reproductive cell is found in the ____.", "answer": "pollen grain" },
+    { "sentence": "In a flowering plant, the egg cell is found in the ____, which develops into a seed after fertilisation.", "answer": "ovule" }
+  ],
+  "shots": {
+    "1": "The male and female reproductive systems: testes produce sperm, ovaries produce eggs, and the womb is where the fertilised egg develops.",
+    "2": "From two cells to a baby: an egg is released, sperm swim to it, one sperm fuses with the egg (fertilisation), and the fertilised egg develops in the womb."
+  }
+}

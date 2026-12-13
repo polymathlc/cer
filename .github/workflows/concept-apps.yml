@@ -1,0 +1,29 @@
+name: Science concept apps
+on:
+  pull_request:
+    paths: ['concepts/**', 'tools/concept-apps-browser.mjs', '.github/workflows/concept-apps.yml']
+  push:
+    branches: [main]
+    paths: ['concepts/**', 'tools/concept-apps-browser.mjs', '.github/workflows/concept-apps.yml']
+permissions:
+  contents: read
+jobs:
+  concepts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Load every concept app at desktop and phone widths
+        run: node tools/concept-apps-browser.mjs
+        env:
+          CONCEPT_SCREENSHOTS: artifacts/concepts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: concept-app-shots
+          path: artifacts/concepts
+          if-no-files-found: ignore

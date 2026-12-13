@@ -1,0 +1,3154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Respiratory Systems in Humans and Plants · P5 Science · Polymath Learning Centre</title>
+<meta name="description" content="An interactive P5 Science concept app: how humans, fish, insects and plants take in oxygen and give out carbon dioxide.">
+<style>
+:root {
+  /* Surface and background */
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+
+  /* Text */
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --text-inverse: #FFFFFF;
+
+  /* Accent: Science blue */
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-deep: #1565C0;
+  --accent-bg: #E3F2FD;
+
+  /* Gas colours, used the same way in every widget */
+  --gas-oxygen: #1E88E5;
+  --gas-oxygen-soft: #BBDEFB;
+  --gas-carbon: #F57C00;
+  --gas-carbon-soft: #FFE0B2;
+  --gas-nitrogen: #B0BEC5;
+  --gas-other: #4DB6AC;
+
+  /* Feedback */
+  --good: #2E7D32;
+  --good-bg: #E8F5E9;
+  --good-border: #A5D6A7;
+  --bad: #C62828;
+  --bad-bg: #FFEBEE;
+  --bad-border: #EF9A9A;
+  --note-bg: #FFF8E1;
+  --note-border: #F2C94C;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Type */
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', 'Segoe UI', sans-serif;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+input, button, select, textarea { font-family: inherit; }
+svg { display: block; max-width: 100%; height: auto; }
+svg text { font-family: var(--font-family); }
+
+.skip-link {
+  position: absolute; left: -9999px; top: 0;
+  background: var(--text-primary); color: var(--text-inverse);
+  padding: 10px 16px; border-radius: 0 0 var(--radius-md) 0; z-index: 50;
+}
+.skip-link:focus { left: 0; }
+
+/* ---------- Header ---------- */
+.polymath-header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
+  padding: 14px var(--space-lg);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+}
+.brand-label {
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-secondary);
+  display: flex; align-items: center; gap: 10px;
+}
+.brand-mark {
+  width: 26px; height: 26px; border-radius: 8px; background: var(--accent-light);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; font-weight: 700; color: var(--accent-deep); letter-spacing: 0; flex: none;
+}
+.print-button {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle);
+  background: var(--bg-primary); color: var(--text-secondary); cursor: pointer; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--transition-base), transform var(--transition-base), background var(--transition-base);
+}
+.print-button:hover { background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+
+.page { width: 100%; max-width: 908px; margin: 0 auto; padding: 0 var(--space-lg) var(--space-2xl); }
+
+.hero { text-align: center; padding: var(--space-xl) 0 var(--space-lg); animation: heroIn 0.5s ease both; }
+@keyframes heroIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hero-level {
+  display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--accent-deep); background: var(--accent-bg); padding: 5px 14px; border-radius: var(--radius-full);
+  margin-bottom: var(--space-md);
+}
+.page-title { font-size: 2.1rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-bottom: var(--space-sm); }
+.page-subtitle { font-size: 1.1rem; color: var(--text-secondary); max-width: 620px; margin: 0 auto var(--space-lg); }
+
+.progress-wrap { max-width: 420px; margin: 0 auto; }
+.progress-track { height: 8px; border-radius: var(--radius-full); background: var(--bg-tertiary); overflow: hidden; }
+.progress-fill { height: 100%; width: 0%; border-radius: var(--radius-full); background: var(--accent-base); transition: width 0.5s ease; }
+.progress-text { margin-top: 8px; font-size: 0.85rem; color: var(--text-tertiary); }
+
+/* ---------- Section nav chips ---------- */
+.section-nav { margin: var(--space-lg) 0 var(--space-md); }
+.section-nav ol { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.nav-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 14px 8px 8px; border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle); background: var(--bg-primary);
+  color: var(--text-primary); text-decoration: none; font-size: 0.88rem; font-weight: 600;
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--transition-base), transform var(--transition-base), background var(--transition-base), border-color var(--transition-base);
+}
+.nav-chip:hover { box-shadow: var(--shadow-button); transform: translateY(-1px); border-color: var(--accent-base); }
+.nav-chip .chip-number {
+  width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); color: var(--text-secondary);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; flex: none;
+}
+.nav-chip.is-done { background: var(--good-bg); border-color: var(--good-border); }
+.nav-chip.is-done .chip-number { background: var(--good); color: #fff; }
+
+/* ---------- Sections ---------- */
+.lesson-section { padding-top: var(--space-2xl); scroll-margin-top: 8px; }
+.section-kicker {
+  max-width: 680px; margin: 0 auto 6px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--accent-deep);
+}
+.section-heading { max-width: 680px; margin: 0 auto var(--space-md); font-size: 1.65rem; font-weight: 700; line-height: 1.25; letter-spacing: 0.01em; }
+.prose { font-size: 1.08rem; color: var(--text-secondary); line-height: 1.75; max-width: 680px; margin: 0 auto var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+ul.prose { padding-left: 1.3em; }
+ul.prose li { margin-bottom: 6px; }
+
+.term {
+  display: inline; padding: 1px 6px; background: var(--accent-bg); color: var(--accent-deep);
+  border-radius: 4px; font-weight: 700; cursor: help; border: none; font-size: inherit; line-height: inherit;
+}
+.term:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+.term-tip {
+  position: fixed; z-index: 40; max-width: 250px; padding: 8px 12px; border-radius: var(--radius-md);
+  background: #1A1A1A; color: #fff; font-size: 0.82rem; line-height: 1.45; box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+
+.takeaway {
+  max-width: 680px; margin: var(--space-lg) auto; padding: 18px 22px;
+  background: var(--accent-bg); border-left: 4px solid var(--accent-base);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0; color: var(--text-primary); line-height: 1.7;
+}
+.takeaway-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-deep); margin-bottom: 4px; }
+.callout {
+  max-width: 680px; margin: var(--space-lg) auto; padding: 16px 20px; border-radius: var(--radius-md);
+  background: var(--note-bg); border: 1px solid var(--note-border); line-height: 1.65; color: var(--text-primary);
+}
+.callout-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #8D6E00; margin-bottom: 4px; }
+
+/* ---------- Widget card ---------- */
+.widget-block {
+  max-width: 860px; margin: var(--space-lg) auto; padding: var(--space-lg);
+  background: var(--bg-secondary); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+}
+.widget-block-label {
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--accent-deep); margin-bottom: 6px;
+}
+.widget-title { font-size: 1.25rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+.widget-hint { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: var(--space-md); max-width: 680px; }
+.widget-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); align-items: start; }
+@media (min-width: 720px) {
+  .widget-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--space-lg); }
+  .widget-grid.is-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .widget-grid.is-wide-stage { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .widget-grid.is-air { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-md); }
+}
+.widget-stage {
+  background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 10px; overflow: hidden;
+}
+.widget-stage svg { width: 100%; margin: 0 auto; }
+.widget-controls { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.control-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px; }
+.control-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); margin-bottom: 8px; display: block; }
+.button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.status-line {
+  background: var(--bg-primary); border: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-base);
+  border-radius: var(--radius-md); padding: 12px 14px; font-size: 0.96rem; line-height: 1.55; color: var(--text-primary);
+  min-height: 3.2em;
+}
+.status-line.is-flash { animation: statusFlash 0.5s ease; }
+@keyframes statusFlash { 0% { background: var(--accent-bg); } 100% { background: var(--bg-primary); } }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 22px; min-height: 44px; border-radius: var(--radius-full);
+  font-size: 0.98rem; font-weight: 700; cursor: pointer; border: none; color: var(--text-primary);
+  transition: box-shadow var(--transition-base), transform var(--transition-base), background var(--transition-base), border-color var(--transition-base);
+  user-select: none; -webkit-user-select: none; outline: none; touch-action: manipulation; text-align: center;
+}
+.btn:focus-visible, .nav-chip:focus-visible, .check-option:focus-visible, .print-button:focus-visible,
+.sort-chip:focus-visible, .bin-button:focus-visible, .order-step:focus-visible, .map-blank:focus-visible, .text-link:focus-visible {
+  outline: 2px solid var(--accent-deep); outline-offset: 2px;
+}
+.btn-primary { background: var(--accent-light); box-shadow: var(--shadow-button); }
+.btn-primary:hover { background: var(--accent-base); box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+.btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+.btn-secondary[aria-pressed="true"] { background: var(--accent-light); border-color: var(--accent-base); }
+.btn-sm { padding: 8px 16px; min-height: 40px; font-size: 0.9rem; }
+.btn-lg { padding: 16px 26px; font-size: 1.05rem; width: 100%; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-hold { touch-action: none; }
+.btn-hold.is-held { background: var(--accent-base); transform: translateY(1px) scale(0.99); box-shadow: var(--shadow-xs); }
+
+.segmented { display: inline-flex; flex-wrap: wrap; background: var(--bg-tertiary); border-radius: var(--radius-full); padding: 4px; gap: 4px; }
+.segmented button {
+  border: none; background: transparent; padding: 8px 16px; min-height: 40px; border-radius: var(--radius-full);
+  font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); cursor: pointer; touch-action: manipulation;
+  transition: background var(--transition-base), color var(--transition-base), box-shadow var(--transition-base);
+}
+.segmented button[aria-pressed="true"] { background: var(--bg-primary); color: var(--text-primary); box-shadow: var(--shadow-button); }
+.segmented button:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+
+/* Toggle switch */
+.switch { display: flex; align-items: center; gap: 12px; cursor: pointer; font-weight: 700; font-size: 0.98rem; min-height: 44px; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch-track { width: 48px; height: 28px; border-radius: var(--radius-full); background: var(--border-medium); position: relative; flex: none; transition: background var(--transition-base); }
+.switch-track::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; box-shadow: var(--shadow-button); transition: transform var(--transition-base);
+}
+.switch input:checked + .switch-track { background: var(--accent-dark); }
+.switch input:checked + .switch-track::after { transform: translateX(20px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+
+/* Range slider */
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; cursor: pointer; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: var(--radius-full); background: var(--accent-light); }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: var(--radius-full); background: var(--accent-light); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--accent-dark); box-shadow: var(--shadow-button);
+}
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--accent-dark); box-shadow: var(--shadow-button); }
+input[type="range"]:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 4px; border-radius: var(--radius-full); }
+input[type="range"][disabled] { opacity: 0.45; cursor: not-allowed; }
+.slider-ticks { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-tertiary); font-weight: 600; margin-top: 2px; }
+
+/* Readouts */
+.readout-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.readout { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; }
+.readout-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); }
+.readout-value { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.readout-value small { font-size: 0.75rem; font-weight: 600; color: var(--text-tertiary); display: block; }
+.readout-value.is-pulse { animation: valuePulse 0.35s ease; }
+@keyframes valuePulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); color: var(--accent-deep); } 100% { transform: scale(1); } }
+
+.meter { height: 12px; border-radius: var(--radius-full); background: var(--bg-tertiary); overflow: hidden; }
+.meter-fill { height: 100%; width: 0%; background: var(--accent-base); border-radius: var(--radius-full); transition: width 0.12s linear; }
+.meter-fill.is-energy { background: #FFB300; transition: width 0.5s ease; }
+
+/* Path chips (nose, windpipe, lungs) */
+.path-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; list-style: none; }
+.path-chips li { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.92rem; }
+.path-chips .path-chip { padding: 6px 12px; border-radius: var(--radius-full); background: var(--bg-tertiary); color: var(--text-secondary); transition: background var(--transition-base), color var(--transition-base); }
+.path-chips .path-chip.is-active { background: var(--accent-base); color: var(--text-primary); }
+.path-arrow { color: var(--text-tertiary); }
+
+/* Legend */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.legend i.is-square { border-radius: 3px; }
+
+/* Data table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; background: var(--bg-primary); border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-subtle); }
+.data-table th, .data-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+.data-table thead th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); background: var(--bg-secondary); }
+.data-table tr:last-child td, .data-table tr:last-child th { border-bottom: none; }
+.data-table td.is-number { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.data-table tr.is-highlight { background: var(--accent-bg); }
+.data-table .is-current { background: var(--accent-bg); }
+.data-table.is-compact { font-size: 0.86rem; }
+.data-table.is-compact th, .data-table.is-compact td { padding: 8px 8px; white-space: nowrap; }
+.data-table.is-compact .change-tag { font-size: 0.72rem; padding: 1px 7px; margin-left: 2px; }
+.gas-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 8px; vertical-align: -1px; }
+.change-tag { display: inline-block; padding: 2px 9px; border-radius: var(--radius-full); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.change-tag.is-same { background: #ECEFF1; color: #455A64; }
+.change-tag.is-less { background: var(--accent-bg); color: var(--accent-deep); }
+.change-tag.is-more { background: #FFF3E0; color: #BF5B00; }
+
+/* Sorters, matching, ordering */
+.sort-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.sort-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; transition: background var(--transition-base), border-color var(--transition-base); }
+.sort-card-name { font-weight: 700; }
+.sort-card .button-row { gap: 6px; }
+.sort-card .btn { flex: 1 1 0; padding: 6px 10px; font-size: 0.85rem; min-height: 40px; }
+.sort-card.is-correct { background: var(--good-bg); border-color: var(--good-border); }
+.sort-card-note { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; }
+.is-shake { animation: gentleShake 0.4s ease; }
+@keyframes gentleShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+.chip-tray { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; }
+.sort-chip {
+  padding: 9px 16px; min-height: 44px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary);
+  font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: var(--shadow-xs); color: var(--text-primary); touch-action: manipulation;
+  transition: box-shadow var(--transition-base), transform var(--transition-base), background var(--transition-base), border-color var(--transition-base);
+}
+.sort-chip:hover { transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.sort-chip[aria-pressed="true"] { background: var(--accent-light); border-color: var(--accent-dark); box-shadow: var(--shadow-button-hover); }
+.bin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+@media (min-width: 720px) { .bin-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.bin-button {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: left; cursor: pointer; touch-action: manipulation;
+  background: var(--bg-primary); border: 1.5px dashed var(--border-medium); border-radius: var(--radius-md); padding: 12px; min-height: 110px;
+  color: var(--text-primary); font-size: 0.95rem;
+  transition: border-color var(--transition-base), background var(--transition-base);
+}
+.bin-button:hover { border-color: var(--accent-dark); background: var(--accent-bg); }
+.bin-title { font-weight: 700; }
+.bin-sub { font-size: 0.8rem; color: var(--text-tertiary); }
+.bin-items { display: flex; flex-wrap: wrap; gap: 4px; }
+.bin-items span { background: var(--good-bg); border: 1px solid var(--good-border); color: var(--good); border-radius: var(--radius-full); padding: 2px 10px; font-size: 0.82rem; font-weight: 700; }
+
+.order-list { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+.order-step {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; touch-action: manipulation;
+  background: var(--bg-primary); border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); padding: 10px 14px; min-height: 48px;
+  font-size: 0.98rem; font-weight: 600; color: var(--text-primary);
+  transition: border-color var(--transition-base), background var(--transition-base), transform var(--transition-base), box-shadow var(--transition-base);
+}
+.order-step:hover { border-color: var(--accent-dark); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+.order-step .order-number { width: 28px; height: 28px; border-radius: 50%; background: var(--bg-tertiary); color: var(--text-tertiary); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+.order-step.is-placed { background: var(--good-bg); border-color: var(--good-border); cursor: default; transform: none; box-shadow: none; }
+.order-step.is-placed .order-number { background: var(--good); color: #fff; }
+li.order-step.is-static { cursor: default; font-size: 0.92rem; font-weight: 400; line-height: 1.45; }
+li.order-step.is-static:hover { border-color: var(--border-medium); box-shadow: none; transform: none; }
+li.order-step.is-static.is-active { background: var(--accent-bg); border-color: var(--accent-dark); }
+li.order-step.is-static.is-active .order-number { background: var(--accent-dark); color: #fff; }
+
+/* Quick checks and quiz */
+.quick-check {
+  max-width: 680px; margin: var(--space-lg) auto 0; padding: 20px 22px; background: var(--bg-primary);
+  border: 1.5px solid var(--accent-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+}
+.quick-check-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-deep); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quick-check-stem { font-size: 1.05rem; font-weight: 700; line-height: 1.5; margin-bottom: 12px; }
+.check-options { display: flex; flex-direction: column; gap: 8px; }
+.check-option {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; cursor: pointer; touch-action: manipulation;
+  background: var(--bg-primary); border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); padding: 11px 14px; min-height: 48px;
+  font-size: 0.98rem; line-height: 1.45; color: var(--text-primary);
+  transition: border-color var(--transition-base), background var(--transition-base), transform var(--transition-base), box-shadow var(--transition-base);
+}
+.check-option:hover:not([disabled]) { border-color: var(--accent-dark); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.check-option .option-letter { width: 26px; height: 26px; border-radius: 50%; background: var(--bg-tertiary); display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; flex: none; color: var(--text-secondary); }
+.check-option[disabled] { cursor: default; }
+.check-option.is-correct { background: var(--good-bg); border-color: var(--good); }
+.check-option.is-correct .option-letter { background: var(--good); color: #fff; }
+.check-option.is-wrong { background: var(--bad-bg); border-color: var(--bad-border); color: #7A1F1F; }
+.check-option.is-wrong .option-letter { background: var(--bad); color: #fff; }
+.check-option.is-dimmed { opacity: 0.55; }
+.check-feedback { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.55; display: flex; gap: 12px; align-items: flex-start; animation: feedbackIn 0.35s ease both; }
+.check-feedback.is-good { background: var(--good-bg); border: 1px solid var(--good-border); }
+.check-feedback.is-bad { background: var(--bad-bg); border: 1px solid var(--bad-border); }
+@keyframes feedbackIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.feedback-icon { width: 26px; height: 26px; flex: none; margin-top: 1px; }
+.feedback-icon circle { fill: none; stroke-width: 3; }
+.feedback-icon path { fill: none; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawMark 0.5s ease 0.1s forwards; }
+@keyframes drawMark { to { stroke-dashoffset: 0; } }
+
+.predict-box { background: var(--note-bg); border: 1px solid var(--note-border); border-radius: var(--radius-md); padding: 12px 14px; }
+.predict-question { font-weight: 700; margin-bottom: 8px; }
+
+.quiz-list { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-md); }
+.quiz-list .quick-check { margin: 0; max-width: none; }
+.quiz-score { max-width: 680px; margin: var(--space-lg) auto 0; text-align: center; padding: 20px; border-radius: var(--radius-lg); background: var(--accent-bg); border: 1px solid var(--accent-light); }
+.quiz-score-value { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Tabs */
+.tab-panel { margin-top: var(--space-md); }
+
+/* Section footer links */
+.section-next { max-width: 680px; margin: var(--space-lg) auto 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.text-link { color: var(--accent-deep); font-weight: 700; text-decoration: none; font-size: 0.95rem; padding: 8px 0; }
+.text-link:hover { text-decoration: underline; }
+
+/* Concept map */
+.concept-map { max-width: 860px; margin: var(--space-lg) auto; }
+.map-centre {
+  max-width: 520px; margin: 0 auto; text-align: center; padding: 18px 20px; border-radius: var(--radius-lg);
+  background: var(--accent-light); box-shadow: var(--shadow-sm); font-weight: 700; line-height: 1.5; position: relative;
+}
+.map-centre small { display: block; font-weight: 600; color: #234; font-size: 0.9rem; }
+.map-stem { width: 2px; height: 22px; background: var(--border-medium); margin: 0 auto; }
+.map-branches { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border-top: 2px solid var(--border-medium); padding-top: 14px; }
+@media (min-width: 640px) { .map-branches { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 860px) { .map-branches { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.map-node { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-top: 4px solid var(--accent-base); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-xs); line-height: 1.6; font-size: 0.96rem; color: var(--text-secondary); }
+.map-node h3 { font-size: 1rem; color: var(--text-primary); margin-bottom: 4px; }
+.map-blank {
+  display: inline-block; min-width: 86px; padding: 1px 10px; border-radius: 6px; border: 1.5px dashed var(--accent-dark);
+  background: var(--accent-bg); color: var(--accent-deep); font-weight: 700; font-size: inherit; cursor: pointer; line-height: 1.5; touch-action: manipulation;
+}
+.map-blank.is-revealed { border-style: solid; border-color: var(--good-border); background: var(--good-bg); color: var(--good); cursor: default; }
+
+.site-footer { border-top: 1px solid var(--border-subtle); padding: var(--space-lg); text-align: center; font-size: 0.85rem; color: var(--text-tertiary); }
+
+/* ---------- SVG helpers ---------- */
+.svg-label { font-size: 13px; font-weight: 700; fill: #1A1A1A; }
+.svg-small { font-size: 11px; font-weight: 600; fill: #4F4F4F; }
+.svg-halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3.5px; stroke-linejoin: round; }
+.svg-leader { stroke: #767676; stroke-width: 1.2; fill: none; }
+.move-dot { transition: transform 1.1s ease, opacity 0.6s ease; }
+.fade-part { transition: opacity 0.4s ease; }
+.part-shape { transition: stroke-width 0.2s ease, filter 0.2s ease; }
+
+@media (max-width: 600px) {
+  .page { padding: 0 14px var(--space-xl); }
+  .polymath-header { padding: 12px 14px; }
+  .page-title { font-size: 1.6rem; }
+  .page-subtitle { font-size: 1rem; }
+  .section-heading { font-size: 1.35rem; }
+  .prose { font-size: 1rem; }
+  .widget-block { padding: 14px; }
+  .quick-check { padding: 16px 14px; }
+  .lesson-section { padding-top: var(--space-xl); }
+  .nav-chip { font-size: 0.82rem; padding: 6px 11px 6px 6px; }
+  .data-table { font-size: 0.85rem; }
+  .data-table th, .data-table td { padding: 7px 6px; }
+  .brand-label { font-size: 0.68rem; letter-spacing: 0.08em; }
+  .data-table.is-compact th, .data-table.is-compact td { padding: 7px 5px; }
+  .data-table.is-compact tbody th { white-space: normal; }
+  .data-table.is-compact .gas-dot { margin-right: 5px; }
+  /* Drawings shrink on a phone, so their words are set larger to stay readable. */
+  .svg-label { font-size: 17px; }
+  .svg-small { font-size: 14px; }
+  .widget-stage { padding: 6px; }
+}
+@media (max-width: 420px) {
+  .page { padding: 0 10px var(--space-xl); }
+  .widget-block { padding: 12px 10px; }
+  .widget-stage { padding: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+@page { size: A4; margin: 15mm 20mm; }
+@media print {
+  body { background: #fff; color: #000; }
+  .print-button, .section-nav, .btn, .segmented, input[type="range"], .slider-ticks, .section-next, .skip-link, .term-tip { display: none !important; }
+  .widget-block, .quick-check, .takeaway, .callout, .map-node { box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; }
+  .hero { animation: none; }
+  .lesson-section { padding-top: 24px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+
+<header class="polymath-header">
+  <div class="brand-label"><span class="brand-mark" aria-hidden="true">P</span><span>Polymath Learning Centre</span></div>
+  <button type="button" class="print-button" id="printButton" aria-label="Print this page" title="Print this page">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+  </button>
+</header>
+
+<div class="page">
+  <div class="hero">
+    <div class="hero-level">Primary 5 Science · Systems</div>
+    <h1 class="page-title">Respiratory Systems in Humans and Plants</h1>
+    <p class="page-subtitle">How living things take in oxygen and give out carbon dioxide: from your nose, to a fish's gills, to the underside of a leaf.</p>
+    <div class="progress-wrap" aria-live="polite">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <p class="progress-text" id="progressText">0 of 10 parts done</p>
+    </div>
+  </div>
+
+  <nav class="section-nav" aria-label="Sections">
+    <ol id="sectionNavList"></ol>
+  </nav>
+
+  <main id="main">
+
+    <!-- ============ 1. Why oxygen ============ -->
+    <section class="lesson-section" id="why-oxygen" data-section data-title="Why oxygen?">
+      <div class="section-kicker">Part 1 of 8</div>
+      <h2 class="section-heading">Why do living things need oxygen?</h2>
+      <p class="prose">Run up a flight of stairs and you start to pant. Your body is asking for more <strong>oxygen</strong>. But why does it need oxygen at all?</p>
+      <p class="prose">Every living part of your body needs <strong>energy</strong> to work. The energy is stored in the <strong>digested food</strong> you eat. To <strong>release the energy from the food</strong>, your body needs oxygen. This process is called <button type="button" class="term" data-tip="Respiration: the process in which living things use oxygen to release energy from digested food. Carbon dioxide is given out.">respiration</button>. During respiration, <strong>carbon dioxide</strong> is produced. It must be removed from the body.</p>
+
+      <div class="widget-block" id="energyWidget">
+        <div class="widget-block-label">Try it · Switch the supplies on and off</div>
+        <h3 class="widget-title">What does a living thing need to release energy?</h3>
+        <p class="widget-hint">Both supplies are on. Switch off the oxygen or the food and watch what happens to the energy.</p>
+        <div class="widget-grid is-wide-stage">
+          <div class="widget-stage"><svg id="energySvg" viewBox="0 0 520 250" role="img" aria-label="Digested food and oxygen go into a living body part. Energy is released and carbon dioxide is given out."></svg></div>
+          <div class="widget-controls">
+            <div class="control-card">
+              <label class="switch"><input type="checkbox" id="energyFoodSwitch" checked><span class="switch-track"></span><span>Digested food</span></label>
+              <label class="switch"><input type="checkbox" id="energyOxygenSwitch" checked><span class="switch-track"></span><span>Oxygen</span></label>
+            </div>
+            <div class="control-card">
+              <span class="control-label">Energy released</span>
+              <div class="meter"><div class="meter-fill is-energy" id="energyMeterFill"></div></div>
+            </div>
+            <p class="status-line" id="energyStatus" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
+      <p class="prose"><strong>All living things respire</strong>: humans, fish, insects, plants and even mushrooms. They all <strong>take in oxygen</strong> and <strong>give out carbon dioxide</strong>. This taking in and giving out of gases is called <button type="button" class="term" data-tip="Gaseous exchange: taking in oxygen and giving out carbon dioxide.">gaseous exchange</button>. Non-living things do not respire.</p>
+
+      <div class="widget-block" id="respireSortWidget">
+        <div class="widget-block-label">Try it · Sort them</div>
+        <h3 class="widget-title">Which of these respire?</h3>
+        <p class="widget-hint">Decide for each one. Remember: if it is a living thing, it respires.</p>
+        <div class="sort-list" id="respireSortList"></div>
+        <p class="status-line" id="respireSortStatus" aria-live="polite" style="margin-top:14px;">0 of 8 sorted.</p>
+      </div>
+
+      <div class="takeaway">
+        <div class="takeaway-label">Do not mix these up</div>
+        <strong>Breathing</strong> moves air into and out of the lungs. <strong>Respiration</strong> uses oxygen to release energy from digested food. Respiration happens in every living part of the body, all the time, even when you sleep.
+      </div>
+
+      <div class="quick-check" data-check="why-oxygen"></div>
+      <div class="section-next"><a class="text-link" href="#air-path">Next: the path of air →</a></div>
+    </section>
+
+    <!-- ============ 2. Air path ============ -->
+    <section class="lesson-section" id="air-path" data-section data-title="Path of air">
+      <div class="section-kicker">Part 2 of 8</div>
+      <h2 class="section-heading">The path of air: nose, windpipe, lungs</h2>
+      <p class="prose">The parts of your body that help you breathe make up the <strong>human respiratory system</strong>. Its main parts are the <strong>nose</strong>, the <strong>windpipe</strong> and the two <strong>lungs</strong>.</p>
+      <p class="prose">When you <strong>breathe in</strong>, your chest <strong>rises</strong> and gets bigger. Air enters through the nose, travels down the windpipe and fills the lungs. When you <strong>breathe out</strong>, your chest <strong>falls</strong> and gets smaller. Air is pushed out of the lungs, up the windpipe and out through the nose.</p>
+
+      <div class="widget-block" id="breathingWidget" data-shot="1">
+        <div class="widget-block-label">Try it · A breathing model</div>
+        <h3 class="widget-title">Press and hold to breathe in</h3>
+        <p class="widget-hint">Hold the button to breathe in. Let go to breathe out. Watch the chest, the lungs and the path the air takes.</p>
+        <div class="widget-grid is-even">
+          <div class="widget-controls">
+            <div class="widget-stage"><svg id="breathingSvg" viewBox="0 0 420 408" role="img" aria-label="A model of the human respiratory system showing the nose, the windpipe and the two lungs."></svg></div>
+            <div class="control-card">
+              <span class="control-label">Tap a part to see its job</span>
+              <div class="button-row" id="breathPartButtons">
+                <button type="button" class="btn btn-secondary btn-sm" data-part="nose" aria-pressed="false">Nose</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-part="windpipe" aria-pressed="false">Windpipe</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-part="lungs" aria-pressed="false">Lungs</button>
+              </div>
+            </div>
+          </div>
+          <div class="widget-controls">
+            <button type="button" class="btn btn-primary btn-lg btn-hold" id="breathHoldButton" aria-describedby="breathStatus">Press and hold to breathe in</button>
+            <div class="control-card">
+              <span class="control-label">Path of air</span>
+              <ol class="path-chips" id="breathPathChips">
+                <li><span class="path-chip" data-path="nose">Nose</span><span class="path-arrow" aria-hidden="true">→</span></li>
+                <li><span class="path-chip" data-path="windpipe">Windpipe</span><span class="path-arrow" aria-hidden="true">→</span></li>
+                <li><span class="path-chip" data-path="lungs">Lungs</span></li>
+              </ol>
+            </div>
+            <div class="control-card">
+              <span class="control-label">Air in the lungs</span>
+              <div class="meter"><div class="meter-fill" id="breathMeterFill"></div></div>
+            </div>
+            <div class="readout-row">
+              <div class="readout"><div class="readout-label">Chest</div><div class="readout-value" id="breathChestReadout" style="font-size:1.05rem;">at rest</div></div>
+              <div class="readout"><div class="readout-label">Breaths taken</div><div class="readout-value" id="breathCountReadout">0</div></div>
+            </div>
+            <p class="status-line" id="breathStatus" aria-live="polite">Air enters through the nose, goes down the windpipe and fills the two lungs.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-label">Why the nose?</div>
+        Air can enter through the mouth too, but the nose does a better job. Tiny hairs in the nose trap dust, and the air is warmed and moistened before it reaches the lungs.
+      </div>
+
+      <div class="quick-check" data-check="air-path"></div>
+      <div class="section-next"><a class="text-link" href="#gas-exchange">Next: gaseous exchange →</a></div>
+    </section>
+
+    <!-- ============ 3. Gaseous exchange ============ -->
+    <section class="lesson-section" id="gas-exchange" data-section data-title="Gaseous exchange">
+      <div class="section-kicker">Part 3 of 8</div>
+      <h2 class="section-heading">Gaseous exchange in the lungs</h2>
+      <p class="prose">Inside each lung are many tiny <button type="button" class="term" data-tip="Air sacs: tiny bags of air inside the lungs. They are surrounded by blood vessels.">air sacs</button>. Each air sac is surrounded by <strong>blood vessels</strong>. This is where the air you breathe in meets your blood.</p>
+      <p class="prose">In the lungs, <strong>oxygen from the air passes into the blood</strong>. At the same time, <strong>carbon dioxide from the blood passes into the air in the lungs</strong>, ready to be breathed out. This swap of gases is called <strong>gaseous exchange</strong>.</p>
+
+      <div class="widget-block" id="exchangeWidget">
+        <div class="widget-block-label">Try it · One air sac, up close</div>
+        <h3 class="widget-title">Watch the gases swap places</h3>
+        <p class="widget-hint">Take one breath, step by step. Before the swap, predict which way the oxygen will move.</p>
+        <div class="widget-grid is-wide-stage">
+          <div class="widget-stage">
+            <svg id="exchangeSvg" viewBox="0 0 560 330" role="img" aria-label="An air sac in the lung next to a blood vessel. Oxygen passes from the air into the blood. Carbon dioxide passes from the blood into the air."></svg>
+            <div class="legend" style="padding:6px 6px 2px;">
+              <span><i style="background:var(--gas-oxygen)"></i>oxygen</span>
+              <span><i style="background:var(--gas-carbon)"></i>carbon dioxide</span>
+              <span><i style="background:var(--gas-nitrogen)"></i>nitrogen</span>
+            </div>
+          </div>
+          <div class="widget-controls">
+            <button type="button" class="btn btn-primary btn-lg" id="exchangeStepButton">1. Breathe in</button>
+            <div class="predict-box" id="exchangePredict" hidden>
+              <p class="predict-question">Predict: which way will the oxygen move?</p>
+              <div class="button-row">
+                <button type="button" class="btn btn-secondary btn-sm" data-predict="into-blood">From the air into the blood</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-predict="into-air">From the blood into the air</button>
+              </div>
+            </div>
+            <table class="data-table" aria-label="Number of gas particles shown">
+              <thead><tr><th scope="col">Shown in the picture</th><th scope="col">Oxygen</th><th scope="col">Carbon dioxide</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Air in the air sac</th><td class="is-number" id="exchangeSacOxygen">0</td><td class="is-number" id="exchangeSacCarbon">0</td></tr>
+                <tr><th scope="row">Blood beside the air sac</th><td class="is-number" id="exchangeBloodOxygen">1</td><td class="is-number" id="exchangeBloodCarbon">4</td></tr>
+              </tbody>
+            </table>
+            <p class="status-line" id="exchangeStatus" aria-live="polite">Blood from the body arrives at the lungs. It carries a lot of carbon dioxide and only a little oxygen. Press "Breathe in".</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="prose">The respiratory system cannot do the job alone. It works together with the <button type="button" class="term" data-tip="Circulatory system: the heart, blood vessels and blood. It transports substances such as oxygen around the body.">circulatory system</button>. The <strong>heart</strong> pumps the oxygen-rich <strong>blood</strong> through <strong>blood vessels</strong> to all parts of the body. The blood also carries carbon dioxide from all parts of the body back to the lungs to be breathed out.</p>
+
+      <div class="widget-block" id="journeyWidget">
+        <div class="widget-block-label">Try it · Build the journey</div>
+        <h3 class="widget-title">Put oxygen's journey in order</h3>
+        <p class="widget-hint">Tap the steps in the correct order, starting from the air outside your body.</p>
+        <ol class="order-list" id="journeyList"></ol>
+        <p class="status-line" id="journeyStatus" aria-live="polite" style="margin-top:14px;">Which step comes first?</p>
+      </div>
+
+      <div class="quick-check" data-check="gas-exchange"></div>
+      <div class="section-next"><a class="text-link" href="#inhaled-exhaled">Next: inhaled and exhaled air →</a></div>
+    </section>
+
+    <!-- ============ 4. Inhaled vs exhaled ============ -->
+    <section class="lesson-section" id="inhaled-exhaled" data-section data-title="Inhaled vs exhaled air">
+      <div class="section-kicker">Part 4 of 8</div>
+      <h2 class="section-heading">Inhaled air and exhaled air</h2>
+      <p class="prose">Air is a mixture of gases: mostly <strong>nitrogen</strong>, some <strong>oxygen</strong>, a tiny amount of <strong>carbon dioxide</strong>, and small amounts of other gases such as <strong>water vapour</strong>. The air you breathe in is called <strong>inhaled air</strong>. The air you breathe out is called <strong>exhaled air</strong>. Both contain the same gases, but in different amounts.</p>
+
+      <div class="widget-block" id="airWidget" data-shot="2">
+        <div class="widget-block-label">Try it · Compare the two kinds of air</div>
+        <h3 class="widget-title">What is in inhaled air and exhaled air?</h3>
+        <p class="widget-hint">Each square stands for 1% of the air. Tap a gas to compare it, or switch to the bar chart.</p>
+        <div class="button-row" style="justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div class="segmented" role="group" aria-label="Choose a gas to compare" id="airGasButtons">
+            <button type="button" data-gas="all" aria-pressed="true">All gases</button>
+            <button type="button" data-gas="nitrogen" aria-pressed="false">Nitrogen</button>
+            <button type="button" data-gas="oxygen" aria-pressed="false">Oxygen</button>
+            <button type="button" data-gas="carbon" aria-pressed="false">Carbon dioxide</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Choose a view" id="airViewButtons">
+            <button type="button" data-view="squares" aria-pressed="true">100 squares</button>
+            <button type="button" data-view="bars" aria-pressed="false">Bar chart</button>
+          </div>
+        </div>
+        <div class="widget-grid is-air">
+          <div class="widget-stage"><svg id="airSvg" viewBox="0 0 520 328" role="img" aria-label="Inhaled air: about 78% nitrogen, 21% oxygen, 0.03% carbon dioxide. Exhaled air: about 78% nitrogen, 16% oxygen, 4% carbon dioxide."></svg></div>
+          <div class="widget-controls">
+            <table class="data-table is-compact" id="airTable">
+              <thead><tr><th scope="col">Gas</th><th scope="col">Inhaled</th><th scope="col">Exhaled</th></tr></thead>
+              <tbody>
+                <tr data-gas-row="nitrogen"><th scope="row"><span class="gas-dot" style="background:var(--gas-nitrogen)"></span>Nitrogen</th><td class="is-number">78%</td><td class="is-number">78% <span class="change-tag is-same">same</span></td></tr>
+                <tr data-gas-row="oxygen"><th scope="row"><span class="gas-dot" style="background:var(--gas-oxygen)"></span>Oxygen</th><td class="is-number">21%</td><td class="is-number">16% <span class="change-tag is-less">less</span></td></tr>
+                <tr data-gas-row="carbon"><th scope="row"><span class="gas-dot" style="background:var(--gas-carbon)"></span>Carbon dioxide</th><td class="is-number">0.03%</td><td class="is-number">4% <span class="change-tag is-more">more</span></td></tr>
+                <tr data-gas-row="other"><th scope="row"><span class="gas-dot" style="background:var(--gas-other)"></span>Water vapour</th><td>less</td><td>more</td></tr>
+                <tr data-gas-row="warmth"><th scope="row"><span class="gas-dot" style="background:#E57373"></span>Temperature</th><td>cooler</td><td>warmer</td></tr>
+              </tbody>
+            </table>
+            <p class="status-line" id="airStatus" aria-live="polite">The amounts are about the same every time you breathe. Exhaled air has less oxygen and more carbon dioxide than inhaled air.</p>
+          </div>
+        </div>
+      </div>
+
+      <ul class="prose">
+        <li><strong>Nitrogen</strong> stays at about 78%. The body does not use it.</li>
+        <li><strong>Oxygen</strong> drops from about 21% to about 16%, because some oxygen has passed into the blood.</li>
+        <li><strong>Carbon dioxide</strong> rises from about 0.03% to about 4%, because carbon dioxide has passed from the blood into the air in the lungs.</li>
+        <li>Exhaled air also contains <strong>more water vapour</strong> and is <strong>warmer</strong>.</li>
+      </ul>
+
+      <div class="callout">
+        <div class="callout-label">A common mistake</div>
+        "We breathe in oxygen and breathe out carbon dioxide" is not the full story. We breathe in and breathe out <strong>all</strong> the gases in air. Exhaled air still has about 16% oxygen, which is about four times as much as its carbon dioxide. <span style="color:var(--text-secondary);">(Books may round the numbers a little differently, for example 0.04% for carbon dioxide in inhaled air. The pattern is always the same.)</span>
+      </div>
+
+      <div class="widget-block" id="mirrorWidget">
+        <div class="widget-block-label">Try it · Predict, then reveal</div>
+        <h3 class="widget-title">Breathe out onto a cold mirror</h3>
+        <div class="widget-grid is-even">
+          <div class="widget-stage"><svg id="mirrorSvg" viewBox="0 0 360 220" role="img" aria-label="A hand mirror. After breathing on it, the mirror turns misty."></svg></div>
+          <div class="widget-controls">
+            <div class="predict-box">
+              <p class="predict-question">What will you see on the mirror?</p>
+              <div class="button-row" id="mirrorPredictButtons">
+                <button type="button" class="btn btn-secondary btn-sm" data-mirror="nothing">Nothing changes</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-mirror="mist">It turns misty</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-mirror="dust">Dust collects on it</button>
+              </div>
+            </div>
+            <p class="status-line" id="mirrorStatus" aria-live="polite">Choose your prediction to breathe on the mirror.</p>
+            <button type="button" class="btn btn-secondary btn-sm" id="mirrorResetButton" hidden>Wipe the mirror and try again</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-check" data-check="inhaled-exhaled"></div>
+      <div class="section-next"><a class="text-link" href="#limewater-test">Next: the limewater test →</a></div>
+    </section>
+
+    <!-- ============ 5. Limewater ============ -->
+    <section class="lesson-section" id="limewater-test" data-section data-title="Limewater test">
+      <div class="section-kicker">Part 5 of 8</div>
+      <h2 class="section-heading">Testing for carbon dioxide with limewater</h2>
+      <p class="prose">How can we show that exhaled air really has more carbon dioxide? We can use <button type="button" class="term" data-tip="Limewater: a clear liquid that turns chalky (cloudy white) when carbon dioxide passes through it.">limewater</button>. Limewater is a clear liquid. It turns <strong>chalky</strong> (cloudy white) when <strong>carbon dioxide</strong> passes through it. The more carbon dioxide there is, the faster it turns chalky.</p>
+
+      <div class="widget-block" id="limewaterWidget">
+        <div class="widget-block-label">Try it · Predict, then test</div>
+        <h3 class="widget-title">Which limewater turns chalky first?</h3>
+        <p class="widget-hint">Air from the room is pumped through tube A. Exhaled air is blown gently through tube B. Both tubes have the same amount of limewater. A card with a cross is placed behind each tube: when the limewater turns chalky, the cross can no longer be seen.</p>
+        <div class="widget-grid is-wide-stage">
+          <div class="widget-stage"><svg id="limewaterSvg" viewBox="0 0 520 310" role="img" aria-label="Two tubes of limewater. Air from the room bubbles through tube A. Exhaled air bubbles through tube B."></svg></div>
+          <div class="widget-controls">
+            <div class="predict-box" id="limewaterPredict">
+              <p class="predict-question">Your prediction:</p>
+              <div class="button-row">
+                <button type="button" class="btn btn-secondary btn-sm" data-lime="A" aria-pressed="false">Tube A first</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-lime="B" aria-pressed="false">Tube B first</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-lime="same" aria-pressed="false">Both at the same time</button>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-lg" id="limewaterStartButton" disabled>Start bubbling</button>
+            <div class="control-card">
+              <label class="control-label" for="limewaterTimeSlider">Time: <span id="limewaterTimeValue">0</span> s</label>
+              <input type="range" id="limewaterTimeSlider" min="0" max="60" step="1" value="0" disabled>
+              <div class="slider-ticks"><span>0 s</span><span>30 s</span><span>60 s</span></div>
+            </div>
+            <p class="status-line" id="limewaterStatus" aria-live="polite">Make a prediction first. Then start the bubbling.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway">
+        <div class="takeaway-label">Make it a fair test</div>
+        <strong>Change only one thing:</strong> the kind of air (air from the room or exhaled air). <strong>Keep the same:</strong> the amount of limewater, the size of the tubes and how fast the air bubbles through. <strong>Measure:</strong> the time taken for the limewater to turn chalky.
+      </div>
+
+      <div class="quick-check" data-check="limewater-test"></div>
+      <div class="section-next"><a class="text-link" href="#exercise">Next: breathing and exercise →</a></div>
+    </section>
+
+    <!-- ============ 6. Exercise ============ -->
+    <section class="lesson-section" id="exercise" data-section data-title="Exercise">
+      <div class="section-kicker">Part 6 of 8</div>
+      <h2 class="section-heading">Breathing faster during exercise</h2>
+      <p class="prose">Your <button type="button" class="term" data-tip="Breathing rate: the number of breaths you take in one minute.">breathing rate</button> is the number of breaths you take in one minute. When you exercise, your muscles work harder and need <strong>more energy</strong>. To release more energy, they need <strong>more oxygen</strong>, and they produce <strong>more carbon dioxide</strong>.</p>
+      <p class="prose">So you <strong>breathe faster</strong> to take in more oxygen and to remove more carbon dioxide. Your <strong>heart beats faster</strong> too, so that blood carrying oxygen reaches your muscles more quickly.</p>
+
+      <div class="widget-block" id="exerciseWidget">
+        <div class="widget-block-label">Try it · Change the activity</div>
+        <h3 class="widget-title">How hard is the body working?</h3>
+        <p class="widget-hint">Drag the slider from resting to sprinting. Watch the breathing rate and the heart rate. These are example values for a Primary 5 pupil.</p>
+        <div class="widget-grid is-wide-stage">
+          <div class="widget-stage"><svg id="exerciseSvg" viewBox="0 0 520 290" role="img" aria-label="A bar chart of breathing rate for four activities, and a pair of lungs."></svg></div>
+          <div class="widget-controls">
+            <div class="control-card">
+              <label class="control-label" for="exerciseSlider">Activity: <span id="exerciseActivityName">Resting</span></label>
+              <input type="range" id="exerciseSlider" min="0" max="3" step="1" value="0" aria-valuetext="Resting">
+              <div class="slider-ticks"><span>Rest</span><span>Walk</span><span>Jog</span><span>Sprint</span></div>
+            </div>
+            <div class="readout-row">
+              <div class="readout"><div class="readout-label">Breathing rate</div><div class="readout-value" id="exerciseBreathReadout">20<small>breaths per minute</small></div></div>
+              <div class="readout"><div class="readout-label">Heart rate</div><div class="readout-value" id="exerciseHeartReadout">80<small>beats per minute</small></div></div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="exercisePlayButton" aria-pressed="false">Watch the lungs breathe at this rate</button>
+            <p class="status-line" id="exerciseStatus" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="widget-block" id="counterWidget">
+        <div class="widget-block-label">Try it · Measure yourself</div>
+        <h3 class="widget-title">What is your own breathing rate?</h3>
+        <p class="widget-hint">Sit still. Press start, then tap the big button once every time you breathe in. After 30 seconds the app works out your breaths per minute. Try again after 20 jumping jacks.</p>
+        <div class="widget-grid is-even">
+          <div class="widget-controls">
+            <button type="button" class="btn btn-secondary" id="counterStartButton">Start the 30 second timer</button>
+            <button type="button" class="btn btn-primary btn-lg" id="counterTapButton" disabled>Tap for each breath in</button>
+          </div>
+          <div class="widget-controls">
+            <div class="readout-row">
+              <div class="readout"><div class="readout-label">Time left</div><div class="readout-value" id="counterTimeReadout">30<small>seconds</small></div></div>
+              <div class="readout"><div class="readout-label">Breaths counted</div><div class="readout-value" id="counterCountReadout">0</div></div>
+            </div>
+            <p class="status-line" id="counterStatus" aria-live="polite">Breaths in 30 seconds × 2 = breaths per minute.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-check" data-check="exercise"></div>
+      <div class="section-next"><a class="text-link" href="#fish-insects">Next: fish and insects →</a></div>
+    </section>
+
+    <!-- ============ 7. Fish and insects ============ -->
+    <section class="lesson-section" id="fish-insects" data-section data-title="Fish and insects">
+      <div class="section-kicker">Part 7 of 8</div>
+      <h2 class="section-heading">Fish and insects: other ways to take in oxygen</h2>
+      <p class="prose">Not every animal has lungs. <strong>Fish</strong> live in water. They take in <strong>oxygen that is dissolved in the water</strong> using their <button type="button" class="term" data-tip="Gills: the parts of a fish used for gaseous exchange. They take in oxygen dissolved in water.">gills</button>. Water enters through the mouth, passes over the gills and leaves from under the <strong>gill covers</strong>. At the gills, dissolved oxygen passes into the blood, and carbon dioxide passes from the blood into the water.</p>
+      <p class="prose"><strong>Insects</strong>, such as grasshoppers, have no lungs and no gills. Air enters and leaves the body through tiny <button type="button" class="term" data-tip="Breathing holes (spiracles): tiny openings along the sides of an insect's body. Air enters and leaves through them.">breathing holes</button> (also called <strong>spiracles</strong>) along the sides of the body.</p>
+
+      <div class="widget-block" id="animalWidget">
+        <div class="widget-block-label">Try it · Look inside</div>
+        <h3 class="widget-title">How do a fish and an insect take in oxygen?</h3>
+        <div class="segmented" role="group" aria-label="Choose an animal" id="animalTabs">
+          <button type="button" data-animal="fish" aria-pressed="true">Fish</button>
+          <button type="button" data-animal="insect" aria-pressed="false">Insect</button>
+        </div>
+
+        <div class="tab-panel" id="fishPanel">
+          <div class="widget-grid is-wide-stage">
+            <div class="widget-stage"><svg id="fishSvg" viewBox="0 0 560 270" role="img" aria-label="A fish. Water enters through the mouth, passes over the gills and leaves from under the gill cover."></svg>
+              <div class="legend" style="padding:6px 6px 2px;">
+                <span><i style="background:var(--gas-oxygen)"></i>water with more dissolved oxygen</span>
+                <span><i style="background:#B3D4F0;box-shadow:0 0 0 2px var(--gas-carbon) inset"></i>less oxygen, more carbon dioxide</span>
+              </div>
+            </div>
+            <div class="widget-controls">
+              <div class="button-row">
+                <button type="button" class="btn btn-primary" id="fishGulpButton">Take in water</button>
+                <button type="button" class="btn btn-secondary" id="fishCoverButton" aria-pressed="false">Lift the gill cover</button>
+              </div>
+              <ol class="order-list" id="fishSteps" aria-label="What happens">
+                <li class="order-step is-static" data-fish-step="0"><span class="order-number">1</span><span>Water with dissolved oxygen enters through the <strong>mouth</strong>.</span></li>
+                <li class="order-step is-static" data-fish-step="1"><span class="order-number">2</span><span>The water passes over the <strong>gills</strong>. Oxygen passes into the blood. Carbon dioxide passes into the water.</span></li>
+                <li class="order-step is-static" data-fish-step="2"><span class="order-number">3</span><span>The water leaves from under the <strong>gill cover</strong>.</span></li>
+              </ol>
+              <p class="status-line" id="fishStatus" aria-live="polite">Press "Take in water" and follow the water through the fish.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="insectPanel" hidden>
+          <div class="widget-grid is-wide-stage">
+            <div class="widget-stage"><svg id="insectSvg" viewBox="0 0 560 290" role="img" aria-label="A grasshopper with a row of breathing holes along the side of its body."></svg></div>
+            <div class="widget-controls">
+              <div class="button-row">
+                <button type="button" class="btn btn-primary" id="insectAirButton">Let air in</button>
+                <button type="button" class="btn btn-secondary" id="insectTubeButton" aria-pressed="false">Show the air tubes inside</button>
+              </div>
+              <div class="control-card">
+                <label class="switch"><input type="checkbox" id="insectOilSwitch"><span class="switch-track"></span><span>What if oil covers the body?</span></label>
+              </div>
+              <p class="status-line" id="insectStatus" aria-live="polite">The dots along the side of the body are the breathing holes. Press "Let air in".</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="widget-block" id="matchWidget">
+        <div class="widget-block-label">Try it · Match them</div>
+        <h3 class="widget-title">Which part does each living thing use for gaseous exchange?</h3>
+        <p class="widget-hint">Tap a living thing, then tap the box it belongs to.</p>
+        <div class="chip-tray" id="matchTray"></div>
+        <div class="bin-grid" id="matchBins"></div>
+        <p class="status-line" id="matchStatus" aria-live="polite" style="margin-top:14px;">0 of 8 matched.</p>
+      </div>
+
+      <div class="callout">
+        <div class="callout-label">Watch out</div>
+        Whales and dolphins live in water, but they are not fish. They have <strong>lungs</strong>, so they must swim to the surface to breathe in air.
+      </div>
+
+      <div class="quick-check" data-check="fish-insects"></div>
+      <div class="section-next"><a class="text-link" href="#plants">Next: plants →</a></div>
+    </section>
+
+    <!-- ============ 8. Plants ============ -->
+    <section class="lesson-section" id="plants" data-section data-title="Plants">
+      <div class="section-kicker">Part 8 of 8</div>
+      <h2 class="section-heading">Plants exchange gases too</h2>
+      <p class="prose">Plants are living things, so they respire too. Plants <strong>take in oxygen</strong> and <strong>give out carbon dioxide</strong> through <button type="button" class="term" data-tip="Tiny openings (stomata): very small holes found mostly on the underside of leaves. Gases enter and leave the plant through them.">tiny openings</button> (also called <strong>stomata</strong>) found <strong>mostly on the underside of the leaves</strong>. Plants respire <strong>all the time, day and night</strong>.</p>
+      <p class="prose">When there is light, plants also <strong>make food</strong>. To make food, they take in carbon dioxide and give out oxygen through the same tiny openings. You will learn more about how plants make food (photosynthesis) in Primary 6.</p>
+
+      <div class="widget-block" id="leafWidget">
+        <div class="widget-block-label">Try it · A leaf under the microscope</div>
+        <h3 class="widget-title">Find the tiny openings, by day and by night</h3>
+        <p class="widget-hint">Flip the leaf to compare its two surfaces. Then switch between day and night to see which gases move in and out.</p>
+        <div class="button-row" style="margin-bottom:12px;">
+          <div class="segmented" role="group" aria-label="Leaf surface" id="leafSideButtons">
+            <button type="button" data-side="under" aria-pressed="true">Underside</button>
+            <button type="button" data-side="upper" aria-pressed="false">Upper surface</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Time of day" id="leafTimeButtons">
+            <button type="button" data-time="day" aria-pressed="true">Day (light)</button>
+            <button type="button" data-time="night" aria-pressed="false">Night (dark)</button>
+          </div>
+        </div>
+        <div class="widget-grid is-wide-stage">
+          <div class="widget-stage"><svg id="leafSvg" viewBox="0 0 560 350" role="img" aria-label="A microscope view of a leaf surface with tiny openings, and one tiny opening enlarged with arrows showing gases moving in and out."></svg></div>
+          <div class="widget-controls">
+            <div class="readout-row">
+              <div class="readout"><div class="readout-label">Tiny openings in view</div><div class="readout-value" id="leafCountReadout">9</div></div>
+              <div class="readout"><div class="readout-label">Plant is</div><div class="readout-value" id="leafDoingReadout" style="font-size:0.98rem;">respiring and making food</div></div>
+            </div>
+            <table class="data-table" id="leafTable">
+              <thead><tr><th scope="col">Process</th><th scope="col" data-time-col="day">Day</th><th scope="col" data-time-col="night">Night</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Respiration<br><span style="font-weight:400;color:var(--text-secondary);font-size:0.85rem;">oxygen in, carbon dioxide out</span></th><td data-time-col="day">Yes</td><td data-time-col="night">Yes</td></tr>
+                <tr><th scope="row">Making food<br><span style="font-weight:400;color:var(--text-secondary);font-size:0.85rem;">carbon dioxide in, oxygen out</span></th><td data-time-col="day">Yes</td><td data-time-col="night">No</td></tr>
+              </tbody>
+            </table>
+            <p class="status-line" id="leafStatus" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-label">A common mistake</div>
+        "Plants respire only at night" is <strong>wrong</strong>. Respiration never stops. In the day, a plant respires <strong>and</strong> makes food at the same time. At night, it only respires.
+      </div>
+
+      <div class="quick-check" data-check="plants"></div>
+      <div class="section-next"><a class="text-link" href="#check-yourself">Next: check yourself →</a></div>
+    </section>
+
+    <!-- ============ 9. Check yourself ============ -->
+    <section class="lesson-section" id="check-yourself" data-section data-title="Check yourself">
+      <div class="section-kicker">Mixed quiz</div>
+      <h2 class="section-heading">Check yourself</h2>
+      <p class="prose">Eight questions from the whole topic. You get one try for each question, so think before you tap.</p>
+      <div class="quiz-list" id="quizList"></div>
+      <div class="quiz-score" id="quizScore" hidden aria-live="polite">
+        <div class="readout-label">Your score</div>
+        <div class="quiz-score-value" id="quizScoreValue">0 / 8</div>
+        <p id="quizScoreMessage" style="margin:6px 0 14px;color:var(--text-secondary);"></p>
+        <button type="button" class="btn btn-primary" id="quizRetryButton">Try the quiz again</button>
+      </div>
+      <div class="section-next"><a class="text-link" href="#summary">Next: summary →</a></div>
+    </section>
+
+    <!-- ============ 10. Summary ============ -->
+    <section class="lesson-section" id="summary" data-section data-title="Summary">
+      <div class="section-kicker">Concept map</div>
+      <h2 class="section-heading">Summary: the big picture</h2>
+      <p class="prose">Say the missing word in your head, then tap each blank to check. Reveal all six to finish.</p>
+      <div class="concept-map" id="conceptMap">
+        <div class="map-centre">All living things need oxygen for respiration<small>Oxygen is used to release energy from digested food. Carbon dioxide is given out.</small></div>
+        <div class="map-stem"></div>
+        <div class="map-branches">
+          <div class="map-node"><h3>Human respiratory system</h3>Air goes from the nose, down the <button type="button" class="map-blank" data-answer="windpipe">tap</button>, into the lungs. The chest rises when you breathe in and falls when you breathe out.</div>
+          <div class="map-node"><h3>Gaseous exchange</h3>In the lungs, oxygen passes from the air into the <button type="button" class="map-blank" data-answer="blood">tap</button>. Carbon dioxide passes from the blood into the air in the lungs.</div>
+          <div class="map-node"><h3>Inhaled and exhaled air</h3>Nitrogen: 78% in both. Oxygen: 21% then <button type="button" class="map-blank" data-answer="16%">tap</button>. Carbon dioxide: 0.03% then 4%. Exhaled air has more water vapour and is warmer.</div>
+          <div class="map-node"><h3>Working together</h3>The <button type="button" class="map-blank" data-answer="circulatory">tap</button> system carries oxygen to all parts of the body. During exercise, the breathing rate and heart rate increase.</div>
+          <div class="map-node"><h3>Fish and insects</h3>Fish use <button type="button" class="map-blank" data-answer="gills">tap</button> to take in oxygen dissolved in water. Insects take in air through breathing holes (spiracles) along the body.</div>
+          <div class="map-node"><h3>Plants</h3>Gases enter and leave through tiny openings (stomata), mostly on the <button type="button" class="map-blank" data-answer="underside">tap</button> of leaves. Plants respire all the time, day and night.</div>
+        </div>
+      </div>
+      <p class="status-line" id="summaryStatus" aria-live="polite" style="max-width:680px;margin:0 auto;">0 of 6 blanks revealed.</p>
+      <div class="section-next"><a class="text-link" href="#why-oxygen">↑ Back to the start</a><button type="button" class="btn btn-secondary btn-sm" id="resetProgressButton">Reset my progress</button></div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">Polymath Learning Centre · polymathlc.com.sg · <span id="appVersion">v1.0.0</span></footer>
+<div class="term-tip" id="termTip" role="tooltip" hidden></div>
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------
+     Core: app object, helpers, pure models, progress, quick checks
+     ------------------------------------------------------------------ */
+  var SLUG = 'respiratory-systems';
+  var STORAGE_KEY = 'polymath_concept_p5_' + SLUG;
+  var VERSION = '1.0.0';
+  var SECTION_IDS = ['why-oxygen', 'air-path', 'gas-exchange', 'inhaled-exhaled', 'limewater-test',
+    'exercise', 'fish-insects', 'plants', 'check-yourself', 'summary'];
+
+  var ConceptApp = {
+    slug: SLUG,
+    version: VERSION,
+    sections: SECTION_IDS.slice(),
+    startErrors: [],
+    models: {},
+    widgets: {},
+    quickChecks: {}
+  };
+  window.ConceptApp = ConceptApp;
+
+  var reducedMotion = false;
+  try { reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (error) { reducedMotion = false; }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var COLOURS = {
+    oxygen: '#1E88E5', carbon: '#F57C00', nitrogen: '#B0BEC5', other: '#4DB6AC',
+    ink: '#1A1A1A', soft: '#4F4F4F', line: '#767676',
+    skin: '#F6D7B8', skinLine: '#C99B6E', lung: '#F8BBD0', lungLine: '#D8718F', tube: '#90CAF9', tubeLine: '#1565C0'
+  };
+
+  function byId(id) { return document.getElementById(id); }
+  function queryAll(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+  function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
+  function lerp(start, end, amount) { return start + (end - start) * amount; }
+
+  function svgElement(name, attributes, parent, textContent) {
+    var element = document.createElementNS(SVG_NS, name);
+    if (attributes) {
+      Object.keys(attributes).forEach(function (key) { element.setAttribute(key, attributes[key]); });
+    }
+    if (textContent !== undefined) element.textContent = textContent;
+    if (parent) parent.appendChild(element);
+    return element;
+  }
+
+  function htmlElement(name, className, textContent, parent) {
+    var element = document.createElement(name);
+    if (className) element.className = className;
+    if (textContent !== undefined && textContent !== null) element.textContent = textContent;
+    if (parent) parent.appendChild(element);
+    return element;
+  }
+
+  /* A labelled SVG text with an optional leader line to a point. */
+  function svgLabel(parent, text, x, y, options) {
+    options = options || {};
+    if (options.to) {
+      svgElement('path', { d: 'M' + options.from[0] + ' ' + options.from[1] + ' L' + options.to[0] + ' ' + options.to[1], 'class': 'svg-leader' }, parent);
+      svgElement('circle', { cx: options.to[0], cy: options.to[1], r: 2.6, fill: COLOURS.line }, parent);
+    }
+    return svgElement('text', { x: x, y: y, 'class': options.small ? 'svg-small' : 'svg-label', 'text-anchor': options.anchor || 'start' }, parent, text);
+  }
+
+  function setStatus(element, message) {
+    if (!element) return;
+    element.innerHTML = message;
+    if (reducedMotion) return;
+    element.classList.remove('is-flash');
+    void element.offsetWidth;
+    element.classList.add('is-flash');
+  }
+
+  function shake(element) {
+    if (!element) return;
+    element.classList.remove('is-shake');
+    void element.offsetWidth;
+    element.classList.add('is-shake');
+  }
+
+  function pulse(element) {
+    if (!element || reducedMotion) return;
+    element.classList.remove('is-pulse');
+    void element.offsetWidth;
+    element.classList.add('is-pulse');
+  }
+
+  function setPressed(buttons, activeButton) {
+    buttons.forEach(function (button) { button.setAttribute('aria-pressed', button === activeButton ? 'true' : 'false'); });
+  }
+
+  /* One animation loop helper. The step function returns false to stop. */
+  function createLoop(step) {
+    var frameId = null;
+    var lastTime = 0;
+    function frame(time) {
+      var delta = Math.min(0.05, (time - lastTime) / 1000);
+      lastTime = time;
+      frameId = null;
+      if (step(delta) !== false) frameId = window.requestAnimationFrame(frame);
+    }
+    return {
+      start: function () {
+        if (frameId !== null) return;
+        lastTime = window.performance.now();
+        frameId = window.requestAnimationFrame(frame);
+      },
+      stop: function () {
+        if (frameId !== null) window.cancelAnimationFrame(frameId);
+        frameId = null;
+      },
+      isRunning: function () { return frameId !== null; }
+    };
+  }
+
+  function startWidget(name, startFunction) {
+    try {
+      startFunction();
+    } catch (error) {
+      ConceptApp.startErrors.push({ widget: name, message: String((error && error.message) || error) });
+    }
+  }
+
+  /* ------------------------------------------------------------------
+     Pure models (no DOM): the science numbers live here
+     ------------------------------------------------------------------ */
+  var AIR_DATA = {
+    inhaled: { nitrogen: 78, oxygen: 21, carbon: 0.03, waterVapour: 'less', temperature: 'cooler' },
+    exhaled: { nitrogen: 78, oxygen: 16, carbon: 4, waterVapour: 'more', temperature: 'warmer' }
+  };
+  var ACTIVITIES = [
+    { name: 'Resting', breathingRate: 20, heartRate: 80 },
+    { name: 'Walking', breathingRate: 26, heartRate: 100 },
+    { name: 'Jogging', breathingRate: 38, heartRate: 140 },
+    { name: 'Sprinting', breathingRate: 50, heartRate: 180 }
+  ];
+  var EXCHANGE_PARTS = {
+    human: 'lungs', whale: 'lungs', bird: 'lungs',
+    goldfish: 'gills', shark: 'gills',
+    grasshopper: 'breathing holes', butterfly: 'breathing holes',
+    'mango tree': 'tiny openings on leaves'
+  };
+
+  ConceptApp.models = {
+    /* Percentages of the gases in inhaled or exhaled air. */
+    airComposition: function (kind) {
+      var data = AIR_DATA[kind === 'exhaled' ? 'exhaled' : 'inhaled'];
+      var other = Math.round((100 - data.nitrogen - data.oxygen - data.carbon) * 100) / 100;
+      return { nitrogen: data.nitrogen, oxygen: data.oxygen, carbon: data.carbon, other: other, waterVapour: data.waterVapour, temperature: data.temperature };
+    },
+    /* How a gas changes from inhaled to exhaled air: 'same', 'less' or 'more'. */
+    compareGas: function (gas) {
+      var before = AIR_DATA.inhaled[gas];
+      var after = AIR_DATA.exhaled[gas];
+      if (typeof before !== 'number') return null;
+      if (after === before) return 'same';
+      return after < before ? 'less' : 'more';
+    },
+    /* 100 squares for the air grid: whole squares for each gas. Carbon dioxide in inhaled air is under 1 square. */
+    airSquares: function (kind) {
+      var mix = ConceptApp.models.airComposition(kind);
+      var nitrogen = Math.round(mix.nitrogen);
+      var oxygen = Math.round(mix.oxygen);
+      var carbon = Math.floor(mix.carbon);
+      return { nitrogen: nitrogen, oxygen: oxygen, carbon: carbon, other: 100 - nitrogen - oxygen - carbon, carbonSpeck: mix.carbon > 0 && carbon === 0 };
+    },
+    /* Respiration needs BOTH digested food and oxygen. */
+    energyReleased: function (hasFood, hasOxygen) { return !!(hasFood && hasOxygen); },
+    airPath: function (direction) {
+      var path = ['nose', 'windpipe', 'lungs'];
+      return direction === 'out' ? path.reverse() : path;
+    },
+    /* Which part of the path is busiest for a given amount of air in the lungs (0 to 1). */
+    pathStage: function (level) { return level < 0.34 ? 'nose' : (level < 0.67 ? 'windpipe' : 'lungs'); },
+    /* One swap at the air sac: oxygen moves into the blood, carbon dioxide moves into the air. */
+    exchangeStep: function (state) {
+      var moved = Math.min(2, state.sac.oxygen, state.blood.carbon);
+      return {
+        sac: { oxygen: state.sac.oxygen - moved, carbon: state.sac.carbon + moved },
+        blood: { oxygen: state.blood.oxygen + moved, carbon: state.blood.carbon - moved }
+      };
+    },
+    /* Cloudiness of limewater (0 clear, 1 chalky) after bubbling a kind of air for some seconds. */
+    limewaterCloudiness: function (kind, seconds) {
+      var carbonPercent = kind === 'exhaled' ? AIR_DATA.exhaled.carbon : AIR_DATA.inhaled.carbon;
+      return clamp(carbonPercent * Math.max(0, seconds) / 40, 0, 1);
+    },
+    limewaterLabel: function (cloudiness) {
+      if (cloudiness >= 1) return 'chalky';
+      if (cloudiness >= 0.25) return 'turning chalky';
+      return 'clear';
+    },
+    activity: function (level) { return ACTIVITIES[clamp(Math.round(level), 0, ACTIVITIES.length - 1)]; },
+    breathingRate: function (level) { return ConceptApp.models.activity(level).breathingRate; },
+    heartRate: function (level) { return ConceptApp.models.activity(level).heartRate; },
+    breathsPerMinute: function (breathsCounted, seconds) { return Math.round(breathsCounted * 60 / seconds); },
+    exchangePart: function (livingThing) { return EXCHANGE_PARTS[String(livingThing).toLowerCase()] || null; },
+    /* What a green plant is doing, and which gases move, in light and in the dark. */
+    plantGases: function (isLight) {
+      return {
+        respiration: true,
+        makingFood: !!isLight,
+        respirationIn: 'oxygen', respirationOut: 'carbon dioxide',
+        makingFoodIn: isLight ? 'carbon dioxide' : null, makingFoodOut: isLight ? 'oxygen' : null
+      };
+    },
+    leafOpenings: function (side) { return side === 'upper' ? 1 : 9; },
+    quizScore: function (results) { return results.filter(function (result) { return result === true; }).length; }
+  };
+
+  /* ------------------------------------------------------------------
+     Progress (saved in localStorage; fails silently)
+     ------------------------------------------------------------------ */
+  var progress = { done: {}, quizBest: null };
+
+  function loadProgress() {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        progress.done = (saved.done && typeof saved.done === 'object') ? saved.done : {};
+        progress.quizBest = typeof saved.quizBest === 'number' ? saved.quizBest : null;
+      }
+    } catch (error) { /* storage unavailable: carry on without saving */ }
+  }
+
+  function saveProgress() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (error) { /* ignore */ }
+  }
+
+  function renderProgress() {
+    var doneCount = 0;
+    SECTION_IDS.forEach(function (sectionId) {
+      var isDone = !!progress.done[sectionId];
+      if (isDone) doneCount += 1;
+      var chip = document.querySelector('.nav-chip[data-nav="' + sectionId + '"]');
+      if (chip) {
+        chip.classList.toggle('is-done', isDone);
+        var number = chip.querySelector('.chip-number');
+        if (number) number.textContent = isDone ? '✓' : number.getAttribute('data-number');
+        chip.setAttribute('aria-label', chip.getAttribute('data-label') + (isDone ? ' (done)' : ''));
+      }
+    });
+    var fill = byId('progressFill');
+    var text = byId('progressText');
+    if (fill) fill.style.width = (doneCount / SECTION_IDS.length * 100) + '%';
+    if (text) {
+      text.textContent = doneCount + ' of ' + SECTION_IDS.length + ' parts done' +
+        (progress.quizBest !== null ? ' · best quiz score ' + progress.quizBest + ' / 8' : '');
+    }
+  }
+
+  function markSectionDone(sectionId) {
+    if (SECTION_IDS.indexOf(sectionId) === -1 || progress.done[sectionId]) return;
+    progress.done[sectionId] = true;
+    saveProgress();
+    renderProgress();
+  }
+
+  ConceptApp.getProgress = function () { return JSON.parse(JSON.stringify(progress)); };
+  ConceptApp.markSectionDone = markSectionDone;
+
+  function buildNav() {
+    var list = byId('sectionNavList');
+    SECTION_IDS.forEach(function (sectionId, index) {
+      var section = byId(sectionId);
+      var label = section ? section.getAttribute('data-title') : sectionId;
+      var item = htmlElement('li', '', null, list);
+      var chip = htmlElement('a', 'nav-chip', null, item);
+      chip.href = '#' + sectionId;
+      chip.setAttribute('data-nav', sectionId);
+      chip.setAttribute('data-label', label);
+      var number = htmlElement('span', 'chip-number', String(index + 1), chip);
+      number.setAttribute('data-number', String(index + 1));
+      number.setAttribute('aria-hidden', 'true');
+      htmlElement('span', '', label, chip);
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Quick check builder (also used by the final quiz)
+     ------------------------------------------------------------------ */
+  var OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+
+  function feedbackIcon(isGood) {
+    var colour = isGood ? '#2E7D32' : '#C62828';
+    return '<svg class="feedback-icon" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" stroke="' + colour + '" opacity="0.35"/>' +
+      (isGood ? '<path d="M7.5 13.5 L11.5 17.5 L18.5 9" stroke="' + colour + '"/>' : '<path d="M8.5 8.5 L17.5 17.5 M17.5 8.5 L8.5 17.5" stroke="' + colour + '"/>') + '</svg>';
+  }
+
+  /*
+    config: { label, stem, options: [text], answer: index, explain, hints: { index: text } }
+    settings: { oneTry: boolean, onResult: function (isCorrectFirstTry) }
+  */
+  function buildQuickCheck(container, config, settings) {
+    settings = settings || {};
+    container.innerHTML = '';
+    var labelRow = htmlElement('div', 'quick-check-label', null, container);
+    htmlElement('span', '', config.label || 'Quick check', labelRow);
+    var stemId = 'stem-' + Math.random().toString(36).slice(2, 9);
+    var stem = htmlElement('p', 'quick-check-stem', null, container);
+    stem.id = stemId;
+    stem.innerHTML = config.stem;
+    var optionsBox = htmlElement('div', 'check-options', null, container);
+    optionsBox.setAttribute('role', 'group');
+    optionsBox.setAttribute('aria-labelledby', stemId);
+    var feedback = htmlElement('div', '', null, container);
+    feedback.setAttribute('aria-live', 'polite');
+    var wrongTries = 0;
+    var finished = false;
+
+    function finish(isCorrectFirstTry) {
+      finished = true;
+      queryAll('.check-option', optionsBox).forEach(function (button, index) {
+        button.disabled = true;
+        if (index === config.answer) button.classList.add('is-correct');
+        else if (!button.classList.contains('is-wrong')) button.classList.add('is-dimmed');
+      });
+      if (settings.onResult) settings.onResult(isCorrectFirstTry);
+    }
+
+    config.options.forEach(function (optionText, index) {
+      var button = htmlElement('button', 'check-option', null, optionsBox);
+      button.type = 'button';
+      button.setAttribute('data-option-index', String(index));
+      htmlElement('span', 'option-letter', OPTION_LETTERS[index], button).setAttribute('aria-hidden', 'true');
+      var text = htmlElement('span', '', null, button);
+      text.innerHTML = optionText;
+      button.addEventListener('click', function () {
+        if (finished || button.disabled) return;
+        if (index === config.answer) {
+          feedback.innerHTML = '<div class="check-feedback is-good">' + feedbackIcon(true) + '<div><strong>Correct.</strong> ' + config.explain + '</div></div>';
+          finish(wrongTries === 0);
+        } else {
+          wrongTries += 1;
+          button.classList.add('is-wrong');
+          button.disabled = true;
+          shake(button);
+          var hint = (config.hints && config.hints[index]) || 'Not quite. Look at the widget above again.';
+          if (settings.oneTry) {
+            feedback.innerHTML = '<div class="check-feedback is-bad">' + feedbackIcon(false) + '<div><strong>Not quite.</strong> ' + hint + ' <strong>Answer:</strong> ' + config.explain + '</div></div>';
+            finish(false);
+          } else {
+            feedback.innerHTML = '<div class="check-feedback is-bad">' + feedbackIcon(false) + '<div><strong>Not quite.</strong> ' + hint + ' Try again.</div></div>';
+          }
+        }
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     Keyword tooltips: one floating chip, kept inside the screen
+     ------------------------------------------------------------------ */
+  function startTooltips() {
+    var tip = byId('termTip');
+    var currentTerm = null;
+    function show(term) {
+      currentTerm = term;
+      tip.textContent = term.getAttribute('data-tip');
+      tip.hidden = false;
+      var termBox = term.getBoundingClientRect();
+      var tipBox = tip.getBoundingClientRect();
+      var left = clamp(termBox.left + termBox.width / 2 - tipBox.width / 2, 8, Math.max(8, document.documentElement.clientWidth - tipBox.width - 8));
+      var top = termBox.top - tipBox.height - 8;
+      if (top < 8) top = termBox.bottom + 8;
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+    function hide() { currentTerm = null; tip.hidden = true; }
+    queryAll('.term[data-tip]').forEach(function (term) {
+      term.addEventListener('mouseenter', function () { show(term); });
+      term.addEventListener('mouseleave', hide);
+      term.addEventListener('focus', function () { show(term); });
+      term.addEventListener('blur', hide);
+      term.addEventListener('click', function (event) {
+        event.stopPropagation();
+        if (currentTerm === term && !tip.hidden && event.detail === 0) return;
+        show(term);
+      });
+    });
+    document.addEventListener('click', hide);
+    window.addEventListener('scroll', hide, { passive: true });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') hide(); });
+  }
+
+  /* Draw an arrow (a line with a triangle head) and return its group. */
+  function svgArrow(parent, x1, y1, x2, y2, colour, width) {
+    var group = svgElement('g', {}, parent);
+    var angle = Math.atan2(y2 - y1, x2 - x1);
+    var headLength = Math.max(9, width * 3);
+    var baseX = x2 - Math.cos(angle) * headLength;
+    var baseY = y2 - Math.sin(angle) * headLength;
+    var halfWidth = headLength * 0.55;
+    svgElement('line', { x1: x1, y1: y1, x2: baseX, y2: baseY, stroke: colour, 'stroke-width': width, 'stroke-linecap': 'round' }, group);
+    svgElement('polygon', {
+      points: x2 + ',' + y2 + ' ' +
+        (baseX - Math.sin(angle) * halfWidth) + ',' + (baseY + Math.cos(angle) * halfWidth) + ' ' +
+        (baseX + Math.sin(angle) * halfWidth) + ',' + (baseY - Math.cos(angle) * halfWidth),
+      fill: colour
+    }, group);
+    return group;
+  }
+
+  /* A rounded box with one or two lines of centred text. */
+  function svgBox(parent, x, y, width, height, fill, stroke, lines) {
+    var group = svgElement('g', { 'class': 'fade-part' }, parent);
+    svgElement('rect', { x: x, y: y, width: width, height: height, rx: 12, fill: fill, stroke: stroke, 'stroke-width': 2 }, group);
+    var startY = y + height / 2 + 5 - (lines.length - 1) * 9;
+    lines.forEach(function (line, index) {
+      svgElement('text', { x: x + width / 2, y: startY + index * 18, 'text-anchor': 'middle', 'class': 'svg-label' }, group, line);
+    });
+    return group;
+  }
+
+  /* ------------------------------------------------------------------
+     1a. Energy machine: food + oxygen -> energy + carbon dioxide
+     ------------------------------------------------------------------ */
+  function startEnergyWidget() {
+    var svg = byId('energySvg');
+    var foodSwitch = byId('energyFoodSwitch');
+    var oxygenSwitch = byId('energyOxygenSwitch');
+    var meterFill = byId('energyMeterFill');
+    var status = byId('energyStatus');
+
+    var foodArrow = svgArrow(svg, 152, 64, 200, 96, '#FB8C00', 4);
+    var oxygenArrow = svgArrow(svg, 152, 186, 200, 154, COLOURS.oxygen, 4);
+    var energyArrow = svgArrow(svg, 320, 96, 368, 64, '#FFB300', 4);
+    var carbonArrow = svgArrow(svg, 320, 154, 368, 186, COLOURS.carbon, 4);
+    [foodArrow, oxygenArrow, energyArrow, carbonArrow].forEach(function (arrow) { arrow.setAttribute('class', 'fade-part'); });
+
+    var foodBox = svgBox(svg, 4, 36, 148, 54, '#FFF3E0', '#FFB74D', ['Digested food']);
+    var oxygenBox = svgBox(svg, 4, 160, 148, 54, '#E3F2FD', '#64B5F6', ['Oxygen']);
+    var energyBox = svgBox(svg, 368, 36, 148, 54, '#FFF8E1', '#FFB300', ['Energy', 'released']);
+    var carbonBox = svgBox(svg, 368, 160, 148, 54, '#FFE8D6', '#F57C00', ['Carbon dioxide', 'given out']);
+
+    var glow = svgElement('circle', { cx: 260, cy: 125, r: 76, fill: '#FFE082', opacity: 0.5, 'class': 'fade-part' }, svg);
+    svgElement('circle', { cx: 260, cy: 125, r: 66, fill: '#FFFFFF', stroke: '#42A5F5', 'stroke-width': 3 }, svg);
+    svgElement('text', { x: 260, y: 108, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'In every living');
+    svgElement('text', { x: 260, y: 124, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'body part:');
+    svgElement('text', { x: 260, y: 150, 'text-anchor': 'middle', 'class': 'svg-label', fill: COLOURS.tubeLine, 'textLength': 108, 'lengthAdjust': 'spacingAndGlyphs' }, svg, 'RESPIRATION');
+    svgElement('text', { x: 78, y: 22, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'TAKEN IN');
+    svgElement('text', { x: 442, y: 22, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'RESULT');
+
+    function render(announce) {
+      var hasFood = foodSwitch.checked;
+      var hasOxygen = oxygenSwitch.checked;
+      var working = ConceptApp.models.energyReleased(hasFood, hasOxygen);
+      foodBox.style.opacity = hasFood ? 1 : 0.25;
+      foodArrow.style.opacity = hasFood ? 1 : 0.12;
+      oxygenBox.style.opacity = hasOxygen ? 1 : 0.25;
+      oxygenArrow.style.opacity = hasOxygen ? 1 : 0.12;
+      [energyBox, energyArrow, carbonBox, carbonArrow].forEach(function (part) { part.style.opacity = working ? 1 : 0.15; });
+      glow.style.opacity = working ? 0.5 : 0;
+      meterFill.style.width = working ? '100%' : '0%';
+      var message;
+      if (working) message = '<strong>Energy is released.</strong> Oxygen is used to release energy from the digested food. Carbon dioxide is given out.';
+      else if (!hasFood && !hasOxygen) message = '<strong>No energy.</strong> With no food and no oxygen, respiration cannot take place.';
+      else if (!hasOxygen) message = '<strong>No energy.</strong> The food is there, but without oxygen its energy cannot be released. This is why we cannot live without oxygen.';
+      else message = '<strong>No energy.</strong> The oxygen is there, but there is no digested food to release energy from.';
+      if (announce) setStatus(status, message); else status.innerHTML = message;
+    }
+    foodSwitch.addEventListener('change', function () { render(true); });
+    oxygenSwitch.addEventListener('change', function () { render(true); });
+    render(false);
+  }
+
+  /* ------------------------------------------------------------------
+     1b. Sort: which of these respire?
+     ------------------------------------------------------------------ */
+  function startRespireSortWidget() {
+    var list = byId('respireSortList');
+    var status = byId('respireSortStatus');
+    var items = [
+      { name: 'A boy', respires: true, note: 'A boy is a living thing. He takes in oxygen with his lungs.' },
+      { name: 'A rock', respires: false, note: 'A rock is a non-living thing. It does not need energy to stay alive.' },
+      { name: 'A goldfish', respires: true, note: 'A fish is a living thing. It takes in oxygen dissolved in water.' },
+      { name: 'A mango tree', respires: true, note: 'Plants are living things. They respire all the time.' },
+      { name: 'A toy robot', respires: false, note: 'It can move, but it is a non-living thing. Its energy comes from batteries.' },
+      { name: 'A grasshopper', respires: true, note: 'An insect is a living thing. Air enters through its breathing holes.' },
+      { name: 'A mushroom', respires: true, note: 'A mushroom is a fungus. Fungi are living things, so they respire too.' },
+      { name: 'A sprouting seed', respires: true, note: 'A seed that is growing is alive. It needs oxygen to release energy for growth.' }
+    ];
+    var sortedCount = 0;
+    items.forEach(function (item) {
+      var card = htmlElement('div', 'sort-card', null, list);
+      htmlElement('div', 'sort-card-name', item.name, card);
+      var row = htmlElement('div', 'button-row', null, card);
+      var note = htmlElement('div', 'sort-card-note', null, card);
+      note.hidden = true;
+      [{ label: 'Respires', value: true }, { label: 'Does not respire', value: false }].forEach(function (choice) {
+        var button = htmlElement('button', 'btn btn-secondary btn-sm', choice.label, row);
+        button.type = 'button';
+        button.setAttribute('aria-label', item.name + ': ' + choice.label);
+        button.addEventListener('click', function () {
+          if (card.classList.contains('is-correct')) return;
+          if (choice.value === item.respires) {
+            card.classList.add('is-correct');
+            queryAll('button', row).forEach(function (other) { other.disabled = true; });
+            button.setAttribute('aria-pressed', 'true');
+            note.hidden = false;
+            note.textContent = item.note;
+            sortedCount += 1;
+            setStatus(status, sortedCount === items.length
+              ? '<strong>All 8 sorted.</strong> All living things respire. They take in oxygen and give out carbon dioxide.'
+              : sortedCount + ' of 8 sorted. ' + item.note);
+          } else {
+            shake(card);
+            setStatus(status, 'Think again. Is ' + item.name.toLowerCase() + ' a living thing? All living things respire.');
+          }
+        });
+      });
+    });
+    ConceptApp.widgets.respireSort = { items: items };
+  }
+
+  /* ------------------------------------------------------------------
+     2. Breathing model: press and hold to breathe in
+     ------------------------------------------------------------------ */
+  function startBreathingWidget() {
+    var svg = byId('breathingSvg');
+    var holdButton = byId('breathHoldButton');
+    var meterFill = byId('breathMeterFill');
+    var chestReadout = byId('breathChestReadout');
+    var countReadout = byId('breathCountReadout');
+    var status = byId('breathStatus');
+    var pathChips = queryAll('#breathPathChips .path-chip');
+    var partButtons = queryAll('#breathPartButtons button');
+
+    var state = { level: 0, holding: false, direction: 0, flowPhase: 0, breaths: 0, reachedHigh: false, selectedPart: null };
+
+    /* Body */
+    var torso = svgElement('g', {}, svg);
+    svgElement('path', { d: 'M190 148 Q150 158 112 170 Q84 180 82 214 L92 404 L328 404 L338 214 Q336 180 308 170 Q270 158 230 148 Z', fill: '#FCEBDD', stroke: COLOURS.skinLine, 'stroke-width': 2 }, torso);
+    svgElement('rect', { x: 191, y: 122, width: 38, height: 40, fill: COLOURS.skin }, svg);
+    svgElement('ellipse', { cx: 210, cy: 76, rx: 50, ry: 58, fill: COLOURS.skin, stroke: COLOURS.skinLine, 'stroke-width': 2 }, svg);
+    svgElement('path', { d: 'M161 66 Q164 14 210 16 Q256 14 259 66 Q240 36 210 38 Q180 36 161 66 Z', fill: '#5D4037' }, svg);
+    svgElement('circle', { cx: 190, cy: 70, r: 4, fill: '#3E2723' }, svg);
+    svgElement('circle', { cx: 230, cy: 70, r: 4, fill: '#3E2723' }, svg);
+
+    /* Lungs (they grow as air fills them) */
+    var lungs = svgElement('g', {}, svg);
+    var leftLung = svgElement('path', { d: 'M196 236 C156 226 120 276 116 338 C113 380 138 396 168 386 C192 378 199 352 199 322 Z', fill: COLOURS.lung, stroke: COLOURS.lungLine, 'stroke-width': 2.5, 'class': 'part-shape', 'data-part-shape': 'lungs' }, lungs);
+    var rightLung = svgElement('path', { d: 'M224 236 C264 226 300 276 304 338 C307 380 282 396 252 386 C228 378 221 352 221 322 Z', fill: COLOURS.lung, stroke: COLOURS.lungLine, 'stroke-width': 2.5, 'class': 'part-shape', 'data-part-shape': 'lungs' }, lungs);
+    svgElement('path', { d: 'M170 282 L150 312 M170 282 L172 330 M150 312 L138 344 M150 312 L160 350 M250 282 L270 312 M250 282 L248 330 M270 312 L282 344 M270 312 L260 350', stroke: '#E79AB2', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, lungs);
+
+    /* Airway: nose passage, windpipe and its two branches */
+    var nosePassage = svgElement('path', { d: 'M210 96 L210 152', stroke: '#BBDEFB', 'stroke-width': 9, 'stroke-linecap': 'round', opacity: 0.75 }, svg);
+    var windpipe = svgElement('g', { 'class': 'part-shape', 'data-part-shape': 'windpipe' }, svg);
+    svgElement('path', { d: 'M210 246 L170 280 M210 246 L250 280', stroke: COLOURS.tubeLine, 'stroke-width': 13, 'stroke-linecap': 'round', fill: 'none' }, windpipe);
+    svgElement('path', { d: 'M210 246 L170 280 M210 246 L250 280', stroke: '#BBDEFB', 'stroke-width': 9, 'stroke-linecap': 'round', fill: 'none' }, windpipe);
+    svgElement('rect', { x: 201, y: 150, width: 18, height: 100, rx: 6, fill: '#BBDEFB', stroke: COLOURS.tubeLine, 'stroke-width': 2 }, windpipe);
+    for (var ringY = 162; ringY < 246; ringY += 11) {
+      svgElement('line', { x1: 203, y1: ringY, x2: 217, y2: ringY, stroke: '#64B5F6', 'stroke-width': 2 }, windpipe);
+    }
+    var nose = svgElement('path', { d: 'M210 78 Q203 92 200 96 Q210 103 220 96 Q217 92 210 78 Z', fill: '#EDBE97', stroke: COLOURS.skinLine, 'stroke-width': 2, 'class': 'part-shape', 'data-part-shape': 'nose' }, svg);
+    svgElement('path', { d: 'M196 116 Q210 126 224 116', stroke: '#A1664A', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, svg);
+    void nosePassage; void leftLung; void rightLung; void nose;
+
+    /* Labels */
+    var labels = svgElement('g', {}, svg);
+    svgLabel(labels, 'Nose', 96, 100, { from: [134, 96], to: [201, 93], anchor: 'start' });
+    svgLabel(labels, 'Windpipe', 304, 146, { from: [300, 146], to: [220, 190] });
+    svgLabel(labels, 'Lungs', 8, 322, { from: [62, 318], to: [126, 330] });
+    svgLabel(labels, '(gaseous', 8, 340, { small: true });
+    svgLabel(labels, 'exchange)', 8, 356, { small: true });
+    var airLabel = svgElement('text', { x: 268, y: 100, 'class': 'svg-label', fill: COLOURS.tubeLine, opacity: 0 }, svg, 'air in');
+    var airArrow = svgElement('g', { opacity: 0 }, svg);
+    svgElement('path', { d: 'M262 96 L228 96', stroke: COLOURS.tubeLine, 'stroke-width': 3, 'stroke-linecap': 'round' }, airArrow);
+    var airArrowHead = svgElement('polygon', { points: '224,96 234,90 234,102', fill: COLOURS.tubeLine }, airArrow);
+
+    /* Chest arrows */
+    var chestArrows = svgElement('g', { opacity: 0 }, svg);
+    var chestArrowLeft = svgElement('path', { d: '', fill: 'none', stroke: '#2E7D32', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, chestArrows);
+    var chestArrowRight = svgElement('path', { d: '', fill: 'none', stroke: '#2E7D32', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, chestArrows);
+    var chestText = svgElement('text', { x: 386, y: 300, 'text-anchor': 'middle', 'class': 'svg-small', fill: '#2E7D32', 'font-weight': 700 }, chestArrows, 'chest');
+    var chestTextTwo = svgElement('text', { x: 386, y: 316, 'text-anchor': 'middle', 'class': 'svg-small', fill: '#2E7D32', 'font-weight': 700 }, chestArrows, 'rises');
+
+    /* Air particles */
+    var particleGroup = svgElement('g', {}, svg);
+    var particles = [];
+    var lungTargets = [[150, 300], [136, 348], [168, 356], [176, 310], [156, 330], [270, 300], [284, 348], [252, 356], [244, 310], [264, 330], [146, 366], [274, 366]];
+    lungTargets.forEach(function (target, index) {
+      particles.push({
+        offset: index / lungTargets.length,
+        target: target,
+        side: target[0] < 210 ? -1 : 1,
+        node: svgElement('circle', { r: 5, fill: COLOURS.oxygen, opacity: 0 }, particleGroup)
+      });
+    });
+
+    function particlePoint(particle, amount) {
+      var points = [[210, 98], [210, 152], [210, 246], [210 + particle.side * 40, 280], particle.target];
+      var marks = [0, 0.18, 0.55, 0.7, 1];
+      for (var index = 1; index < marks.length; index += 1) {
+        if (amount <= marks[index]) {
+          var local = (amount - marks[index - 1]) / (marks[index] - marks[index - 1]);
+          return [lerp(points[index - 1][0], points[index][0], local), lerp(points[index - 1][1], points[index][1], local)];
+        }
+      }
+      return particle.target;
+    }
+
+    function render() {
+      var level = state.level;
+      lungs.setAttribute('transform', 'translate(210 316) scale(' + (0.94 + 0.14 * level) + ') translate(-210 -316)');
+      torso.setAttribute('transform', 'translate(210 ' + (-5 * level) + ') scale(' + (1 + 0.035 * level) + ' 1) translate(-210 0)');
+      meterFill.style.width = Math.round(level * 100) + '%';
+
+      var moving = state.direction !== 0;
+      var stage = ConceptApp.models.pathStage(level);
+      pathChips.forEach(function (chip) {
+        chip.classList.toggle('is-active', moving && chip.getAttribute('data-path') === stage);
+      });
+      queryAll('#breathPathChips .path-arrow').forEach(function (arrow) { arrow.textContent = state.direction < 0 ? '←' : '→'; });
+
+      airLabel.setAttribute('opacity', moving ? 1 : 0);
+      airArrow.setAttribute('opacity', moving ? 1 : 0);
+      airLabel.textContent = state.direction < 0 ? 'air out' : 'air in';
+      airArrowHead.setAttribute('points', state.direction < 0 ? '266,96 256,90 256,102' : '224,96 234,90 234,102');
+
+      chestArrows.setAttribute('opacity', moving ? 1 : 0);
+      if (state.direction < 0) {
+        chestArrowLeft.setAttribute('d', 'M38 236 L38 276 M28 264 L38 276 L48 264');
+        chestArrowRight.setAttribute('d', 'M386 236 L386 276 M376 264 L386 276 L396 264');
+        chestTextTwo.textContent = 'falls';
+      } else {
+        chestArrowLeft.setAttribute('d', 'M38 276 L38 236 M28 248 L38 236 L48 248');
+        chestArrowRight.setAttribute('d', 'M386 276 L386 236 M376 248 L386 236 L396 248');
+        chestTextTwo.textContent = 'rises';
+      }
+      chestReadout.textContent = state.direction > 0 ? 'rises' : (state.direction < 0 ? 'falls' : (level > 0.98 ? 'raised' : 'at rest'));
+
+      particles.forEach(function (particle) {
+        if (!moving || reducedMotion) { particle.node.setAttribute('opacity', 0); return; }
+        var amount = (state.flowPhase + particle.offset) % 1;
+        if (amount < 0) amount += 1;
+        var point = particlePoint(particle, amount);
+        particle.node.setAttribute('cx', point[0]);
+        particle.node.setAttribute('cy', point[1]);
+        particle.node.setAttribute('fill', state.direction < 0 ? COLOURS.carbon : COLOURS.oxygen);
+        particle.node.setAttribute('opacity', Math.min(1, Math.sin(Math.PI * amount) * 2.2));
+      });
+    }
+
+    function describe() {
+      if (state.selectedPart && state.direction === 0) return;
+      if (state.direction > 0) {
+        status.innerHTML = '<strong>Breathing in.</strong> The chest rises and gets bigger. Air enters through the nose, goes down the windpipe and fills the lungs.';
+      } else if (state.direction < 0) {
+        status.innerHTML = '<strong>Breathing out.</strong> The chest falls and gets smaller. Air is pushed out of the lungs, up the windpipe and out through the nose.';
+      } else if (state.level > 0.98) {
+        status.innerHTML = '<strong>The lungs are full of air.</strong> Let go of the button to breathe out.';
+      } else if (state.breaths > 0) {
+        status.innerHTML = 'One breath in and one breath out is done. Gaseous exchange took place in the lungs. Hold the button to breathe again.';
+      }
+    }
+
+    function finishBreathIfDone() {
+      if (state.level <= 0 && state.reachedHigh) {
+        state.reachedHigh = false;
+        state.breaths += 1;
+        countReadout.textContent = String(state.breaths);
+        pulse(countReadout);
+      }
+    }
+
+    var loop = createLoop(function (delta) {
+      var target = state.holding ? 1 : 0;
+      var previousDirection = state.direction;
+      if (state.level < target) {
+        state.direction = 1;
+        state.level = Math.min(1, state.level + delta / 2.2);
+      } else if (state.level > target) {
+        state.direction = -1;
+        state.level = Math.max(0, state.level - delta / 2.2);
+      }
+      if (state.level > 0.6) state.reachedHigh = true;
+      state.flowPhase += state.direction * delta * 0.55;
+      var arrived = state.level === target;
+      if (arrived) state.direction = 0;
+      if (arrived) finishBreathIfDone();
+      render();
+      if (arrived || previousDirection !== state.direction) describe();
+      return !arrived;
+    });
+
+    function setHolding(isHolding) {
+      if (state.holding === isHolding) return;
+      state.holding = isHolding;
+      holdButton.classList.toggle('is-held', isHolding);
+      holdButton.textContent = isHolding ? 'Breathing in… let go to breathe out' : 'Press and hold to breathe in';
+      if (reducedMotion) {
+        state.level = isHolding ? 1 : 0;
+        if (isHolding) state.reachedHigh = true;
+        state.direction = 0;
+        status.innerHTML = isHolding
+          ? '<strong>Breathing in.</strong> The chest rises and gets bigger. Air enters through the nose, goes down the windpipe and fills the lungs. Let go to breathe out.'
+          : '<strong>Breathing out.</strong> The chest falls and gets smaller. Air is pushed out of the lungs, up the windpipe and out through the nose.';
+        if (!isHolding) finishBreathIfDone();
+        render();
+        chestReadout.textContent = isHolding ? 'rises' : 'falls';
+        return;
+      }
+      state.direction = isHolding ? 1 : -1;
+      describe();
+      loop.start();
+    }
+
+    holdButton.addEventListener('pointerdown', function (event) {
+      if (event.button !== undefined && event.button > 0) return;
+      try { holdButton.setPointerCapture(event.pointerId); } catch (error) { /* not supported */ }
+      setHolding(true);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (eventName) {
+      holdButton.addEventListener(eventName, function () { setHolding(false); });
+    });
+    holdButton.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+    holdButton.addEventListener('keydown', function (event) {
+      if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); setHolding(true); }
+    });
+    holdButton.addEventListener('keyup', function (event) {
+      if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); setHolding(false); }
+    });
+    holdButton.addEventListener('blur', function () { setHolding(false); });
+
+    var partNotes = {
+      nose: '<strong>Nose:</strong> air enters the body through the nose. Tiny hairs trap dust, and the air is warmed and moistened.',
+      windpipe: '<strong>Windpipe:</strong> a tube that carries air from the nose to the lungs.',
+      lungs: '<strong>Lungs:</strong> gaseous exchange takes place here. Oxygen from the air passes into the blood. Carbon dioxide from the blood passes into the lungs to be breathed out.'
+    };
+    function selectPart(partName) {
+      state.selectedPart = state.selectedPart === partName ? null : partName;
+      partButtons.forEach(function (button) {
+        button.setAttribute('aria-pressed', button.getAttribute('data-part') === state.selectedPart ? 'true' : 'false');
+      });
+      queryAll('[data-part-shape]', svg).forEach(function (shape) {
+        var isSelected = shape.getAttribute('data-part-shape') === state.selectedPart;
+        shape.style.filter = isSelected ? 'drop-shadow(0 0 6px rgba(21,101,192,0.9))' : '';
+      });
+      setStatus(status, state.selectedPart ? partNotes[state.selectedPart] : 'Air enters through the nose, goes down the windpipe and fills the two lungs.');
+    }
+    partButtons.forEach(function (button) {
+      button.addEventListener('click', function () { selectPart(button.getAttribute('data-part')); });
+    });
+
+    render();
+    ConceptApp.widgets.breathing = {
+      setHolding: setHolding,
+      getLevel: function () { return state.level; },
+      getBreaths: function () { return state.breaths; },
+      selectPart: selectPart
+    };
+  }
+
+  /* ------------------------------------------------------------------
+     3a. Gaseous exchange at one air sac
+     ------------------------------------------------------------------ */
+  function startExchangeWidget() {
+    var svg = byId('exchangeSvg');
+    var stepButton = byId('exchangeStepButton');
+    var predictBox = byId('exchangePredict');
+    var status = byId('exchangeStatus');
+    var cells = {
+      sacOxygen: byId('exchangeSacOxygen'), sacCarbon: byId('exchangeSacCarbon'),
+      bloodOxygen: byId('exchangeBloodOxygen'), bloodCarbon: byId('exchangeBloodCarbon')
+    };
+    var START_COUNTS = { sac: { oxygen: 8, carbon: 0 }, blood: { oxygen: 1, carbon: 4 } };
+    var state = { phase: 'empty', breaths: 0, predicted: false, counts: { sac: { oxygen: 0, carbon: 0 }, blood: { oxygen: 1, carbon: 4 } } };
+
+    var definitions = svgElement('defs', {}, svg);
+    var gradient = svgElement('linearGradient', { id: 'exchangeBloodGradient', x1: '0', y1: '0', x2: '1', y2: '0' }, definitions);
+    svgElement('stop', { offset: '0', 'stop-color': '#C9A0AE' }, gradient);
+    svgElement('stop', { offset: '1', 'stop-color': '#F3A6A2' }, gradient);
+
+    svgElement('rect', { x: 250, y: -4, width: 60, height: 48, fill: '#EEF7FE', stroke: '#64B5F6', 'stroke-width': 3 }, svg);
+    svgElement('ellipse', { cx: 280, cy: 122, rx: 204, ry: 88, fill: '#EEF7FE', stroke: '#64B5F6', 'stroke-width': 3 }, svg);
+    svgElement('rect', { x: 253, y: 30, width: 54, height: 18, fill: '#EEF7FE' }, svg);
+    svgElement('rect', { x: 10, y: 222, width: 540, height: 74, rx: 37, fill: 'url(#exchangeBloodGradient)', stroke: '#B8475C', 'stroke-width': 2.5 }, svg);
+    svgArrow(svg, 478, 259, 534, 259, '#8E2A3F', 4);
+    svgLabel(svg, 'Air sac in the lung', 14, 22);
+    svgLabel(svg, 'air in and out', 320, 22, { small: true });
+    svgLabel(svg, 'Blood vessel', 30, 264);
+    svgLabel(svg, 'blood from the body', 14, 316, { small: true });
+    svgLabel(svg, 'to the heart, then all parts of the body', 546, 316, { small: true, anchor: 'end' });
+
+    var swapArrows = svgElement('g', { 'class': 'fade-part', opacity: 0 }, svg);
+    svgArrow(swapArrows, 196, 176, 196, 236, COLOURS.oxygen, 5);
+    svgArrow(swapArrows, 372, 236, 372, 180, COLOURS.carbon, 5);
+    svgElement('text', { x: 184, y: 214, 'text-anchor': 'end', 'class': 'svg-small svg-halo', fill: COLOURS.tubeLine, 'font-weight': 700 }, swapArrows, 'oxygen');
+    svgElement('text', { x: 384, y: 214, 'class': 'svg-small svg-halo', fill: '#BF5B00', 'font-weight': 700 }, swapArrows, 'carbon dioxide');
+
+    var dotGroup = svgElement('g', {}, svg);
+    var dots = [];
+    function addDot(kind, home, away, startsIn) {
+      var radius = kind === 'nitrogen' ? 4.5 : 9;
+      var node = svgElement('circle', { r: radius, fill: COLOURS[kind], stroke: '#FFFFFF', 'stroke-width': kind === 'nitrogen' ? 0 : 1.5, 'class': 'move-dot' }, dotGroup);
+      var dot = { kind: kind, home: home, away: away || null, startsIn: startsIn, node: node };
+      dots.push(dot);
+      return dot;
+    }
+    /* Oxygen in the air sac; the last two cross into the blood. */
+    [[150, 100], [206, 72], [262, 104], [318, 74], [372, 100], [414, 130]].forEach(function (point) { addDot('oxygen', point, null, 'sac'); });
+    addDot('oxygen', [226, 146], [212, 246], 'sac');
+    addDot('oxygen', [318, 150], [300, 272], 'sac');
+    [[128, 128], [172, 122], [236, 80], [246, 134], [288, 62], [292, 160], [350, 116], [396, 88], [440, 116], [176, 164], [338, 60], [404, 162]].forEach(function (point) { addDot('nitrogen', point, null, 'sac'); });
+    /* Blood: carbon dioxide (two of them cross into the air sac) and a little oxygen. */
+    addDot('carbon', [178, 272], null, 'blood');
+    addDot('carbon', [252, 270], [262, 168], 'blood');
+    addDot('carbon', [352, 248], [372, 158], 'blood');
+    addDot('carbon', [420, 272], null, 'blood');
+    addDot('oxygen', [446, 248], null, 'blood');
+
+    function place(dot, point, opacity, delay) {
+      dot.node.style.transitionDelay = (reducedMotion ? 0 : (delay || 0)) + 's';
+      dot.node.style.transform = 'translate(' + point[0] + 'px, ' + point[1] + 'px)';
+      dot.node.style.opacity = opacity;
+    }
+
+    function renderCounts() {
+      cells.sacOxygen.textContent = state.counts.sac.oxygen;
+      cells.sacCarbon.textContent = state.counts.sac.carbon;
+      cells.bloodOxygen.textContent = state.counts.blood.oxygen;
+      cells.bloodCarbon.textContent = state.counts.blood.carbon;
+    }
+
+    function renderDots() {
+      dots.forEach(function (dot, index) {
+        var delay = (index % 6) * 0.05;
+        if (dot.startsIn === 'sac') {
+          if (state.phase === 'empty') place(dot, [280, -16], 0, 0);
+          else if (state.phase === 'in') place(dot, dot.home, 1, delay);
+          else if (state.phase === 'swapped') place(dot, dot.away || dot.home, 1, 0);
+          else if (dot.away) place(dot, [dot.away[0] + 290, dot.away[1]], 0, delay);
+          else place(dot, [280, -16], 0, delay);
+        } else {
+          if (state.phase === 'empty' || state.phase === 'in') place(dot, dot.home, 1, 0);
+          else if (state.phase === 'swapped') place(dot, dot.away || dot.home, 1, 0);
+          else if (dot.away) place(dot, [280, -16], 0, delay);
+          else place(dot, [dot.home[0] + 290, dot.home[1]], 0, delay);
+        }
+      });
+      swapArrows.setAttribute('opacity', state.phase === 'swapped' ? 1 : 0);
+    }
+
+    function doSwap(predictionNote) {
+      state.phase = 'swapped';
+      state.counts = ConceptApp.models.exchangeStep(state.counts);
+      predictBox.hidden = true;
+      stepButton.hidden = false;
+      stepButton.textContent = '3. Breathe out';
+      renderDots();
+      renderCounts();
+      setStatus(status, (predictionNote || '') + '<strong>Gaseous exchange.</strong> Oxygen passes from the air into the blood. Carbon dioxide passes from the blood into the air in the air sac. Nitrogen stays in the air.');
+    }
+
+    function nextStep() {
+      if (state.phase === 'empty') {
+        state.phase = 'in';
+        state.counts = { sac: { oxygen: START_COUNTS.sac.oxygen, carbon: START_COUNTS.sac.carbon }, blood: { oxygen: START_COUNTS.blood.oxygen, carbon: START_COUNTS.blood.carbon } };
+        renderDots();
+        renderCounts();
+        setStatus(status, '<strong>You breathe in.</strong> Fresh air fills the air sac. It has a lot of oxygen and very little carbon dioxide. The blood beside it has a lot of carbon dioxide.');
+        if (!state.predicted) {
+          stepButton.hidden = true;
+          predictBox.hidden = false;
+        } else {
+          stepButton.textContent = '2. Swap the gases';
+        }
+      } else if (state.phase === 'in') {
+        doSwap('');
+      } else if (state.phase === 'swapped') {
+        state.phase = 'out';
+        state.breaths += 1;
+        renderDots();
+        state.counts = { sac: { oxygen: 0, carbon: 0 }, blood: { oxygen: START_COUNTS.blood.oxygen, carbon: START_COUNTS.blood.carbon } };
+        setStatus(status, '<strong>You breathe out.</strong> The air leaving the lungs has less oxygen and more carbon dioxide than the air that came in. The blood, now rich in oxygen, goes to the heart. The heart pumps it to all parts of the body.');
+        stepButton.textContent = 'Take another breath';
+      } else {
+        state.phase = 'empty';
+        /* New blood arrives from the left: jump the blood dots there first, then let them glide in. */
+        dots.forEach(function (dot) {
+          if (dot.startsIn !== 'blood') return;
+          dot.node.style.transition = 'none';
+          place(dot, [dot.home[0] - 200, dot.home[1]], 0, 0);
+        });
+        void svg.getBoundingClientRect();
+        dots.forEach(function (dot) { dot.node.style.transition = ''; });
+        renderDots();
+        renderCounts();
+        stepButton.textContent = '1. Breathe in';
+        setStatus(status, 'More blood from the body arrives at the lungs. It carries a lot of carbon dioxide and only a little oxygen. Press "Breathe in".');
+      }
+    }
+
+    stepButton.addEventListener('click', nextStep);
+    queryAll('[data-predict]', predictBox).forEach(function (button) {
+      button.addEventListener('click', function () {
+        state.predicted = true;
+        var isRight = button.getAttribute('data-predict') === 'into-blood';
+        doSwap(isRight ? 'Good prediction. ' : 'Look closely: it is the other way round. ');
+      });
+    });
+
+    /* Place the dots without animation at the start. */
+    dots.forEach(function (dot) { dot.node.style.transition = 'none'; });
+    renderDots();
+    renderCounts();
+    void svg.getBoundingClientRect();
+    dots.forEach(function (dot) { dot.node.style.transition = ''; });
+
+    ConceptApp.widgets.exchange = { getState: function () { return JSON.parse(JSON.stringify(state)); } };
+  }
+
+  /* ------------------------------------------------------------------
+     3b. Put oxygen's journey in order
+     ------------------------------------------------------------------ */
+  function startJourneyWidget() {
+    var list = byId('journeyList');
+    var status = byId('journeyStatus');
+    var steps = [
+      'Air enters the body through the nose.',
+      'Air travels down the windpipe.',
+      'Air fills the air sacs in the lungs.',
+      'Oxygen passes from the air into the blood.',
+      'The heart pumps the blood to all parts of the body.'
+    ];
+    var displayOrder = [3, 0, 4, 2, 1];
+    var nextIndex = 0;
+    var buttons = [];
+    displayOrder.forEach(function (stepIndex) {
+      var item = htmlElement('li', '', null, list);
+      var button = htmlElement('button', 'order-step', null, item);
+      button.type = 'button';
+      button.setAttribute('data-step', String(stepIndex));
+      htmlElement('span', 'order-number', '?', button);
+      htmlElement('span', '', steps[stepIndex], button);
+      buttons.push(button);
+      button.addEventListener('click', function () {
+        if (button.classList.contains('is-placed')) return;
+        if (stepIndex === nextIndex) {
+          button.classList.add('is-placed');
+          button.querySelector('.order-number').textContent = String(nextIndex + 1);
+          button.setAttribute('aria-label', 'Step ' + (nextIndex + 1) + ': ' + steps[stepIndex]);
+          nextIndex += 1;
+          if (nextIndex === steps.length) {
+            buttons.slice().sort(function (first, second) {
+              return Number(first.getAttribute('data-step')) - Number(second.getAttribute('data-step'));
+            }).forEach(function (sortedButton) { list.appendChild(sortedButton.parentNode); });
+            setStatus(status, '<strong>Journey complete.</strong> The respiratory system takes oxygen into the blood. The circulatory system then transports it to all parts of the body.');
+          } else {
+            setStatus(status, 'Yes. Step ' + nextIndex + ' is in place. What happens next?');
+          }
+        } else {
+          shake(button);
+          setStatus(status, nextIndex === 0
+            ? 'Not yet. Start where air first enters the body.'
+            : 'Not yet. Think about where the air (or the oxygen) is right after step ' + nextIndex + '.');
+        }
+      });
+    });
+    ConceptApp.widgets.journey = { steps: steps };
+  }
+
+  /* ------------------------------------------------------------------
+     4a. Inhaled and exhaled air: 100 squares or bar chart
+     ------------------------------------------------------------------ */
+  function startAirWidget() {
+    var svg = byId('airSvg');
+    var status = byId('airStatus');
+    var gasButtons = queryAll('#airGasButtons button');
+    var viewButtons = queryAll('#airViewButtons button');
+    var state = { gas: 'all', view: 'squares' };
+    var gasColours = { nitrogen: COLOURS.nitrogen, oxygen: COLOURS.oxygen, carbon: COLOURS.carbon, other: COLOURS.other };
+    var gasNames = { nitrogen: 'Nitrogen', oxygen: 'Oxygen', carbon: 'Carbon dioxide', other: 'Other gases' };
+
+    function percentText(value) { return value + '%'; }
+
+    function drawSquares() {
+      [{ kind: 'inhaled', title: 'Inhaled air', sub: 'the air you breathe in', left: 26 },
+       { kind: 'exhaled', title: 'Exhaled air', sub: 'the air you breathe out', left: 276 }].forEach(function (panel) {
+        var squares = ConceptApp.models.airSquares(panel.kind);
+        var mix = ConceptApp.models.airComposition(panel.kind);
+        var centre = panel.left + 109;
+        svgElement('text', { x: centre, y: 18, 'text-anchor': 'middle', 'class': 'svg-label' }, svg, panel.title);
+        svgElement('text', { x: centre, y: 35, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, panel.sub);
+        var order = [];
+        ['nitrogen', 'oxygen', 'carbon', 'other'].forEach(function (gas) {
+          for (var count = 0; count < squares[gas]; count += 1) order.push(gas);
+        });
+        order.forEach(function (gas, index) {
+          var column = index % 10;
+          var row = Math.floor(index / 10);
+          var x = panel.left + column * 22;
+          var y = 46 + row * 22;
+          var dimmed = state.gas !== 'all' && state.gas !== gas && !(state.gas === 'carbon' && gas === 'other' && squares.carbonSpeck && index === 99);
+          svgElement('rect', { x: x, y: y, width: 20, height: 20, rx: 4, fill: gasColours[gas], opacity: dimmed ? 0.16 : 1 }, svg);
+          if (squares.carbonSpeck && index === 99) {
+            svgElement('circle', { cx: x + 14, cy: y + 14, r: 2.6, fill: COLOURS.carbon }, svg);
+          }
+        });
+        var caption;
+        if (state.gas === 'all') {
+          caption = panel.kind === 'inhaled'
+            ? 'carbon dioxide: 0.03% (a speck)'
+            : 'carbon dioxide: 4% (4 squares)';
+        } else {
+          var value = mix[state.gas];
+          caption = gasNames[state.gas] + ': ' + percentText(value) +
+            (value >= 1 ? ' (' + Math.round(value) + ' squares)' : ' (a speck)');
+        }
+        svgElement('text', { x: centre, y: 284, 'text-anchor': 'middle', 'class': 'svg-small', 'font-weight': 700 }, svg, caption);
+      });
+      svgElement('path', { d: 'M250 150 L270 150 M263 143 L270 150 L263 157', stroke: COLOURS.line, 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+      svgElement('text', { x: 260, y: 304, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'Each square = 1% of the air.');
+      svgElement('text', { x: 260, y: 321, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'Green squares = other gases, such as water vapour.');
+    }
+
+    function drawBars() {
+      var baseY = 262;
+      var topY = 52;
+      var scale = (baseY - topY) / 80;
+      [0, 20, 40, 60, 80].forEach(function (tick) {
+        var y = baseY - tick * scale;
+        svgElement('line', { x1: 58, y1: y, x2: 512, y2: y, stroke: tick === 0 ? COLOURS.line : '#E8E8E4', 'stroke-width': tick === 0 ? 1.5 : 1 }, svg);
+        svgElement('text', { x: 52, y: y + 4, 'text-anchor': 'end', 'class': 'svg-small' }, svg, tick + '%');
+      });
+      svgElement('text', { x: 14, y: 24, 'class': 'svg-small' }, svg, 'Amount in the air (%)');
+      var inhaled = ConceptApp.models.airComposition('inhaled');
+      var exhaled = ConceptApp.models.airComposition('exhaled');
+      ['nitrogen', 'oxygen', 'carbon'].forEach(function (gas, index) {
+        var centre = 136 + index * 150;
+        var group = svgElement('g', { opacity: state.gas !== 'all' && state.gas !== gas ? 0.2 : 1 }, svg);
+        [{ value: inhaled[gas], x: centre - 60, label: 'inhaled', light: false }, { value: exhaled[gas], x: centre + 8, label: 'exhaled', light: true }].forEach(function (bar) {
+          var height = Math.max(2, bar.value * scale);
+          svgElement('rect', { x: bar.x, y: baseY - height, width: 52, height: height, rx: 3, fill: gasColours[gas], 'fill-opacity': bar.light ? 0.45 : 1, stroke: gasColours[gas], 'stroke-width': 2 }, group);
+          svgElement('text', { x: bar.x + 26, y: baseY - height - 7, 'text-anchor': 'middle', 'class': 'svg-label' }, group, percentText(bar.value));
+          svgElement('text', { x: bar.x + 26, y: baseY + 18, 'text-anchor': 'middle', 'class': 'svg-small' }, group, bar.label);
+        });
+        svgElement('text', { x: centre, y: baseY + 42, 'text-anchor': 'middle', 'class': 'svg-label' }, group, gasNames[gas]);
+      });
+    }
+
+    function render(announce) {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      if (state.view === 'squares') drawSquares(); else drawBars();
+      queryAll('#airTable tbody tr').forEach(function (row) {
+        row.classList.toggle('is-highlight', row.getAttribute('data-gas-row') === state.gas);
+      });
+      var messages = {
+        all: 'The amounts are about the same every time you breathe. Exhaled air has less oxygen and more carbon dioxide than inhaled air.',
+        nitrogen: '<strong>Nitrogen: about 78% in both.</strong> The amount of nitrogen stays the same, because the body does not use nitrogen.',
+        oxygen: '<strong>Oxygen: about 21% in inhaled air, about 16% in exhaled air.</strong> There is less oxygen in exhaled air because some oxygen has passed into the blood.',
+        carbon: '<strong>Carbon dioxide: about 0.03% in inhaled air, about 4% in exhaled air.</strong> There is much more carbon dioxide in exhaled air because it has passed from the blood into the air in the lungs.'
+      };
+      if (announce) setStatus(status, messages[state.gas]); else status.innerHTML = messages[state.gas];
+    }
+
+    gasButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        state.gas = button.getAttribute('data-gas');
+        setPressed(gasButtons, button);
+        render(true);
+      });
+    });
+    viewButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        state.view = button.getAttribute('data-view');
+        setPressed(viewButtons, button);
+        render(false);
+      });
+    });
+    render(false);
+    ConceptApp.widgets.air = { getState: function () { return { gas: state.gas, view: state.view }; } };
+  }
+
+  /* ------------------------------------------------------------------
+     4b. Breathe on a cold mirror
+     ------------------------------------------------------------------ */
+  function startMirrorWidget() {
+    var svg = byId('mirrorSvg');
+    var status = byId('mirrorStatus');
+    var resetButton = byId('mirrorResetButton');
+    var buttons = queryAll('#mirrorPredictButtons button');
+
+    svgElement('rect', { x: 166, y: 168, width: 28, height: 50, rx: 10, fill: '#90A4AE' }, svg);
+    svgElement('circle', { cx: 180, cy: 96, r: 84, fill: '#B0BEC5' }, svg);
+    svgElement('circle', { cx: 180, cy: 96, r: 74, fill: '#E1F5FE', stroke: '#90CAF9', 'stroke-width': 2 }, svg);
+    svgElement('path', { d: 'M138 70 L166 42 M150 86 L190 46', stroke: '#FFFFFF', 'stroke-width': 6, 'stroke-linecap': 'round', opacity: 0.9 }, svg);
+    var fog = svgElement('g', { 'class': 'fade-part', opacity: 0 }, svg);
+    svgElement('circle', { cx: 180, cy: 96, r: 70, fill: '#F7F9FA', opacity: 0.94 }, fog);
+    [[150, 80], [176, 66], [204, 84], [162, 108], [192, 112], [216, 106], [174, 134], [146, 120], [204, 136], [188, 90]].forEach(function (point, index) {
+      svgElement('circle', { cx: point[0], cy: point[1], r: index % 3 === 0 ? 4 : 2.6, fill: '#CFE3EE', stroke: '#9DBCCD', 'stroke-width': 0.8 }, fog);
+    });
+    svgElement('text', { x: 180, y: 100, 'text-anchor': 'middle', 'class': 'svg-small' }, fog, 'tiny water droplets');
+    var caption = svgElement('text', { x: 300, y: 30, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'a cold, dry mirror');
+
+    function reveal(choice) {
+      fog.style.opacity = 1;
+      caption.textContent = 'a misty mirror';
+      buttons.forEach(function (button) {
+        button.disabled = true;
+        button.setAttribute('aria-pressed', button.getAttribute('data-mirror') === choice ? 'true' : 'false');
+      });
+      resetButton.hidden = false;
+      setStatus(status, (choice === 'mist' ? '<strong>Good prediction.</strong> ' : '<strong>Look at the mirror: it turns misty.</strong> ') +
+        'Exhaled air is warm and contains a lot of water vapour. When the water vapour touches the cold mirror, it loses heat and condenses into tiny water droplets.');
+    }
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () { reveal(button.getAttribute('data-mirror')); });
+    });
+    resetButton.addEventListener('click', function () {
+      fog.style.opacity = 0;
+      caption.textContent = 'a cold, dry mirror';
+      buttons.forEach(function (button) { button.disabled = false; button.setAttribute('aria-pressed', 'false'); });
+      resetButton.hidden = true;
+      setStatus(status, 'Choose your prediction to breathe on the mirror.');
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     5. Limewater test: predict, then bubble the two kinds of air
+     ------------------------------------------------------------------ */
+  function startLimewaterWidget() {
+    var svg = byId('limewaterSvg');
+    var predictButtons = queryAll('#limewaterPredict button');
+    var startButton = byId('limewaterStartButton');
+    var slider = byId('limewaterTimeSlider');
+    var timeValue = byId('limewaterTimeValue');
+    var status = byId('limewaterStatus');
+    var state = { prediction: null, time: 0, running: false, finishedOnce: false, bubblePhase: 0 };
+    var tubes = [
+      { key: 'A', kind: 'inhaled', centre: 140, title: 'Tube A', subtitle: 'air from the room', carbonText: 'carbon dioxide: about 0.03%', pipeX: 116, cardX: 150 },
+      { key: 'B', kind: 'exhaled', centre: 380, title: 'Tube B', subtitle: 'exhaled air', carbonText: 'carbon dioxide: about 4%', pipeX: 404, cardX: 370 }
+    ];
+
+    tubes.forEach(function (tube) {
+      var centre = tube.centre;
+      svgElement('text', { x: centre, y: 15, 'text-anchor': 'middle', 'class': 'svg-label' }, svg, tube.title);
+      svgElement('text', { x: centre, y: 32, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, tube.subtitle);
+      /* A card with a cross behind the tube: it disappears from view when the limewater turns chalky. */
+      var card = tube.cardX;
+      svgElement('rect', { x: card - 20, y: 172, width: 40, height: 44, rx: 4, fill: '#FFFFFF', stroke: '#BDBDBD' }, svg);
+      svgElement('path', { d: 'M' + (card - 10) + ' 184 L' + (card + 10) + ' 204 M' + (card + 10) + ' 184 L' + (card - 10) + ' 204', stroke: '#212121', 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
+      /* Delivery tube */
+      var pipePath = tube.key === 'A'
+        ? 'M62 48 L' + tube.pipeX + ' 48 L' + tube.pipeX + ' 228'
+        : 'M466 48 L' + tube.pipeX + ' 48 L' + tube.pipeX + ' 228';
+      svgElement('path', { d: pipePath, stroke: '#78909C', 'stroke-width': 7, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+      svgElement('path', { d: pipePath, stroke: '#ECEFF1', 'stroke-width': 3.5, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+      /* Limewater */
+      var liquidPath = 'M' + (centre - 36) + ' 140 L' + (centre - 36) + ' 232 A36 36 0 0 0 ' + (centre + 36) + ' 232 L' + (centre + 36) + ' 140 Z';
+      svgElement('path', { d: liquidPath, fill: '#BBDEFB', opacity: 0.4 }, svg);
+      tube.cloud = svgElement('path', { d: liquidPath, fill: '#F3F0E6', opacity: 0 }, svg);
+      tube.bubbles = [];
+      for (var index = 0; index < 5; index += 1) {
+        tube.bubbles.push(svgElement('circle', { cx: tube.pipeX, cy: 228, r: 4, fill: '#FFFFFF', stroke: '#78909C', 'stroke-width': 1.2, opacity: 0 }, svg));
+      }
+      /* Glass tube outline */
+      svgElement('path', { d: 'M' + (centre - 38) + ' 64 L' + (centre - 38) + ' 232 A38 38 0 0 0 ' + (centre + 38) + ' 232 L' + (centre + 38) + ' 64', fill: 'none', stroke: '#546E7A', 'stroke-width': 3, 'stroke-linecap': 'round' }, svg);
+      svgElement('line', { x1: centre - 36, y1: 140, x2: centre + 36, y2: 140, stroke: '#90A4AE', 'stroke-width': 1.5 }, svg);
+      tube.stateText = svgElement('text', { x: centre, y: 288, 'text-anchor': 'middle', 'class': 'svg-label' }, svg, 'limewater: clear');
+      svgElement('text', { x: centre, y: 305, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, tube.carbonText);
+    });
+    /* Pump for tube A */
+    svgElement('rect', { x: 10, y: 36, width: 52, height: 24, rx: 5, fill: '#CFD8DC', stroke: '#546E7A', 'stroke-width': 2 }, svg);
+    svgElement('path', { d: 'M10 48 L0 48', stroke: '#546E7A', 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+    svgElement('text', { x: 4, y: 78, 'class': 'svg-small' }, svg, 'air pump');
+    /* A face blowing gently into tube B */
+    svgElement('circle', { cx: 490, cy: 48, r: 24, fill: COLOURS.skin, stroke: COLOURS.skinLine, 'stroke-width': 2 }, svg);
+    svgElement('circle', { cx: 484, cy: 41, r: 3, fill: '#3E2723' }, svg);
+    svgElement('circle', { cx: 468, cy: 49, r: 4, fill: '#C97B63' }, svg);
+    svgElement('text', { x: 516, y: 92, 'text-anchor': 'end', 'class': 'svg-small' }, svg, 'blow gently');
+
+    function render() {
+      tubes.forEach(function (tube) {
+        var cloudiness = ConceptApp.models.limewaterCloudiness(tube.kind, state.time);
+        tube.cloud.setAttribute('opacity', (cloudiness * 0.97).toFixed(3));
+        tube.stateText.textContent = 'limewater: ' + ConceptApp.models.limewaterLabel(cloudiness);
+        tube.bubbles.forEach(function (bubble, index) {
+          if (!state.running) { bubble.setAttribute('opacity', 0); return; }
+          var amount = (state.bubblePhase + index / tube.bubbles.length) % 1;
+          bubble.setAttribute('cy', 226 - amount * 84);
+          bubble.setAttribute('cx', tube.pipeX + Math.sin((amount + index) * 9) * 7 + (tube.key === 'A' ? 10 : -10) * amount);
+          bubble.setAttribute('opacity', 0.9);
+        });
+      });
+      timeValue.textContent = String(Math.round(state.time));
+      slider.value = String(Math.round(state.time));
+    }
+
+    function summary() {
+      var cloudA = ConceptApp.models.limewaterLabel(ConceptApp.models.limewaterCloudiness('inhaled', state.time));
+      var cloudB = ConceptApp.models.limewaterLabel(ConceptApp.models.limewaterCloudiness('exhaled', state.time));
+      return 'After ' + Math.round(state.time) + ' s: tube A is ' + cloudA + ', tube B is ' + cloudB + '.';
+    }
+
+    function finish() {
+      state.running = false;
+      state.finishedOnce = true;
+      startButton.disabled = false;
+      startButton.textContent = 'Run the test again';
+      slider.disabled = false;
+      render();
+      var verdict = state.prediction === 'B' ? '<strong>Your prediction was correct.</strong> ' : '<strong>Tube B turned chalky first.</strong> ';
+      setStatus(status, verdict + 'It turned chalky after about 10 s, but tube A is still clear after 60 s. Exhaled air contains much more carbon dioxide (about 4%) than the air around us (about 0.03%). Drag the time slider to look again.');
+    }
+
+    var loop = createLoop(function (delta) {
+      state.time = Math.min(60, state.time + delta * 7.5);
+      state.bubblePhase += delta * 1.4;
+      render();
+      status.innerHTML = summary();
+      if (state.time >= 60) { finish(); return false; }
+      return true;
+    });
+
+    function run() {
+      if (!state.prediction || state.running) return;
+      state.time = 0;
+      if (reducedMotion) { state.time = 60; finish(); return; }
+      state.running = true;
+      startButton.disabled = true;
+      slider.disabled = true;
+      loop.start();
+    }
+
+    predictButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        state.prediction = button.getAttribute('data-lime');
+        setPressed(predictButtons, button);
+        if (!state.running) startButton.disabled = false;
+        if (!state.finishedOnce) setStatus(status, 'Prediction saved. Now press "Start bubbling" to test it.');
+      });
+    });
+    startButton.addEventListener('click', run);
+    slider.addEventListener('input', function () {
+      state.time = Number(slider.value);
+      render();
+      status.innerHTML = summary() + (state.time >= 10 ? ' More carbon dioxide makes limewater turn chalky faster.' : ' Keep going.');
+    });
+    render();
+    ConceptApp.widgets.limewater = {
+      getState: function () { return { prediction: state.prediction, time: state.time, running: state.running, finishedOnce: state.finishedOnce }; },
+      finishNow: function () { loop.stop(); state.time = 60; finish(); }
+    };
+  }
+
+  /* ------------------------------------------------------------------
+     6a. Exercise slider: breathing rate and heart rate
+     ------------------------------------------------------------------ */
+  function startExerciseWidget() {
+    var svg = byId('exerciseSvg');
+    var slider = byId('exerciseSlider');
+    var activityName = byId('exerciseActivityName');
+    var breathReadout = byId('exerciseBreathReadout');
+    var heartReadout = byId('exerciseHeartReadout');
+    var playButton = byId('exercisePlayButton');
+    var status = byId('exerciseStatus');
+    var state = { level: 0, playing: false, phase: 0 };
+
+    /* Lungs picture */
+    svgElement('text', { x: 92, y: 24, 'text-anchor': 'middle', 'class': 'svg-label' }, svg, 'Lungs');
+    var lungs = svgElement('g', {}, svg);
+    svgElement('path', { d: 'M196 236 C156 226 120 276 116 338 C113 380 138 396 168 386 C192 378 199 352 199 322 Z', fill: COLOURS.lung, stroke: COLOURS.lungLine, 'stroke-width': 4 }, lungs);
+    svgElement('path', { d: 'M224 236 C264 226 300 276 304 338 C307 380 282 396 252 386 C228 378 221 352 221 322 Z', fill: COLOURS.lung, stroke: COLOURS.lungLine, 'stroke-width': 4 }, lungs);
+    svgElement('path', { d: 'M210 176 L210 246 L176 276 M210 246 L244 276', stroke: COLOURS.tubeLine, 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' }, lungs);
+    var lungCaption = svgElement('text', { x: 92, y: 262, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, '');
+    var lungCaptionTwo = svgElement('text', { x: 92, y: 277, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, '');
+
+    /* Bar chart */
+    svgElement('text', { x: 350, y: 24, 'text-anchor': 'middle', 'class': 'svg-label' }, svg, 'Breathing rate (breaths per minute)');
+    var baseY = 246;
+    var scale = 200 / 60;
+    [0, 20, 40, 60].forEach(function (tick) {
+      var y = baseY - tick * scale;
+      svgElement('line', { x1: 216, y1: y, x2: 510, y2: y, stroke: tick === 0 ? COLOURS.line : '#E8E8E4', 'stroke-width': tick === 0 ? 1.5 : 1 }, svg);
+      svgElement('text', { x: 210, y: y + 4, 'text-anchor': 'end', 'class': 'svg-small' }, svg, String(tick));
+    });
+    var bars = [];
+    [0, 1, 2, 3].forEach(function (level) {
+      var activity = ConceptApp.models.activity(level);
+      var x = 232 + level * 70;
+      var height = activity.breathingRate * scale;
+      var bar = svgElement('rect', { x: x, y: baseY - height, width: 48, height: height, rx: 4, fill: '#D6E9FA', 'class': 'fade-part' }, svg);
+      var value = svgElement('text', { x: x + 24, y: baseY - height - 7, 'text-anchor': 'middle', 'class': 'svg-label' }, svg, String(activity.breathingRate));
+      svgElement('text', { x: x + 24, y: baseY + 17, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, activity.name);
+      bars.push({ bar: bar, value: value });
+    });
+
+    function renderLungs() {
+      var size = 0.56 * (1 + 0.07 * Math.sin(state.phase));
+      lungs.setAttribute('transform', 'translate(92 150) scale(' + size.toFixed(4) + ') translate(-210 -296)');
+    }
+
+    function render(announce) {
+      var activity = ConceptApp.models.activity(state.level);
+      activityName.textContent = activity.name;
+      slider.setAttribute('aria-valuetext', activity.name + ', ' + activity.breathingRate + ' breaths per minute');
+      breathReadout.firstChild.nodeValue = String(activity.breathingRate);
+      heartReadout.firstChild.nodeValue = String(activity.heartRate);
+      bars.forEach(function (entry, level) {
+        entry.bar.setAttribute('fill', level === state.level ? '#42A5F5' : '#D6E9FA');
+        entry.value.setAttribute('opacity', level === state.level ? 1 : 0.55);
+      });
+      lungCaption.textContent = activity.breathingRate + ' breaths per minute';
+      lungCaptionTwo.textContent = '1 breath every ' + (60 / activity.breathingRate).toFixed(1) + ' s';
+      var messages = [
+        '<strong>Resting.</strong> The body needs less energy, so breathing is slow and steady. After exercise, the breathing rate slowly returns to this resting rate.',
+        '<strong>Walking.</strong> The muscles work a little harder. They need a little more oxygen, so the breathing rate goes up a little.',
+        '<strong>Jogging.</strong> The muscles need much more energy. More oxygen must be taken in and more carbon dioxide removed, so the breathing rate and the heart rate increase.',
+        '<strong>Sprinting.</strong> The muscles need the most energy. You breathe fastest to take in more oxygen and remove more carbon dioxide. The heart beats fastest to pump blood carrying oxygen to the muscles.'
+      ];
+      if (announce) { setStatus(status, messages[state.level]); pulse(breathReadout); pulse(heartReadout); }
+      else status.innerHTML = messages[state.level];
+      renderLungs();
+    }
+
+    var loop = createLoop(function (delta) {
+      if (!state.playing) return false;
+      state.phase += delta * ConceptApp.models.breathingRate(state.level) / 60 * Math.PI * 2;
+      renderLungs();
+      return true;
+    });
+
+    slider.addEventListener('input', function () {
+      state.level = Number(slider.value);
+      render(true);
+    });
+    if (reducedMotion) {
+      playButton.hidden = true;
+    } else {
+      playButton.addEventListener('click', function () {
+        state.playing = !state.playing;
+        playButton.setAttribute('aria-pressed', state.playing ? 'true' : 'false');
+        playButton.textContent = state.playing ? 'Pause the lungs' : 'Watch the lungs breathe at this rate';
+        if (state.playing) loop.start(); else loop.stop();
+      });
+    }
+    render(false);
+    ConceptApp.widgets.exercise = { getLevel: function () { return state.level; }, isPlaying: function () { return state.playing; } };
+  }
+
+  /* ------------------------------------------------------------------
+     6b. Count your own breathing rate
+     ------------------------------------------------------------------ */
+  function startCounterWidget() {
+    var startButton = byId('counterStartButton');
+    var tapButton = byId('counterTapButton');
+    var timeReadout = byId('counterTimeReadout');
+    var countReadout = byId('counterCountReadout');
+    var status = byId('counterStatus');
+    var DURATION = 30;
+    var state = { running: false, count: 0, endTime: 0, timerId: null };
+
+    function showTime(seconds) { timeReadout.firstChild.nodeValue = String(seconds); }
+
+    function finish() {
+      if (state.timerId !== null) { window.clearInterval(state.timerId); state.timerId = null; }
+      state.running = false;
+      tapButton.disabled = true;
+      startButton.disabled = false;
+      startButton.textContent = 'Start again';
+      showTime(0);
+      if (state.count === 0) {
+        setStatus(status, 'No breaths were counted. Press start and tap the big button once for each breath in.');
+        return;
+      }
+      var rate = ConceptApp.models.breathsPerMinute(state.count, DURATION);
+      setStatus(status, '<strong>' + state.count + ' breaths in 30 s × 2 = ' + rate + ' breaths per minute.</strong> Now do 20 jumping jacks and measure again. Is your breathing rate higher after exercise?');
+    }
+
+    function tick() {
+      var remaining = Math.max(0, Math.ceil((state.endTime - Date.now()) / 1000));
+      showTime(remaining);
+      if (remaining <= 0) finish();
+    }
+
+    startButton.addEventListener('click', function () {
+      if (state.running) return;
+      state.running = true;
+      state.count = 0;
+      state.endTime = Date.now() + DURATION * 1000;
+      countReadout.textContent = '0';
+      showTime(DURATION);
+      tapButton.disabled = false;
+      startButton.disabled = true;
+      setStatus(status, 'Counting. Breathe normally and tap once for each breath in.');
+      state.timerId = window.setInterval(tick, 250);
+      try { tapButton.focus(); } catch (error) { /* ignore */ }
+    });
+    tapButton.addEventListener('click', function () {
+      if (!state.running) return;
+      state.count += 1;
+      countReadout.textContent = String(state.count);
+      pulse(countReadout);
+    });
+    ConceptApp.widgets.counter = { finishNow: finish, getCount: function () { return state.count; } };
+  }
+
+  /* ------------------------------------------------------------------
+     7a. Fish gills and insect breathing holes
+     ------------------------------------------------------------------ */
+  function startAnimalWidget() {
+    var tabs = queryAll('#animalTabs button');
+    var fishPanel = byId('fishPanel');
+    var insectPanel = byId('insectPanel');
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        setPressed(tabs, tab);
+        var isFish = tab.getAttribute('data-animal') === 'fish';
+        fishPanel.hidden = !isFish;
+        insectPanel.hidden = isFish;
+      });
+    });
+
+    /* ----- Fish ----- */
+    var fishSvg = byId('fishSvg');
+    var gulpButton = byId('fishGulpButton');
+    var coverButton = byId('fishCoverButton');
+    var fishStatus = byId('fishStatus');
+    var fishSteps = queryAll('#fishSteps [data-fish-step]');
+    var fish = { progress: 0, running: false, coverLifted: false };
+
+    svgElement('rect', { x: 0, y: 0, width: 560, height: 270, rx: 10, fill: '#F1F8FE' }, fishSvg);
+    svgElement('path', { d: 'M420 132 L528 78 L506 150 L528 222 L420 168 Z', fill: '#FFB74D', stroke: '#EF8E2C', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, fishSvg);
+    svgElement('path', { d: 'M222 92 Q272 30 340 100 Z', fill: '#FFB74D', stroke: '#EF8E2C', 'stroke-width': 2.5 }, fishSvg);
+    svgElement('path', { d: 'M260 214 Q282 258 318 210 Z', fill: '#FFB74D', stroke: '#EF8E2C', 'stroke-width': 2.5 }, fishSvg);
+    svgElement('path', { d: 'M62 150 C110 66 300 58 430 134 L430 166 C300 242 110 234 62 150 Z', fill: '#FFCC80', stroke: '#EF8E2C', 'stroke-width': 2.5 }, fishSvg);
+    svgElement('circle', { cx: 122, cy: 128, r: 10, fill: '#FFFFFF', stroke: '#6D4C41', 'stroke-width': 2 }, fishSvg);
+    svgElement('circle', { cx: 120, cy: 128, r: 4.5, fill: '#3E2723' }, fishSvg);
+    var mouth = svgElement('ellipse', { cx: 68, cy: 151, rx: 4, ry: 6, fill: '#7A3E12' }, fishSvg);
+
+    /* Gills (seen when the gill cover is lifted) */
+    var gills = svgElement('g', { 'class': 'fade-part', opacity: 0 }, fishSvg);
+    svgElement('path', { d: 'M160 100 C204 116 204 184 160 200 C172 170 172 130 160 100 Z', fill: '#FFCDD2', stroke: '#C62828', 'stroke-width': 1.5 }, gills);
+    [0, 1, 2, 3].forEach(function (index) {
+      var x = 166 + index * 7;
+      svgElement('path', { d: 'M' + x + ' ' + (112 + index * 3) + ' Q' + (x + 12) + ' 150 ' + x + ' ' + (188 - index * 3), stroke: '#D32F2F', 'stroke-width': 3.2, fill: 'none', 'stroke-linecap': 'round' }, gills);
+    });
+    var gillCover = svgElement('path', { d: 'M160 100 C204 116 204 184 160 200 C172 170 172 130 160 100 Z', fill: '#FFB95E', stroke: '#D9771F', 'stroke-width': 2.5, 'class': 'fade-part' }, fishSvg);
+
+    /* The path of the water, always shown faintly */
+    svgElement('path', { d: 'M8 150 L60 150 M96 151 L160 151 M204 150 C240 150 280 176 340 186', stroke: '#64B5F6', 'stroke-width': 2.5, 'stroke-dasharray': '6 6', fill: 'none', opacity: 0.8 }, fishSvg);
+    svgElement('polygon', { points: '60,150 48,144 48,156', fill: '#64B5F6' }, fishSvg);
+    svgElement('polygon', { points: '346,187 333,179 331,191', fill: '#64B5F6' }, fishSvg);
+
+    svgLabel(fishSvg, 'mouth', 8, 214, { from: [36, 198], to: [64, 160] });
+    svgLabel(fishSvg, 'gill cover', 150, 40, { from: [186, 46], to: [186, 112] });
+    var gillsLabel = svgElement('g', { 'class': 'fade-part', opacity: 0 }, fishSvg);
+    svgLabel(gillsLabel, 'gills', 110, 258, { from: [138, 244], to: [174, 190] });
+    svgLabel(fishSvg, 'water in', 6, 132, { small: true });
+    svgLabel(fishSvg, 'water out', 358, 208, { small: true });
+    var waterDots = [];
+    for (var dotIndex = 0; dotIndex < 10; dotIndex += 1) {
+      waterDots.push({
+        offset: dotIndex / 10,
+        spread: (dotIndex % 3 - 1) * 9,
+        node: svgElement('circle', { r: 6, fill: COLOURS.oxygen, opacity: 0 }, fishSvg)
+      });
+    }
+    function waterPoint(dot, amount) {
+      var points = [[8, 150], [66, 151], [150, 151 + dot.spread * 0.6], [184, 150 + dot.spread], [250, 160 + dot.spread], [350, 188 + dot.spread]];
+      var marks = [0, 0.2, 0.45, 0.58, 0.78, 1];
+      for (var index = 1; index < marks.length; index += 1) {
+        if (amount <= marks[index]) {
+          var local = (amount - marks[index - 1]) / (marks[index] - marks[index - 1]);
+          return [lerp(points[index - 1][0], points[index][0], local), lerp(points[index - 1][1], points[index][1], local)];
+        }
+      }
+      return points[points.length - 1];
+    }
+
+    function renderFish() {
+      var activeStep = -1;
+      if (fish.running) activeStep = fish.progress < 0.3 ? 0 : (fish.progress < 0.68 ? 1 : 2);
+      fishSteps.forEach(function (step, index) { step.classList.toggle('is-active', index === activeStep || (fish.progress >= 1 && !fish.running)); });
+      mouth.setAttribute('rx', fish.running && fish.progress < 0.55 ? 9 : 4);
+      mouth.setAttribute('ry', fish.running && fish.progress < 0.55 ? 10 : 6);
+      waterDots.forEach(function (dot) {
+        var amount;
+        if (fish.running) amount = fish.progress * 1.7 - dot.offset * 0.7;
+        else if (fish.progress >= 1 && reducedMotion) amount = 0.08 + dot.offset * 0.9;
+        else amount = -1;
+        if (amount <= 0 || amount >= 1) { dot.node.setAttribute('opacity', 0); return; }
+        var point = waterPoint(dot, amount);
+        var pastGills = amount > 0.58;
+        dot.node.setAttribute('cx', point[0]);
+        dot.node.setAttribute('cy', point[1]);
+        dot.node.setAttribute('fill', pastGills ? '#B3D4F0' : COLOURS.oxygen);
+        dot.node.setAttribute('stroke', pastGills ? COLOURS.carbon : 'none');
+        dot.node.setAttribute('stroke-width', 2);
+        dot.node.setAttribute('opacity', 0.95);
+      });
+      gills.setAttribute('opacity', fish.coverLifted ? 1 : 0);
+      gillsLabel.setAttribute('opacity', fish.coverLifted ? 1 : 0);
+      gillCover.setAttribute('opacity', fish.coverLifted ? 0 : 1);
+    }
+
+    function fishDone() {
+      fish.running = false;
+      fish.progress = 1;
+      gulpButton.disabled = false;
+      renderFish();
+      setStatus(fishStatus, '<strong>The water has passed over the gills.</strong> Dissolved oxygen passed from the water into the blood. Carbon dioxide passed from the blood into the water. A fish does this again and again.');
+    }
+
+    var fishLoop = createLoop(function (delta) {
+      fish.progress = Math.min(1, fish.progress + delta / 5);
+      renderFish();
+      if (fish.progress < 0.3) fishStatus.innerHTML = 'Step 1: water with dissolved oxygen enters through the mouth.';
+      else if (fish.progress < 0.68) fishStatus.innerHTML = 'Step 2: the water passes over the gills. Oxygen passes into the blood. Carbon dioxide passes into the water.';
+      else fishStatus.innerHTML = 'Step 3: the water leaves from under the gill cover.';
+      if (fish.progress >= 1) { fishDone(); return false; }
+      return true;
+    });
+
+    gulpButton.addEventListener('click', function () {
+      if (fish.running) return;
+      fish.progress = 0;
+      if (reducedMotion) { fishDone(); return; }
+      fish.running = true;
+      gulpButton.disabled = true;
+      fishLoop.start();
+    });
+    coverButton.addEventListener('click', function () {
+      fish.coverLifted = !fish.coverLifted;
+      coverButton.setAttribute('aria-pressed', fish.coverLifted ? 'true' : 'false');
+      coverButton.textContent = fish.coverLifted ? 'Lower the gill cover' : 'Lift the gill cover';
+      renderFish();
+      if (!fish.running) {
+        setStatus(fishStatus, fish.coverLifted
+          ? '<strong>The gills.</strong> They are red because they contain a lot of blood. Oxygen dissolved in the water passes into this blood.'
+          : 'The gill cover protects the gills. Water leaves the fish from under the gill cover.');
+      }
+    });
+    renderFish();
+
+    /* ----- Insect ----- */
+    var insectSvg = byId('insectSvg');
+    var airButton = byId('insectAirButton');
+    var tubeButton = byId('insectTubeButton');
+    var oilSwitch = byId('insectOilSwitch');
+    var insectStatus = byId('insectStatus');
+    var insect = { progress: 0, running: false, tubes: false };
+
+    svgElement('rect', { x: 0, y: 0, width: 560, height: 290, rx: 10, fill: '#F7FBF1' }, insectSvg);
+    svgElement('line', { x1: 20, y1: 256, x2: 540, y2: 256, stroke: '#C5E1A5', 'stroke-width': 4, 'stroke-linecap': 'round' }, insectSvg);
+    /* Legs (behind the body) */
+    svgElement('path', { d: 'M246 168 L336 66', stroke: '#558B2F', 'stroke-width': 13, 'stroke-linecap': 'round' }, insectSvg);
+    svgElement('path', { d: 'M336 66 L366 252 L384 254', stroke: '#558B2F', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' }, insectSvg);
+    svgElement('path', { d: 'M190 184 L170 226 L152 254 M222 186 L224 228 L206 254', stroke: '#558B2F', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none' }, insectSvg);
+    svgElement('path', { d: 'M132 100 Q96 54 60 44 M146 98 Q124 46 96 30', stroke: '#558B2F', 'stroke-width': 3, 'stroke-linecap': 'round', fill: 'none' }, insectSvg);
+    /* Body */
+    var bodyShapes = [
+      svgElement('path', { d: 'M250 118 L468 132 Q512 150 468 168 L250 184 Z', fill: '#AED581', stroke: '#689F38', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, insectSvg),
+      svgElement('rect', { x: 170, y: 110, width: 90, height: 78, rx: 24, fill: '#9CCC65', stroke: '#689F38', 'stroke-width': 2.5 }, insectSvg),
+      svgElement('ellipse', { cx: 142, cy: 142, rx: 38, ry: 46, fill: '#9CCC65', stroke: '#689F38', 'stroke-width': 2.5 }, insectSvg)
+    ];
+    [292, 330, 368, 406, 444].forEach(function (x) {
+      var shrink = (x - 250) / 218 * 14;
+      svgElement('line', { x1: x, y1: 120 + shrink, x2: x, y2: 182 - shrink, stroke: '#689F38', 'stroke-width': 2 }, insectSvg);
+    });
+    svgElement('path', { d: 'M204 112 Q352 84 500 132 Q352 114 204 124 Z', fill: '#DCEDC8', stroke: '#8BC34A', 'stroke-width': 2, opacity: 0.9 }, insectSvg);
+    svgElement('circle', { cx: 128, cy: 126, r: 9, fill: '#33691E' }, insectSvg);
+
+    var holePoints = [[196, 160], [234, 160], [272, 158], [311, 157], [349, 156], [387, 155], [425, 154], [458, 152]];
+    var tubeGroup = svgElement('g', { 'class': 'fade-part', opacity: 0 }, insectSvg);
+    svgElement('path', { d: 'M150 142 L196 140 L458 142', stroke: COLOURS.tubeLine, 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, tubeGroup);
+    holePoints.forEach(function (point) {
+      svgElement('path', { d: 'M' + point[0] + ' ' + point[1] + ' L' + point[0] + ' 141 M' + point[0] + ' 141 l-9 -12 M' + point[0] + ' 141 l9 -12 M' + point[0] + ' 150 l10 14', stroke: COLOURS.tubeLine, 'stroke-width': 2.2, fill: 'none', 'stroke-linecap': 'round' }, tubeGroup);
+    });
+    var oilLayer = svgElement('g', { 'class': 'fade-part', opacity: 0 }, insectSvg);
+    var oilFilm = svgElement('g', { opacity: 0.5 }, oilLayer);
+    svgElement('path', { d: 'M250 118 L468 132 Q512 150 468 168 L250 184 Z', fill: '#FFC107' }, oilFilm);
+    svgElement('rect', { x: 170, y: 110, width: 90, height: 78, rx: 24, fill: '#FFC107' }, oilFilm);
+    svgLabel(oilLayer, 'oil covers the breathing holes', 548, 280, { small: true, anchor: 'end' });
+    var holes = holePoints.map(function (point) {
+      return svgElement('circle', { cx: point[0], cy: point[1], r: 5, fill: '#1B3A0F', stroke: '#F1F8E9', 'stroke-width': 2 }, insectSvg);
+    });
+    void bodyShapes; void holes;
+    svgLabel(insectSvg, 'breathing holes (spiracles)', 548, 36, { from: [430, 44], to: [389, 148], anchor: 'end' });
+    var tubeLabel = svgElement('g', { 'class': 'fade-part', opacity: 0 }, insectSvg);
+    svgLabel(tubeLabel, 'air tubes', 8, 214, { from: [50, 198], to: [160, 143] });
+    var airDots = holePoints.map(function (point) {
+      return { point: point, node: svgElement('circle', { r: 5, fill: COLOURS.oxygen, opacity: 0 }, insectSvg) };
+    });
+
+    function renderInsect() {
+      var blocked = oilSwitch.checked;
+      tubeGroup.setAttribute('opacity', insect.tubes ? 0.9 : 0);
+      tubeLabel.setAttribute('opacity', insect.tubes ? 1 : 0);
+      oilLayer.setAttribute('opacity', blocked ? 1 : 0);
+      airDots.forEach(function (dot, index) {
+        if (!insect.running) { dot.node.setAttribute('opacity', 0); return; }
+        var amount = clamp(insect.progress * 1.5 - index * 0.06, 0, 1);
+        var x = dot.point[0] - 14 * (1 - Math.min(1, amount * 1.4));
+        var y;
+        var opacity = 1;
+        if (blocked) {
+          var bounce = amount < 0.55 ? amount / 0.55 : 1 - (amount - 0.55) / 0.45 * 0.7;
+          y = dot.point[1] + 62 - bounce * 46;
+          x = dot.point[0] - 14 + bounce * 8;
+        } else if (amount < 0.7) {
+          y = dot.point[1] + 62 - (amount / 0.7) * 62;
+        } else {
+          y = dot.point[1] - (amount - 0.7) / 0.3 * 18;
+          x = dot.point[0];
+          opacity = 1 - (amount - 0.7) / 0.3;
+        }
+        if (amount <= 0) opacity = 0;
+        dot.node.setAttribute('cx', x);
+        dot.node.setAttribute('cy', y);
+        dot.node.setAttribute('opacity', opacity);
+      });
+    }
+
+    function insectDone() {
+      insect.running = false;
+      airButton.disabled = false;
+      renderInsect();
+      setStatus(insectStatus, oilSwitch.checked
+        ? '<strong>The air cannot get in.</strong> The oil blocks the breathing holes, so the insect cannot take in oxygen or give out carbon dioxide. It cannot survive like this.'
+        : '<strong>Air entered through the breathing holes.</strong> Air tubes inside the body carry the air to all parts of the insect. Carbon dioxide leaves through the same breathing holes.');
+    }
+
+    var insectLoop = createLoop(function (delta) {
+      insect.progress = Math.min(1, insect.progress + delta / 2.6);
+      renderInsect();
+      if (insect.progress >= 1) { insectDone(); return false; }
+      return true;
+    });
+
+    airButton.addEventListener('click', function () {
+      if (insect.running) return;
+      insect.progress = 0;
+      if (reducedMotion) { insectDone(); return; }
+      insect.running = true;
+      airButton.disabled = true;
+      insectLoop.start();
+    });
+    tubeButton.addEventListener('click', function () {
+      insect.tubes = !insect.tubes;
+      tubeButton.setAttribute('aria-pressed', insect.tubes ? 'true' : 'false');
+      tubeButton.textContent = insect.tubes ? 'Hide the air tubes' : 'Show the air tubes inside';
+      renderInsect();
+      if (!insect.running) {
+        setStatus(insectStatus, insect.tubes
+          ? 'Each breathing hole leads to air tubes. The air tubes carry air to all parts of the insect\'s body.'
+          : 'The dots along the side of the body are the breathing holes. Press "Let air in".');
+      }
+    });
+    oilSwitch.addEventListener('change', function () {
+      renderInsect();
+      if (!insect.running) {
+        setStatus(insectStatus, oilSwitch.checked
+          ? 'Oil now covers the body. Predict: can air still enter? Press "Let air in" to check.'
+          : 'The oil is gone. The breathing holes are open again.');
+      }
+    });
+    renderInsect();
+
+    ConceptApp.widgets.animals = {
+      fishState: function () { return { progress: fish.progress, running: fish.running, coverLifted: fish.coverLifted }; },
+      insectState: function () { return { progress: insect.progress, running: insect.running, tubes: insect.tubes, oil: oilSwitch.checked }; }
+    };
+  }
+
+  /* ------------------------------------------------------------------
+     7b. Match each living thing to its part for gaseous exchange
+     ------------------------------------------------------------------ */
+  function startMatchWidget() {
+    var tray = byId('matchTray');
+    var binsBox = byId('matchBins');
+    var status = byId('matchStatus');
+    var bins = [
+      { key: 'lungs', title: 'Lungs', sub: 'take in oxygen from the air' },
+      { key: 'gills', title: 'Gills', sub: 'take in oxygen dissolved in water' },
+      { key: 'breathing holes', title: 'Breathing holes', sub: 'spiracles along the body' },
+      { key: 'tiny openings on leaves', title: 'Tiny openings', sub: 'stomata, mostly under leaves' }
+    ];
+    var items = [
+      { name: 'Goldfish', right: 'A goldfish is a fish. It uses gills.', hint: 'A goldfish lives in water all the time and never comes up for air.' },
+      { name: 'Human', right: 'Humans use lungs.', hint: 'Think of the path of air: nose, windpipe, then where?' },
+      { name: 'Grasshopper', right: 'A grasshopper is an insect. Air enters through its breathing holes.', hint: 'A grasshopper is an insect. It has no lungs and no gills.' },
+      { name: 'Mango tree', right: 'Plants use the tiny openings on their leaves.', hint: 'A mango tree is a plant. Where do gases enter and leave a plant?' },
+      { name: 'Whale', right: 'A whale is a mammal, not a fish. It has lungs and comes to the surface to breathe air.', hint: 'A whale lives in water, but it is not a fish. It must come up to the surface for air.' },
+      { name: 'Butterfly', right: 'A butterfly is an insect. Air enters through its breathing holes.', hint: 'A butterfly is an insect, just like a grasshopper.' },
+      { name: 'Shark', right: 'A shark is a fish. It uses gills.', hint: 'A shark is a fish. It takes in oxygen dissolved in water.' },
+      { name: 'Bird', right: 'Birds use lungs.', hint: 'A bird breathes air, just as you do.' }
+    ];
+    var selected = null;
+    var matchedCount = 0;
+    var binLists = {};
+
+    items.forEach(function (item) {
+      var chip = htmlElement('button', 'sort-chip', item.name, tray);
+      chip.type = 'button';
+      chip.setAttribute('aria-pressed', 'false');
+      item.chip = chip;
+      chip.addEventListener('click', function () {
+        selected = selected === item ? null : item;
+        items.forEach(function (other) { if (other.chip.parentNode) other.chip.setAttribute('aria-pressed', other === selected ? 'true' : 'false'); });
+        if (selected) setStatus(status, '<strong>' + item.name + '</strong> selected. Now tap the box it belongs to.');
+      });
+    });
+    bins.forEach(function (bin) {
+      var button = htmlElement('button', 'bin-button', null, binsBox);
+      button.type = 'button';
+      button.setAttribute('data-bin', bin.key);
+      htmlElement('span', 'bin-title', bin.title, button);
+      htmlElement('span', 'bin-sub', bin.sub, button);
+      binLists[bin.key] = htmlElement('span', 'bin-items', null, button);
+      button.addEventListener('click', function () {
+        if (!selected) { setStatus(status, 'Tap a living thing first, then tap a box.'); return; }
+        var item = selected;
+        if (ConceptApp.models.exchangePart(item.name) === bin.key) {
+          htmlElement('span', '', item.name, binLists[bin.key]);
+          item.chip.parentNode.removeChild(item.chip);
+          selected = null;
+          matchedCount += 1;
+          setStatus(status, matchedCount === items.length
+            ? '<strong>All 8 matched.</strong> Different living things use different parts for gaseous exchange, but they all take in oxygen and give out carbon dioxide.'
+            : '<strong>Correct.</strong> ' + item.right + ' ' + matchedCount + ' of 8 matched.');
+        } else {
+          shake(button);
+          setStatus(status, '<strong>Not quite.</strong> ' + item.hint);
+        }
+      });
+    });
+    ConceptApp.widgets.match = { items: items.map(function (item) { return item.name; }) };
+  }
+
+  /* ------------------------------------------------------------------
+     8. Leaf under the microscope: tiny openings, day and night
+     ------------------------------------------------------------------ */
+  function startLeafWidget() {
+    var svg = byId('leafSvg');
+    var sideButtons = queryAll('#leafSideButtons button');
+    var timeButtons = queryAll('#leafTimeButtons button');
+    var countReadout = byId('leafCountReadout');
+    var doingReadout = byId('leafDoingReadout');
+    var status = byId('leafStatus');
+    var state = { side: 'under', time: 'day' };
+    var openingSpots = [[92, 118, 20], [160, 100, -30], [218, 132, 50], [68, 182, -10], [136, 172, 35], [204, 194, -45], [100, 246, 15], [166, 258, -25], [226, 246, 60]];
+
+    function drawOpening(parent, x, y, angle) {
+      var group = svgElement('g', { transform: 'translate(' + x + ' ' + y + ') rotate(' + angle + ')' }, parent);
+      svgElement('ellipse', { cx: 0, cy: 0, rx: 15, ry: 10, fill: '#7CB342', stroke: '#33691E', 'stroke-width': 1.6 }, group);
+      svgElement('ellipse', { cx: 0, cy: 0, rx: 8, ry: 3.4, fill: '#1B3A0F' }, group);
+    }
+
+    function render(announce) {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      var isDay = state.time === 'day';
+      var isUnder = state.side === 'under';
+      var gases = ConceptApp.models.plantGases(isDay);
+      var count = ConceptApp.models.leafOpenings(state.side);
+
+      svgElement('rect', { x: 0, y: 0, width: 560, height: 350, rx: 10, fill: isDay ? '#FFFDF3' : '#E9ECF5' }, svg);
+      /* Sun or moon */
+      if (isDay) {
+        svgElement('circle', { cx: 32, cy: 54, r: 11, fill: '#FFCA28' }, svg);
+        for (var ray = 0; ray < 8; ray += 1) {
+          var angle = ray * Math.PI / 4;
+          svgElement('line', { x1: 32 + Math.cos(angle) * 15, y1: 54 + Math.sin(angle) * 15, x2: 32 + Math.cos(angle) * 21, y2: 54 + Math.sin(angle) * 21, stroke: '#FFB300', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, svg);
+        }
+      } else {
+        svgElement('path', { d: 'M40 38 A16 16 0 1 0 40 68 A22 22 0 0 1 40 38 Z', fill: '#7986CB' }, svg);
+      }
+
+      /* Microscope view */
+      svgElement('text', { x: 150, y: 20, 'text-anchor': 'middle', 'class': 'svg-label' }, svg, isUnder ? 'Underside of a leaf' : 'Upper surface of a leaf');
+      var definitions = svgElement('defs', {}, svg);
+      var clip = svgElement('clipPath', { id: 'leafViewClip' }, definitions);
+      svgElement('circle', { cx: 150, cy: 180, r: 126 }, clip);
+      var view = svgElement('g', { 'clip-path': 'url(#leafViewClip)' }, svg);
+      svgElement('rect', { x: 20, y: 50, width: 260, height: 260, fill: isUnder ? '#DCEDC8' : '#A5D6A7' }, view);
+      /* Wavy cell walls */
+      for (var row = 0; row < 7; row += 1) {
+        var y = 68 + row * 38;
+        var path = 'M10 ' + y;
+        for (var step = 0; step < 9; step += 1) {
+          path += ' q16 ' + ((step + row) % 2 === 0 ? -14 : 14) + ' 32 0';
+        }
+        svgElement('path', { d: path, stroke: isUnder ? '#9CCC65' : '#66BB6A', 'stroke-width': 1.6, fill: 'none' }, view);
+      }
+      for (var column = 0; column < 8; column += 1) {
+        var x = 36 + column * 34;
+        svgElement('path', { d: 'M' + x + ' 44 q10 60 -6 120 q-12 60 8 150', stroke: isUnder ? '#9CCC65' : '#66BB6A', 'stroke-width': 1.3, fill: 'none', opacity: 0.8 }, view);
+      }
+      openingSpots.slice(0, isUnder ? openingSpots.length : 0).forEach(function (spot) { drawOpening(view, spot[0], spot[1], spot[2]); });
+      if (!isUnder) drawOpening(view, 190, 142, 30);
+      svgElement('circle', { cx: 150, cy: 180, r: 126, fill: 'none', stroke: '#455A64', 'stroke-width': 7 }, svg);
+      svgElement('text', { x: 150, y: 336, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, isUnder ? 'many tiny openings' : 'very few tiny openings');
+
+      /* One opening, enlarged */
+      svgElement('text', { x: 428, y: 20, 'text-anchor': 'middle', 'class': 'svg-label' }, svg, 'One opening, enlarged');
+      svgElement('ellipse', { cx: 428, cy: 182, rx: 60, ry: 40, fill: '#8BC34A', stroke: '#33691E', 'stroke-width': 2.5 }, svg);
+      svgElement('ellipse', { cx: 428, cy: 182, rx: 26, ry: 11, fill: '#1B3A0F' }, svg);
+      svgElement('path', { d: 'M368 182 L402 182 M454 182 L488 182', stroke: '#33691E', 'stroke-width': 2 }, svg);
+
+      /* Respiration: always */
+      svgElement('text', { x: 428, y: 42, 'text-anchor': 'middle', 'class': 'svg-small', 'font-weight': 700 }, svg, 'RESPIRATION (day and night)');
+      svgArrow(svg, 346, 92, 412, 166, COLOURS.oxygen, 5);
+      svgArrow(svg, 444, 166, 508, 98, COLOURS.carbon, 5);
+      svgElement('text', { x: 306, y: 78, 'class': 'svg-label', fill: COLOURS.tubeLine }, svg, 'oxygen in');
+      svgElement('text', { x: 554, y: 68, 'text-anchor': 'end', 'class': 'svg-label', fill: '#BF5B00' }, svg, 'carbon dioxide');
+      svgElement('text', { x: 554, y: 86, 'text-anchor': 'end', 'class': 'svg-label', fill: '#BF5B00' }, svg, 'out');
+
+      /* Making food: only in light */
+      if (gases.makingFood) {
+        svgArrow(svg, 346, 272, 412, 198, COLOURS.carbon, 8);
+        svgArrow(svg, 444, 198, 508, 270, COLOURS.oxygen, 8);
+        svgElement('text', { x: 306, y: 290, 'class': 'svg-label', fill: '#BF5B00' }, svg, 'carbon');
+        svgElement('text', { x: 306, y: 308, 'class': 'svg-label', fill: '#BF5B00' }, svg, 'dioxide in');
+        svgElement('text', { x: 554, y: 298, 'text-anchor': 'end', 'class': 'svg-label', fill: COLOURS.tubeLine }, svg, 'oxygen out');
+        svgElement('text', { x: 428, y: 336, 'text-anchor': 'middle', 'class': 'svg-small', 'font-weight': 700 }, svg, 'MAKING FOOD (only in light)');
+      } else {
+        svgElement('text', { x: 428, y: 274, 'text-anchor': 'middle', 'class': 'svg-small', 'font-weight': 700 }, svg, 'NOT MAKING FOOD');
+        svgElement('text', { x: 428, y: 294, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'There is no light, so the');
+        svgElement('text', { x: 428, y: 312, 'text-anchor': 'middle', 'class': 'svg-small' }, svg, 'plant only respires.');
+      }
+
+      countReadout.textContent = String(count);
+      doingReadout.textContent = gases.makingFood ? 'respiring and making food' : 'respiring only';
+      queryAll('#leafTable [data-time-col]').forEach(function (cell) {
+        cell.classList.toggle('is-current', cell.getAttribute('data-time-col') === state.time);
+      });
+      var sideNote = isUnder
+        ? '<strong>Underside:</strong> ' + count + ' tiny openings in view. Most of the tiny openings of a leaf are on its underside. '
+        : '<strong>Upper surface:</strong> only ' + count + ' tiny opening in view. Flip the leaf: most of the tiny openings are on the underside. ';
+      var timeNote = isDay
+        ? 'In light, the plant respires (oxygen in, carbon dioxide out) and also makes food (carbon dioxide in, oxygen out).'
+        : 'In the dark, the plant cannot make food. It still respires: it takes in oxygen and gives out carbon dioxide.';
+      if (announce) setStatus(status, sideNote + timeNote); else status.innerHTML = sideNote + timeNote;
+    }
+
+    sideButtons.forEach(function (button) {
+      button.addEventListener('click', function () { state.side = button.getAttribute('data-side'); setPressed(sideButtons, button); render(true); });
+    });
+    timeButtons.forEach(function (button) {
+      button.addEventListener('click', function () { state.time = button.getAttribute('data-time'); setPressed(timeButtons, button); render(true); });
+    });
+    render(false);
+    ConceptApp.widgets.leaf = { getState: function () { return { side: state.side, time: state.time }; } };
+  }
+
+  /* ------------------------------------------------------------------
+     Quick checks (one per part)
+     ------------------------------------------------------------------ */
+  var QUICK_CHECKS = {
+    'why-oxygen': {
+      stem: 'Why do living things need oxygen?',
+      options: ['To cool the body down', 'To release energy from digested food', 'To make food using sunlight', 'To push carbon dioxide into the blood'],
+      answer: 1,
+      explain: 'Living things use oxygen to release energy from digested food. This process is called respiration, and carbon dioxide is given out.',
+      hints: {
+        0: 'Oxygen is not for cooling. Look at the machine again: what do food and oxygen produce together?',
+        2: 'Only plants make food, and they need light for that. Oxygen has a different job in all living things.',
+        3: 'Carbon dioxide is removed from the body, not pushed into the blood by oxygen.'
+      }
+    },
+    'air-path': {
+      stem: 'Which shows the correct path of air when you breathe <u>in</u>?',
+      options: ['lungs → windpipe → nose', 'nose → lungs → windpipe', 'nose → windpipe → lungs', 'windpipe → nose → lungs'],
+      answer: 2,
+      explain: 'Air enters through the nose, travels down the windpipe and fills the lungs. When you breathe out, it takes the same path in reverse.',
+      hints: {
+        0: 'That is the path of air when you breathe out.',
+        1: 'The windpipe is the tube that joins the nose to the lungs, so air must pass through it before reaching the lungs.',
+        3: 'Where does air first enter your body?'
+      }
+    },
+    'gas-exchange': {
+      stem: 'During gaseous exchange in the lungs, carbon dioxide passes from',
+      options: ['the air in the lungs into the blood.', 'the blood into the air in the lungs.', 'the nose into the windpipe.', 'the windpipe into the heart.'],
+      answer: 1,
+      explain: 'Carbon dioxide passes from the blood into the air in the lungs and is breathed out. Oxygen moves the other way: from the air into the blood.',
+      hints: {
+        0: 'That is the direction oxygen moves. Carbon dioxide moves the opposite way.',
+        2: 'That is just air moving along its path. Gaseous exchange happens between the air in the lungs and the blood.',
+        3: 'The windpipe only carries air. Gaseous exchange happens between the air in the lungs and the blood.'
+      }
+    },
+    'inhaled-exhaled': {
+      stem: 'Compared with inhaled air, exhaled air contains',
+      options: ['more oxygen and less carbon dioxide.', 'no oxygen at all.', 'less nitrogen.', 'less oxygen, more carbon dioxide and more water vapour.'],
+      answer: 3,
+      explain: 'Exhaled air has less oxygen (about 16%), more carbon dioxide (about 4%) and more water vapour. Nitrogen stays at about 78%.',
+      hints: {
+        0: 'Oxygen passes into the blood in the lungs. So is there more or less of it in the air you breathe out?',
+        1: 'Look at the exhaled air squares again. About 16% of exhaled air is still oxygen.',
+        2: 'The body does not use nitrogen. It stays at about 78% in both.'
+      }
+    },
+    'limewater-test': {
+      stem: 'Sam blows gently through a straw into limewater. It turns chalky in a few seconds. When air from the room is pumped through limewater, it stays clear for much longer. What does this show?',
+      options: ['Exhaled air contains no oxygen.', 'Limewater turns chalky when oxygen passes through it.', 'Exhaled air contains more carbon dioxide than the air around us.', 'The air around us contains no carbon dioxide at all.'],
+      answer: 2,
+      explain: 'Limewater turns chalky when carbon dioxide passes through it. It turns chalky faster with exhaled air, so exhaled air contains more carbon dioxide than the air around us.',
+      hints: {
+        0: 'Limewater does not test for oxygen. Exhaled air still has about 16% oxygen.',
+        1: 'Limewater tests for a different gas. The air from the room has more oxygen, yet it stayed clear.',
+        3: 'The air around us has a little carbon dioxide (about 0.03%). The test only compares the amounts.'
+      }
+    },
+    'exercise': {
+      stem: 'Why does your breathing rate increase when you run?',
+      options: ['The air contains more oxygen when you run.', 'Your muscles need more oxygen to release more energy, and more carbon dioxide must be removed.', 'Your lungs become smaller, so they must be filled more often.', 'Your body needs to take in more nitrogen.'],
+      answer: 1,
+      explain: 'When you run, your muscles need more energy. You breathe faster to take in more oxygen and to remove more carbon dioxide. Your heart beats faster too.',
+      hints: {
+        0: 'The air around you stays the same. What changes is how much energy your muscles need.',
+        2: 'The lungs do not shrink. Think about what the working muscles need.',
+        3: 'The body does not use nitrogen. Which gas is needed to release energy from food?'
+      }
+    },
+    'fish-insects': {
+      stem: 'How does a fish take in oxygen?',
+      options: ['Its gills take in oxygen that is dissolved in the water.', 'It swims to the surface and breathes air through a nose.', 'Oxygen enters through breathing holes along its body.', 'It does not need oxygen because it lives in water.'],
+      answer: 0,
+      explain: 'Water enters through the mouth and passes over the gills. Oxygen dissolved in the water passes into the blood at the gills.',
+      hints: {
+        1: 'That describes animals with lungs, such as whales. A fish stays under the water.',
+        2: 'Breathing holes belong to insects. Which part did the water pass over inside the fish?',
+        3: 'All living things need oxygen for respiration, including fish.'
+      }
+    },
+    'plants': {
+      stem: 'When do plants respire?',
+      options: ['Only at night', 'Only in the day', 'All the time, day and night', 'Never. Only animals respire.'],
+      answer: 2,
+      explain: 'Plants respire all the time, day and night. When there is light, they also make food at the same time.',
+      hints: {
+        0: 'This is a common mistake. Switch the leaf widget to "Day": are the respiration arrows still there?',
+        1: 'Switch the leaf widget to "Night": are the respiration arrows still there?',
+        3: 'Plants are living things, and all living things respire.'
+      }
+    }
+  };
+
+  var QUIZ_QUESTIONS = [
+    {
+      stem: 'In which part of the human body does gaseous exchange take place?',
+      options: ['Nose', 'Windpipe', 'Lungs', 'Heart'],
+      answer: 2,
+      explain: 'Gaseous exchange takes place in the lungs. Oxygen passes into the blood and carbon dioxide passes out of the blood.',
+      hints: { 0: 'Air enters through the nose, but the gases are not exchanged there.', 1: 'The windpipe only carries air to the lungs.', 3: 'The heart pumps blood. It does not exchange gases with the air.' }
+    },
+    {
+      stem: 'Which row shows the gases in <u>exhaled</u> air?',
+      options: ['Nitrogen 78%, oxygen 21%, carbon dioxide 0.03%', 'Nitrogen 78%, oxygen 16%, carbon dioxide 4%', 'Nitrogen 74%, oxygen 16%, carbon dioxide 10%', 'Nitrogen 78%, oxygen 0%, carbon dioxide 21%'],
+      answer: 1,
+      explain: 'Exhaled air has about 78% nitrogen, 16% oxygen and 4% carbon dioxide. Nitrogen is the same as in inhaled air.',
+      hints: { 0: 'That is inhaled air.', 2: 'Nitrogen does not change. It stays at about 78%.', 3: 'Exhaled air still contains oxygen, about 16%.' }
+    },
+    {
+      stem: 'Which air makes limewater turn chalky the fastest?',
+      options: ['Air from a classroom', 'Air from a garden', 'Exhaled air', 'They all take the same time.'],
+      answer: 2,
+      explain: 'Exhaled air has the most carbon dioxide (about 4%), so it makes limewater turn chalky the fastest.',
+      hints: { 0: 'Air from a room has only about 0.03% carbon dioxide.', 1: 'Air outdoors has only about 0.03% carbon dioxide.', 3: 'The more carbon dioxide there is, the faster limewater turns chalky.' }
+    },
+    {
+      stem: 'Mei\'s breathing rate is 20 breaths per minute at rest and 45 breaths per minute right after a race. Which statement explains this best?',
+      options: ['After the race, her body needed less oxygen.', 'During the race, her muscles needed more energy, so more oxygen had to be taken in and more carbon dioxide removed.', 'Running made her lungs smaller.', 'The air on the track had less nitrogen.'],
+      answer: 1,
+      explain: 'Working muscles need more energy. Breathing faster takes in more oxygen and removes more carbon dioxide.',
+      hints: { 0: 'A higher breathing rate means the body needs more oxygen, not less.', 2: 'The lungs do not get smaller during exercise.', 3: 'The air is the same, and the body does not use nitrogen.' }
+    },
+    {
+      stem: 'A grasshopper falls into a bowl of oil and its body is covered with oil. Why is this dangerous for the grasshopper?',
+      options: ['The oil makes it too heavy to jump.', 'The oil blocks its breathing holes, so it cannot take in oxygen.', 'The oil stops its gills from working.', 'The oil gives it too much energy.'],
+      answer: 1,
+      explain: 'An insect takes in air through breathing holes (spiracles) along its body. Oil blocks the breathing holes, so the insect cannot take in oxygen.',
+      hints: { 0: 'Think about how an insect takes in oxygen.', 2: 'Insects do not have gills. Gills belong to fish.', 3: 'Oil is not food for the insect. Think about its breathing holes.' }
+    },
+    {
+      stem: 'A potted plant is kept in a dark cupboard for one night. Which gases does it take in and give out?',
+      options: ['It takes in carbon dioxide and gives out oxygen.', 'It takes in oxygen and gives out carbon dioxide.', 'It takes in nitrogen and gives out oxygen.', 'It does not take in or give out any gases.'],
+      answer: 1,
+      explain: 'In the dark, a plant cannot make food, but it still respires. It takes in oxygen and gives out carbon dioxide.',
+      hints: { 0: 'That happens when a plant makes food, and making food needs light.', 2: 'Plants do not take in nitrogen gas for respiration.', 3: 'A plant is a living thing. It respires all the time.' }
+    },
+    {
+      stem: 'Which system works together with the respiratory system to carry oxygen to all parts of the body?',
+      options: ['The digestive system', 'The skeletal system', 'The circulatory system', 'The muscular system'],
+      answer: 2,
+      explain: 'The circulatory system (heart, blood vessels and blood) transports oxygen from the lungs to all parts of the body.',
+      hints: { 0: 'The digestive system breaks down food.', 1: 'The skeletal system supports the body and protects organs such as the lungs.', 3: 'Muscles use oxygen, but they do not carry it around the body.' }
+    },
+    {
+      stem: 'Which of these animals takes in oxygen using lungs?',
+      options: ['Goldfish', 'Grasshopper', 'Shark', 'Whale'],
+      answer: 3,
+      explain: 'A whale is a mammal. It has lungs and must swim to the surface to breathe air. Goldfish and sharks use gills. A grasshopper uses breathing holes.',
+      hints: { 0: 'A goldfish is a fish. It uses gills.', 1: 'A grasshopper is an insect. Air enters through its breathing holes.', 2: 'A shark is a fish. It uses gills.' }
+    }
+  ];
+
+  function startQuickChecks() {
+    Object.keys(QUICK_CHECKS).forEach(function (sectionId) {
+      var container = document.querySelector('.quick-check[data-check="' + sectionId + '"]');
+      if (!container) throw new Error('Quick check container missing for ' + sectionId);
+      ConceptApp.quickChecks[sectionId] = { answer: QUICK_CHECKS[sectionId].answer };
+      buildQuickCheck(container, QUICK_CHECKS[sectionId], { onResult: function () { markSectionDone(sectionId); } });
+    });
+  }
+
+  function startQuiz() {
+    var list = byId('quizList');
+    var scoreBox = byId('quizScore');
+    var scoreValue = byId('quizScoreValue');
+    var scoreMessage = byId('quizScoreMessage');
+    var retryButton = byId('quizRetryButton');
+    var results = [];
+
+    function build() {
+      list.innerHTML = '';
+      results = [];
+      scoreBox.hidden = true;
+      QUIZ_QUESTIONS.forEach(function (question, index) {
+        var container = htmlElement('div', 'quick-check', null, list);
+        container.setAttribute('data-quiz-index', String(index));
+        var config = {
+          label: 'Question ' + (index + 1) + ' of ' + QUIZ_QUESTIONS.length,
+          stem: question.stem, options: question.options, answer: question.answer, explain: question.explain, hints: question.hints
+        };
+        buildQuickCheck(container, config, {
+          oneTry: true,
+          onResult: function (isCorrect) {
+            results[index] = isCorrect;
+            var answered = results.filter(function (result) { return result !== undefined; }).length;
+            if (answered === QUIZ_QUESTIONS.length) finish();
+          }
+        });
+      });
+    }
+
+    function finish() {
+      var score = ConceptApp.models.quizScore(results);
+      scoreValue.textContent = score + ' / ' + QUIZ_QUESTIONS.length;
+      scoreMessage.textContent = score === QUIZ_QUESTIONS.length
+        ? 'Full marks. You can explain how living things exchange gases.'
+        : (score >= 6 ? 'Well done. Read the explanations for the ones you missed, then try again.'
+          : 'Keep going. Revisit the parts above, then try the quiz again.');
+      scoreBox.hidden = false;
+      if (progress.quizBest === null || score > progress.quizBest) progress.quizBest = score;
+      progress.done['check-yourself'] = true;
+      saveProgress();
+      renderProgress();
+    }
+
+    retryButton.addEventListener('click', function () {
+      build();
+      var section = byId('check-yourself');
+      if (section && section.scrollIntoView) section.scrollIntoView();
+    });
+    build();
+    ConceptApp.quiz = { answers: QUIZ_QUESTIONS.map(function (question) { return question.answer; }) };
+  }
+
+  function startSummary() {
+    var blanks = queryAll('#conceptMap .map-blank');
+    var status = byId('summaryStatus');
+    var revealed = 0;
+    blanks.forEach(function (blank) {
+      blank.setAttribute('aria-label', 'Hidden word. Tap to reveal.');
+      blank.addEventListener('click', function () {
+        if (blank.classList.contains('is-revealed')) return;
+        blank.classList.add('is-revealed');
+        blank.textContent = blank.getAttribute('data-answer');
+        blank.removeAttribute('aria-label');
+        revealed += 1;
+        if (revealed === blanks.length) {
+          setStatus(status, '<strong>All 6 revealed.</strong> You have the big picture. Try explaining each box aloud without looking.');
+          markSectionDone('summary');
+        } else {
+          setStatus(status, revealed + ' of ' + blanks.length + ' blanks revealed.');
+        }
+      });
+    });
+  }
+
+  function startPageButtons() {
+    byId('printButton').addEventListener('click', function () { window.print(); });
+    byId('resetProgressButton').addEventListener('click', function () {
+      progress = { done: {}, quizBest: null };
+      try { window.localStorage.removeItem(STORAGE_KEY); } catch (error) { /* ignore */ }
+      renderProgress();
+      setStatus(byId('summaryStatus'), 'Your progress has been reset.');
+    });
+    byId('appVersion').textContent = 'v' + VERSION;
+  }
+
+  /* ------------------------------------------------------------------
+     Start everything. Each widget starts on its own, so one failure
+     never stops the rest of the page.
+     ------------------------------------------------------------------ */
+  function startApp() {
+    loadProgress();
+    startWidget('nav', buildNav);
+    startWidget('progress', renderProgress);
+    startWidget('tooltips', startTooltips);
+    startWidget('energy', startEnergyWidget);
+    startWidget('respireSort', startRespireSortWidget);
+    startWidget('breathing', startBreathingWidget);
+    startWidget('exchange', startExchangeWidget);
+    startWidget('journey', startJourneyWidget);
+    startWidget('air', startAirWidget);
+    startWidget('mirror', startMirrorWidget);
+    startWidget('limewater', startLimewaterWidget);
+    startWidget('exercise', startExerciseWidget);
+    startWidget('counter', startCounterWidget);
+    startWidget('animals', startAnimalWidget);
+    startWidget('match', startMatchWidget);
+    startWidget('leaf', startLeafWidget);
+    startWidget('quickChecks', startQuickChecks);
+    startWidget('quiz', startQuiz);
+    startWidget('summary', startSummary);
+    startWidget('pageButtons', startPageButtons);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startApp);
+  else startApp();
+})();
+</script>
+</body>
+</html>
