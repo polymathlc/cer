@@ -1,0 +1,116 @@
+{
+  "slug": "energy-conversion",
+  "level": "P6",
+  "title": "Energy Conversion",
+  "cerTopic": "Energy Conversion",
+  "tagline": "Follow energy as it is converted from one form to another, from the Sun to a swinging pendulum.",
+  "notes": [
+    {
+      "heading": "Energy and the Sun",
+      "points": [
+        "**Energy** is needed to do work: to make things **move** or **change**.",
+        "Energy from **most of our energy resources** comes, in some way, from the **Sun**.",
+        "Plants make food using light energy from the Sun. Animals and people get energy from food. **Fossil fuels** were formed from plants and animals that lived millions of years ago."
+      ],
+      "inApp": "Section 1: follow the energy of a runner, a car, a wind turbine and a dam back to the Sun."
+    },
+    {
+      "heading": "Forms of energy",
+      "points": [
+        "A **moving** object has **kinetic energy**. The faster it moves, the more kinetic energy it has.",
+        "**Potential energy** is stored energy. An object **raised above the ground** has **gravitational potential energy**: the **higher** it is, the **more** it has.",
+        "A **stretched or compressed** spring or rubber band has **elastic potential energy**. **Food, fuels and batteries** store **chemical potential energy**.",
+        "The other forms are **light energy**, **heat energy**, **sound energy** and **electrical energy**."
+      ],
+      "inApp": "Section 2: move the height and spring sliders, then sort the ten cards by form of energy."
+    },
+    {
+      "heading": "Energy conversion",
+      "points": [
+        "Energy **cannot be created or destroyed**. It can only be **converted from one form to another**. This is called **energy conversion**.",
+        "Torch: **chemical potential energy** (battery) → **electrical energy** → **light energy + heat energy** (bulb).",
+        "Hydroelectric dam: **gravitational potential energy** (water held high) → **kinetic energy** (falling water, turbine) → **electrical energy**.",
+        "A **solar cell** converts light energy to electrical energy. A green plant converts **light energy** to **chemical potential energy** stored in food."
+      ],
+      "inApp": "Section 3: build the energy chains for eight devices in the energy chain builder."
+    },
+    {
+      "heading": "Swings, slopes and falling objects",
+      "points": [
+        "Moving **down**: the object gets lower and faster. **Gravitational potential energy** is converted to **kinetic energy**.",
+        "Moving **up**: the object gets higher and slower. **Kinetic energy** is converted to **gravitational potential energy**.",
+        "At the **highest** point, a pendulum bob has the **most gravitational potential energy** and **no kinetic energy**. At the **lowest** point, it moves fastest and has the **most kinetic energy**.",
+        "A roller coaster cart that starts at rest can only get over a second hill that is **lower** than the hill it started from, because **friction** converts some of its energy to **heat and sound** on the way."
+      ],
+      "inApp": "Section 4: release the pendulum and watch the energy bar, then test the roller coaster with three hill heights."
+    },
+    {
+      "heading": "Energy is converted, not lost",
+      "points": [
+        "A bouncing ball rises **less high each time** because some of its energy is **converted to heat and sound** when it hits the floor.",
+        "A swing left alone slows down and stops because **friction** converts its energy to **heat** (and sound).",
+        "Never write that energy is lost, used up or destroyed. The **total amount of energy stays the same**."
+      ],
+      "inApp": "Section 5: drop the ball from 60 cm, 80 cm and 100 cm and fill in the results table."
+    },
+    {
+      "heading": "Useful and wasted energy",
+      "points": [
+        "**Useful energy** is the form of energy we want from a device. **Wasted energy** is energy converted to forms we do not want, usually **heat** and **sound**.",
+        "A lamp converts electrical energy to **light energy (useful)** and **heat energy (wasted)**.",
+        "The same form can be useful in one device and wasted in another: heat is useful from a kettle but wasted from a lamp."
+      ],
+      "inApp": "Section 6: decide which forms of energy are useful or wasted for five appliances."
+    },
+    {
+      "heading": "Energy resources and saving energy",
+      "points": [
+        "**Fossil fuels** (coal, oil and natural gas) are **non-renewable**: they cannot be replaced once they are burnt, so they will run out one day.",
+        "The **Sun**, **wind** and **flowing water** are **renewable** energy resources: they will not run out.",
+        "To **conserve** energy, switch off appliances that are not in use, use a fan instead of the air conditioner, and walk, cycle or take public transport."
+      ],
+      "inApp": "Section 7: sort eight everyday habits into “saves energy” and “wastes energy”."
+    }
+  ],
+  "keywords": [
+    { "term": "energy", "meaning": "What is needed to do work: to make things move or change." },
+    { "term": "Sun", "meaning": "Where the energy from most of our energy resources comes from." },
+    { "term": "kinetic energy", "meaning": "The energy a moving object has." },
+    { "term": "potential energy", "meaning": "Stored energy. It can be gravitational, elastic or chemical." },
+    { "term": "gravitational potential energy", "meaning": "The energy an object has when it is raised above the ground. The higher it is, the more it has." },
+    { "term": "elastic potential energy", "meaning": "The energy a stretched or compressed object, such as a spring or rubber band, has." },
+    { "term": "chemical potential energy", "meaning": "The energy stored in food, fuels and batteries." },
+    { "term": "light energy", "meaning": "The form of energy that lets us see. It is given out by the Sun, flames and lamps." },
+    { "term": "heat energy", "meaning": "The form of energy that makes things warmer." },
+    { "term": "sound energy", "meaning": "The form of energy that we can hear." },
+    { "term": "electrical energy", "meaning": "The form of energy that makes electrical appliances work." },
+    { "term": "energy conversion", "meaning": "The change of energy from one form to another." },
+    { "term": "useful energy", "meaning": "The form of energy we want from a device, such as light from a lamp." },
+    { "term": "wasted energy", "meaning": "Energy converted to forms we do not want from a device, usually heat and sound." },
+    { "term": "fossil fuels", "meaning": "Coal, oil and natural gas. They will run out one day." },
+    { "term": "solar cell", "meaning": "A device that converts light energy to electrical energy." },
+    { "term": "conserve", "meaning": "To use something carefully and not waste it." }
+  ],
+  "recall": [
+    { "sentence": "To do work, such as to make things move or change, ____ is needed.", "answer": "energy" },
+    { "sentence": "Energy from most of our energy resources comes, in some way, from the ____.", "answer": "Sun" },
+    { "sentence": "A ball rolling along the floor is moving, so it has ____.", "answer": "kinetic energy" },
+    { "sentence": "Stored energy, which can be gravitational, elastic or chemical, is called ____.", "answer": "potential energy" },
+    { "sentence": "A book on a high shelf is raised above the ground, so it has ____.", "answer": "gravitational potential energy" },
+    { "sentence": "A stretched rubber band or a compressed spring has ____.", "answer": "elastic potential energy" },
+    { "sentence": "Food, fuels and batteries store ____.", "answer": "chemical potential energy" },
+    { "sentence": "A green plant makes food by converting ____ from the Sun to chemical potential energy.", "answer": "light energy" },
+    { "sentence": "An electric kettle converts electrical energy mainly to ____, which makes the water hotter.", "answer": "heat energy" },
+    { "sentence": "A radio converts electrical energy to ____, which we can hear.", "answer": "sound energy" },
+    { "sentence": "In a torch, the chemical potential energy in the battery is first converted to ____ in the circuit.", "answer": "electrical energy" },
+    { "sentence": "The change of energy from one form to another is called ____.", "answer": "energy conversion" },
+    { "sentence": "We switch on a lamp to get light, so the light energy from the lamp is ____.", "answer": "useful energy" },
+    { "sentence": "We do not want heat from a lamp, so the heat energy from the lamp is ____.", "answer": "wasted energy" },
+    { "sentence": "Coal, oil and natural gas will run out one day. They are called ____.", "answer": "fossil fuels" },
+    { "sentence": "A device that converts light energy from the Sun to electrical energy is a ____.", "answer": "solar cell" }
+  ],
+  "shots": {
+    "1": "The energy chain for a torch: chemical potential energy stored in the battery is converted to electrical energy, which the bulb converts to light energy and heat energy.",
+    "2": "A pendulum held at A. The bars show its energy at A (highest: most gravitational potential energy), B (lowest: most kinetic energy) and C (highest again)."
+  }
+}

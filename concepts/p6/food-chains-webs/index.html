@@ -1,0 +1,2348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Chains and Food Webs | P6 Science | Polymath Learning Centre</title>
+<meta name="description" content="An interactive P6 Science lesson on producers, consumers, decomposers, food chains, food webs, predators and prey, and how populations in a food web affect one another.">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-ink: #1565C0;
+  --accent-bg: #E3F2FD;
+  --warm-ink: #C62828;
+  --warm-light: #FFCDD2;
+  --warm-bg: #FFF1F0;
+  --cool-ink: #1565C0;
+  --cool-bg: #E3F2FD;
+  --good-ink: #2E7D32;
+  --good-bg: #EDF7EE;
+  --good-border: #A5D6A7;
+  --bad-ink: #C62828;
+  --bad-bg: #FFF1F0;
+  --bad-border: #EF9A9A;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', sans-serif;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-family); color: var(--text-primary); background: var(--bg-primary); line-height: 1.6; min-height: 100vh; overflow-x: hidden; }
+input, button, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--text-primary); color: #fff; padding: 8px 14px; border-radius: 0 0 8px 0; z-index: 50; }
+.skip-link:focus { left: 0; }
+
+/* ===== Header ===== */
+.page-header { padding: var(--space-lg) var(--space-md) var(--space-md); border-bottom: 1px solid var(--border-subtle); animation: fadeInUp 0.5s ease both; }
+.header-inner { max-width: 860px; margin: 0 auto; }
+.header-row { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.brand-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); }
+.level-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; padding: 3px 10px; border-radius: var(--radius-full); background: var(--accent-bg); color: var(--accent-ink); white-space: nowrap; }
+.print-button { margin-left: auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-subtle); background: var(--bg-primary); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-xs); transition: box-shadow var(--transition-base), transform var(--transition-base); }
+@media (hover: hover) { .print-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.page-title { font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-bottom: var(--space-sm); }
+.tagline { font-size: 1.05rem; color: var(--text-secondary); max-width: 640px; }
+.progress-row { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-lg); }
+.progress-track { flex: 1; height: 8px; background: var(--bg-tertiary); border-radius: var(--radius-full); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--accent-base); border-radius: var(--radius-full); transition: width 0.5s ease; }
+.progress-text { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ===== Section nav ===== */
+.section-nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.96); border-bottom: 1px solid var(--border-subtle); }
+.section-nav-inner { max-width: 892px; margin: 0 auto; display: flex; gap: 8px; padding: 10px var(--space-md); overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.nav-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius-full); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); color: var(--text-secondary); font-size: 0.82rem; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast); }
+@media (hover: hover) { .nav-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.nav-chip.is-active { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip .chip-number { font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.nav-chip.is-done .chip-number { color: var(--good-ink); }
+.nav-chip.is-done .chip-number::before { content: "\2713\00a0"; }
+
+/* ===== Sections ===== */
+main { padding: 0 var(--space-md); }
+.lesson-section { max-width: 860px; margin: 0 auto; padding: var(--space-2xl) 0 var(--space-lg); scroll-margin-top: 56px; border-bottom: 1px solid var(--border-subtle); }
+.lesson-section:last-of-type { border-bottom: none; }
+.section-head { display: flex; align-items: center; gap: 14px; max-width: 700px; margin: 0 auto var(--space-lg); }
+.section-number { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-light); color: var(--text-primary); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.section-heading { font-size: clamp(1.3rem, 4vw, 1.6rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
+.section-done-tag { display: none; margin-left: auto; font-size: 0.75rem; font-weight: 700; color: var(--good-ink); background: var(--good-bg); border-radius: var(--radius-full); padding: 4px 10px; white-space: nowrap; }
+.lesson-section.is-done .section-done-tag { display: inline-block; }
+.prose { max-width: 700px; margin: 0 auto var(--space-lg); font-size: 1.06rem; line-height: 1.75; color: var(--text-secondary); }
+.prose p + p { margin-top: var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.prose ul { margin: var(--space-sm) 0 0 1.2em; }
+.prose li { margin-bottom: 6px; }
+.term { padding: 1px 7px; background: var(--accent-bg); color: var(--accent-ink); border-radius: 5px; font-weight: 700; white-space: nowrap; }
+.term-warm { background: var(--warm-bg); color: var(--warm-ink); }
+.takeaway { max-width: 700px; margin: var(--space-lg) auto; padding: var(--space-md) var(--space-lg); background: var(--accent-bg); border-left: 4px solid var(--accent-base); border-radius: 0 var(--radius-md) var(--radius-md) 0; line-height: 1.7; }
+.takeaway-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.next-row { max-width: 700px; margin: var(--space-lg) auto 0; display: flex; justify-content: flex-end; }
+
+/* ===== Widget card ===== */
+.widget-card { max-width: 860px; margin: var(--space-lg) auto var(--space-xl); padding: var(--space-lg); background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.widget-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.widget-title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+.widget-hint { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: var(--space-md); }
+.widget-note { font-size: 0.92rem; color: var(--text-secondary); margin-top: var(--space-md); }
+.panel { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-md); }
+.live-message { background: var(--bg-primary); border: 1px solid var(--accent-light); border-radius: var(--radius-md); padding: 12px var(--space-md); font-size: 0.98rem; line-height: 1.6; margin-top: var(--space-md); }
+.live-message strong { font-weight: 700; }
+.split { display: grid; grid-template-columns: 1fr; gap: var(--space-lg); align-items: center; }
+@media (min-width: 700px) { .split { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } .split.split-wide-left { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } .split.split-narrow-left { grid-template-columns: 220px minmax(0, 1fr); } }
+
+/* ===== Buttons ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 24px; min-height: 44px; border-radius: var(--radius-full); font-size: 0.98rem; font-weight: 700; border: none; text-decoration: none; color: var(--text-primary); transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base); user-select: none; -webkit-user-select: none; }
+.btn-primary { background: var(--accent-light); box-shadow: var(--shadow-button); }
+@media (hover: hover) { .btn-primary:hover { background: #90CAF9; box-shadow: var(--shadow-button-hover); transform: translateY(-1px); } }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+@media (hover: hover) { .btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); } }
+.btn-small { padding: 7px 16px; min-height: 38px; font-size: 0.88rem; }
+.btn[disabled] { opacity: 0.5; cursor: default; transform: none; box-shadow: none; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--bg-tertiary); padding: 4px; border-radius: var(--radius-full); }
+.segmented button { border: none; background: transparent; padding: 8px 16px; min-height: 38px; border-radius: var(--radius-full); font-weight: 700; font-size: 0.9rem; color: var(--text-secondary); transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast); }
+.segmented button[aria-pressed="true"] { background: var(--bg-primary); color: var(--text-primary); box-shadow: var(--shadow-button); }
+
+/* ===== Sliders ===== */
+.slider-group { display: flex; flex-direction: column; gap: 6px; }
+.slider-label { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 0.88rem; font-weight: 700; color: var(--text-secondary); }
+.slider-value { font-size: 0.98rem; font-weight: 700; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; touch-action: pan-y; }
+input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--slider-track, #E3E3DE); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent-dark); box-shadow: var(--shadow-button); cursor: grab; }
+input[type="range"]:focus-visible { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+/* ===== Toggle switch ===== */
+.switch-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.switch { position: relative; flex: 0 0 auto; width: 52px; height: 30px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.switch .switch-track { position: absolute; inset: 0; border-radius: 999px; background: var(--border-medium); transition: background var(--transition-base); }
+.switch .switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-button); transition: transform var(--transition-base); }
+.switch input:checked + .switch-track { background: var(--accent-dark); }
+.switch input:checked + .switch-track::after { transform: translateX(22px); }
+.switch input:focus-visible + .switch-track { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.switch-text { font-size: 0.95rem; line-height: 1.4; }
+.switch-text small { display: block; color: var(--text-tertiary); font-size: 0.82rem; }
+
+/* ===== Quick check and quiz ===== */
+.quick-check { max-width: 700px; margin: var(--space-xl) auto 0; padding: var(--space-lg); background: var(--bg-primary); border: 1.5px solid var(--accent-light); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quick-check-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 6px; }
+.question-text { font-size: 1.05rem; font-weight: 700; line-height: 1.45; margin-bottom: var(--space-md); }
+.option-list { display: grid; gap: 10px; }
+.option-button { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 12px 16px; min-height: 48px; background: var(--bg-primary); border: 1.5px solid var(--border-medium); border-radius: var(--radius-md); font-size: 0.98rem; line-height: 1.45; transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .option-button:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); } }
+.option-button .option-letter { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+.option-button.is-correct { border-color: var(--good-border); background: var(--good-bg); color: var(--text-primary); opacity: 1; }
+.option-button.is-correct .option-letter { background: var(--good-ink); color: #fff; }
+.option-button.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+.option-button.is-wrong .option-letter { background: var(--bad-ink); color: #fff; }
+.option-button[disabled] { cursor: default; }
+.option-button[disabled]:not(.is-correct):not(.is-wrong) { opacity: 0.6; }
+.feedback { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--space-md); padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.55; animation: fadeInUp 0.3s ease both; }
+.feedback.is-good { background: var(--good-bg); border: 1px solid var(--good-border); }
+.feedback.is-bad { background: var(--bad-bg); border: 1px solid var(--bad-border); }
+.feedback-icon { flex: 0 0 auto; width: 24px; height: 24px; margin-top: 1px; }
+.feedback-icon path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawStroke 0.45s ease forwards 0.1s; }
+.feedback.is-good .feedback-icon path { stroke: var(--good-ink); }
+.feedback.is-bad .feedback-icon path { stroke: var(--bad-ink); }
+.shake { animation: shake 0.35s ease; }
+.quiz-item { max-width: 700px; margin: 0 auto var(--space-lg); padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.quiz-number { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 6px; }
+.quiz-result { max-width: 700px; margin: 0 auto; padding: var(--space-lg); text-align: center; background: var(--accent-bg); border-radius: var(--radius-lg); }
+.quiz-score { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0 0 var(--space-md); }
+.mini-table th, .mini-table td { border: 1px solid var(--border-medium); padding: 6px 8px; text-align: center; font-weight: 400; }
+.mini-table th { background: var(--bg-tertiary); font-weight: 700; }
+
+/* ===== Sorter ===== */
+.sorter-pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 48px; margin-bottom: var(--space-md); }
+.sort-card { padding: 9px 14px; min-height: 42px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.92rem; font-weight: 600; text-align: left; line-height: 1.35; box-shadow: var(--shadow-xs); transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+@media (hover: hover) { .sort-card:hover { border-color: var(--accent-base); } }
+.sort-card[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); box-shadow: var(--shadow-button-hover); transform: translateY(-2px); }
+.sorter-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sort-bin { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left; padding: 12px; min-height: 96px; border-radius: var(--radius-md); border: 2px dashed var(--border-medium); background: var(--bg-primary); transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .sort-bin:hover { border-color: var(--accent-base); background: var(--accent-bg); } }
+.sort-bin-title { font-weight: 700; font-size: 0.95rem; }
+.sort-bin-sub { font-size: 0.78rem; color: var(--text-tertiary); font-weight: 600; }
+.sort-bin-items { display: flex; flex-direction: column; gap: 5px; }
+.sort-placed { font-size: 0.84rem; line-height: 1.35; padding: 5px 9px; border-radius: 7px; background: var(--good-bg); border: 1px solid var(--good-border); animation: scaleIn 0.25s ease both; }
+.sorter-status { margin-top: var(--space-md); font-size: 0.95rem; min-height: 1.6em; }
+.sorter-status.is-bad { color: var(--bad-ink); }
+.sorter-status.is-good { color: var(--good-ink); font-weight: 700; }
+.choice-group { margin-top: 12px; }
+.choice-group-label { font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; }
+.choice-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-chip { padding: 8px 14px; min-height: 40px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-weight: 700; font-size: 0.9rem; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .choice-chip:hover { border-color: var(--accent-base); } }
+.choice-chip[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); }
+.choice-chip.is-correct { border-color: var(--good-border); background: var(--good-bg); }
+.choice-chip.is-wrong { border-color: var(--bad-border); background: var(--bad-bg); }
+
+/* ===== Organism cards ===== */
+.org-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 84px; min-height: 80px; padding: 6px 3px 5px; border-radius: 14px; border: 1.5px solid var(--border-subtle); background: var(--bg-primary); box-shadow: var(--shadow-xs); font-size: 0.74rem; font-weight: 700; line-height: 1.15; text-align: center; color: var(--text-primary); transition: border-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-base), transform var(--transition-fast); }
+.org-card svg { width: 46px; height: 46px; flex: 0 0 auto; }
+.org-card.is-producer { border-color: #A5D6A7; background: #F3FAF3; }
+.org-card.is-sun { border-color: #FFE082; background: #FFFBEA; }
+@media (hover: hover) { button.org-card:hover:not([disabled]) { border-color: var(--accent-base); box-shadow: var(--shadow-button); transform: translateY(-1px); } }
+.org-card.is-selected { border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-bg), var(--shadow-button); }
+.org-card.is-right { border-color: var(--good-border); background: var(--good-bg); }
+.org-role { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 2px 9px; border-radius: var(--radius-full); white-space: nowrap; line-height: 1.3; }
+.role-producer { background: #E3F3E4; color: #256B2A; }
+.role-consumer { background: #FFF0DB; color: #9A4A00; }
+.role-decomposer { background: #EDE7F6; color: #4E3A8C; }
+.role-plain { background: var(--bg-tertiary); color: var(--text-secondary); }
+.role-sun { background: #FFF4CC; color: #8A5A00; }
+
+/* ===== Chains ===== */
+.chain { display: flex; align-items: flex-start; justify-content: center; gap: 2px; }
+.chain-item { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; width: 78px; transition: opacity var(--transition-base); }
+.chain .org-card { width: 78px; }
+.chain-item .org-role { flex: 0 0 auto; }
+.chain-arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1 1 28px; min-width: 24px; max-width: 80px; height: 80px; color: #607D8B; transition: opacity var(--transition-base), color var(--transition-fast); }
+.arrow-caption { font-size: 0.64rem; font-weight: 700; line-height: 1.1; text-align: center; white-space: nowrap; color: var(--text-secondary); }
+.arrow-line { display: flex; align-items: center; width: 100%; height: 14px; }
+.arrow-line::before { content: ""; flex: 1 1 auto; height: 3px; background: currentColor; border-radius: 2px 0 0 2px; }
+.arrow-line::after { content: ""; flex: 0 0 auto; border-left: 10px solid currentColor; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.chain-arrow.is-light { color: #F2A100; }
+.chain-arrow.is-light .arrow-line::before { background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 10px); }
+.chain-arrow.is-on { color: var(--accent-ink); }
+.chain-arrow.is-on .arrow-caption { color: var(--accent-ink); }
+.chain-item.is-dim, .chain-arrow.is-dim { opacity: 0.22; }
+.chain-item.is-now .org-card { border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-bg), var(--shadow-button); }
+.chain-wrap { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px 12px; }
+.energy-band { display: flex; align-items: center; margin: 14px 6px 0; color: #F2A100; }
+.energy-band span { flex: 0 0 auto; padding: 4px 14px; border-radius: var(--radius-full); background: #FFF4CC; color: #7A4F00; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.energy-band i { flex: 1 1 20px; height: 4px; background: currentColor; border-radius: 2px; }
+.energy-band i:first-child { margin-right: 8px; }
+.energy-band i:last-of-type { margin-left: 8px; border-radius: 2px 0 0 2px; }
+.energy-band::after { content: ""; flex: 0 0 auto; border-left: 13px solid currentColor; border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+.step-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: var(--space-md); }
+.step-count { font-size: 0.85rem; font-weight: 700; color: var(--text-tertiary); font-variant-numeric: tabular-nums; margin-left: auto; }
+.reader-panel { display: flex; gap: 14px; align-items: flex-start; margin-top: var(--space-md); padding: 14px 16px; background: var(--bg-primary); border: 1px solid var(--accent-light); border-radius: var(--radius-md); }
+.reader-panel > svg { flex: 0 0 auto; width: 52px; height: 52px; }
+.reader-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-weight: 700; font-size: 1.02rem; margin-bottom: 4px; }
+.reader-text { font-size: 0.95rem; line-height: 1.6; color: var(--text-secondary); }
+.reader-text strong { color: var(--text-primary); }
+.legend-line { font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 12px; }
+.legend-line strong { color: var(--text-primary); }
+.inline-arrow { display: inline-block; width: 30px; vertical-align: middle; color: #607D8B; margin: 0 2px; }
+
+@media (max-width: 640px) {
+  .chain { flex-direction: column; align-items: flex-start; width: max-content; max-width: 100%; margin: 0 auto; gap: 2px; }
+  .chain-item { flex-direction: row; gap: 12px; width: auto; }
+  .chain .org-card { width: 78px; min-height: 66px; }
+  .chain .org-card svg { width: 38px; height: 38px; }
+  .chain-arrow { flex: 0 0 auto; flex-direction: row-reverse; justify-content: flex-end; gap: 10px; height: 30px; max-width: none; padding-left: 26px; }
+  .chain-arrow .arrow-line { flex: 0 0 26px; width: 26px; transform: rotate(90deg); }
+  .chain-arrow.is-left .arrow-line { transform: rotate(-90deg); }
+  .energy-band { margin: 12px 0 0; }
+  .energy-band i, .energy-band::after { display: none; }
+  .energy-band span { flex: 1 1 auto; white-space: normal; text-align: center; border-radius: 12px; }
+}
+
+/* ===== Definition cards ===== */
+.def-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; max-width: 700px; margin: 0 auto var(--space-lg); }
+.def-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-xs); font-size: 0.92rem; line-height: 1.5; color: var(--text-secondary); }
+.def-card h3 { font-size: 1rem; color: var(--text-primary); margin-bottom: 2px; }
+.def-card strong { color: var(--text-primary); }
+.def-card .def-example { display: block; margin-top: 6px; font-size: 0.84rem; color: var(--text-tertiary); }
+.plate { display: flex; gap: 6px; margin-bottom: 8px; }
+.plate span { font-size: 0.7rem; font-weight: 700; padding: 2px 9px; border-radius: var(--radius-full); }
+.plate .is-plant { background: #E3F3E4; color: #256B2A; }
+.plate .is-animal { background: #FFF0DB; color: #9A4A00; }
+.plate .is-off { background: var(--bg-tertiary); color: #9E9E9E; text-decoration: line-through; }
+.sort-card small { display: block; font-weight: 400; font-size: 0.8rem; color: var(--text-secondary); }
+.sort-placed small { display: none; }
+.steps-list { margin: var(--space-sm) 0 0 1.3em; }
+.steps-list li { margin-bottom: 6px; }
+
+/* ===== Section 3: decomposers ===== */
+.decay-scene { width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); background: #F4FAFF; }
+.decay-scene text { font-family: var(--font-family); }
+.meter-label { display: flex; justify-content: space-between; gap: 10px; font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); margin-top: 12px; }
+.meter-label span:last-child { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.meter-track { height: 12px; border-radius: 999px; background: var(--bg-tertiary); overflow: hidden; margin-top: 4px; }
+.meter-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+.meter-fill.is-leaf { background: #81C784; }
+.meter-fill.is-nutrient { background: #FFCA28; }
+.week-reading { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+
+/* ===== Chain builder ===== */
+.build-slot { display: flex; align-items: center; justify-content: center; width: 84px; min-height: 80px; border-radius: 14px; border: 2px dashed var(--border-medium); background: var(--bg-primary); color: var(--text-tertiary); font-size: 0.72rem; font-weight: 700; line-height: 1.2; text-align: center; padding: 4px; }
+.arrow-toggle { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 44px; height: 44px; padding: 0 6px; border-radius: 12px; border: 1.5px dashed var(--border-medium); background: var(--bg-primary); color: #455A64; font-weight: 700; font-size: 1.05rem; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .arrow-toggle:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); } }
+.arrow-toggle.is-set { border-style: solid; border-color: var(--accent-light); }
+.arrow-toggle.is-left .arrow-line { transform: scaleX(-1); }
+.arrow-toggle.is-wrong { border-style: solid; border-color: var(--bad-border); background: var(--bad-bg); color: var(--bad-ink); }
+.arrow-toggle.is-correct { border-style: solid; border-color: var(--good-border); background: var(--good-bg); color: var(--good-ink); }
+.chain.is-builder { align-items: center; }
+.chain.is-builder .chain-arrow { height: auto; min-width: 48px; }
+.build-pool { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 84px; margin-top: var(--space-md); padding: 10px; border-radius: var(--radius-md); background: var(--bg-tertiary); }
+.build-pool-empty { align-self: center; font-size: 0.88rem; color: var(--text-tertiary); }
+.round-dots { display: flex; gap: 6px; align-items: center; font-size: 0.82rem; font-weight: 700; color: var(--text-tertiary); }
+.round-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border-medium); }
+.round-dots i.is-done { background: var(--good-ink); }
+.round-dots i.is-now { background: var(--accent-dark); }
+.widget-head-row { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.widget-head-row .widget-title { margin-bottom: 0; }
+@media (max-width: 640px) {
+  .chain.is-builder { align-items: flex-start; }
+  .chain.is-builder .chain-arrow { padding-left: 16px; height: auto; min-width: 0; }
+  .arrow-toggle { width: 48px; }
+  .arrow-toggle .arrow-line { width: 26px; flex: 0 0 26px; transform: rotate(90deg); }
+  .arrow-toggle.is-left .arrow-line { transform: rotate(-90deg); }
+  .build-slot { width: 78px; min-height: 66px; }
+  .build-pool .org-card { width: 78px; min-height: 66px; }
+  .build-pool .org-card svg { width: 38px; height: 38px; }
+}
+
+/* ===== Prompt game (predator and prey) ===== */
+.prompt-box { margin-top: var(--space-md); padding: 14px 16px; background: var(--bg-primary); border: 1.5px solid var(--accent-light); border-radius: var(--radius-md); }
+.prompt-count { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-ink); margin-bottom: 4px; }
+.prompt-text { font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
+
+/* ===== Food webs ===== */
+.web-stage { position: relative; width: 100%; margin: 0 auto; }
+.web-lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; max-width: none; }
+.web-link line { stroke: #78909C; stroke-width: 2.5; stroke-linecap: round; transition: stroke var(--transition-fast), opacity var(--transition-base); }
+.web-link polygon { fill: #78909C; transition: fill var(--transition-fast), opacity var(--transition-base); }
+.web-link.is-on line { stroke: var(--accent-ink); stroke-width: 4; }
+.web-link.is-on polygon { fill: var(--accent-ink); }
+.web-link.is-dim { opacity: 0.2; }
+.web-link.is-cut { opacity: 0.45; }
+.web-link.is-cut line { stroke-dasharray: 3 7; }
+.web-node { position: absolute; transform: translate(-50%, -50%); z-index: 1; }
+.web-node.org-card { width: 76px; min-height: 70px; padding: 5px 2px 4px; font-size: 0.68rem; gap: 1px; }
+.web-node.org-card svg { width: 40px; height: 40px; }
+@media (hover: hover) { button.web-node.org-card:hover:not([disabled]) { transform: translate(-50%, -50%) translateY(-1px); } }
+.web-node.is-dim { opacity: 0.3; }
+.web-node.is-removed { border-color: var(--bad-border); background: var(--bad-bg); }
+.web-node.is-removed > svg:first-child, .web-node.is-removed .org-name { opacity: 0.35; }
+.web-node.is-removed::after { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; height: 4px; margin-top: -2px; background: var(--bad-ink); border-radius: 2px; transform: rotate(-38deg); }
+.web-node.is-removed::before { content: ""; position: absolute; left: 12%; right: 12%; top: 50%; height: 4px; margin-top: -2px; background: var(--bad-ink); border-radius: 2px; transform: rotate(38deg); z-index: 1; }
+.web-node.is-more { border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--accent-bg), var(--shadow-button); }
+.web-pill { padding: 6px 13px; border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 0.84rem; font-weight: 700; line-height: 1.25; white-space: nowrap; box-shadow: var(--shadow-xs); transition: opacity var(--transition-base), border-color var(--transition-fast); }
+.web-pill.is-producer { border-color: #A5D6A7; background: #F3FAF3; }
+.web-pill.is-letter { min-width: 40px; text-align: center; font-size: 0.95rem; }
+.pop-badge { position: absolute; top: -10px; right: -10px; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; border: 2px solid #fff; box-shadow: var(--shadow-button); z-index: 2; }
+.pop-badge svg, .org-card .pop-badge svg, .web-node.org-card .pop-badge svg { width: 14px; height: 14px; }
+.pop-badge.is-up { background: #2E7D32; }
+.pop-badge.is-down { background: #C62828; }
+.pop-badge.is-later.is-up { background: #fff; color: #2E7D32; border-color: #2E7D32; }
+.pop-badge.is-later.is-down { background: #fff; color: #C62828; border-color: #C62828; }
+.pop-badge.is-more { background: var(--accent-ink); }
+.pop-inline { display: inline-flex; vertical-align: -5px; position: static; width: 22px; height: 22px; box-shadow: none; margin-right: 3px; }
+.chain-text { font-weight: 700; line-height: 1.7; }
+.chain-list { list-style: none; display: grid; gap: 6px; margin-top: 10px; }
+.chain-list button { width: 100%; text-align: left; padding: 8px 12px; min-height: 40px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle); background: var(--bg-primary); font-size: 0.88rem; font-weight: 700; line-height: 1.4; transition: border-color var(--transition-fast), background var(--transition-fast); }
+@media (hover: hover) { .chain-list button:hover { border-color: var(--accent-base); } }
+.chain-list button[aria-pressed="true"] { border-color: var(--accent-ink); background: var(--accent-bg); }
+.count-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: var(--space-md); }
+.count-stepper { display: inline-flex; align-items: center; gap: 8px; }
+.count-stepper button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--border-medium); background: var(--bg-primary); font-size: 1.3rem; font-weight: 700; line-height: 1; box-shadow: var(--shadow-xs); }
+@media (hover: hover) { .count-stepper button:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); } }
+.count-value { min-width: 2ch; text-align: center; font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.count-caption { font-size: 0.9rem; font-weight: 700; color: var(--text-secondary); }
+
+/* ===== Section 7: population explorer ===== */
+.explorer { display: grid; grid-template-columns: 1fr; gap: var(--space-md); align-items: start; }
+@media (min-width: 760px) { .explorer { grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); } }
+.explorer-web { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 10px 8px; min-width: 0; }
+.badge-key { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; margin-top: 10px; font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); }
+.badge-key span { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.badge-key .pop-inline { width: 18px; height: 18px; border-width: 1.5px; }
+.badge-key .pop-inline svg { width: 10px; height: 10px; }
+.effect-headline { font-size: 1.02rem; font-weight: 700; line-height: 1.35; }
+.effect-step { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--accent-ink); margin: 12px 0 6px; }
+.effect-list { list-style: none; display: grid; gap: 6px; }
+.effect-item { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: var(--radius-md); background: var(--bg-primary); border: 1px solid var(--border-subtle); font-size: 0.86rem; line-height: 1.45; }
+.effect-item .pop-inline { flex: 0 0 auto; margin-top: 1px; vertical-align: baseline; }
+.effect-item strong { font-weight: 700; }
+.control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: var(--space-md); }
+.control-row .control-hint { font-size: 0.9rem; color: var(--text-secondary); }
+.predict-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--border-subtle); }
+.predict-row:first-of-type { border-top: none; }
+.predict-name { flex: 1 1 150px; font-weight: 700; font-size: 0.95rem; }
+.predict-why { flex: 1 1 100%; font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary); }
+.predict-why.is-bad { color: var(--bad-ink); }
+
+.page-footer { max-width: 860px; margin: var(--space-xl) auto 0; padding: var(--space-lg) var(--space-md) var(--space-xl); text-align: center; font-size: 0.82rem; line-height: 1.8; color: var(--text-tertiary); border-top: 1px solid var(--border-subtle); }
+.page-footer a { color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+.page-footer a:hover { text-decoration: underline; }
+
+/* ===== Animations ===== */
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.web-node.shake { animation: shakeNode 0.35s ease; }
+@keyframes shakeNode { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(calc(-50% - 5px), -50%); } 75% { transform: translate(calc(-50% + 5px), -50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .feedback-icon path { stroke-dashoffset: 0; }
+}
+
+@media (max-width: 420px) {
+  main { padding: 0 12px; }
+  .widget-card { padding: 16px 14px; }
+  .quick-check, .quiz-item { padding: 18px 14px; }
+  .lesson-section { padding-top: 48px; }
+  .explorer-web { padding: 12px 4px 8px; }
+}
+
+@media print {
+  @page { size: A4; margin: 15mm 18mm; }
+  body { background: #fff; color: #000; }
+  .section-nav, .print-button, .next-row, .skip-link, .step-row, .control-row, .count-row, input[type="range"], .button-row { display: none !important; }
+  .widget-card, .quick-check, .quiz-item, .takeaway, .def-card { box-shadow: none; break-inside: avoid; page-break-inside: avoid; }
+  .lesson-section { padding-top: 24px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the lesson</a>
+
+<header class="page-header" id="top">
+  <div class="header-inner">
+    <div class="header-row">
+      <span class="brand-label">Polymath Learning Centre</span>
+      <span class="level-tag">P6 Science</span>
+      <button class="print-button" type="button" id="printButton" aria-label="Print this page" title="Print this page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F4F4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+      </button>
+    </div>
+    <h1 class="page-title">Food Chains and Food Webs</h1>
+    <p class="tagline">Follow the energy from the Sun through living things, one "is eaten by" arrow at a time.</p>
+    <div class="progress-row" aria-live="polite">
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 of 8 done</span>
+    </div>
+  </div>
+</header>
+
+<nav class="section-nav" aria-label="Sections">
+  <div class="section-nav-inner" id="sectionNav">
+    <a class="nav-chip" href="#energy-from-sun" data-nav="energy-from-sun"><span class="chip-number">1</span>Energy from the Sun</a>
+    <a class="nav-chip" href="#producers-consumers" data-nav="producers-consumers"><span class="chip-number">2</span>Producers and consumers</a>
+    <a class="nav-chip" href="#decomposers" data-nav="decomposers"><span class="chip-number">3</span>Decomposers</a>
+    <a class="nav-chip" href="#food-chains" data-nav="food-chains"><span class="chip-number">4</span>Food chains</a>
+    <a class="nav-chip" href="#predator-prey" data-nav="predator-prey"><span class="chip-number">5</span>Predator and prey</a>
+    <a class="nav-chip" href="#food-webs" data-nav="food-webs"><span class="chip-number">6</span>Food webs</a>
+    <a class="nav-chip" href="#population-changes" data-nav="population-changes"><span class="chip-number">7</span>Population changes</a>
+    <a class="nav-chip" href="#check-yourself" data-nav="check-yourself"><span class="chip-number">8</span>Check yourself</a>
+  </div>
+</nav>
+
+<main id="main">
+
+<!-- ================= 1 ================= -->
+<section class="lesson-section" id="energy-from-sun" data-section="energy-from-sun">
+  <div class="section-head"><span class="section-number">1</span><h2 class="section-heading">Where does the energy come from?</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>An eagle swoops down and catches a snake. Eating the snake gives the eagle the <strong>energy</strong> it needs to fly, hunt and grow. But where did the energy in the snake come from?</p>
+    <p>Keep asking that question and you always end up in the same place: the <span class="term">Sun</span>. Step through and follow the energy.</p>
+  </div>
+
+  <article class="widget-card" id="energyCard">
+    <div class="widget-label">Step through</div>
+    <h3 class="widget-title">Follow the energy from the Sun to the eagle</h3>
+    <p class="widget-hint">Press Next step to pass the energy along.</p>
+    <div class="chain-wrap"><div class="chain" id="energyChain"></div></div>
+    <div class="live-message" id="energyMessage" aria-live="polite"></div>
+    <div class="step-row">
+      <button class="btn btn-secondary btn-small" type="button" id="energyBack">Back</button>
+      <button class="btn btn-primary btn-small" type="button" id="energyNext">Next step</button>
+      <span class="step-count" id="energyStep"></span>
+    </div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    The <strong>Sun</strong> is the main source of energy for living things. Plants use <strong>light energy</strong> from the Sun to make food. When one living thing eats another, <strong>energy passes</strong> from the food to the living thing that eats it.
+  </div>
+
+  <div class="quick-check" data-quick-check="energy-from-sun"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#producers-consumers">Next: Producers and consumers</a></div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="lesson-section" id="producers-consumers" data-section="producers-consumers">
+  <div class="section-head"><span class="section-number">2</span><h2 class="section-heading">Producers and consumers</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>All living things need food for energy, but they do not all get their food in the same way.</p>
+    <ul>
+      <li>A <span class="term">producer</span> <strong>makes its own food</strong>. Plants are producers. They make food using <strong>light energy from the Sun</strong>.</li>
+      <li>A <span class="term">consumer</span> <strong>cannot make its own food</strong>. Animals are consumers. They get energy by <strong>eating</strong> plants or other animals.</li>
+    </ul>
+    <p>Consumers are put into three groups by <strong>what they eat</strong>.</p>
+  </div>
+
+  <div class="def-grid">
+    <div class="def-card"><div class="plate"><span class="is-plant">plants</span><span class="is-off">animals</span></div><h3>Herbivore</h3>Eats <strong>plants only</strong>.<span class="def-example">A grasshopper eats grass and leaves.</span></div>
+    <div class="def-card"><div class="plate"><span class="is-off">plants</span><span class="is-animal">animals</span></div><h3>Carnivore</h3>Eats <strong>animals only</strong>.<span class="def-example">A frog eats insects.</span></div>
+    <div class="def-card"><div class="plate"><span class="is-plant">plants</span><span class="is-animal">animals</span></div><h3>Omnivore</h3>Eats <strong>both plants and animals</strong>.<span class="def-example">A chicken eats grains and worms.</span></div>
+  </div>
+
+  <article class="widget-card" id="dietSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Herbivore, carnivore or omnivore?</h3>
+    <p class="widget-hint">Read what each animal eats. Tap a card, then tap the box it belongs in.</p>
+    <div id="dietSorter"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    To name the group, ask <strong>"What does it eat?"</strong> Plants only: herbivore. Animals only: carnivore. Both plants and animals: omnivore.
+  </div>
+
+  <div class="quick-check" data-quick-check="producers-consumers"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#decomposers">Next: Decomposers</a></div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="lesson-section" id="decomposers" data-section="decomposers">
+  <div class="section-head"><span class="section-number">3</span><h2 class="section-heading">Decomposers: nature's recyclers</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>Leaves fall. Plants and animals die. Animals leave droppings. So why is the ground not piled high with dead matter and waste?</p>
+    <p><span class="term">Decomposers</span> clear it away. Decomposers are <strong>bacteria</strong> and <strong>fungi</strong> (such as mushrooms and moulds). They <strong>break down dead matter and waste</strong> into simpler substances. This <strong>returns nutrients to the soil</strong>, and plants take in these nutrients to grow well.</p>
+  </div>
+
+  <article class="widget-card" id="decayCard">
+    <div class="widget-label">Time-lapse</div>
+    <h3 class="widget-title">Watch a dead leaf over eight weeks</h3>
+    <p class="widget-hint">Drag the slider or press Play. Then switch the decomposers off and compare.</p>
+    <div class="split">
+      <div><svg class="decay-scene" id="decayScene" viewBox="0 0 360 240" role="img" aria-label="A dead leaf lying on soil next to a young plant"></svg></div>
+      <div>
+        <div class="week-reading" id="decayWeek">Week 0</div>
+        <div class="slider-group" style="margin-top:10px">
+          <label class="slider-label" for="decaySlider"><span>Time</span><span class="slider-value" id="decayWeekSmall">0 weeks</span></label>
+          <input type="range" id="decaySlider" min="0" max="8" step="1" value="0">
+        </div>
+        <div class="button-row" style="margin-top:6px">
+          <button class="btn btn-primary btn-small" type="button" id="decayPlay">Play</button>
+          <button class="btn btn-secondary btn-small" type="button" id="decayReset">Back to week 0</button>
+        </div>
+        <label class="switch-row" for="decaySwitch">
+          <span class="switch"><input type="checkbox" id="decaySwitch" checked><span class="switch-track"></span></span>
+          <span class="switch-text">Decomposers in the soil<small>bacteria and fungi</small></span>
+        </label>
+        <div class="meter-label"><span>Dead leaf left</span><span id="decayLeafValue">100%</span></div>
+        <div class="meter-track" aria-hidden="true"><div class="meter-fill is-leaf" id="decayLeafBar" style="width:100%"></div></div>
+        <div class="meter-label"><span>Nutrients returned to the soil</span><span id="decayNutrientValue">none yet</span></div>
+        <div class="meter-track" aria-hidden="true"><div class="meter-fill is-nutrient" id="decayNutrientBar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="live-message" id="decayMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>Now you know all three roles. Producers make food. Consumers eat food. Decomposers break down what is left and return the nutrients to the soil, ready for plants to use again.</p>
+  </div>
+
+  <article class="widget-card" id="roleSorterCard">
+    <div class="widget-label">Sort it</div>
+    <h3 class="widget-title">Producer, consumer or decomposer?</h3>
+    <p class="widget-hint">Tap a card, then tap the box it belongs in.</p>
+    <div id="roleSorter"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    <strong>Decomposers</strong> (bacteria and fungi) <strong>break down dead matter and waste</strong> and <strong>return nutrients to the soil</strong>. Without them, dead matter and waste would pile up, and plants would not get the nutrients back.
+  </div>
+
+  <div class="quick-check" data-quick-check="decomposers"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#food-chains">Next: Food chains</a></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="lesson-section" id="food-chains" data-section="food-chains">
+  <div class="section-head"><span class="section-number">4</span><h2 class="section-heading">Food chains</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>A <span class="term">food chain</span> shows the food relationship between living things: what is eaten by what. It also shows how <strong>energy passes</strong> from one living thing to the next.</p>
+    <ul>
+      <li>A food chain <strong>always starts with a producer</strong>.</li>
+      <li>The arrow (→) means <strong>"is eaten by"</strong>.</li>
+      <li>The arrow points <strong>from the food to the animal that eats it</strong>. This is the <strong>direction in which energy passes</strong>.</li>
+    </ul>
+  </div>
+
+  <article class="widget-card" id="readerCard" data-shot="1">
+    <div class="widget-label">Read it</div>
+    <h3 class="widget-title">How to read a food chain</h3>
+    <p class="legend-line">Each arrow <span class="inline-arrow"><span class="arrow-line"></span></span> means <strong>"is eaten by"</strong>. Tap any picture to find out more.</p>
+    <div class="chain-wrap">
+      <div class="chain" id="readerChain"></div>
+      <div class="energy-band" aria-hidden="true"><i></i><span>Energy passes in the direction of the arrows</span><i></i></div>
+    </div>
+    <div class="reader-panel" id="readerPanel" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>The Sun gives the energy, but it is <strong>not a living thing</strong>. So we do not write the Sun in a food chain. The chain above is written like this:</p>
+    <p class="chain-text">grass → grasshopper → frog → snake → eagle</p>
+    <p>Now build some food chains yourself. Watch the direction of every arrow.</p>
+  </div>
+
+  <article class="widget-card" id="builderCard">
+    <div class="widget-label">Build it</div>
+    <div class="widget-head-row"><h3 class="widget-title">Build a food chain</h3><div class="round-dots" id="builderDots"></div></div>
+    <p class="widget-hint" id="builderHint"></p>
+    <div class="chain-wrap"><div class="chain is-builder" id="builderChain"></div></div>
+    <div class="build-pool" id="builderPool" role="group" aria-label="Organisms to place"></div>
+    <div class="step-row">
+      <button class="btn btn-primary btn-small" type="button" id="builderCheck">Check my chain</button>
+      <button class="btn btn-secondary btn-small" type="button" id="builderClear">Clear</button>
+      <button class="btn btn-primary btn-small" type="button" id="builderNext" hidden>Next chain</button>
+    </div>
+    <div id="builderFeedback" aria-live="polite"></div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    Start with the <strong>producer</strong>. Read each arrow as <strong>"is eaten by"</strong>. The arrow shows where the <strong>energy</strong> goes: from the food to the animal that eats it.
+  </div>
+
+  <div class="quick-check" data-quick-check="food-chains"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#predator-prey">Next: Predator and prey</a></div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="lesson-section" id="predator-prey" data-section="predator-prey">
+  <div class="section-head"><span class="section-number">5</span><h2 class="section-heading">Predator and prey</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>A <span class="term">predator</span> is an animal that <strong>hunts other animals for food</strong>. The animal that is hunted and eaten is its <span class="term">prey</span>.</p>
+    <p>The same animal can be <strong>both a predator and prey</strong>. A frog is a predator when it eats a grasshopper. It is prey when a snake eats it.</p>
+    <p>An animal that eats only plants does not hunt other animals, so it is not a predator. A plant is not an animal, so it is not called prey.</p>
+  </div>
+
+  <article class="widget-card" id="hunterCard">
+    <div class="widget-label">Tap it</div>
+    <h3 class="widget-title">Who is the predator? Who is the prey?</h3>
+    <p class="widget-hint">Read the question, then tap the correct organism in the food chain.</p>
+    <div class="chain-wrap"><div class="chain" id="hunterChain"></div></div>
+    <div class="prompt-box">
+      <div class="prompt-count" id="hunterCount"></div>
+      <div class="prompt-text" id="hunterPrompt" aria-live="polite"></div>
+      <div id="hunterFeedback" aria-live="polite"></div>
+      <div class="step-row"><button class="btn btn-primary btn-small" type="button" id="hunterNext" hidden>Next question</button></div>
+    </div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    <strong>Predator:</strong> an animal that hunts other animals for food. <strong>Prey:</strong> an animal that is hunted and eaten. An animal in the middle of a food chain can be <strong>both a predator and prey</strong>.
+  </div>
+
+  <div class="quick-check" data-quick-check="predator-prey"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#food-webs">Next: Food webs</a></div>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="lesson-section" id="food-webs" data-section="food-webs">
+  <div class="section-head"><span class="section-number">6</span><h2 class="section-heading">Food webs</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>In a real habitat, most animals eat more than one kind of food. Most are also eaten by more than one kind of animal. So the food chains in a habitat are <strong>connected</strong>. Together they form a <span class="term">food web</span>.</p>
+    <p>This food web is from a grassy field. It is made up of three food chains. Trace each one.</p>
+  </div>
+
+  <article class="widget-card" id="traceCard">
+    <div class="widget-label">Trace it</div>
+    <h3 class="widget-title">Find the food chains in a food web</h3>
+    <p class="widget-hint">Tap a button to light up one food chain at a time.</p>
+    <div class="button-row" id="traceButtons" role="group" aria-label="Choose a food chain"></div>
+    <div class="explorer-web" style="margin-top:16px"><div id="traceStage" style="max-width:520px"></div></div>
+    <div class="live-message" id="traceMessage" aria-live="polite"></div>
+  </article>
+
+  <div class="prose">
+    <p>Exam questions often ask <strong>how many food chains</strong> there are in a food web. Count them like this:</p>
+    <ol class="steps-list">
+      <li><strong>Start at a producer.</strong></li>
+      <li><strong>Follow the arrows</strong> along one path until you reach an animal that is not eaten by anything else in the web. That path is one food chain.</li>
+      <li>Go back and follow <strong>every other path</strong>. Count each different path once.</li>
+    </ol>
+  </div>
+
+  <article class="widget-card" id="countCard">
+    <div class="widget-label">Count it</div>
+    <div class="widget-head-row"><h3 class="widget-title">How many food chains?</h3><div class="round-dots" id="countDots"></div></div>
+    <p class="widget-hint" id="countHint"></p>
+    <div class="explorer-web"><div id="countStage" style="max-width:430px"></div></div>
+    <div class="count-row">
+      <span class="count-caption">Number of food chains:</span>
+      <span class="count-stepper"><button type="button" id="countMinus" aria-label="One fewer">−</button><span class="count-value" id="countValue" aria-live="polite">1</span><button type="button" id="countPlus" aria-label="One more">+</button></span>
+      <button class="btn btn-primary btn-small" type="button" id="countCheck">Check</button>
+      <button class="btn btn-secondary btn-small" type="button" id="countShow" hidden>Show me the chains</button>
+      <button class="btn btn-primary btn-small" type="button" id="countNext" hidden>Next food web</button>
+    </div>
+    <div id="countFeedback" aria-live="polite"></div>
+    <ul class="chain-list" id="countList"></ul>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    A <strong>food web</strong> is made up of two or more <strong>food chains that are connected</strong>. Every food chain in it starts with a <strong>producer</strong>.
+  </div>
+
+  <div class="quick-check" data-quick-check="food-webs"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#population-changes">Next: Population changes</a></div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="lesson-section" id="population-changes" data-section="population-changes">
+  <div class="section-head"><span class="section-number">7</span><h2 class="section-heading">When one population changes</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose">
+    <p>The living things in a food web <strong>depend on one another</strong> for food. So when the <span class="term">population</span> of one organism changes, other populations change too. (A population is all the organisms of one kind living in a place.)</p>
+    <p>Work it out <strong>one link at a time</strong>. Suppose an organism is removed:</p>
+    <ul>
+      <li><strong>What does it eat?</strong> Less of its food is eaten, so the population of its food <strong>increases</strong>.</li>
+      <li><strong>What eats it?</strong> Those animals have less food, so their population <strong>decreases</strong>.</li>
+      <li><strong>Then what?</strong> Each of these changes passes on to the next link.</li>
+    </ul>
+  </div>
+
+  <article class="widget-card" id="explorerCard" data-shot="2">
+    <div class="widget-label">Explore</div>
+    <h3 class="widget-title">Change one population in the food web</h3>
+    <div class="control-row">
+      <div class="segmented" id="explorerMode" role="group" aria-label="Kind of change">
+        <button type="button" data-mode="remove" aria-pressed="true">Remove it</button>
+        <button type="button" data-mode="increase" aria-pressed="false">More of it</button>
+      </div>
+      <span class="control-hint">Then tap any organism in the food web.</span>
+    </div>
+    <div class="explorer">
+      <div class="explorer-web">
+        <div id="explorerStage"></div>
+        <div class="badge-key" id="explorerKey"></div>
+      </div>
+      <div id="explorerPanel" aria-live="polite"></div>
+    </div>
+  </article>
+
+  <div class="prose">
+    <p>Notice the pattern when all the snakes are removed. <strong>At first</strong>, the frogs increase because fewer frogs are eaten. <strong>Later on</strong>, the bigger population of frogs eats more grasshoppers, so the grasshoppers decrease. Always explain the changes in order, one link at a time.</p>
+  </div>
+
+  <article class="widget-card" id="predictCard">
+    <div class="widget-label">Predict</div>
+    <div class="widget-head-row"><h3 class="widget-title">Your turn: increase or decrease?</h3><div class="round-dots" id="predictDots"></div></div>
+    <p class="widget-hint">Use the food web to predict what happens to each population.</p>
+    <div class="explorer">
+      <div class="explorer-web"><div id="predictStage"></div></div>
+      <div>
+        <div class="effect-headline" id="predictHeadline"></div>
+        <div id="predictRows"></div>
+        <div class="step-row"><button class="btn btn-primary btn-small" type="button" id="predictNext" hidden>Next change</button></div>
+        <p class="sorter-status" id="predictStatus" aria-live="polite"></p>
+      </div>
+    </div>
+  </article>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    When an organism is removed: its <strong>food increases</strong> at first (fewer are eaten) and the <strong>animals that eat it decrease</strong> (less food). When its population increases, the opposite happens. Then follow the effect to the next link.
+  </div>
+
+  <div class="quick-check" data-quick-check="population-changes"></div>
+  <div class="next-row"><a class="btn btn-primary" href="#check-yourself">Next: Check yourself</a></div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="lesson-section" id="check-yourself" data-section="check-yourself">
+  <div class="section-head"><span class="section-number">8</span><h2 class="section-heading">Check yourself</h2><span class="section-done-tag">Done</span></div>
+  <div class="prose"><p>Eight mixed questions. You get one try for each, so think before you tap.</p></div>
+  <div id="quizList"></div>
+  <div class="quiz-result" id="quizResult" hidden>
+    <div class="quiz-score" id="quizScore"></div>
+    <p id="quizComment" style="margin:6px 0 16px"></p>
+    <button class="btn btn-primary" type="button" id="quizRetry">Try the quiz again</button>
+  </div>
+</section>
+
+</main>
+
+<footer class="page-footer">
+  <p>Polymath Learning Centre · polymathlc.com.sg</p>
+  <p><a href="../../">All Science concept apps</a> · Food Chains and Food Webs · P6 Science · <span id="versionText">v1.0.0</span></p>
+</footer>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   Core: data, models, progress, shared components
+   ============================================================ */
+const SLUG = 'food-chains-webs';
+const STORAGE_KEY = 'polymath_concept_p6_food-chains-webs';
+const SECTION_IDS = ['energy-from-sun', 'producers-consumers', 'decomposers', 'food-chains', 'predator-prey', 'food-webs', 'population-changes', 'check-yourself'];
+const startErrors = [];
+const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* name: one organism. plural: many of them. mass: true for "grass" (less grass, not fewer grass). */
+const ORGANISMS = {
+  sun: { name: 'Sun', plural: 'Sun' },
+  grass: { name: 'grass', plural: 'grass', mass: true },
+  grasshopper: { name: 'grasshopper', plural: 'grasshoppers' },
+  mouse: { name: 'mouse', plural: 'mice' },
+  frog: { name: 'frog', plural: 'frogs' },
+  snake: { name: 'snake', plural: 'snakes' },
+  owl: { name: 'owl', plural: 'owls' },
+  eagle: { name: 'eagle', plural: 'eagles' }
+};
+
+const ICONS = {
+  sun: '<g stroke="#F9A825" stroke-width="3.2" stroke-linecap="round"><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5"/></g><circle cx="32" cy="32" r="13" fill="#FFD54F" stroke="#F9A825" stroke-width="2"/>',
+  grass: '<path d="M15 55C15 42 18 31 11 20c10 7 13 21 12 35z" fill="#66BB6A"/><path d="M25 55c0-18 5-32 7-46 4 15 6 30 4 46z" fill="#43A047"/><path d="M39 55c1-12 5-23 14-33-3 12-5 22-5 33z" fill="#66BB6A"/><path d="M31 55c2-10 9-17 13-20-3 8-4 14-4 20z" fill="#81C784"/><path d="M8 55h48" stroke="#8D6E63" stroke-width="3" stroke-linecap="round"/>',
+  grasshopper: '<path d="M52 27c2-8 5-11 8-13M50 26c0-7 1-11 3-14" fill="none" stroke="#558B2F" stroke-width="1.6" stroke-linecap="round"/><path d="M39 42l-3 9M45 41l3 9" fill="none" stroke="#558B2F" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="29" cy="37" rx="19" ry="7" fill="#9CCC65"/><path d="M12 35c10-6 22-6 32-2" fill="none" stroke="#689F38" stroke-width="2" stroke-linecap="round"/><circle cx="49" cy="33" r="7.5" fill="#8BC34A"/><circle cx="51.5" cy="31" r="2" fill="#263238"/><path d="M15 20L9 50" fill="none" stroke="#558B2F" stroke-width="2.4" stroke-linecap="round"/><path d="M27 37L15 20" fill="none" stroke="#7CB342" stroke-width="6.5" stroke-linecap="round"/>',
+  mouse: '<path d="M14 45C3 45 3 31 12 29" fill="none" stroke="#C4A69B" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="29" cy="43" rx="18" ry="11" fill="#B0BEC5"/><path d="M39 35c9-3 17 3 20 10-5 4-13 6-20 4z" fill="#B0BEC5"/><circle cx="41" cy="30" r="7.5" fill="#B0BEC5"/><circle cx="41" cy="30" r="4.2" fill="#F8BBD0"/><circle cx="50" cy="41" r="1.9" fill="#263238"/><circle cx="59" cy="45" r="2" fill="#EC407A"/><path d="M21 53h7M35 53h7" stroke="#90A4AE" stroke-width="3" stroke-linecap="round"/>',
+  frog: '<ellipse cx="15" cy="53" rx="8" ry="3.6" fill="#43A047"/><ellipse cx="49" cy="53" rx="8" ry="3.6" fill="#43A047"/><path d="M13 46c-2-15 8-23 19-23s21 8 19 23c-2 9-36 9-38 0z" fill="#66BB6A"/><circle cx="22" cy="22" r="7.5" fill="#66BB6A"/><circle cx="42" cy="22" r="7.5" fill="#66BB6A"/><circle cx="22" cy="21" r="4.4" fill="#fff"/><circle cx="42" cy="21" r="4.4" fill="#fff"/><circle cx="22" cy="21" r="2.2" fill="#263238"/><circle cx="42" cy="21" r="2.2" fill="#263238"/><ellipse cx="32" cy="46" rx="10" ry="6" fill="#C8E6C9"/><path d="M22 35c6 5 14 5 20 0" fill="none" stroke="#2E7D32" stroke-width="2" stroke-linecap="round"/>',
+  snake: '<path d="M51 12l3-5M54 7l-3-2M54 7l3 0" fill="none" stroke="#E53935" stroke-width="1.6" stroke-linecap="round"/><path d="M8 47c3 7 14 9 20 5 7-5 3-12-3-15-7-4-6-13 3-15 8-2 14 3 19 1 4-2 5-6 3-11" fill="none" stroke="#C08A4E" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 47c-2-3-3-6-3-9" fill="none" stroke="#C08A4E" stroke-width="3.5" stroke-linecap="round"/><path d="M13 51l3-4M22 52l1-5M29 46l-4-2M24 35l3-4M24 26l4 2M33 20l0 5M41 22l1 4M48 19l-4-1" fill="none" stroke="#8D5E34" stroke-width="2" stroke-linecap="round"/><ellipse cx="50" cy="15" rx="6.5" ry="5.5" fill="#C08A4E"/><circle cx="51.5" cy="14" r="1.7" fill="#263238"/>',
+  owl: '<path d="M17 23l-2-13 11 7zM47 23l2-13-11 7z" fill="#8D6E63"/><path d="M15 30c0-17 34-17 34 0v14c0 15-34 15-34 0z" fill="#8D6E63"/><ellipse cx="32" cy="46" rx="9.500" ry="8.500" fill="#D7CCC8"/><path d="M27 44l2 2 3-2 3 2 2-2M28 49l2 2 2-2 2 2 2-2" fill="none" stroke="#A1887F" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24.500" cy="29" r="8.200" fill="#FFF3E0"/><circle cx="39.500" cy="29" r="8.200" fill="#FFF3E0"/><circle cx="24.500" cy="29" r="3.600" fill="#263238"/><circle cx="39.500" cy="29" r="3.600" fill="#263238"/><circle cx="25.700" cy="27.800" r="1.100" fill="#fff"/><circle cx="40.700" cy="27.800" r="1.100" fill="#fff"/><path d="M32 32l-3 5 3 4 3-4z" fill="#FBC02D"/><path d="M26 57v3M38 57v3" stroke="#FBC02D" stroke-width="3" stroke-linecap="round"/>',
+  eagle: '<path d="M25 51l-8 9 14-4z" fill="#4E342E"/><path d="M29 55v5M37 55v5" stroke="#FBC02D" stroke-width="3" stroke-linecap="round"/><path d="M22 55c-8-13-3-29 10-32 13 3 17 17 11 32z" fill="#6D4C41"/><path d="M23 31c-3 9 1 20 10 24 3-10 1-20-5-27z" fill="#4E342E"/><circle cx="34" cy="18" r="9.500" fill="#FAFAFA" stroke="#BDBDBD" stroke-width="1.200"/><path d="M42 15c7-1 10 4 5 10 0-4-2-5-6-5z" fill="#FBC02D"/><circle cx="37" cy="16" r="1.800" fill="#263238"/><path d="M32 12.500l8 1.500" fill="none" stroke="#757575" stroke-width="1.500" stroke-linecap="round"/>'
+};
+
+const MAIN_CHAIN = ['grass', 'grasshopper', 'frog', 'snake', 'eagle'];
+const CHAIN_WEB = { nodes: MAIN_CHAIN.slice(), links: [['grass', 'grasshopper'], ['grasshopper', 'frog'], ['frog', 'snake'], ['snake', 'eagle']] };
+
+/* A food web: links are [food, eater] pairs, so each link reads "food is eaten by eater". */
+const FIELD_WEB = {
+  nodes: ['grass', 'grasshopper', 'mouse', 'frog', 'snake', 'owl', 'eagle'],
+  links: [['grass', 'grasshopper'], ['grass', 'mouse'], ['grasshopper', 'frog'], ['frog', 'snake'], ['mouse', 'snake'], ['mouse', 'owl'], ['snake', 'eagle']]
+};
+const FIELD_LAYOUTS = [
+  { name: 'wide', minWidth: 410, height: 340, pos: { grass: [0.095, 0.5], grasshopper: [0.27, 0.2], mouse: [0.36, 0.81], frog: [0.555, 0.13], snake: [0.71, 0.5], eagle: [0.905, 0.18], owl: [0.82, 0.86] } },
+  { name: 'tall', minWidth: 0, height: 520, pos: { eagle: [0.42, 0.08], snake: [0.42, 0.31], owl: [0.84, 0.4], frog: [0.15, 0.5], grasshopper: [0.17, 0.72], mouse: [0.66, 0.66], grass: [0.42, 0.92] } }
+];
+
+const GARDEN_WEB = {
+  nodes: ['plant', 'caterpillar', 'grasshopper', 'sparrow', 'frog'],
+  labels: { plant: 'plant', caterpillar: 'caterpillar', grasshopper: 'grasshopper', sparrow: 'sparrow', frog: 'frog' },
+  links: [['plant', 'caterpillar'], ['plant', 'grasshopper'], ['caterpillar', 'sparrow'], ['grasshopper', 'sparrow'], ['grasshopper', 'frog']]
+};
+const POND_WEB = {
+  nodes: ['waterplant', 'tadpole', 'shrimp', 'fish', 'otter', 'heron'],
+  labels: { waterplant: 'water plant', tadpole: 'tadpole', shrimp: 'shrimp', fish: 'fish', otter: 'otter', heron: 'heron' },
+  links: [['waterplant', 'tadpole'], ['waterplant', 'shrimp'], ['tadpole', 'fish'], ['shrimp', 'fish'], ['shrimp', 'heron'], ['fish', 'otter'], ['fish', 'heron']]
+};
+const LETTER_WEB = {
+  nodes: ['P', 'Q', 'R', 'S', 'T', 'U'],
+  labels: { P: 'P', Q: 'Q', R: 'R', S: 'S', T: 'T', U: 'U' },
+  letters: true,
+  links: [['P', 'R'], ['Q', 'R'], ['Q', 'S'], ['R', 'T'], ['S', 'T'], ['S', 'U'], ['T', 'U']]
+};
+const QUIZ_WEB = {
+  nodes: ['plant', 'caterpillar', 'grasshopper', 'sparrow', 'lizard', 'eagle'],
+  labels: { plant: 'plant', caterpillar: 'caterpillar', grasshopper: 'grasshopper', sparrow: 'sparrow', lizard: 'lizard', eagle: 'eagle' },
+  links: [['plant', 'caterpillar'], ['plant', 'grasshopper'], ['caterpillar', 'sparrow'], ['grasshopper', 'sparrow'], ['grasshopper', 'lizard'], ['sparrow', 'eagle'], ['lizard', 'eagle']]
+};
+const GARDEN_LAYOUTS = [{ name: 'one', minWidth: 0, height: 250, pos: { plant: [0.5, 0.9], caterpillar: [0.22, 0.5], grasshopper: [0.74, 0.5], sparrow: [0.28, 0.1], frog: [0.8, 0.1] } }];
+const POND_LAYOUTS = [{ name: 'one', minWidth: 0, height: 300, pos: { waterplant: [0.5, 0.92], tadpole: [0.2, 0.64], shrimp: [0.8, 0.64], fish: [0.4, 0.37], otter: [0.2, 0.08], heron: [0.76, 0.08] } }];
+const LETTER_LAYOUTS = [{ name: 'one', minWidth: 0, height: 300, pos: { P: [0.24, 0.92], Q: [0.72, 0.92], R: [0.2, 0.62], S: [0.82, 0.62], T: [0.4, 0.34], U: [0.62, 0.08] } }];
+const QUIZ_LAYOUTS = [{ name: 'one', minWidth: 0, height: 290, pos: { plant: [0.5, 0.92], caterpillar: [0.2, 0.65], grasshopper: [0.76, 0.65], sparrow: [0.24, 0.37], lizard: [0.8, 0.37], eagle: [0.5, 0.08] } }];
+
+const models = {
+  /* What an organism eats in this food web. */
+  eats: function (web, id) {
+    return web.links.filter(function (link) { return link[1] === id; }).map(function (link) { return link[0]; });
+  },
+  /* What eats an organism in this food web. */
+  eatenBy: function (web, id) {
+    return web.links.filter(function (link) { return link[0] === id; }).map(function (link) { return link[1]; });
+  },
+  /* A producer makes its own food, so it eats nothing in the web. */
+  isProducer: function (web, id) {
+    return models.eats(web, id).length === 0;
+  },
+  /* Every food chain: each path from a producer to an organism that nothing else in the web eats. */
+  foodChains: function (web) {
+    const chains = [];
+    function walk(path) {
+      const last = path[path.length - 1];
+      const eaters = models.eatenBy(web, last);
+      if (!eaters.length) { if (path.length > 1) chains.push(path); return; }
+      eaters.forEach(function (eater) { if (path.indexOf(eater) < 0) walk(path.concat([eater])); });
+    }
+    web.nodes.forEach(function (id) { if (models.isProducer(web, id)) walk([id]); });
+    return chains;
+  },
+  /* 'producer', 'predator' (hunts animals, not hunted), 'prey' (hunted, does not hunt), 'both' or 'neither'. */
+  predatorPrey: function (web, id) {
+    if (models.isProducer(web, id)) return 'producer';
+    const hunts = models.eats(web, id).some(function (food) { return !models.isProducer(web, food); });
+    const hunted = models.eatenBy(web, id).length > 0;
+    if (hunts && hunted) return 'both';
+    if (hunts) return 'predator';
+    return hunted ? 'prey' : 'neither';
+  },
+  /* Group of a consumer from what it eats. */
+  dietGroup: function (eatsPlants, eatsAnimals) {
+    if (eatsPlants && eatsAnimals) return 'omnivore';
+    if (eatsPlants) return 'herbivore';
+    return eatsAnimals ? 'carnivore' : null;
+  },
+  /* Effects on the other populations when one organism is removed ('remove') or its population increases ('increase').
+     first: the organisms it eats and the organisms that eat it. later: one more link along. dir is +1 (increase) or -1 (decrease). */
+  populationEffects: function (web, id, change) {
+    const sign = change === 'increase' ? 1 : -1;
+    const first = [];
+    const later = [];
+    const seen = {};
+    const laterById = {};
+    seen[id] = true;
+    models.eats(web, id).forEach(function (food) {
+      first.push({ id: food, dir: -sign, group: 'food', reason: sign < 0 ? 'not-eaten' : 'eaten-more', via: id, viaDir: sign });
+    });
+    models.eatenBy(web, id).forEach(function (eater) {
+      const others = models.eats(web, eater).filter(function (food) { return food !== id; });
+      first.push({ id: eater, dir: sign, group: 'eater', reason: sign > 0 ? 'more-food' : (others.length ? 'less-food' : 'no-food'), others: others, via: id, viaDir: sign });
+    });
+    first.forEach(function (effect) { seen[effect.id] = true; });
+    function addLater(entry) {
+      if (seen[entry.id]) return;
+      const existing = laterById[entry.id];
+      if (!existing) { laterById[entry.id] = entry; later.push(entry); }
+      else if (existing.dir !== entry.dir) existing.conflict = true;
+    }
+    first.forEach(function (effect) {
+      if (effect.group === 'food') {
+        models.eats(web, effect.id).forEach(function (food) { addLater({ id: food, dir: -effect.dir, reason: 'eaten', via: effect.id, viaDir: effect.dir }); });
+      }
+      models.eatenBy(web, effect.id).forEach(function (eater) { addLater({ id: eater, dir: effect.dir, reason: 'food', via: effect.id, viaDir: effect.dir }); });
+    });
+    /* A later change that the next link pushes the other way (e.g. more mice eat more grass, but fewer
+       grasshoppers eat less grass) cannot be predicted, so it is left out and listed as mixed. */
+    later.forEach(function (entry) {
+      later.forEach(function (other) {
+        if (other !== entry && models.eats(web, other.id).indexOf(entry.id) >= 0 && -other.dir !== entry.dir) {
+          entry.conflict = true;
+          entry.against = other;
+        }
+      });
+    });
+    return {
+      first: first,
+      later: later.filter(function (entry) { return !entry.conflict; }),
+      mixed: later.filter(function (entry) { return entry.conflict && entry.against; })
+    };
+  },
+  /* Check a chain the pupil built. order: organisms from left to right. arrows: 'right' or 'left' between neighbours.
+     An arrow points from the food to the animal that eats it. */
+  checkChain: function (order, arrows, web) {
+    const problems = [];
+    if (order.some(function (id) { return !id; })) problems.push({ code: 'empty-slot' });
+    if (arrows.some(function (arrow) { return arrow !== 'right' && arrow !== 'left'; })) problems.push({ code: 'arrow-not-set' });
+    if (problems.length) return { ok: false, problems: problems, chain: null };
+    function hasLink(food, eater) { return web.links.some(function (link) { return link[0] === food && link[1] === eater; }); }
+    arrows.forEach(function (arrow, index) {
+      const food = arrow === 'right' ? order[index] : order[index + 1];
+      const eater = arrow === 'right' ? order[index + 1] : order[index];
+      if (hasLink(food, eater)) return;
+      if (hasLink(eater, food)) problems.push({ code: 'reversed', index: index, saysFood: food, saysEater: eater });
+      else problems.push({ code: 'no-link', index: index, a: order[index], b: order[index + 1] });
+    });
+    if (!problems.length && arrows.some(function (arrow) { return arrow !== arrows[0]; })) problems.push({ code: 'mixed' });
+    if (problems.length) return { ok: false, problems: problems, chain: null };
+    const chain = arrows[0] === 'left' ? order.slice().reverse() : order.slice();
+    if (!models.isProducer(web, chain[0])) return { ok: false, problems: [{ code: 'no-producer' }], chain: null };
+    return { ok: true, problems: [], chain: chain };
+  },
+  /* A dead leaf over 8 weeks. leafLeft and nutrients run from 0 to 1. */
+  decay: function (week, hasDecomposers) {
+    const clamped = Math.max(0, Math.min(8, week));
+    if (!hasDecomposers) return { leafLeft: 1, nutrients: 0 };
+    const leafLeft = 1 - clamped / 8;
+    return { leafLeft: leafLeft, nutrients: 1 - leafLeft };
+  }
+};
+
+window.ConceptApp = { slug: SLUG, version: 'v1.0.0', sections: SECTION_IDS.slice(), startErrors: startErrors, models: models, webs: { field: FIELD_WEB, garden: GARDEN_WEB, pond: POND_WEB, letters: LETTER_WEB, quiz: QUIZ_WEB, chain: CHAIN_WEB } };
+
+function startWidget(name, startFunction) {
+  try {
+    startFunction();
+  } catch (error) {
+    startErrors.push({ widget: name, message: String((error && error.message) || error) });
+  }
+}
+
+function byId(id) { return document.getElementById(id); }
+function capitalise(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+function shakeElement(element) {
+  if (reducedMotion || !element) return;
+  element.classList.remove('shake');
+  void element.offsetWidth;
+  element.classList.add('shake');
+}
+function iconSvg(id) {
+  return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + ICONS[id] + '</svg>';
+}
+function plural(id) { return ORGANISMS[id].plural; }
+function popOf(id) { return (ORGANISMS[id].mass ? 'amount of ' : 'population of ') + plural(id); }
+function quantity(id, isMore) { return isMore ? 'more' : (ORGANISMS[id].mass ? 'less' : 'fewer'); }
+function listWords(words) {
+  if (words.length <= 1) return words.join('');
+  return words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1];
+}
+function webLabel(web, id) { return web.labels ? web.labels[id] : ORGANISMS[id].name; }
+function chainText(web, chain) { return chain.map(function (id) { return webLabel(web, id); }).join(' → '); }
+function linkKeys(chain) {
+  const keys = {};
+  for (let index = 0; index < chain.length - 1; index += 1) keys[chain[index] + '>' + chain[index + 1]] = true;
+  return keys;
+}
+const UP_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.500l6.500 8H10.500v5h-5v-5H1.500z" fill="currentColor"/></svg>';
+const DOWN_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.500l6.500-8H10.500v-5h-5v5H1.500z" fill="currentColor"/></svg>';
+function badgeHtml(dir, isLater, extraClass) {
+  return '<span class="pop-badge pop-inline ' + (dir > 0 ? 'is-up' : 'is-down') + (isLater ? ' is-later' : '') + (extraClass ? ' ' + extraClass : '') + '" aria-hidden="true">' + (dir > 0 ? UP_ICON : DOWN_ICON) + '</span>';
+}
+const TICK_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS_ICON = '<svg class="feedback-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+function feedbackHtml(isGood, html) {
+  return '<div class="feedback ' + (isGood ? 'is-good' : 'is-bad') + '" role="status">' + (isGood ? TICK_ICON : CROSS_ICON) + '<div>' + html + '</div></div>';
+}
+function roundDots(element, total, current, doneCount) {
+  let html = '';
+  for (let index = 0; index < total; index += 1) html += '<i class="' + (index < doneCount ? 'is-done' : (index === current ? 'is-now' : '')) + '"></i>';
+  element.innerHTML = html + '<span>' + Math.min(total, current + 1) + ' of ' + total + '</span>';
+}
+
+/* ---------- Progress ---------- */
+let progress = { done: {}, quizBest: null };
+function loadProgress() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      progress.done = (parsed.done && typeof parsed.done === 'object') ? parsed.done : {};
+      progress.quizBest = typeof parsed.quizBest === 'number' ? parsed.quizBest : null;
+    }
+  } catch (error) { /* storage not available: carry on without saving */ }
+}
+function saveProgress() {
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (error) { /* ignore */ }
+}
+function refreshProgress() {
+  let doneCount = 0;
+  SECTION_IDS.forEach(function (sectionId) {
+    const isDone = !!progress.done[sectionId];
+    if (isDone) doneCount += 1;
+    const section = byId(sectionId);
+    if (section) section.classList.toggle('is-done', isDone);
+    const chip = document.querySelector('[data-nav="' + sectionId + '"]');
+    if (chip) chip.classList.toggle('is-done', isDone);
+  });
+  const fill = byId('progressFill');
+  const text = byId('progressText');
+  if (fill) fill.style.width = (doneCount / SECTION_IDS.length * 100) + '%';
+  if (text) text.textContent = doneCount + ' of ' + SECTION_IDS.length + ' done';
+}
+function markSectionDone(sectionId) {
+  if (!progress.done[sectionId]) {
+    progress.done[sectionId] = true;
+    saveProgress();
+  }
+  refreshProgress();
+}
+
+/* ---------- Quick check (retry until correct) ---------- */
+function renderQuickCheck(container, config, onCorrect) {
+  const letters = ['A', 'B', 'C', 'D'];
+  container.innerHTML = '<div class="quick-check-label">Quick check</div>' +
+    '<p class="question-text">' + config.question + '</p>' +
+    '<div class="option-list">' + config.options.map(function (option, index) {
+      return '<button class="option-button" type="button" data-index="' + index + '"><span class="option-letter">' + letters[index] + '</span><span>' + option.text + '</span></button>';
+    }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div>';
+  const feedbackSlot = container.querySelector('.feedback-slot');
+  const buttons = Array.prototype.slice.call(container.querySelectorAll('.option-button'));
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const option = config.options[Number(button.dataset.index)];
+      if (option.correct) {
+        button.classList.add('is-correct');
+        buttons.forEach(function (other) { other.disabled = true; });
+        feedbackSlot.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + option.feedback);
+        if (onCorrect) onCorrect();
+      } else {
+        button.classList.add('is-wrong');
+        button.disabled = true;
+        shakeElement(button);
+        feedbackSlot.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + option.feedback + ' Try again.');
+      }
+    });
+  });
+}
+
+/* ---------- Sorter (tap a card, then tap a box) ---------- */
+function createSorter(root, config) {
+  root.innerHTML = '<div class="sorter-pool" role="group" aria-label="Cards to sort"></div><div class="sorter-bins"></div><p class="sorter-status" aria-live="polite"></p>';
+  const pool = root.querySelector('.sorter-pool');
+  const binsElement = root.querySelector('.sorter-bins');
+  const status = root.querySelector('.sorter-status');
+  const placed = {};
+  let selectedIndex = 0;
+  let placedCount = 0;
+
+  config.cards.forEach(function (card, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-card';
+    button.dataset.index = String(index);
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = card.text;
+    button.addEventListener('click', function () { selectCard(index); });
+    pool.appendChild(button);
+  });
+  config.bins.forEach(function (bin) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort-bin';
+    button.dataset.bin = bin.id;
+    button.innerHTML = '<span class="sort-bin-title">' + bin.title + '</span>' + (bin.sub ? '<span class="sort-bin-sub">' + bin.sub + '</span>' : '') + '<span class="sort-bin-items"></span>';
+    button.addEventListener('click', function () { dropInto(bin.id, button); });
+    binsElement.appendChild(button);
+  });
+
+  function cardButton(index) { return pool.querySelector('[data-index="' + index + '"]'); }
+  function selectCard(index) {
+    selectedIndex = index;
+    Array.prototype.forEach.call(pool.children, function (child) {
+      child.setAttribute('aria-pressed', child.dataset.index === String(index) ? 'true' : 'false');
+    });
+  }
+  function selectNext() {
+    for (let index = 0; index < config.cards.length; index += 1) {
+      if (!placed[index]) { selectCard(index); return; }
+    }
+    selectedIndex = -1;
+  }
+  function dropInto(binId, binButton) {
+    if (selectedIndex < 0 || placed[selectedIndex]) {
+      status.className = 'sorter-status';
+      status.textContent = placedCount === config.cards.length ? config.doneText : 'Tap a card first.';
+      return;
+    }
+    const card = config.cards[selectedIndex];
+    if (card.bin === binId) {
+      placed[selectedIndex] = true;
+      placedCount += 1;
+      const chosenButton = cardButton(selectedIndex);
+      if (chosenButton) chosenButton.remove();
+      const item = document.createElement('span');
+      item.className = 'sort-placed';
+      item.innerHTML = card.text;
+      binButton.querySelector('.sort-bin-items').appendChild(item);
+      status.className = 'sorter-status is-good';
+      status.innerHTML = '✓ ' + (card.why || 'Correct.');
+      selectNext();
+      if (placedCount === config.cards.length) {
+        pool.hidden = true;
+        status.innerHTML = '✓ ' + config.doneText;
+        if (config.onDone) config.onDone();
+      }
+    } else {
+      status.className = 'sorter-status is-bad';
+      status.innerHTML = card.hint || 'Not that box. Try another one.';
+      shakeElement(cardButton(selectedIndex));
+    }
+  }
+  selectNext();
+  return { placedCount: function () { return placedCount; } };
+}
+
+/* ---------- Chain row (cards joined by "is eaten by" arrows) ---------- */
+function chainHtml(ids, options) {
+  let html = '';
+  ids.forEach(function (id, index) {
+    if (index > 0) {
+      const isLight = ids[index - 1] === 'sun';
+      html += '<div class="chain-arrow' + (isLight ? ' is-light' : '') + '" data-arrow="' + (index - 1) + '">' +
+        (options.captions ? '<span class="arrow-caption">' + (isLight ? 'light energy' : 'is eaten by') + '</span>' : '') +
+        '<span class="arrow-line"></span></div>';
+    }
+    const tag = options.buttons ? 'button type="button"' : 'div';
+    const role = id === 'sun' ? '<span class="org-role role-sun">source of energy</span>' :
+      (id === 'grass' ? '<span class="org-role role-producer">producer</span>' : '<span class="org-role role-consumer">consumer</span>');
+    html += '<div class="chain-item" data-item="' + id + '"><' + tag + ' class="org-card' + (id === 'grass' ? ' is-producer' : '') + (id === 'sun' ? ' is-sun' : '') + '" data-id="' + id + '">' +
+      iconSvg(id) + '<span class="org-name">' + ORGANISMS[id].name + '</span></' + (options.buttons ? 'button' : 'div') + '>' + (options.roles ? role : '') + '</div>';
+  });
+  return html;
+}
+
+/* ---------- Food web view: cards or pills joined by arrows that are drawn to fit ---------- */
+function createWebView(stage, config) {
+  const web = config.web;
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  stage.classList.add('web-stage');
+  stage.innerHTML = '';
+  const svg = document.createElementNS(svgNamespace, 'svg');
+  svg.setAttribute('class', 'web-lines');
+  svg.setAttribute('aria-hidden', 'true');
+  stage.appendChild(svg);
+  const nodeElements = {};
+  let state = { removed: null, more: null, badges: {}, on: null, right: null };
+  let lastWidth = 0;
+
+  web.nodes.forEach(function (id) {
+    const element = document.createElement(config.onTap ? 'button' : 'div');
+    if (config.onTap) {
+      element.type = 'button';
+      element.addEventListener('click', function () { config.onTap(id, element); });
+    }
+    element.className = 'web-node ' + (config.icons ? 'org-card' : 'web-pill') + (web.letters ? ' is-letter' : '') + (models.isProducer(web, id) ? ' is-producer' : '');
+    element.dataset.id = id;
+    element.innerHTML = (config.icons ? iconSvg(id) : '') + '<span class="org-name">' + webLabel(web, id) + '</span><span class="pop-badge" hidden></span>';
+    stage.appendChild(element);
+    nodeElements[id] = element;
+  });
+
+  function pickLayout(width) {
+    for (let index = 0; index < config.layouts.length; index += 1) {
+      if (width >= config.layouts[index].minWidth) return config.layouts[index];
+    }
+    return config.layouts[config.layouts.length - 1];
+  }
+  function edgePoint(from, to, gap) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const scaleX = dx === 0 ? Infinity : (from.halfWidth + gap) / Math.abs(dx);
+    const scaleY = dy === 0 ? Infinity : (from.halfHeight + gap) / Math.abs(dy);
+    const scale = Math.min(scaleX, scaleY, 0.48);
+    return { x: from.x + dx * scale, y: from.y + dy * scale };
+  }
+  function draw() {
+    const width = stage.clientWidth;
+    if (!width) return;
+    lastWidth = width;
+    const layout = pickLayout(width);
+    stage.style.height = layout.height + 'px';
+    const boxes = {};
+    web.nodes.forEach(function (id) {
+      const element = nodeElements[id];
+      const position = layout.pos[id];
+      element.style.left = (position[0] * 100) + '%';
+      element.style.top = (position[1] * 100) + '%';
+      boxes[id] = { x: position[0] * width, y: position[1] * layout.height, halfWidth: element.offsetWidth / 2, halfHeight: element.offsetHeight / 2 };
+    });
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + layout.height);
+    let html = '';
+    web.links.forEach(function (link) {
+      const start = edgePoint(boxes[link[0]], boxes[link[1]], 4);
+      const tip = edgePoint(boxes[link[1]], boxes[link[0]], 5);
+      const length = Math.sqrt(Math.pow(tip.x - start.x, 2) + Math.pow(tip.y - start.y, 2)) || 1;
+      const unitX = (tip.x - start.x) / length;
+      const unitY = (tip.y - start.y) / length;
+      const baseX = tip.x - unitX * 11;
+      const baseY = tip.y - unitY * 11;
+      const key = link[0] + '>' + link[1];
+      let className = 'web-link';
+      if (state.on) className += state.on[key] ? ' is-on' : ' is-dim';
+      if (state.removed && (link[0] === state.removed || link[1] === state.removed)) className += ' is-cut';
+      html += '<g class="' + className + '"><line x1="' + start.x.toFixed(1) + '" y1="' + start.y.toFixed(1) + '" x2="' + (baseX + unitX * 2).toFixed(1) + '" y2="' + (baseY + unitY * 2).toFixed(1) + '"/>' +
+        '<polygon points="' + tip.x.toFixed(1) + ',' + tip.y.toFixed(1) + ' ' + (baseX - unitY * 5.5).toFixed(1) + ',' + (baseY + unitX * 5.5).toFixed(1) + ' ' + (baseX + unitY * 5.5).toFixed(1) + ',' + (baseY - unitX * 5.5).toFixed(1) + '"/></g>';
+    });
+    svg.innerHTML = html;
+  }
+  function paintNodes() {
+    const onNodes = {};
+    if (state.on) Object.keys(state.on).forEach(function (key) { key.split('>').forEach(function (id) { onNodes[id] = true; }); });
+    web.nodes.forEach(function (id) {
+      const element = nodeElements[id];
+      element.classList.toggle('is-removed', state.removed === id);
+      element.classList.toggle('is-more', state.more === id);
+      element.classList.toggle('is-dim', !!state.on && !onNodes[id]);
+      element.classList.toggle('is-right', state.right === id);
+      const badge = element.querySelector('.pop-badge');
+      const info = state.more === id ? { dir: 1, more: true } : state.badges[id];
+      if (info) {
+        badge.hidden = false;
+        badge.className = 'pop-badge ' + (info.dir > 0 ? 'is-up' : 'is-down') + (info.later ? ' is-later' : '') + (info.more ? ' is-more' : '');
+        badge.innerHTML = info.dir > 0 ? UP_ICON : DOWN_ICON;
+      } else {
+        badge.hidden = true;
+        badge.innerHTML = '';
+      }
+      if (config.describe) element.setAttribute('aria-label', config.describe(id, state));
+    });
+  }
+  function setState(changes) {
+    state = { removed: null, more: null, badges: {}, on: null, right: null };
+    Object.keys(changes || {}).forEach(function (key) { state[key] = changes[key]; });
+    paintNodes();
+    draw();
+  }
+  paintNodes();
+  draw();
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(function () {
+      if (stage.clientWidth === lastWidth) return;
+      if (window.requestAnimationFrame) window.requestAnimationFrame(draw); else draw();
+    });
+    observer.observe(stage);
+  } else {
+    window.addEventListener('resize', draw);
+  }
+  return { setState: setState, draw: draw, node: function (id) { return nodeElements[id]; } };
+}
+
+/* ============================================================
+   Section 1: follow the energy
+   ============================================================ */
+function startEnergyStepper() {
+  const root = byId('energyChain');
+  const message = byId('energyMessage');
+  const nextButton = byId('energyNext');
+  const backButton = byId('energyBack');
+  const stepText = byId('energyStep');
+  const order = ['sun'].concat(MAIN_CHAIN);
+  const STEPS = [
+    'The <strong>Sun</strong> gives out light energy. It is the main source of energy for living things.',
+    '<strong>Grass</strong> is a plant. It uses light energy from the Sun to make its own food.',
+    'A <strong>grasshopper</strong> eats the grass. Energy passes from the grass to the grasshopper.',
+    'A <strong>frog</strong> eats the grasshopper. Energy passes from the grasshopper to the frog.',
+    'A <strong>snake</strong> eats the frog. Energy passes from the frog to the snake.',
+    'An <strong>eagle</strong> eats the snake. Energy passes from the snake to the eagle. The eagle never eats grass and cannot make food from sunlight, yet its energy can be traced all the way back to the <strong>Sun</strong>.'
+  ];
+  let step = 0;
+  root.innerHTML = chainHtml(order, { captions: false, roles: false });
+  const items = root.querySelectorAll('.chain-item');
+  const arrows = root.querySelectorAll('.chain-arrow');
+
+  function render() {
+    Array.prototype.forEach.call(items, function (item, index) {
+      item.classList.toggle('is-dim', index > step);
+      item.classList.toggle('is-now', index === step);
+    });
+    Array.prototype.forEach.call(arrows, function (arrow, index) {
+      arrow.classList.toggle('is-dim', index >= step);
+      arrow.classList.toggle('is-on', index === step - 1 && index > 0);
+    });
+    message.innerHTML = STEPS[step];
+    stepText.textContent = 'Step ' + (step + 1) + ' of ' + STEPS.length;
+    backButton.disabled = step === 0;
+    nextButton.textContent = step === STEPS.length - 1 ? 'Start again' : 'Next step';
+  }
+  nextButton.addEventListener('click', function () {
+    step = step === STEPS.length - 1 ? 0 : step + 1;
+    render();
+  });
+  backButton.addEventListener('click', function () {
+    if (step > 0) step -= 1;
+    render();
+  });
+  render();
+  window.ConceptApp.energy = { getStep: function () { return step; } };
+}
+
+/* ============================================================
+   Section 2: herbivore, carnivore or omnivore
+   ============================================================ */
+function startDietSorter() {
+  const CARDS = [
+    { name: 'Grasshopper', food: 'eats grass and leaves', plants: true, animals: false },
+    { name: 'Eagle', food: 'eats snakes and fish', plants: false, animals: true },
+    { name: 'Chicken', food: 'eats grains and worms', plants: true, animals: true },
+    { name: 'Cow', food: 'eats grass', plants: true, animals: false },
+    { name: 'Frog', food: 'eats insects', plants: false, animals: true },
+    { name: 'Human', food: 'eats rice, vegetables, fish and meat', plants: true, animals: true },
+    { name: 'Caterpillar', food: 'eats leaves', plants: true, animals: false },
+    { name: 'Spider', food: 'eats insects', plants: false, animals: true }
+  ];
+  const WHY = {
+    herbivore: ' eats plants only, so it is a herbivore.',
+    carnivore: ' eats animals only, so it is a carnivore.',
+    omnivore: ' eats both plants and animals, so it is an omnivore.'
+  };
+  createSorter(byId('dietSorter'), {
+    cards: CARDS.map(function (card) {
+      const group = models.dietGroup(card.plants, card.animals);
+      const article = /^[AEIOU]/.test(card.name) ? 'An ' : 'A ';
+      return {
+        text: card.name + '<small>' + card.food + '</small>',
+        bin: group,
+        why: (card.name === 'Human' ? 'A human' : article + card.name.toLowerCase()) + WHY[group],
+        hint: 'Look at the food again: ' + card.food.replace('eats ', '') + '. Is that plants, animals or both?'
+      };
+    }),
+    bins: [
+      { id: 'herbivore', title: 'Herbivore', sub: 'eats plants only' },
+      { id: 'carnivore', title: 'Carnivore', sub: 'eats animals only' },
+      { id: 'omnivore', title: 'Omnivore', sub: 'eats both plants and animals' }
+    ],
+    doneText: 'All sorted. Herbivores, carnivores and omnivores are all consumers: none of them can make their own food.'
+  });
+}
+
+/* ============================================================
+   Section 3: decomposer time-lapse and role sorter
+   ============================================================ */
+function mixColour(from, to, fraction) {
+  const a = parseInt(from.slice(1), 16);
+  const b = parseInt(to.slice(1), 16);
+  const t = Math.max(0, Math.min(1, fraction));
+  const channel = function (shift) { return Math.round(((a >> shift) & 255) + (((b >> shift) & 255) - ((a >> shift) & 255)) * t); };
+  return 'rgb(' + channel(16) + ',' + channel(8) + ',' + channel(0) + ')';
+}
+
+function startDecay() {
+  const scene = byId('decayScene');
+  const slider = byId('decaySlider');
+  const toggle = byId('decaySwitch');
+  const playButton = byId('decayPlay');
+  const resetButton = byId('decayReset');
+  const message = byId('decayMessage');
+  const HOLES = [[-10, -6, 5], [14, 6, 6], [-24, 5, 4], [24, -7, 4.5], [2, -13, 3.6], [-3, 11, 4.2], [31, 4, 3.4]];
+  const NUTRIENT_SPOTS = [[150, 180], [196, 188], [238, 178], [270, 196], [172, 206], [222, 210], [128, 198], [256, 220], [300, 184], [188, 226], [318, 208], [110, 220], [284, 232], [146, 230], [232, 232], [330, 228]];
+  const BACTERIA_SPOTS = [[46, 46, 20], [66, 40, -30], [58, 58, 70], [38, 62, -10], [74, 60, 40], [52, 34, 80], [70, 74, -50], [44, 76, 30], [80, 46, 10], [34, 48, 60], [60, 70, 0], [58, 46, -60]];
+  let week = 0;
+  let timer = null;
+
+  function mushroom(x, size) {
+    const stemHeight = 13 * size;
+    const top = 160 - stemHeight;
+    return '<rect x="' + (x - 2.6 * size).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + (5.2 * size).toFixed(1) + '" height="' + stemHeight.toFixed(1) + '" rx="2" fill="#F5EFE6" stroke="#BCAAA4" stroke-width="1"/>' +
+      '<path d="M' + (x - 10 * size).toFixed(1) + ' ' + top.toFixed(1) + 'a' + (10 * size).toFixed(1) + ' ' + (9 * size).toFixed(1) + ' 0 0 1 ' + (20 * size).toFixed(1) + ' 0z" fill="#D4A373" stroke="#A9794F" stroke-width="1"/>';
+  }
+
+  function render() {
+    const isOn = toggle.checked;
+    const result = models.decay(week, isOn);
+    const fraction = week / 8;
+    let html = '<rect x="0" y="160" width="360" height="80" fill="#C4A27E"/><rect x="0" y="160" width="360" height="6" fill="#A58560"/>' +
+      '<text x="14" y="232" font-size="11" font-weight="700" fill="#5D4037">soil</text>';
+
+    /* nutrients returned to the soil */
+    const spots = Math.round(result.nutrients * NUTRIENT_SPOTS.length);
+    for (let index = 0; index < spots; index += 1) {
+      html += '<circle cx="' + NUTRIENT_SPOTS[index][0] + '" cy="' + NUTRIENT_SPOTS[index][1] + '" r="3.4" fill="#FFCA28" stroke="#F59F00" stroke-width="1"/>';
+    }
+    if (spots > 0) html += '<text x="62" y="208" font-size="11" font-weight="700" fill="#5D4037">nutrients</text><path d="M112 204h9" stroke="#5D4037" stroke-width="1.2"/>';
+
+    /* young plant: grows better when nutrients are returned to the soil */
+    const stem = 30 + 40 * result.nutrients;
+    html += '<path d="M292 160v18M292 164l-9 13M292 164l9 13" fill="none" stroke="#8D6E63" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M292 160V' + (160 - stem).toFixed(1) + '" stroke="#43A047" stroke-width="3.4" stroke-linecap="round"/>';
+    const pairs = 1 + Math.floor(result.nutrients * 3.01);
+    for (let pair = 0; pair < pairs; pair += 1) {
+      const y = 160 - stem + 3 + pair * 17;
+      const leafSize = 1 - pair * 0.06;
+      html += '<path d="M292 ' + y.toFixed(1) + 'c-7 ' + (-10 * leafSize).toFixed(1) + ' -19 ' + (-9 * leafSize).toFixed(1) + ' -24 -3c7 7 17 7 24 3z" fill="#66BB6A"/>' +
+        '<path d="M292 ' + y.toFixed(1) + 'c7 ' + (-10 * leafSize).toFixed(1) + ' 19 ' + (-9 * leafSize).toFixed(1) + ' 24 -3c-7 7 -17 7 -24 3z" fill="#81C784"/>';
+    }
+    html += '<text x="292" y="' + (160 - stem - 20).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#2E7D32">young plant</text>';
+
+    /* fungi */
+    if (isOn && week >= 2) {
+      const size = Math.min(1, (week - 1) / 3);
+      html += mushroom(76, size * 0.9) + mushroom(196, size) + mushroom(214, size * 0.7);
+      html += '<text x="222" y="128" font-size="11" font-weight="700" fill="#6D4C41">fungi</text><path d="M224 131l-8 10" stroke="#6D4C41" stroke-width="1.2"/>';
+    }
+
+    /* the dead leaf */
+    if (result.leafLeft > 0) {
+      const colour = isOn ? (fraction < 0.3 ? mixColour('#7CB342', '#C9A54A', fraction / 0.3) : mixColour('#C9A54A', '#8D6E63', (fraction - 0.3) / 0.7))
+        : mixColour('#7CB342', '#B08A4F', fraction / 0.4);
+      const scale = 0.5 + 0.5 * result.leafLeft;
+      html += '<g transform="translate(138 ' + (158 - 21 * scale).toFixed(1) + ') rotate(-7) scale(' + scale.toFixed(3) + ')">' +
+        '<path d="M-42 0l-12 5" stroke="#6D4C41" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M-42 0C-22 -27 20 -27 44 0C20 25 -22 25 -42 0z" fill="' + colour + '" stroke="rgba(0,0,0,0.18)" stroke-width="1.2"/>' +
+        '<path d="M-42 0H40M-14 0l-10 -12M-14 0l-10 12M8 0l-9 -14M8 0l-9 14M26 0l-6 -9M26 0l-6 9" fill="none" stroke="rgba(0,0,0,0.2)" stroke-width="1.3" stroke-linecap="round"/>';
+      const holes = isOn ? Math.round((1 - result.leafLeft) * HOLES.length) : 0;
+      for (let index = 0; index < holes; index += 1) {
+        html += '<circle cx="' + HOLES[index][0] + '" cy="' + HOLES[index][1] + '" r="' + HOLES[index][2] + '" fill="#F4FAFF" stroke="rgba(0,0,0,0.18)" stroke-width="1"/>';
+      }
+      html += '</g><text x="138" y="' + (150 - 44 * scale).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#5D4037">dead leaf</text>';
+    } else {
+      html += '<circle cx="128" cy="157" r="2.4" fill="#8D6E63"/><circle cx="141" cy="158" r="1.8" fill="#8D6E63"/><circle cx="152" cy="157" r="2" fill="#8D6E63"/>' +
+        '<text x="138" y="140" text-anchor="middle" font-size="11" font-weight="700" fill="#5D4037">leaf broken down</text>';
+    }
+
+    /* bacteria, seen through a magnifying lens */
+    html += '<path d="M82 84l16 18" stroke="#78909C" stroke-width="6" stroke-linecap="round"/><circle cx="58" cy="56" r="35" fill="#FFFFFF" stroke="#78909C" stroke-width="3"/>';
+    if (isOn) {
+      const count = Math.min(BACTERIA_SPOTS.length, 2 + week * 2);
+      for (let index = 0; index < count; index += 1) {
+        const spot = BACTERIA_SPOTS[index];
+        html += '<rect x="-5.5" y="-2.6" width="11" height="5.2" rx="2.6" fill="#B39DDB" stroke="#7E57C2" stroke-width="1" transform="translate(' + spot[0] + ' ' + spot[1] + ') rotate(' + spot[2] + ')"/>';
+      }
+      html += '<text x="58" y="110" text-anchor="middle" font-size="11" font-weight="700" fill="#5E35B1">bacteria</text><text x="58" y="122" text-anchor="middle" font-size="9" fill="#607D8B">(magnified)</text>';
+    } else {
+      html += '<text x="58" y="60" text-anchor="middle" font-size="10" font-weight="700" fill="#90A4AE">no bacteria</text>';
+    }
+    scene.innerHTML = html;
+
+    byId('decayWeek').textContent = 'Week ' + week;
+    byId('decayWeekSmall').textContent = week + (week === 1 ? ' week' : ' weeks');
+    slider.value = String(week);
+    const leafPercent = Math.round(result.leafLeft * 100);
+    const nutrientPercent = Math.round(result.nutrients * 100);
+    byId('decayLeafValue').textContent = leafPercent + '%';
+    byId('decayLeafBar').style.width = leafPercent + '%';
+    byId('decayNutrientValue').textContent = nutrientPercent === 0 ? 'none yet' : (nutrientPercent === 100 ? 'all' : (nutrientPercent < 40 ? 'a little' : (nutrientPercent < 75 ? 'some' : 'most')));
+    byId('decayNutrientBar').style.width = nutrientPercent + '%';
+
+    let text;
+    if (week === 0) {
+      text = 'A leaf has fallen from a tree. The dead leaf is <strong>dead matter</strong>. It still has nutrients inside it.';
+    } else if (!isOn) {
+      text = 'There are <strong>no decomposers</strong>. The dead leaf dries up and turns brown, but it is <strong>not broken down</strong>. Its nutrients are not returned to the soil.' +
+        (week === 8 ? ' Without decomposers, dead matter and waste would pile up.' : '');
+    } else if (week <= 2) {
+      text = '<strong>Bacteria and fungi</strong> start to grow on the dead leaf. They get their food from the dead leaf by breaking it down.';
+    } else if (week <= 5) {
+      text = 'The decomposers <strong>break down the dead leaf</strong> into simpler substances. The leaf gets smaller and <strong>nutrients are returned to the soil</strong>.';
+    } else if (week <= 7) {
+      text = 'Most of the leaf has been broken down. The young plant <strong>takes in the nutrients</strong> through its roots and grows well.';
+    } else {
+      text = 'The leaf has been <strong>broken down completely</strong>. Its nutrients are back in the soil, where plants can use them again.';
+    }
+    message.innerHTML = text;
+  }
+  function stop() {
+    if (timer) { window.clearInterval(timer); timer = null; }
+    playButton.textContent = 'Play';
+  }
+  slider.addEventListener('input', function () { stop(); week = Number(slider.value); render(); });
+  toggle.addEventListener('change', function () { render(); });
+  resetButton.addEventListener('click', function () { stop(); week = 0; render(); });
+  playButton.addEventListener('click', function () {
+    if (timer) { stop(); return; }
+    if (week >= 8) week = 0;
+    playButton.textContent = 'Pause';
+    render();
+    timer = window.setInterval(function () {
+      week += 1;
+      render();
+      if (week >= 8) stop();
+    }, 800);
+  });
+  render();
+  window.ConceptApp.decay = { setWeek: function (value) { stop(); week = Math.max(0, Math.min(8, Math.round(value))); render(); }, getWeek: function () { return week; } };
+}
+
+function startRoleSorter() {
+  createSorter(byId('roleSorter'), {
+    cards: [
+      { text: 'Grass', bin: 'producer', why: 'Grass is a plant. It makes its own food using light energy from the Sun.' },
+      { text: 'Mushroom<small>a fungus</small>', bin: 'decomposer', why: 'A mushroom is a fungus. Fungi break down dead matter and waste.', hint: 'A mushroom is a fungus, not a plant. It cannot make its own food.' },
+      { text: 'Frog', bin: 'consumer', why: 'A frog cannot make its own food. It eats other animals.' },
+      { text: 'Mango tree', bin: 'producer', why: 'A mango tree is a plant. It makes its own food using light energy from the Sun.' },
+      { text: 'Bacteria<small>in the soil</small>', bin: 'decomposer', why: 'Bacteria in the soil break down dead matter and waste and return nutrients to the soil.' },
+      { text: 'Eagle', bin: 'consumer', why: 'An eagle cannot make its own food. It eats other animals.' },
+      { text: 'Bread mould<small>a fungus</small>', bin: 'decomposer', why: 'Mould is a fungus. It breaks down the bread it grows on.', hint: 'Mould is a fungus. What do fungi do to dead matter?' },
+      { text: 'Caterpillar', bin: 'consumer', why: 'A caterpillar cannot make its own food. It eats leaves.' }
+    ],
+    bins: [
+      { id: 'producer', title: 'Producer', sub: 'makes its own food' },
+      { id: 'consumer', title: 'Consumer', sub: 'eats plants or animals' },
+      { id: 'decomposer', title: 'Decomposer', sub: 'breaks down dead matter and waste' }
+    ],
+    doneText: 'All sorted. Plants are producers, animals are consumers, and bacteria and fungi are decomposers.'
+  });
+}
+
+/* ============================================================
+   Section 4: read a food chain, build a food chain
+   ============================================================ */
+function startReader() {
+  const root = byId('readerChain');
+  const panel = byId('readerPanel');
+  const order = ['sun'].concat(MAIN_CHAIN);
+  let selected = 'frog';
+  root.innerHTML = chainHtml(order, { captions: true, roles: true, buttons: true });
+  const arrows = root.querySelectorAll('.chain-arrow');
+
+  function describe(id) {
+    if (id === 'sun') {
+      return { tags: '<span class="org-role role-sun">source of energy</span>',
+        text: 'The Sun gives out <strong>light energy</strong>. Grass uses this light energy to make food. The Sun is not a living thing, so it is <strong>not written in the food chain</strong>.' };
+    }
+    const food = models.eats(CHAIN_WEB, id)[0];
+    const eater = models.eatenBy(CHAIN_WEB, id)[0];
+    if (!food) {
+      return { tags: '<span class="org-role role-producer">producer</span>',
+        text: 'Grass <strong>makes its own food</strong> using light energy from the Sun. The food chain <strong>starts here</strong>. Grass is eaten by the ' + ORGANISMS[eater].name + ', so energy passes from the grass to the ' + ORGANISMS[eater].name + '.' };
+    }
+    const group = models.dietGroup(models.isProducer(CHAIN_WEB, food), !models.isProducer(CHAIN_WEB, food));
+    let text = 'The ' + ORGANISMS[id].name + ' <strong>cannot make its own food</strong>. It eats the ' + ORGANISMS[food].name + ', so energy passes from the ' + ORGANISMS[food].name + ' to the ' + ORGANISMS[id].name + '. ';
+    text += eater ? 'The ' + ORGANISMS[id].name + ' is eaten by the ' + ORGANISMS[eater].name + ', so the energy then passes on to the ' + ORGANISMS[eater].name + '.'
+      : 'Nothing in this food chain eats the ' + ORGANISMS[id].name + ', so the food chain <strong>ends here</strong>.';
+    return { tags: '<span class="org-role role-consumer">consumer</span><span class="org-role role-plain">' + group + '</span>', text: text };
+  }
+  function render() {
+    const index = order.indexOf(selected);
+    Array.prototype.forEach.call(root.querySelectorAll('.org-card'), function (card) {
+      const isSelected = card.dataset.id === selected;
+      card.classList.toggle('is-selected', isSelected);
+      card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    });
+    Array.prototype.forEach.call(arrows, function (arrow, arrowIndex) {
+      arrow.classList.toggle('is-on', arrowIndex > 0 && (arrowIndex === index - 1 || arrowIndex === index));
+    });
+    const info = describe(selected);
+    panel.innerHTML = iconSvg(selected) + '<div><div class="reader-name">' + capitalise(ORGANISMS[selected].name) + info.tags + '</div><div class="reader-text">' + info.text + '</div></div>';
+  }
+  root.addEventListener('click', function (event) {
+    const card = event.target.closest('.org-card');
+    if (!card) return;
+    selected = card.dataset.id;
+    render();
+  });
+  render();
+  window.ConceptApp.reader = { getSelected: function () { return selected; } };
+}
+
+function startBuilder() {
+  const chainElement = byId('builderChain');
+  const poolElement = byId('builderPool');
+  const feedback = byId('builderFeedback');
+  const hint = byId('builderHint');
+  const dots = byId('builderDots');
+  const checkButton = byId('builderCheck');
+  const clearButton = byId('builderClear');
+  const nextButton = byId('builderNext');
+  const ROUNDS = [
+    { pool: ['frog', 'grass', 'snake', 'grasshopper'], fixed: null, hint: 'Tap the organisms in the order they belong in the food chain. Then tap each ? to set the direction of the arrow.' },
+    { pool: ['owl', 'grass', 'mouse'], fixed: null, hint: 'A shorter chain this time. Place the three organisms, then set both arrows.' },
+    { pool: [], fixed: ['eagle', 'snake', 'mouse', 'grass'], hint: 'This food chain is written from right to left, and the organisms cannot be moved. Tap each ? until every arrow points the correct way.' }
+  ];
+  let roundIndex = 0;
+  let doneCount = 0;
+  let slots = [];
+  let arrows = [];
+  let solved = false;
+  let wrongArrow = -1;
+
+  function setUpRound() {
+    const round = ROUNDS[roundIndex];
+    const size = round.fixed ? round.fixed.length : round.pool.length;
+    slots = round.fixed ? round.fixed.slice() : new Array(size).fill(null);
+    arrows = new Array(size - 1).fill(null);
+    solved = false;
+    wrongArrow = -1;
+    feedback.innerHTML = '';
+    hint.textContent = round.hint;
+    nextButton.hidden = true;
+    checkButton.hidden = false;
+    clearButton.hidden = false;
+    render();
+  }
+  function render() {
+    const round = ROUNDS[roundIndex];
+    roundDots(dots, ROUNDS.length, roundIndex, doneCount);
+    let html = '';
+    slots.forEach(function (id, index) {
+      if (index > 0) {
+        const arrow = arrows[index - 1];
+        const label = 'Arrow between place ' + index + ' and place ' + (index + 1) + ': ' + (arrow ? 'points ' + (arrow === 'right' ? 'forward' : 'backward') : 'not set');
+        html += '<div class="chain-arrow"><button type="button" class="arrow-toggle' + (arrow ? ' is-set' : '') + (arrow === 'left' ? ' is-left' : '') + (wrongArrow === index - 1 ? ' is-wrong' : '') + (solved ? ' is-correct' : '') + '" data-arrow="' + (index - 1) + '" aria-label="' + label + '"' + (solved ? ' disabled' : '') + '>' +
+          (arrow ? '<span class="arrow-line"></span>' : '?') + '</button></div>';
+      }
+      if (id) {
+        const canRemove = !round.fixed && !solved;
+        html += '<div class="chain-item"><' + (canRemove ? 'button type="button"' : 'div') + ' class="org-card' + (id === 'grass' ? ' is-producer' : '') + (solved ? ' is-right' : '') + '" data-slot="' + index + '"' + (canRemove ? ' aria-label="' + ORGANISMS[id].name + ', tap to take it out"' : '') + '>' +
+          iconSvg(id) + '<span class="org-name">' + ORGANISMS[id].name + '</span></' + (canRemove ? 'button' : 'div') + '></div>';
+      } else {
+        html += '<div class="chain-item"><div class="build-slot">place ' + (index + 1) + '</div></div>';
+      }
+    });
+    chainElement.innerHTML = html;
+    const left = round.pool.filter(function (id) { return slots.indexOf(id) < 0; });
+    poolElement.hidden = !!round.fixed;
+    poolElement.innerHTML = left.length ? left.map(function (id) {
+      return '<button type="button" class="org-card' + (id === 'grass' ? ' is-producer' : '') + '" data-pool="' + id + '">' + iconSvg(id) + '<span class="org-name">' + ORGANISMS[id].name + '</span></button>';
+    }).join('') : '<span class="build-pool-empty">All placed. Tap an organism in the chain to take it out again.</span>';
+  }
+  poolElement.addEventListener('click', function (event) {
+    const card = event.target.closest('[data-pool]');
+    if (!card || solved) return;
+    const empty = slots.indexOf(null);
+    if (empty < 0) return;
+    slots[empty] = card.dataset.pool;
+    wrongArrow = -1;
+    render();
+  });
+  chainElement.addEventListener('click', function (event) {
+    if (solved) return;
+    const arrowButton = event.target.closest('[data-arrow]');
+    if (arrowButton) {
+      const index = Number(arrowButton.dataset.arrow);
+      arrows[index] = arrows[index] === 'right' ? 'left' : 'right';
+      wrongArrow = -1;
+      render();
+      const again = chainElement.querySelector('[data-arrow="' + index + '"]');
+      if (again) again.focus();
+      return;
+    }
+    const slotCard = event.target.closest('button[data-slot]');
+    if (slotCard) {
+      slots[Number(slotCard.dataset.slot)] = null;
+      wrongArrow = -1;
+      render();
+    }
+  });
+  clearButton.addEventListener('click', setUpRound);
+  checkButton.addEventListener('click', function () {
+    const round = ROUNDS[roundIndex];
+    const result = models.checkChain(slots, arrows, FIELD_WEB);
+    if (result.ok) {
+      solved = true;
+      wrongArrow = -1;
+      doneCount = Math.max(doneCount, roundIndex + 1);
+      render();
+      const last = result.chain[result.chain.length - 1];
+      feedback.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + chainText(FIELD_WEB, result.chain) + '. ' +
+        (round.fixed ? 'The chain is written from right to left, but every arrow still points from the food to the animal that eats it.' : 'Each arrow means "is eaten by", and energy passes from the grass all the way to the ' + ORGANISMS[last].name + '.'));
+      checkButton.hidden = true;
+      clearButton.hidden = true;
+      nextButton.hidden = false;
+      nextButton.textContent = roundIndex === ROUNDS.length - 1 ? 'Build them again' : 'Next chain';
+      return;
+    }
+    const problem = result.problems[0];
+    let text;
+    wrongArrow = -1;
+    if (problem.code === 'empty-slot') text = 'Put every organism into the chain first.';
+    else if (problem.code === 'arrow-not-set') text = 'Tap each ? to choose which way the arrow points.';
+    else if (problem.code === 'reversed') {
+      wrongArrow = problem.index;
+      text = 'One arrow points the wrong way. It now says that the ' + ORGANISMS[problem.saysFood].name + ' is eaten by the ' + ORGANISMS[problem.saysEater].name + '. The arrow must point from the food to the animal that eats it.';
+    } else if (problem.code === 'no-link') {
+      wrongArrow = problem.index;
+      text = 'The ' + ORGANISMS[problem.a].name + ' and the ' + ORGANISMS[problem.b].name + ' are joined by an arrow, but neither one eats the other. Change the order of the organisms.' +
+        (slots.indexOf('grass') > 0 && slots.indexOf('grass') < slots.length - 1 ? ' Remember: a food chain starts with a producer.' : '');
+    } else if (problem.code === 'mixed') text = 'All the arrows in a food chain must point the same way, from the producer to the last consumer.';
+    else text = 'A food chain always starts with a producer.';
+    render();
+    feedback.innerHTML = feedbackHtml(false, '<strong>Not yet.</strong> ' + text);
+  });
+  nextButton.addEventListener('click', function () {
+    if (roundIndex === ROUNDS.length - 1) { roundIndex = 0; doneCount = 0; } else { roundIndex += 1; }
+    setUpRound();
+  });
+  setUpRound();
+  window.ConceptApp.builder = { getRound: function () { return roundIndex; }, getDone: function () { return doneCount; } };
+}
+
+/* ============================================================
+   Section 5: predator and prey
+   ============================================================ */
+function startHunter() {
+  const root = byId('hunterChain');
+  const promptText = byId('hunterPrompt');
+  const countText = byId('hunterCount');
+  const feedback = byId('hunterFeedback');
+  const nextButton = byId('hunterNext');
+  root.innerHTML = chainHtml(MAIN_CHAIN, { captions: true, roles: false, buttons: true });
+
+  function status(id) { return models.predatorPrey(CHAIN_WEB, id); }
+  function about(id) {
+    const name = ORGANISMS[id].name;
+    const food = models.eats(CHAIN_WEB, id)[0];
+    const eater = models.eatenBy(CHAIN_WEB, id)[0];
+    const kind = status(id);
+    if (kind === 'producer') return 'Grass is a plant, the producer. It does not hunt animals, and only animals that are hunted are called prey.';
+    if (kind === 'prey') return 'The ' + name + ' eats only ' + ORGANISMS[food].name + ', a plant, so it is not a predator. It is the prey of the ' + ORGANISMS[eater].name + '.';
+    if (kind === 'both') return 'The ' + name + ' is a predator of the ' + ORGANISMS[food].name + ' and the prey of the ' + ORGANISMS[eater].name + '.';
+    return 'The ' + name + ' is a predator of the ' + ORGANISMS[food].name + '. Nothing in this food chain eats the ' + name + ', so it is not prey here.';
+  }
+  const PROMPTS = [
+    { text: 'Tap the <strong>predator</strong> of the grasshopper.', isRight: function (id) { return models.eats(CHAIN_WEB, id).indexOf('grasshopper') >= 0; },
+      right: 'The frog hunts and eats the grasshopper, so the frog is the predator of the grasshopper.',
+      wrong: function (id) { return id === 'grasshopper' ? 'That is the grasshopper itself. Which animal eats it?' : (id === 'grass' ? 'The grasshopper eats the grass. A predator is an animal that hunts other animals.' : 'The ' + ORGANISMS[id].name + ' does not eat the grasshopper. Follow the arrow that leaves the grasshopper.'); } },
+    { text: 'Tap the <strong>prey</strong> of the eagle.', isRight: function (id) { return models.eatenBy(CHAIN_WEB, id).indexOf('eagle') >= 0; },
+      right: 'The eagle hunts and eats the snake, so the snake is the prey of the eagle.',
+      wrong: function (id) { return id === 'eagle' ? 'That is the eagle itself. Which animal does it eat?' : 'The eagle does not eat the ' + ORGANISMS[id].name + ' in this food chain. Find the arrow that points to the eagle.'; } },
+    { text: 'Tap an animal that is <strong>both a predator and prey</strong>.', isRight: function (id) { return status(id) === 'both'; },
+      right: null, wrong: about },
+    { text: 'Tap the animal that is <strong>prey but not a predator</strong>.', isRight: function (id) { return status(id) === 'prey'; },
+      right: null, wrong: about },
+    { text: 'Tap the animal that is a <strong>predator but not prey</strong> in this food chain.', isRight: function (id) { return status(id) === 'predator'; },
+      right: null, wrong: about },
+    { text: 'Tap the organism that is <strong>neither a predator nor prey</strong>.', isRight: function (id) { return status(id) === 'producer'; },
+      right: null, wrong: about }
+  ];
+  let index = 0;
+  let answered = false;
+
+  function render() {
+    countText.textContent = 'Question ' + (index + 1) + ' of ' + PROMPTS.length;
+    promptText.innerHTML = PROMPTS[index].text;
+    feedback.innerHTML = '';
+    nextButton.hidden = true;
+    answered = false;
+    Array.prototype.forEach.call(root.querySelectorAll('.org-card'), function (card) { card.classList.remove('is-right'); card.classList.remove('is-selected'); });
+  }
+  root.addEventListener('click', function (event) {
+    const card = event.target.closest('.org-card');
+    if (!card || answered) return;
+    const id = card.dataset.id;
+    const prompt = PROMPTS[index];
+    if (prompt.isRight(id)) {
+      answered = true;
+      card.classList.add('is-right');
+      feedback.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> ' + (prompt.right || about(id)));
+      nextButton.hidden = false;
+      nextButton.textContent = index === PROMPTS.length - 1 ? 'Play again' : 'Next question';
+      nextButton.focus();
+    } else {
+      shakeElement(card);
+      feedback.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + prompt.wrong(id) + ' Try again.');
+    }
+  });
+  nextButton.addEventListener('click', function () {
+    index = index === PROMPTS.length - 1 ? 0 : index + 1;
+    render();
+  });
+  render();
+  window.ConceptApp.hunter = { getIndex: function () { return index; }, total: PROMPTS.length };
+}
+
+/* ============================================================
+   Section 6: trace the chains, count the chains
+   ============================================================ */
+function startTrace() {
+  const buttons = byId('traceButtons');
+  const message = byId('traceMessage');
+  const chains = models.foodChains(FIELD_WEB);
+  const view = createWebView(byId('traceStage'), { web: FIELD_WEB, icons: true, layouts: FIELD_LAYOUTS });
+  let selected = 0;
+  buttons.innerHTML = '<div class="segmented">' + chains.map(function (chain, index) {
+    return '<button type="button" data-chain="' + index + '">Chain ' + (index + 1) + '</button>';
+  }).join('') + '<button type="button" data-chain="all">Whole web</button></div>';
+  function render() {
+    Array.prototype.forEach.call(buttons.querySelectorAll('button'), function (button) {
+      button.setAttribute('aria-pressed', button.dataset.chain === String(selected) ? 'true' : 'false');
+    });
+    if (selected === 'all') {
+      view.setState({});
+      message.innerHTML = 'The whole food web has <strong>' + chains.length + ' food chains</strong>. They are connected because some organisms are part of more than one chain. For example, grass is in every chain.';
+    } else {
+      view.setState({ on: linkKeys(chains[selected]) });
+      message.innerHTML = '<strong>Food chain ' + (selected + 1) + ':</strong> ' + chainText(FIELD_WEB, chains[selected]);
+    }
+  }
+  buttons.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-chain]');
+    if (!button) return;
+    selected = button.dataset.chain === 'all' ? 'all' : Number(button.dataset.chain);
+    render();
+  });
+  render();
+}
+
+function startCount() {
+  const stage = byId('countStage');
+  const hint = byId('countHint');
+  const dots = byId('countDots');
+  const valueText = byId('countValue');
+  const feedback = byId('countFeedback');
+  const list = byId('countList');
+  const checkButton = byId('countCheck');
+  const showButton = byId('countShow');
+  const nextButton = byId('countNext');
+  const ROUNDS = [
+    { web: GARDEN_WEB, layouts: GARDEN_LAYOUTS, hint: 'A garden food web. The plant is the producer. Count the food chains, then press Check.' },
+    { web: POND_WEB, layouts: POND_LAYOUTS, hint: 'A pond food web. The water plant is the producer. Follow every path from the water plant.' },
+    { web: LETTER_WEB, layouts: LETTER_LAYOUTS, hint: 'Exam questions often use letters for the organisms. Here P and Q are both producers, so start at each of them.' }
+  ];
+  let roundIndex = 0;
+  let doneCount = 0;
+  let guess = 1;
+  let view = null;
+  let chains = [];
+  let revealed = false;
+
+  function setUpRound() {
+    const round = ROUNDS[roundIndex];
+    chains = models.foodChains(round.web);
+    view = createWebView(stage, { web: round.web, icons: false, layouts: round.layouts });
+    guess = 1;
+    revealed = false;
+    hint.textContent = round.hint;
+    feedback.innerHTML = '';
+    list.innerHTML = '';
+    checkButton.hidden = false;
+    showButton.hidden = true;
+    nextButton.hidden = true;
+    render();
+  }
+  function render() {
+    roundDots(dots, ROUNDS.length, roundIndex, doneCount);
+    valueText.textContent = String(guess);
+    byId('countMinus').disabled = revealed || guess <= 1;
+    byId('countPlus').disabled = revealed || guess >= 9;
+  }
+  function reveal() {
+    const round = ROUNDS[roundIndex];
+    revealed = true;
+    doneCount = Math.max(doneCount, roundIndex + 1);
+    list.innerHTML = chains.map(function (chain, index) {
+      return '<li><button type="button" data-chain="' + index + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '">' + (index + 1) + '. ' + chainText(round.web, chain) + '</button></li>';
+    }).join('');
+    view.setState({ on: linkKeys(chains[0]) });
+    checkButton.hidden = true;
+    showButton.hidden = true;
+    nextButton.hidden = false;
+    nextButton.textContent = roundIndex === ROUNDS.length - 1 ? 'Start again' : 'Next food web';
+    render();
+  }
+  byId('countMinus').addEventListener('click', function () { if (guess > 1) guess -= 1; render(); });
+  byId('countPlus').addEventListener('click', function () { if (guess < 9) guess += 1; render(); });
+  checkButton.addEventListener('click', function () {
+    if (guess === chains.length) {
+      feedback.innerHTML = feedbackHtml(true, '<strong>Correct!</strong> There are ' + chains.length + ' food chains. Tap each one in the list to see its path.');
+      reveal();
+    } else {
+      feedback.innerHTML = feedbackHtml(false, '<strong>Not quite.</strong> ' + (guess < chains.length
+        ? 'There are more food chains than that. Start at a producer and follow every different path to the end. An organism can be part of more than one food chain.'
+        : 'That is too many. Every food chain must start at a producer and end with an animal that nothing else in the web eats. Count each path once.'));
+      showButton.hidden = false;
+    }
+  });
+  showButton.addEventListener('click', function () {
+    feedback.innerHTML = feedbackHtml(true, 'There are <strong>' + chains.length + ' food chains</strong>. Tap each one in the list to see its path.');
+    guess = chains.length;
+    reveal();
+  });
+  list.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-chain]');
+    if (!button) return;
+    Array.prototype.forEach.call(list.querySelectorAll('button'), function (other) { other.setAttribute('aria-pressed', other === button ? 'true' : 'false'); });
+    view.setState({ on: linkKeys(chains[Number(button.dataset.chain)]) });
+  });
+  nextButton.addEventListener('click', function () {
+    if (roundIndex === ROUNDS.length - 1) { roundIndex = 0; doneCount = 0; } else { roundIndex += 1; }
+    setUpRound();
+  });
+  setUpRound();
+  window.ConceptApp.count = { getRound: function () { return roundIndex; }, answer: function () { return chains.length; } };
+}
+
+/* ============================================================
+   Section 7: population changes
+   ============================================================ */
+function changeHeadline(id, change) {
+  if (change === 'increase') return 'The ' + popOf(id) + ' increases.';
+  return ORGANISMS[id].mass ? 'All the ' + plural(id) + ' is removed.' : 'All the ' + plural(id) + ' are removed.';
+}
+function effectSentence(effect) {
+  const target = effect.id;
+  const end = ', so the ' + popOf(target) + ' <strong>' + (effect.dir > 0 ? 'increases' : 'decreases') + '</strong>.';
+  const via = effect.via;
+  const viaMore = effect.viaDir > 0;
+  switch (effect.reason) {
+    case 'not-eaten': return 'There are no ' + plural(via) + ' to eat the ' + plural(target) + end;
+    case 'eaten-more': return 'More ' + plural(via) + ' eat more ' + plural(target) + end;
+    case 'no-food': return capitalise(plural(target)) + ' eat only ' + plural(via) + ' in this food web. They have no food' + end;
+    case 'less-food': return capitalise(plural(target)) + ' have less food. Only ' + listWords(effect.others.map(plural)) + (effect.others.length === 1 && ORGANISMS[effect.others[0]].mass ? ' is' : ' are') + ' left for them to eat' + end;
+    case 'more-food': return capitalise(plural(target)) + ' have more food' + end;
+    case 'eaten': return capitalise(quantity(via, viaMore)) + ' ' + plural(via) + ' eat ' + quantity(target, viaMore) + ' ' + plural(target) + end;
+    default: return capitalise(quantity(via, viaMore)) + ' ' + plural(via) + (ORGANISMS[via].mass ? ' means ' : ' mean ') + (viaMore ? 'more' : 'less') + ' food for the ' + plural(target) + end;
+  }
+}
+
+function startExplorer() {
+  const panel = byId('explorerPanel');
+  const modeButtons = byId('explorerMode');
+  let mode = 'remove';
+  let selected = 'snake';
+  const view = createWebView(byId('explorerStage'), {
+    web: FIELD_WEB, icons: true, layouts: FIELD_LAYOUTS,
+    onTap: function (id) { selected = id; render(); },
+    describe: function (id, state) {
+      const name = ORGANISMS[id].name;
+      if (state.removed === id) return name + ': removed';
+      if (state.more === id) return name + ': population increases';
+      const badge = state.badges[id];
+      return name + (badge ? ': ' + (badge.dir > 0 ? 'increases' : 'decreases') + (badge.later ? ' later on' : ' at first') : '') + '. Tap to change this organism.';
+    }
+  });
+  byId('explorerKey').innerHTML = '<span>' + badgeHtml(1, false) + badgeHtml(-1, false) + 'at first</span><span>' + badgeHtml(1, true) + badgeHtml(-1, true) + 'later on</span>';
+
+  function listHtml(effects, isLater) {
+    if (!effects.length) return '<p class="widget-note" style="margin-top:0">Nothing more to add here.</p>';
+    return '<ul class="effect-list">' + effects.map(function (effect) {
+      return '<li class="effect-item">' + badgeHtml(effect.dir, isLater) + '<span>' + effectSentence(effect) + '</span></li>';
+    }).join('') + '</ul>';
+  }
+  function render() {
+    Array.prototype.forEach.call(modeButtons.querySelectorAll('button'), function (button) {
+      button.setAttribute('aria-pressed', button.dataset.mode === mode ? 'true' : 'false');
+    });
+    const effects = models.populationEffects(FIELD_WEB, selected, mode);
+    const badges = {};
+    effects.first.forEach(function (effect) { badges[effect.id] = { dir: effect.dir, later: false }; });
+    effects.later.forEach(function (effect) { badges[effect.id] = { dir: effect.dir, later: true }; });
+    view.setState(mode === 'remove' ? { removed: selected, badges: badges } : { more: selected, badges: badges });
+    panel.innerHTML = '<div class="effect-headline">' + changeHeadline(selected, mode) + '</div>' +
+      '<div class="effect-step">At first</div>' + listHtml(effects.first, false) +
+      '<div class="effect-step">Later on</div>' + listHtml(effects.later, true) +
+      effects.mixed.map(function (entry) {
+        return '<p class="widget-note" style="margin-top:10px;font-size:0.84rem">The ' + popOf(entry.id) + ' could go either way: ' +
+          quantity(entry.via, entry.viaDir > 0) + ' ' + plural(entry.via) + ' eat ' + quantity(entry.id, entry.viaDir > 0) + ' ' + plural(entry.id) + ', but ' +
+          quantity(entry.against.id, entry.against.dir > 0) + ' ' + plural(entry.against.id) + ' eat ' + quantity(entry.id, entry.against.dir > 0) + ' ' + plural(entry.id) + '.</p>';
+      }).join('') +
+      (Object.keys(badges).length + effects.mixed.length < FIELD_WEB.nodes.length - 1 ? '<p class="widget-note" style="margin-top:10px;font-size:0.84rem">No arrow badge: the change has not reached that organism yet.</p>' : '');
+  }
+  modeButtons.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-mode]');
+    if (!button) return;
+    mode = button.dataset.mode;
+    render();
+  });
+  render();
+  window.ConceptApp.explorer = { get: function () { return { mode: mode, selected: selected }; }, set: function (id, newMode) { if (ORGANISMS[id]) selected = id; if (newMode) mode = newMode; render(); } };
+}
+
+function startPredict() {
+  const rows = byId('predictRows');
+  const headline = byId('predictHeadline');
+  const status = byId('predictStatus');
+  const nextButton = byId('predictNext');
+  const dots = byId('predictDots');
+  const SCENARIOS = [
+    { id: 'owl', change: 'remove' },
+    { id: 'frog', change: 'remove' },
+    { id: 'grasshopper', change: 'increase' }
+  ];
+  const view = createWebView(byId('predictStage'), { web: FIELD_WEB, icons: true, layouts: FIELD_LAYOUTS });
+  let index = 0;
+  let doneCount = 0;
+  let items = [];
+  let solved = {};
+
+  function paint() {
+    const scenario = SCENARIOS[index];
+    const badges = {};
+    items.forEach(function (item, itemIndex) { if (solved[itemIndex]) badges[item.effect.id] = { dir: item.effect.dir, later: item.later }; });
+    view.setState(scenario.change === 'remove' ? { removed: scenario.id, badges: badges } : { more: scenario.id, badges: badges });
+    roundDots(dots, SCENARIOS.length, index, doneCount);
+  }
+  function setUp() {
+    const scenario = SCENARIOS[index];
+    const effects = models.populationEffects(FIELD_WEB, scenario.id, scenario.change);
+    items = effects.first.map(function (effect) { return { effect: effect, later: false }; }).concat(effects.later.map(function (effect) { return { effect: effect, later: true }; }));
+    solved = {};
+    headline.textContent = changeHeadline(scenario.id, scenario.change);
+    status.textContent = '';
+    status.className = 'sorter-status';
+    nextButton.hidden = true;
+    let html = '';
+    let lastGroup = null;
+    items.forEach(function (item, itemIndex) {
+      if (item.later !== lastGroup) { html += '<div class="effect-step">' + (item.later ? 'Later on' : 'At first') + '</div>'; lastGroup = item.later; }
+      html += '<div class="predict-row" data-row="' + itemIndex + '"><span class="predict-name">The ' + popOf(item.effect.id) + '</span>' +
+        '<span class="choice-chips"><button type="button" class="choice-chip" data-dir="1">increases</button><button type="button" class="choice-chip" data-dir="-1">decreases</button></span>' +
+        '<span class="predict-why" hidden></span></div>';
+    });
+    rows.innerHTML = html;
+    paint();
+  }
+  rows.addEventListener('click', function (event) {
+    const chip = event.target.closest('.choice-chip');
+    if (!chip || chip.disabled) return;
+    const row = chip.closest('[data-row]');
+    const itemIndex = Number(row.dataset.row);
+    const item = items[itemIndex];
+    const why = row.querySelector('.predict-why');
+    why.hidden = false;
+    if (Number(chip.dataset.dir) === item.effect.dir) {
+      solved[itemIndex] = true;
+      chip.classList.add('is-correct');
+      Array.prototype.forEach.call(row.querySelectorAll('.choice-chip'), function (other) { other.disabled = true; });
+      why.className = 'predict-why';
+      why.innerHTML = '✓ ' + effectSentence(item.effect);
+      paint();
+      if (Object.keys(solved).length === items.length) {
+        doneCount = Math.max(doneCount, index + 1);
+        roundDots(dots, SCENARIOS.length, index, doneCount);
+        status.className = 'sorter-status is-good';
+        status.textContent = index === SCENARIOS.length - 1 ? '✓ All three changes worked out. You explained every one link by link.' : '✓ All correct. Try the next change.';
+        nextButton.hidden = false;
+        nextButton.textContent = index === SCENARIOS.length - 1 ? 'Start again' : 'Next change';
+      }
+    } else {
+      chip.classList.add('is-wrong');
+      chip.disabled = true;
+      shakeElement(chip);
+      why.className = 'predict-why is-bad';
+      const target = item.effect.id;
+      const via = item.effect.via;
+      const isFoodOfVia = item.effect.reason === 'not-eaten' || item.effect.reason === 'eaten-more' || item.effect.reason === 'eaten';
+      why.textContent = isFoodOfVia
+        ? 'Look at the arrow from the ' + ORGANISMS[target].name + ' to the ' + ORGANISMS[via].name + '. ' + (ORGANISMS[target].mass ? 'Is more or less ' + plural(target) + ' being' : 'Are more or fewer ' + plural(target) + ' being') + ' eaten now?'
+        : 'Look at the arrow from the ' + ORGANISMS[via].name + ' to the ' + ORGANISMS[target].name + '. Do the ' + plural(target) + ' have more or less food now?';
+    }
+  });
+  nextButton.addEventListener('click', function () {
+    if (index === SCENARIOS.length - 1) { index = 0; doneCount = 0; } else { index += 1; }
+    setUp();
+  });
+  setUp();
+  window.ConceptApp.predict = { getIndex: function () { return index; }, items: function () { return items.map(function (item) { return { id: item.effect.id, dir: item.effect.dir, later: item.later }; }); } };
+}
+
+/* ============================================================
+   Quick checks, quiz, navigation
+   ============================================================ */
+const QUICK_CHECKS = {
+  'energy-from-sun': {
+    question: 'An eagle gets energy by eating a snake. Where did this energy first come from?',
+    options: [
+      { text: 'The soil', feedback: 'Soil gives plants water and nutrients, but it is not where the energy comes from.' },
+      { text: 'The Sun', correct: true, feedback: 'Plants use light energy from the Sun to make food. The energy then passes from one living thing to the next.' },
+      { text: 'The snake made it', feedback: 'A snake is an animal. Animals cannot make their own food.' },
+      { text: 'The air', feedback: 'Energy does not come from the air. Think about what plants need to make food.' }
+    ]
+  },
+  'producers-consumers': {
+    question: 'A monkey eats fruits and insects. What is the monkey?',
+    options: [
+      { text: 'A producer', feedback: 'A producer makes its own food. A monkey has to eat to get its food.' },
+      { text: 'A herbivore', feedback: 'A herbivore eats plants only. The monkey also eats insects, which are animals.' },
+      { text: 'A carnivore', feedback: 'A carnivore eats animals only. The monkey also eats fruits, which come from plants.' },
+      { text: 'An omnivore', correct: true, feedback: 'The monkey eats both plants (fruits) and animals (insects), so it is an omnivore.' }
+    ]
+  },
+  'decomposers': {
+    question: 'Why are decomposers important?',
+    options: [
+      { text: 'They make food using light energy from the Sun.', feedback: 'That describes producers. Decomposers do not make their own food.' },
+      { text: 'They break down dead matter and waste, which returns nutrients to the soil.', correct: true, feedback: 'Plants take in these nutrients from the soil to grow well.' },
+      { text: 'They hunt other animals for food.', feedback: 'That describes predators. Decomposers are bacteria and fungi.' },
+      { text: 'They stop plants and animals from dying.', feedback: 'Decomposers do not stop living things from dying. They break down dead matter and waste.' }
+    ]
+  },
+  'food-chains': {
+    question: 'Look at this food chain: grass → grasshopper → frog. What does the arrow between the grasshopper and the frog show?',
+    options: [
+      { text: 'The frog is eaten by the grasshopper.', feedback: 'Read the arrow as "is eaten by", starting from the grasshopper.' },
+      { text: 'The grasshopper grows into a frog.', feedback: 'A food chain shows what is eaten by what. It does not show how living things grow.' },
+      { text: 'The grasshopper is eaten by the frog, and energy passes from the grasshopper to the frog.', correct: true, feedback: 'The arrow points from the food to the animal that eats it, which is the direction in which energy passes.' },
+      { text: 'Energy passes from the frog to the grasshopper.', feedback: 'Energy passes in the direction of the arrow, from the grasshopper to the frog.' }
+    ]
+  },
+  'predator-prey': {
+    question: 'Look at this food chain: grass → grasshopper → frog → snake. Which statement about the frog is correct?',
+    options: [
+      { text: 'The frog is a predator only.', feedback: 'The frog is also eaten by the snake.' },
+      { text: 'The frog is prey only.', feedback: 'The frog also hunts and eats the grasshopper.' },
+      { text: 'The frog is a predator of the grasshopper and the prey of the snake.', correct: true, feedback: 'An animal in the middle of a food chain can be both a predator and prey.' },
+      { text: 'The frog is a producer.', feedback: 'A producer makes its own food. The frog must eat to get food.' }
+    ]
+  },
+  'food-webs': {
+    question: 'What is a food web made up of?',
+    options: [
+      { text: 'One long food chain', feedback: 'One chain alone is a food chain, not a food web.' },
+      { text: 'Two or more food chains that are connected', correct: true, feedback: 'The chains are connected because some organisms are part of more than one food chain.' },
+      { text: 'Only the producers in a habitat', feedback: 'A food web has producers and consumers, joined by arrows.' },
+      { text: 'Food chains that do not share any organisms', feedback: 'Then the chains would not be connected. In a food web, some organisms belong to more than one chain.' }
+    ]
+  },
+  'population-changes': {
+    question: 'Look at this food chain: grass → grasshopper → frog → snake. All the snakes are removed. What happens?',
+    options: [
+      { text: 'The population of frogs increases at first. Later on, the population of grasshoppers decreases.', correct: true, feedback: 'Fewer frogs are eaten, so the frogs increase. More frogs then eat more grasshoppers, so the grasshoppers decrease.' },
+      { text: 'The population of frogs decreases at first. Later on, the population of grasshoppers increases.', feedback: 'With no snakes, fewer frogs are eaten. Does that make the population of frogs bigger or smaller?' },
+      { text: 'The populations of frogs and grasshoppers both increase.', feedback: 'The frogs do increase. But what do more frogs do to the grasshoppers?' },
+      { text: 'Nothing changes, because snakes do not eat grasshoppers.', feedback: 'Snakes eat frogs, and frogs eat grasshoppers. A change passes along the food chain, one link at a time.' }
+    ]
+  }
+};
+
+const QUIZ_CHAINS = models.foodChains(QUIZ_WEB);
+const QUIZ_ITEMS = [
+  { question: 'Which of these is a correct food chain?',
+    options: ['eagle → snake → frog → grasshopper → grass', 'grass → grasshopper → frog → snake → eagle', 'Sun → grasshopper → frog → snake → eagle', 'grasshopper → grass → frog → snake → eagle'], answer: 1,
+    explain: 'A food chain starts with a producer (grass). Each arrow means "is eaten by" and points from the food to the animal that eats it.' },
+  { question: 'A chicken eats grains and worms. A chicken is', options: ['a producer', 'a herbivore', 'a carnivore', 'an omnivore'], answer: 3,
+    explain: 'An omnivore eats both plants and animals. Grains come from plants, and worms are animals.' },
+  { question: 'Which pair are both decomposers?', options: ['bacteria and fungi', 'grass and trees', 'frogs and snakes', 'grasshoppers and caterpillars'], answer: 0,
+    explain: 'Bacteria and fungi are decomposers. They break down dead matter and waste, which returns nutrients to the soil.' },
+  { question: 'How many food chains are there in this food web?', web: true, options: ['2', '3', '4', '5'], answer: ['2', '3', '4', '5'].indexOf(String(QUIZ_CHAINS.length)),
+    explain: 'Start at the plant and follow every path to the eagle: ' + QUIZ_CHAINS.map(function (chain, index) { return '(' + (index + 1) + ') ' + chainText(QUIZ_WEB, chain); }).join('; ') + '.' },
+  { question: 'Look at the same food web. Which organism is both a predator and prey?', web: true, options: ['caterpillar', 'grasshopper', 'sparrow', 'eagle'], answer: 2,
+    explain: 'The sparrow is a predator of the caterpillar and the grasshopper, and the prey of the eagle. The caterpillar and the grasshopper eat only the plant. Nothing in the web eats the eagle.' },
+  { question: 'Look at this food chain: plant → caterpillar → sparrow → eagle. A disease kills all the sparrows. What happens at first?',
+    options: ['The population of caterpillars increases and the population of eagles decreases.', 'The population of caterpillars decreases and the population of eagles increases.', 'Both populations increase.', 'Both populations decrease.'], answer: 0,
+    explain: 'There are no sparrows to eat the caterpillars, so the population of caterpillars increases. The eagles have no food, so the population of eagles decreases.' },
+  { question: 'Why does every food chain start with a producer?',
+    options: ['Producers are the smallest living things.', 'Only producers can make their own food, using light energy from the Sun.', 'Producers eat more food than consumers.', 'Producers are eaten by every animal.'], answer: 1,
+    explain: 'Plants make their own food using light energy from the Sun. Consumers cannot make food, so their energy must come from producers, passed along the food chain.' },
+  { question: 'Look at this food chain: grass → grasshopper → frog → snake. The population of snakes increases. What happens to the population of grasshoppers later on?',
+    options: ['It increases, because there are fewer frogs to eat the grasshoppers.', 'It decreases, because snakes eat grasshoppers.', 'It decreases, because there is less grass.', 'It stays the same, because snakes do not eat grasshoppers.'], answer: 0,
+    explain: 'More snakes eat more frogs, so the population of frogs decreases at first. Fewer frogs eat fewer grasshoppers, so the population of grasshoppers increases later on.' }
+];
+
+function startQuickChecks() {
+  Array.prototype.forEach.call(document.querySelectorAll('[data-quick-check]'), function (container) {
+    const sectionId = container.dataset.quickCheck;
+    const config = QUICK_CHECKS[sectionId];
+    if (!config) return;
+    startWidget('quick-check:' + sectionId, function () {
+      renderQuickCheck(container, config, function () { markSectionDone(sectionId); });
+    });
+  });
+}
+
+function startQuiz() {
+  const list = byId('quizList');
+  const result = byId('quizResult');
+  const scoreText = byId('quizScore');
+  const comment = byId('quizComment');
+  const letters = ['A', 'B', 'C', 'D'];
+  let answered = 0;
+  let score = 0;
+
+  function build() {
+    answered = 0;
+    score = 0;
+    result.hidden = true;
+    list.innerHTML = QUIZ_ITEMS.map(function (item, itemIndex) {
+      return '<div class="quiz-item" data-item="' + itemIndex + '"><div class="quiz-number">Question ' + (itemIndex + 1) + ' of ' + QUIZ_ITEMS.length + '</div>' +
+        '<div class="question-text">' + item.question + '</div>' + (item.web ? '<div class="explorer-web" style="margin-bottom:16px"><div class="quiz-web" style="max-width:430px"></div></div>' : '') +
+        '<div class="option-list">' + item.options.map(function (option, optionIndex) {
+          return '<button class="option-button" type="button" data-option="' + optionIndex + '"><span class="option-letter">' + letters[optionIndex] + '</span><span>' + option + '</span></button>';
+        }).join('') + '</div><div class="feedback-slot" aria-live="polite"></div></div>';
+    }).join('');
+    Array.prototype.forEach.call(list.querySelectorAll('.quiz-web'), function (stage) {
+      createWebView(stage, { web: QUIZ_WEB, icons: false, layouts: QUIZ_LAYOUTS });
+    });
+  }
+  list.addEventListener('click', function (event) {
+    const button = event.target.closest('.option-button');
+    if (!button || button.disabled) return;
+    const itemElement = button.closest('[data-item]');
+    const item = QUIZ_ITEMS[Number(itemElement.dataset.item)];
+    const chosen = Number(button.dataset.option);
+    const buttons = itemElement.querySelectorAll('.option-button');
+    Array.prototype.forEach.call(buttons, function (other) { other.disabled = true; });
+    buttons[item.answer].classList.add('is-correct');
+    const isRight = chosen === item.answer;
+    if (isRight) { score += 1; } else { button.classList.add('is-wrong'); shakeElement(button); }
+    itemElement.querySelector('.feedback-slot').innerHTML = feedbackHtml(isRight, (isRight ? '<strong>Correct!</strong> ' : '<strong>The answer is ' + letters[item.answer] + '.</strong> ') + item.explain);
+    answered += 1;
+    if (answered === QUIZ_ITEMS.length) {
+      scoreText.textContent = score + ' / ' + QUIZ_ITEMS.length;
+      comment.textContent = score === QUIZ_ITEMS.length ? 'Full marks! You can follow the energy through any food web.' : (score >= 6 ? 'Well done. Read the explanations for the ones you missed.' : 'Good effort. Go back to the sections for the questions you missed, then try again.');
+      result.hidden = false;
+      if (progress.quizBest === null || score > progress.quizBest) progress.quizBest = score;
+      markSectionDone('check-yourself');
+      saveProgress();
+    }
+  });
+  byId('quizRetry').addEventListener('click', function () {
+    build();
+    const section = byId('check-yourself');
+    if (section && section.scrollIntoView) section.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  });
+  build();
+}
+
+function startNavigation() {
+  const nav = byId('sectionNav');
+  const chips = {};
+  Array.prototype.forEach.call(nav.querySelectorAll('[data-nav]'), function (chip) { chips[chip.dataset.nav] = chip; });
+  function setActive(sectionId) {
+    Object.keys(chips).forEach(function (id) {
+      const isActive = id === sectionId;
+      chips[id].classList.toggle('is-active', isActive);
+      if (isActive) {
+        chips[id].setAttribute('aria-current', 'true');
+        const target = chips[id].offsetLeft - (nav.clientWidth - chips[id].offsetWidth) / 2;
+        if (nav.scrollTo) nav.scrollTo({ left: Math.max(0, target), behavior: reducedMotion ? 'auto' : 'smooth' });
+        else nav.scrollLeft = Math.max(0, target);
+      } else {
+        chips[id].removeAttribute('aria-current');
+      }
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { if (entry.isIntersecting) setActive(entry.target.id); });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    SECTION_IDS.forEach(function (sectionId) { const section = byId(sectionId); if (section) observer.observe(section); });
+  }
+  byId('printButton').addEventListener('click', function () { window.print(); });
+}
+
+/* ============================================================
+   Start everything
+   ============================================================ */
+function startApp() {
+  loadProgress();
+  startWidget('progress', refreshProgress);
+  startWidget('navigation', startNavigation);
+  startWidget('energy-stepper', startEnergyStepper);
+  startWidget('diet-sorter', startDietSorter);
+  startWidget('decay', startDecay);
+  startWidget('role-sorter', startRoleSorter);
+  startWidget('chain-reader', startReader);
+  startWidget('chain-builder', startBuilder);
+  startWidget('predator-prey', startHunter);
+  startWidget('trace-chains', startTrace);
+  startWidget('count-chains', startCount);
+  startWidget('population-explorer', startExplorer);
+  startWidget('population-predict', startPredict);
+  startWidget('quick-checks', startQuickChecks);
+  startWidget('quiz', startQuiz);
+  startWidget('hash-jump', jumpToHash);
+}
+function jumpToHash() {
+  const sectionId = decodeURIComponent((window.location.hash || '').slice(1));
+  if (SECTION_IDS.indexOf(sectionId) < 0) return;
+  const target = byId(sectionId);
+  const jump = function () { try { target.scrollIntoView({ behavior: 'instant', block: 'start' }); } catch (error) { target.scrollIntoView(true); } };
+  jump();
+  if (window.requestAnimationFrame) window.requestAnimationFrame(jump);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startApp);
+else startApp();
+})();
+</script>
+</body>
+</html>

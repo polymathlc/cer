@@ -1,0 +1,2550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy Conversion · P6 Science · Polymath Learning Centre</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="An interactive P6 Science concept app on energy conversion: forms of energy, energy from the Sun, energy conversion chains, gravitational potential and kinetic energy, useful and wasted energy, and conserving energy.">
+<style>
+:root {
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --bg-tertiary: #F3F3F0;
+  --border-subtle: #E8E8E4;
+  --border-medium: #D4D4CF;
+  --text-primary: #1A1A1A;
+  --text-secondary: #4F4F4F;
+  --text-tertiary: #767676;
+  --accent-light: #BBDEFB;
+  --accent-base: #64B5F6;
+  --accent-dark: #42A5F5;
+  --accent-ink: #1559A8;
+  --accent-bg: #E3F2FD;
+  --good-bg: #E8F5E9;
+  --good-ink: #256B2A;
+  --good-line: #81C784;
+  --bad-bg: #FFEBEE;
+  --bad-ink: #B3261E;
+  --bad-line: #EF9A9A;
+  --warm-bg: #FFF8E1;
+  --warm-ink: #8A5A00;
+  --warm-line: #FFD54F;
+  --form-kinetic: #42A5F5;
+  --form-gravitational: #9575CD;
+  --form-elastic: #26A69A;
+  --form-chemical: #7CB342;
+  --form-light: #FFCA28;
+  --form-heat: #FF7043;
+  --form-sound: #EC407A;
+  --form-electrical: #5C6BC0;
+  --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', Futura, sans-serif;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font-family);
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+button, input, select { font-family: inherit; }
+button { color: inherit; }
+svg { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- Header ---------- */
+.polymath-header {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
+  padding: 12px var(--space-lg);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-primary);
+}
+.polymath-brand { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+.polymath-brand-mark { width: 26px; height: 26px; flex: none; }
+.print-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle); background: var(--bg-primary); cursor: pointer;
+  box-shadow: var(--shadow-xs); transition: all var(--transition-base);
+}
+.print-button:hover { background: var(--accent-bg); border-color: var(--accent-base); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.print-button svg { width: 20px; height: 20px; }
+
+.hero { max-width: 860px; margin: 0 auto; padding: var(--space-xl) var(--space-lg) var(--space-lg); text-align: center; }
+.hero-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: var(--space-sm); }
+.hero h1 { font-size: clamp(1.9rem, 6vw, 2.5rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; margin-bottom: var(--space-sm); }
+.hero-tagline { font-size: 1.1rem; color: var(--text-secondary); max-width: 34rem; margin: 0 auto; }
+
+/* ---------- Section nav ---------- */
+.section-nav-wrap { background: var(--bg-secondary); border-bottom: 1px solid var(--border-subtle); }
+.section-nav { max-width: 908px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); padding: 12px var(--space-lg); }
+.nav-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: var(--radius-full);
+  background: var(--bg-primary); border: 1px solid var(--border-subtle);
+  font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); text-decoration: none; white-space: nowrap;
+  transition: all var(--transition-base);
+}
+.nav-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); color: var(--text-primary); }
+.nav-chip.is-current { background: var(--accent-light); border-color: var(--accent-base); color: var(--text-primary); }
+.nav-chip-number { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg-tertiary); font-size: 0.72rem; color: var(--text-secondary); }
+.nav-chip.is-done .nav-chip-number { background: var(--good-line); color: #0E3B12; }
+.progress-track { height: 3px; background: var(--border-subtle); }
+.progress-fill { height: 100%; width: 0; background: var(--accent-base); transition: width 0.5s ease; }
+
+/* ---------- Sections ---------- */
+main { padding-bottom: var(--space-2xl); }
+.lesson-section { max-width: 908px; margin: 0 auto; padding: var(--space-2xl) var(--space-lg) 0; scroll-margin-top: 12px; }
+.section-kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: var(--space-sm); }
+.section-kicker-number { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-light); color: var(--text-primary); letter-spacing: 0; }
+.lesson-section h2 { font-size: clamp(1.45rem, 4.6vw, 1.8rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; margin-bottom: var(--space-md); }
+.lesson-section h3 { font-size: 1.1rem; font-weight: 700; margin: var(--space-xl) 0 var(--space-sm); }
+.prose { font-size: 1.06rem; color: var(--text-secondary); line-height: 1.75; max-width: 680px; margin-bottom: var(--space-md); }
+.prose strong { color: var(--text-primary); font-weight: 700; }
+.prose-list { max-width: 680px; margin: 0 0 var(--space-md) 1.3rem; color: var(--text-secondary); font-size: 1.06rem; line-height: 1.7; }
+.prose-list li { margin-bottom: 6px; }
+.prose-list strong { color: var(--text-primary); }
+.term { display: inline; padding: 1px 6px; background: var(--accent-bg); color: var(--accent-ink); border-radius: 4px; font-weight: 700; }
+
+.takeaway { max-width: 680px; margin: var(--space-lg) 0; padding: var(--space-md) var(--space-lg); background: var(--accent-bg); border-left: 4px solid var(--accent-base); border-radius: 0 var(--radius-md) var(--radius-md) 0; line-height: 1.7; }
+.takeaway-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin-bottom: 4px; }
+.takeaway strong { font-weight: 700; }
+.careful-note { max-width: 680px; margin: var(--space-md) 0; padding: 12px var(--space-md); background: var(--warm-bg); border-left: 4px solid var(--warm-line); border-radius: 0 var(--radius-md) var(--radius-md) 0; font-size: 0.98rem; line-height: 1.65; }
+.careful-note strong { color: var(--warm-ink); }
+
+/* ---------- Widget card ---------- */
+.widget-card { max-width: 860px; margin: var(--space-lg) 0; padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.widget-label { display: flex; align-items: center; gap: 8px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin-bottom: 6px; }
+.widget-label::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--accent-base); transform: rotate(45deg); }
+.widget-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+.widget-hint { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: var(--space-md); }
+.widget-stage { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-sm); }
+.widget-stage svg { width: 100%; height: auto; margin: 0 auto; }
+.control-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; margin-top: var(--space-md); }
+.control-caption { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 22px; border-radius: var(--radius-full);
+  font-size: 0.95rem; font-weight: 700; cursor: pointer; border: none; user-select: none;
+  transition: background var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
+}
+.btn-primary { background: var(--accent-light); color: var(--text-primary); box-shadow: var(--shadow-button); }
+.btn-primary:hover { background: var(--accent-base); box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0.5px); box-shadow: var(--shadow-xs); }
+.btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+.btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+.btn-small { min-height: 40px; padding: 8px 16px; font-size: 0.88rem; }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.segmented { display: inline-flex; flex-wrap: wrap; border: 1.5px solid var(--border-medium); border-radius: var(--radius-full); overflow: hidden; background: var(--bg-primary); }
+.segmented button { min-height: 42px; padding: 8px 16px; border: none; background: transparent; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: background var(--transition-base); }
+.segmented button:hover { background: var(--accent-bg); }
+.segmented button[aria-pressed="true"] { background: var(--accent-light); }
+
+.status-line { margin-top: var(--space-md); padding: 12px var(--space-md); border-radius: var(--radius-md); background: var(--bg-tertiary); font-size: 0.98rem; line-height: 1.6; border-left: 4px solid var(--border-medium); }
+.status-line.is-good { background: var(--good-bg); border-left-color: var(--good-line); }
+.status-line.is-bad { background: var(--bad-bg); border-left-color: var(--bad-line); }
+.status-line.is-warm { background: var(--warm-bg); border-left-color: var(--warm-line); }
+.status-line strong { font-weight: 700; }
+
+.pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px;
+  border-radius: var(--radius-full); border: 1.5px solid var(--border-medium); background: var(--bg-primary);
+  font-size: 0.86rem; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-xs); transition: all var(--transition-base);
+}
+.pick-chip:hover { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); }
+.pick-chip[aria-pressed="true"] { background: var(--accent-light); border-color: var(--accent-base); }
+.pick-chip-mark { display: none; width: 18px; height: 18px; border-radius: 50%; background: var(--good-line); color: #0E3B12; font-size: 0.7rem; align-items: center; justify-content: center; }
+.pick-chip.is-done .pick-chip-mark { display: inline-flex; }
+
+.form-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--border-medium); }
+[data-form="kinetic"] > .form-dot { background: var(--form-kinetic); }
+[data-form="gravitational"] > .form-dot { background: var(--form-gravitational); }
+[data-form="elastic"] > .form-dot { background: var(--form-elastic); }
+[data-form="chemical"] > .form-dot { background: var(--form-chemical); }
+[data-form="light"] > .form-dot { background: var(--form-light); }
+[data-form="heat"] > .form-dot { background: var(--form-heat); }
+[data-form="sound"] > .form-dot { background: var(--form-sound); }
+[data-form="electrical"] > .form-dot { background: var(--form-electrical); }
+
+/* ---------- Section 1: trail to the Sun ---------- */
+.trail { display: grid; gap: 0; margin-top: var(--space-md); }
+.trail-card { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-secondary); border: 1px solid var(--border-subtle); font-size: 0.98rem; line-height: 1.55; animation: slideUp 0.35s ease both; }
+.trail-card svg { width: 96px; height: 67px; flex: none; background: #FFFFFF; border-radius: 8px; border: 1px solid var(--border-subtle); }
+.trail-card.is-sun { background: var(--warm-bg); border-color: var(--warm-line); font-weight: 700; }
+.trail-card.is-sun svg { background: transparent; border: none; width: 60px; height: 60px; }
+.trail-link { display: flex; align-items: center; gap: 8px; padding: 6px 0 6px 22px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-tertiary); animation: slideUp 0.35s ease both; }
+.trail-link svg { width: 16px; height: 22px; flex: none; }
+
+/* ---------- Section 2: forms ---------- */
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-md); max-width: 860px; margin: var(--space-lg) 0; }
+.form-card { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px var(--space-md); box-shadow: var(--shadow-xs); border-top: 4px solid var(--border-medium); }
+.form-card h3 { margin: 0 0 4px; font-size: 1rem; }
+.form-card p { font-size: 0.94rem; color: var(--text-secondary); line-height: 1.6; }
+.form-card p strong { color: var(--text-primary); }
+.form-card.is-wide { grid-column: 1 / -1; }
+.form-card ul { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.form-card li { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; border-left: 4px solid var(--border-medium); }
+.form-card li strong { color: var(--text-primary); }
+.form-card li .kind-name { display: block; margin-bottom: 2px; }
+.store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+.store-panel { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px; }
+.store-panel svg { width: 100%; height: auto; }
+.store-panel-title { font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; }
+.slider-row { display: grid; gap: 4px; margin-top: 8px; }
+.slider-row label { font-size: 0.86rem; font-weight: 700; }
+.slider-row output { font-variant-numeric: tabular-nums; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 32px; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--border-medium); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--border-medium); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 50%; background: #FFFFFF; border: 2px solid var(--accent-dark); box-shadow: var(--shadow-button); }
+input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; border: 2px solid var(--accent-dark); box-shadow: var(--shadow-button); }
+.meter-caption { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); margin-top: 8px; }
+.meter { height: 16px; border-radius: 8px; background: var(--bg-tertiary); border: 1px solid var(--border-subtle); overflow: hidden; margin-top: 4px; }
+.meter-fill { height: 100%; width: 0; border-radius: 8px 0 0 8px; transition: width 0.2s ease; }
+.store-note { font-size: 0.9rem; line-height: 1.5; margin-top: 8px; min-height: 2.9em; color: var(--text-secondary); }
+
+/* ---------- Sorter ---------- */
+.sort-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px var(--space-md); border-radius: var(--radius-md); background: var(--accent-bg); border: 1.5px solid var(--accent-base); }
+.sort-prompt-count { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); flex: 1 1 100%; }
+.sort-prompt-text { font-size: 1.08rem; font-weight: 700; line-height: 1.45; }
+.sort-bins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: var(--space-md); }
+.sort-bin { display: block; width: 100%; text-align: left; border-radius: var(--radius-md); padding: 10px 12px; min-height: 86px; border: 1.5px solid var(--border-medium); background: var(--bg-primary); cursor: pointer; box-shadow: var(--shadow-xs); transition: all var(--transition-base); }
+.sort-bin:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.sort-bin[disabled] { cursor: default; }
+.sort-bin.is-wrong { animation: gentleShake 0.4s ease; border-color: var(--bad-line); background: var(--bad-bg); }
+.sort-bin-title { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; font-weight: 700; }
+.sort-bin-rule { display: block; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; margin: 2px 0 6px; }
+.sort-bin-items { display: flex; flex-wrap: wrap; gap: 6px; }
+.sort-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-full); background: var(--good-bg); border: 1px solid var(--good-line); font-size: 0.78rem; font-weight: 700; line-height: 1.35; animation: scaleIn 0.3s ease both; }
+
+/* ---------- Chain builder ---------- */
+.chain-top { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-md); align-items: center; }
+.chain-picture { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 6px; }
+.chain-picture svg { width: 100%; height: auto; }
+.chain-picture-name { text-align: center; font-size: 0.9rem; font-weight: 700; padding: 2px 0 4px; }
+.chain-row { display: flex; align-items: stretch; gap: 6px; margin-top: var(--space-md); padding: 14px 12px; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.chain-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.chain-slots { display: grid; gap: 4px; flex: 1; align-content: center; }
+.chain-plus { text-align: center; font-weight: 700; font-size: 0.9rem; line-height: 1; color: var(--text-tertiary); }
+.chain-slot {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 8px 10px; text-align: left;
+  border-radius: var(--radius-md); border: 1.5px dashed var(--border-medium); background: var(--bg-primary); cursor: pointer;
+  font-size: 0.86rem; font-weight: 700; line-height: 1.3; color: var(--text-tertiary); transition: all var(--transition-base);
+}
+.chain-slot.is-active { border-color: var(--accent-dark); background: var(--accent-bg); box-shadow: 0 0 0 3px var(--accent-light); color: var(--accent-ink); }
+.chain-slot.is-filled { border-style: solid; border-color: var(--good-line); background: var(--bg-primary); color: var(--text-primary); cursor: default; animation: scaleIn 0.3s ease both; }
+.chain-slot.is-wrong { animation: gentleShake 0.4s ease; border-color: var(--bad-line); background: var(--bad-bg); }
+.chain-where { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.35; text-align: center; }
+.chain-arrow { flex: none; align-self: center; width: 26px; }
+.chain-arrow svg { width: 26px; height: 20px; }
+.form-tray { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: var(--space-md); }
+.form-chip {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; text-align: left;
+  border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); cursor: pointer;
+  font-size: 0.84rem; font-weight: 700; line-height: 1.3; box-shadow: var(--shadow-xs); transition: all var(--transition-base);
+}
+.form-chip:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.form-chip[disabled] { opacity: 0.5; cursor: default; box-shadow: none; }
+.form-chip.is-wrong { animation: gentleShake 0.4s ease; border-color: var(--bad-line); background: var(--bad-bg); }
+
+/* ---------- Energy bars ---------- */
+.sim-layout > .widget-stage { display: flex; align-items: center; }
+.sim-layout { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--space-md); align-items: stretch; }
+.energy-panel { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.energy-panel-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+.energy-bar { display: flex; height: 30px; border-radius: 8px; overflow: hidden; background: var(--bg-tertiary); border: 1px solid var(--border-medium); }
+.energy-bar span { display: block; height: 100%; min-width: 0; }
+.energy-bar span + span { box-shadow: inset 1px 0 0 #FFFFFF; }
+.energy-bar.is-small { height: 14px; border-radius: 5px; }
+.seg-gpe { background: var(--form-gravitational); }
+.seg-ke { background: var(--form-kinetic); }
+.seg-heat { background: var(--form-heat); }
+.energy-key { display: grid; gap: 4px; font-size: 0.86rem; line-height: 1.35; }
+.energy-key-item { display: flex; align-items: center; gap: 8px; }
+.energy-key-swatch { flex: none; width: 14px; height: 14px; border-radius: 4px; }
+.energy-ref { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+.energy-ref-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 8px; align-items: center; }
+.energy-ref-letter { grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-light); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.86rem; }
+.energy-ref-text { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.35; }
+.energy-ref-text strong { color: var(--text-primary); }
+.sim-label { font-family: var(--font-family); font-size: 15px; font-weight: 700; fill: var(--text-primary); }
+.sim-label-soft { font-family: var(--font-family); font-size: 13px; font-weight: 400; fill: var(--text-secondary); }
+.sim-letter { font-size: 18px; }
+.store-label { font-family: var(--font-family); font-size: 12px; font-weight: 400; fill: var(--text-secondary); }
+.trial-list { list-style: none; display: grid; gap: 6px; margin-top: var(--space-md); }
+.trial-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-tertiary); font-size: 0.9rem; line-height: 1.45; transition: background var(--transition-base); }
+.trial-item.is-done { background: var(--good-bg); }
+.trial-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-medium); background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; color: transparent; }
+.trial-item.is-done .trial-mark { border-color: var(--good-line); color: var(--good-ink); }
+.results-table { width: 100%; border-collapse: separate; border-spacing: 4px; margin-top: var(--space-md); font-size: 0.88rem; }
+.results-table th { font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); padding: 4px; text-align: center; line-height: 1.3; }
+.results-table td { text-align: center; padding: 8px 4px; border-radius: 8px; background: var(--bg-tertiary); font-weight: 700; font-variant-numeric: tabular-nums; }
+.results-table td.is-empty { color: var(--text-tertiary); font-weight: 400; }
+
+/* ---------- Useful or wasted ---------- */
+.appliance-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-md); align-items: start; margin-top: var(--space-md); }
+.appliance-picture { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 6px; }
+.appliance-picture svg { width: 100%; height: auto; }
+.output-lead { font-size: 0.92rem; font-weight: 700; margin-bottom: 8px; }
+.output-list { display: grid; gap: 8px; }
+.output-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); transition: all var(--transition-base); }
+.output-row.is-right { border-color: var(--good-line); background: var(--good-bg); }
+.output-row.is-wrong { animation: gentleShake 0.4s ease; }
+.output-name { display: inline-flex; align-items: center; gap: 8px; font-size: 0.95rem; font-weight: 700; }
+.output-buttons { display: inline-flex; gap: 6px; }
+.output-tag { font-size: 0.82rem; font-weight: 700; padding: 4px 12px; border-radius: var(--radius-full); background: #FFFFFF; border: 1px solid var(--good-line); color: var(--good-ink); }
+.resource-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); max-width: 860px; margin: var(--space-lg) 0; }
+
+/* ---------- Questions ---------- */
+.quick-check { max-width: 860px; margin: var(--space-lg) 0 0; padding: var(--space-lg); background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.question-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-ink); margin-bottom: 6px; }
+.question-text { font-size: 1.05rem; font-weight: 700; line-height: 1.5; margin-bottom: var(--space-md); }
+.option-list { display: grid; gap: 8px; }
+.option-button {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 48px; padding: 11px 14px; text-align: left;
+  border-radius: var(--radius-md); border: 1.5px solid var(--border-medium); background: var(--bg-primary); cursor: pointer;
+  font-size: 0.98rem; line-height: 1.5; transition: all var(--transition-base);
+}
+.option-button:hover:not([disabled]) { border-color: var(--accent-base); background: var(--accent-bg); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+.option-letter { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--bg-tertiary); display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+.option-button.is-correct { border-color: var(--good-line); background: var(--good-bg); }
+.option-button.is-correct .option-letter { background: var(--good-line); }
+.option-button.is-wrong { border-color: var(--bad-line); background: var(--bad-bg); animation: gentleShake 0.4s ease; }
+.option-button[disabled] { cursor: default; }
+.option-button.is-faded { opacity: 0.55; }
+.question-feedback { display: flex; gap: 12px; align-items: flex-start; margin-top: var(--space-md); padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.96rem; line-height: 1.6; animation: slideUp 0.35s ease both; }
+.question-feedback.is-good { background: var(--good-bg); color: #173D1A; }
+.question-feedback.is-bad { background: var(--bad-bg); color: #5E1611; }
+.feedback-icon { flex: none; width: 26px; height: 26px; }
+.feedback-icon path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawStroke 0.5s ease forwards; }
+.feedback-icon.is-good path { stroke: var(--good-ink); }
+.feedback-icon.is-bad path { stroke: var(--bad-ink); }
+.quiz-item { padding: var(--space-lg) 0; border-top: 1px solid var(--border-subtle); }
+.quiz-item:first-of-type { border-top: none; padding-top: var(--space-sm); }
+.quiz-score { margin-top: var(--space-md); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--accent-bg); font-size: 1.05rem; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }
+
+.page-footer { max-width: 860px; margin: var(--space-2xl) auto 0; padding: var(--space-lg); text-align: center; font-size: 0.82rem; color: var(--text-tertiary); border-top: 1px solid var(--border-subtle); line-height: 1.9; }
+.page-footer a { color: var(--accent-ink); font-weight: 700; text-decoration: none; border-bottom: 1.5px solid var(--accent-light); }
+.page-footer a:hover { border-bottom-color: var(--accent-dark); }
+
+/* ---------- Animations ---------- */
+@keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+@keyframes gentleShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+.hero > * { animation: slideUp 0.5s ease both; }
+.hero > *:nth-child(2) { animation-delay: 0.07s; } .hero > *:nth-child(3) { animation-delay: 0.14s; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.001s !important; animation-delay: 0s !important; transition-duration: 0.001s !important; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 760px) {
+  .section-nav-wrap { position: sticky; top: 0; z-index: 30; background: rgba(250,250,250,0.95); }
+  .section-nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 9px var(--space-md); }
+  .section-nav::-webkit-scrollbar { display: none; }
+  .lesson-section { scroll-margin-top: 60px; }
+  .sim-layout { grid-template-columns: 1fr; }
+  .form-card ul { grid-template-columns: 1fr; }
+  .form-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .polymath-header { padding: 10px var(--space-md); }
+  .hero { padding: var(--space-lg) var(--space-md) var(--space-md); }
+  .lesson-section { padding: var(--space-xl) var(--space-md) 0; }
+  .widget-card, .quick-check { padding: var(--space-md); }
+  .prose, .prose-list { font-size: 1rem; }
+  .form-grid, .store-grid, .resource-grid { grid-template-columns: 1fr; }
+  .chain-top { grid-template-columns: 1fr; }
+  .chain-picture { max-width: 220px; margin: 0 auto; width: 100%; }
+  .chain-row { flex-direction: column; }
+  .chain-arrow { transform: rotate(90deg); }
+  .chain-step { flex: none; }
+  .appliance-layout { grid-template-columns: 1fr; }
+  .appliance-picture { max-width: 200px; margin: 0 auto; width: 100%; }
+  .trail-card { align-items: flex-start; }
+  .trail-card svg { width: 72px; height: 50px; }
+  .sort-bins { gap: 8px; }
+  .sort-bin { padding: 8px 10px; }
+  .segmented button { padding: 8px 12px; font-size: 0.86rem; }
+  /* Drawings shrink on a phone, so their words are set larger to stay readable. */
+  .sim-label { font-size: 21px; }
+  .sim-label-soft { font-size: 18px; }
+  .sim-letter { font-size: 24px; }
+}
+
+/* ---------- Print ---------- */
+@page { size: A4; margin: 15mm 18mm; }
+@media print {
+  body { background: #FFFFFF; color: #000000; }
+  .print-button, .section-nav-wrap, .control-row, .form-tray, input[type="range"] { display: none !important; }
+  .widget-card, .quick-check, .takeaway, .form-card { box-shadow: none; page-break-inside: avoid; break-inside: avoid; }
+  .lesson-section { padding-top: 24px; }
+  * { animation: none !important; transition: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<header class="polymath-header">
+  <div class="polymath-brand">
+    <svg class="polymath-brand-mark" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#BBDEFB"/><path d="M14.5 4.5 8 14.5h4.4L11 21.5l7-10.4h-4.6z" fill="#1559A8"/></svg>
+    <span>Polymath Learning Centre</span>
+  </div>
+  <button type="button" class="print-button" id="printButton" aria-label="Print this page" title="Print this page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#4F4F4F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>
+  </button>
+</header>
+
+<div class="hero">
+  <p class="hero-label">P6 Science</p>
+  <h1>Energy Conversion</h1>
+  <p class="hero-tagline">Follow energy as it is converted from one form to another, from the Sun to a swinging pendulum.</p>
+</div>
+
+<div class="section-nav-wrap">
+  <nav class="section-nav" id="sectionNav" aria-label="Sections"></nav>
+  <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+<main>
+
+<!-- ============ 1 ============ -->
+<section class="lesson-section" id="energy-and-sun" data-section data-nav="Energy and the Sun">
+  <div class="section-kicker"><span class="section-kicker-number">1</span> The big idea</div>
+  <h2>Nothing happens without energy</h2>
+  <p class="prose">A fan cannot spin without energy. A car cannot move without energy. You cannot run, jump or even think without energy. <span class="term">Energy</span> is needed to do work: to make things <strong>move</strong> or <strong>change</strong>.</p>
+  <p class="prose">So where does all this energy come from? Pick something below and follow its energy backwards, one step at a time. See where every trail ends.</p>
+
+  <div class="widget-card" id="trailCard">
+    <div class="widget-label">Try it</div>
+    <div class="widget-title">Follow the energy back</div>
+    <p class="widget-hint">Choose a picture, then keep asking where the energy came from.</p>
+    <div class="pick-row" id="trailPicker" role="group" aria-label="Choose what to follow"></div>
+    <div class="trail" id="trailList" aria-live="polite"></div>
+    <div class="control-row">
+      <button type="button" class="btn btn-primary" id="trailNext">Where did that energy come from?</button>
+    </div>
+    <div class="status-line" id="trailStatus" aria-live="polite"></div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    <strong>Energy</strong> is needed to do work: to make things move or change. Energy from <strong>most of our energy resources</strong> comes, in some way, from the <strong>Sun</strong>.
+  </div>
+  <div class="quick-check" data-quick-check="energy-and-sun"></div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="lesson-section" id="forms" data-section data-nav="Forms of energy">
+  <div class="section-kicker"><span class="section-kicker-number">2</span> Naming energy</div>
+  <h2>Forms of energy</h2>
+  <p class="prose">Energy exists in different <strong>forms</strong>. A moving object has one form of energy. An object that is not moving at all can still have energy stored in it, ready to be used later.</p>
+
+  <div class="form-grid">
+    <div class="form-card" style="border-top-color: var(--form-kinetic)">
+      <h3>Kinetic energy</h3>
+      <p>The energy a <strong>moving</strong> object has. A rolling ball, a flying bird and blowing wind all have kinetic energy. The <strong>faster</strong> an object moves, the <strong>more</strong> kinetic energy it has.</p>
+    </div>
+    <div class="form-card" style="border-top-color: var(--form-electrical)">
+      <h3>Light, heat, sound and electrical energy</h3>
+      <p><strong>Light energy</strong> lets us see. <strong>Heat energy</strong> makes things warmer. <strong>Sound energy</strong> lets us hear. <strong>Electrical energy</strong> makes electrical appliances work.</p>
+    </div>
+    <div class="form-card is-wide" style="border-top-color: var(--form-gravitational)">
+      <h3>Potential energy</h3>
+      <p><strong>Stored</strong> energy. There are three kinds:</p>
+      <ul>
+        <li style="border-left-color: var(--form-gravitational)"><strong class="kind-name">Gravitational potential energy</strong>An object has it when it is <strong>raised above the ground</strong>. The <strong>higher</strong> it is, the <strong>more</strong> it has.</li>
+        <li style="border-left-color: var(--form-elastic)"><strong class="kind-name">Elastic potential energy</strong>A spring or rubber band has it when it is <strong>stretched or compressed</strong>. The more it is stretched or compressed, the more it has.</li>
+        <li style="border-left-color: var(--form-chemical)"><strong class="kind-name">Chemical potential energy</strong>It is stored in <strong>food</strong>, <strong>fuels</strong> (such as petrol and wood) and <strong>batteries</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="widget-card" id="storeCard">
+    <div class="widget-label">Explore</div>
+    <div class="widget-title">Store more potential energy</div>
+    <p class="widget-hint">Move each slider and watch the amount of stored energy change.</p>
+    <div class="store-grid">
+      <div class="store-panel">
+        <div class="store-panel-title">A ball on a shelf</div>
+        <svg id="heightPicture" viewBox="0 0 260 190" role="img" aria-label="A ball on a shelf that can be raised or lowered beside a ruler."></svg>
+        <div class="slider-row">
+          <label for="heightSlider">Height above the ground: <output id="heightValue">1.0 m</output></label>
+          <input type="range" id="heightSlider" min="0" max="20" step="1" value="10">
+        </div>
+        <div class="meter-caption">Gravitational potential energy</div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="heightMeter" style="background: var(--form-gravitational)"></div></div>
+        <p class="store-note" id="heightNote" aria-live="polite"></p>
+      </div>
+      <div class="store-panel">
+        <div class="store-panel-title">A spring fixed to a wall</div>
+        <svg id="springPicture" viewBox="0 0 260 190" role="img" aria-label="A spring fixed to a wall that can be compressed or stretched."></svg>
+        <div class="slider-row">
+          <label for="springSlider">Spring: <output id="springValue">natural length</output></label>
+          <input type="range" id="springSlider" min="-4" max="4" step="1" value="0">
+        </div>
+        <div class="meter-caption">Elastic potential energy</div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" id="springMeter" style="background: var(--form-elastic)"></div></div>
+        <p class="store-note" id="springNote" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+
+  <p class="prose">An object can have more than one form of energy at the same time. A bird flying high in the sky is moving, so it has <strong>kinetic energy</strong>. It is also high above the ground, so it has <strong>gravitational potential energy</strong> too.</p>
+
+  <div class="widget-card" id="formSortCard">
+    <div class="widget-label">Sort it</div>
+    <div class="widget-title">Which form of energy does it have?</div>
+    <p class="widget-hint">Read the card, then tap the form of energy that fits best.</p>
+    <div id="formSorter"></div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    A <strong>moving</strong> object has <strong>kinetic energy</strong>. <strong>Potential energy</strong> is stored energy: <strong>gravitational</strong> (raised objects), <strong>elastic</strong> (stretched or compressed objects) and <strong>chemical</strong> (food, fuels and batteries). The other forms are <strong>light, heat, sound</strong> and <strong>electrical</strong> energy.
+  </div>
+  <div class="quick-check" data-quick-check="forms"></div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="lesson-section" id="conversion" data-section data-nav="Energy chains">
+  <div class="section-kicker"><span class="section-kicker-number">3</span> One form to another</div>
+  <h2>Energy conversion</h2>
+  <p class="prose">Switch on a torch. The battery does not make new energy, and the energy does not disappear when the light goes out. <strong>Energy cannot be created or destroyed. It can only be converted from one form to another.</strong> This change is called <span class="term">energy conversion</span>.</p>
+  <p class="prose">We show an energy conversion with arrows. Each arrow means “is converted to”. Always name the <strong>form</strong> of energy, and say <strong>where</strong> it is.</p>
+
+  <div class="widget-card" id="chainCard" data-shot="1">
+    <div class="widget-label">Build it</div>
+    <div class="widget-title">Energy chain builder</div>
+    <p class="widget-hint">The torch is done for you. Pick another device, then tap the form of energy that belongs in each box.</p>
+    <div class="chain-top">
+      <div class="chain-picture">
+        <svg id="chainPicture" viewBox="0 0 200 130" role="img" aria-label=""></svg>
+        <div class="chain-picture-name" id="chainName"></div>
+      </div>
+      <div class="pick-row" id="chainTabs" role="group" aria-label="Devices"></div>
+    </div>
+    <div class="chain-row" id="chainRow"></div>
+    <div class="form-tray" id="chainTray" role="group" aria-label="Forms of energy"></div>
+    <div class="status-line" id="chainStatus" aria-live="polite"></div>
+  </div>
+
+  <div class="careful-note"><strong>Take care.</strong> A battery, food and fuel store <strong>chemical potential energy</strong>, not electrical energy. A battery converts its chemical potential energy to electrical energy only when it is in a closed circuit.</div>
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    Energy cannot be created or destroyed. It can only be <strong>converted from one form to another</strong>. In a torch: chemical potential energy (battery) → electrical energy → light energy + heat energy (bulb).
+  </div>
+  <div class="quick-check" data-quick-check="conversion"></div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="lesson-section" id="up-and-down" data-section data-nav="Up and down">
+  <div class="section-kicker"><span class="section-kicker-number">4</span> Swings and slopes</div>
+  <h2>Up and down: two forms that keep swapping</h2>
+  <p class="prose">Pull a pendulum bob to one side and let go. As the bob <strong>falls</strong>, it gets lower and faster: its <strong>gravitational potential energy</strong> is converted to <strong>kinetic energy</strong>. As it <strong>rises</strong> on the other side, it gets higher and slower: its kinetic energy is converted back to gravitational potential energy.</p>
+
+  <div class="widget-card" id="swingCard" data-shot="2">
+    <div class="widget-label">Watch it</div>
+    <div class="widget-title">A swinging pendulum</div>
+    <p class="widget-hint">Release the bob and watch the energy bar. The whole bar always stays the same length.</p>
+    <div class="sim-layout">
+      <div class="widget-stage"><svg id="swingPicture" viewBox="0 0 440 278" role="img" aria-label="A pendulum that swings from A, through its lowest point B, to C."></svg></div>
+      <div class="energy-panel">
+        <div class="energy-panel-title">Energy of the bob now</div>
+        <div class="energy-bar" id="swingBar" aria-hidden="true"><span class="seg-gpe"></span><span class="seg-ke"></span><span class="seg-heat"></span></div>
+        <div class="energy-key">
+          <div class="energy-key-item"><span class="energy-key-swatch seg-gpe"></span>Gravitational potential energy</div>
+          <div class="energy-key-item"><span class="energy-key-swatch seg-ke"></span>Kinetic energy</div>
+          <div class="energy-key-item"><span class="energy-key-swatch seg-heat"></span>Converted to heat and sound</div>
+        </div>
+        <div class="energy-ref" id="swingRef"></div>
+      </div>
+    </div>
+    <div class="control-row">
+      <button type="button" class="btn btn-primary" id="swingRelease">Release the bob</button>
+      <button type="button" class="btn btn-secondary" id="swingReset">Reset</button>
+      <span class="control-caption">Freeze at</span>
+      <div class="segmented" id="swingFreeze" role="group" aria-label="Freeze the bob at a position">
+        <button type="button" data-position="A" aria-pressed="true">A</button>
+        <button type="button" data-position="B" aria-pressed="false">B</button>
+        <button type="button" data-position="C" aria-pressed="false">C</button>
+      </div>
+    </div>
+    <div class="status-line" id="swingStatus" aria-live="polite"></div>
+  </div>
+
+  <p class="prose">A roller coaster works the same way. The cart is pulled up to the top of the first hill, where it has a lot of gravitational potential energy. Then it is let go. Can it get over the next hill?</p>
+
+  <div class="widget-card" id="coasterCard">
+    <div class="widget-label">Test it</div>
+    <div class="widget-title">Will the cart get over the second hill?</div>
+    <p class="widget-hint">The second hill is 6 m high. Set the height of the first hill, then release the cart. Try all three cases in the list.</p>
+    <div class="sim-layout">
+      <div class="widget-stage"><svg id="coasterPicture" viewBox="0 0 520 250" role="img" aria-label="A roller coaster track with two hills and a cart."></svg></div>
+      <div class="energy-panel">
+        <div class="energy-panel-title">Energy of the cart now</div>
+        <div class="energy-bar" id="coasterBar" aria-hidden="true"><span class="seg-gpe"></span><span class="seg-ke"></span><span class="seg-heat"></span></div>
+        <div class="energy-key">
+          <div class="energy-key-item"><span class="energy-key-swatch seg-gpe"></span>Gravitational potential energy</div>
+          <div class="energy-key-item"><span class="energy-key-swatch seg-ke"></span>Kinetic energy</div>
+          <div class="energy-key-item"><span class="energy-key-swatch seg-heat"></span>Converted to heat and sound</div>
+        </div>
+        <div class="slider-row">
+          <label for="coasterSlider">Height of the first hill: <output id="coasterValue">8 m</output></label>
+          <input type="range" id="coasterSlider" min="4" max="10" step="1" value="8">
+        </div>
+      </div>
+    </div>
+    <div class="control-row">
+      <button type="button" class="btn btn-primary" id="coasterRelease">Release the cart</button>
+      <button type="button" class="btn btn-secondary" id="coasterReset">Back to the start</button>
+    </div>
+    <ul class="trial-list" id="coasterTrials"></ul>
+    <div class="status-line" id="coasterStatus" aria-live="polite"></div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    Going <strong>down</strong>: gravitational potential energy is converted to kinetic energy. Going <strong>up</strong>: kinetic energy is converted to gravitational potential energy. At the <strong>highest</strong> point an object has the most gravitational potential energy. At the <strong>lowest</strong> point it moves fastest and has the most kinetic energy.
+  </div>
+  <div class="quick-check" data-quick-check="up-and-down"></div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="lesson-section" id="not-lost" data-section data-nav="Where energy goes">
+  <div class="section-kicker"><span class="section-kicker-number">5</span> A puzzle</div>
+  <h2>Why does a ball bounce lower each time?</h2>
+  <p class="prose">Drop a ball and it never bounces back up to your hand. A swing that nobody pushes slows down and stops. Has the energy been used up? <strong>No.</strong> Energy cannot be destroyed.</p>
+  <p class="prose">Each time the ball hits the floor, <strong>some of its energy is converted to heat energy and sound energy</strong>. You hear the bounce, and the ball and the floor become very slightly warmer. The ball has less energy left to rise with, so it cannot reach the same height again.</p>
+
+  <div class="widget-card" id="bounceCard">
+    <div class="widget-label">Experiment</div>
+    <div class="widget-title">Drop the ball</div>
+    <p class="widget-hint">Choose a height, then drop the ball. The same ball and the same floor are used every time, so the test is fair.</p>
+    <div class="sim-layout">
+      <div class="widget-stage"><svg id="bouncePicture" viewBox="0 0 520 280" role="img" aria-label="A ball dropped beside a ruler. It bounces lower each time."></svg></div>
+      <div class="energy-panel">
+        <div class="energy-panel-title">Energy of the ball now</div>
+        <div class="energy-bar" id="bounceBar" aria-hidden="true"><span class="seg-gpe"></span><span class="seg-ke"></span><span class="seg-heat"></span></div>
+        <div class="energy-key">
+          <div class="energy-key-item"><span class="energy-key-swatch seg-gpe"></span>Gravitational potential energy</div>
+          <div class="energy-key-item"><span class="energy-key-swatch seg-ke"></span>Kinetic energy</div>
+          <div class="energy-key-item"><span class="energy-key-swatch seg-heat"></span>Converted to heat and sound</div>
+        </div>
+        <table class="results-table" id="bounceTable" aria-label="Results">
+          <thead><tr><th>Drop height</th><th>First bounce</th><th>Second bounce</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="control-row">
+      <span class="control-caption">Drop height</span>
+      <div class="segmented" id="bounceHeights" role="group" aria-label="Drop height">
+        <button type="button" data-height="60" aria-pressed="false">60 cm</button>
+        <button type="button" data-height="80" aria-pressed="false">80 cm</button>
+        <button type="button" data-height="100" aria-pressed="true">100 cm</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="bounceDrop">Drop the ball</button>
+    </div>
+    <div class="status-line" id="bounceStatus" aria-live="polite"></div>
+  </div>
+
+  <p class="prose">Look closely at the moment the ball hits the floor. The ball is squashed (compressed) for an instant, so it has <strong>elastic potential energy</strong>. As it springs back into shape, this is converted to kinetic energy and the ball moves up again.</p>
+  <p class="prose">The same thing happens to a swing or a pendulum. <strong>Friction</strong> converts a little of its energy to heat (and sound) on every swing. Go back to the pendulum in Section 4 and let it swing for a while: the orange part of the bar slowly grows, and the bob no longer reaches its starting height.</p>
+  <div class="careful-note"><strong>Take care.</strong> Never write that energy is “lost”, “used up” or “destroyed”. Write that some of the energy is <strong>converted to heat and sound</strong>.</div>
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    A bouncing ball rises less high each time because <strong>some of its energy is converted to heat and sound</strong>. The total amount of energy stays the same.
+  </div>
+  <div class="quick-check" data-quick-check="not-lost"></div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="lesson-section" id="useful-wasted" data-section data-nav="Useful or wasted">
+  <div class="section-kicker"><span class="section-kicker-number">6</span> What we want</div>
+  <h2>Useful energy and wasted energy</h2>
+  <p class="prose">We switch on a lamp because we want <strong>light</strong>. But hold your hand near the bulb and you can feel that it is warm too. The lamp converts electrical energy to light energy <strong>and</strong> heat energy.</p>
+  <ul class="prose-list">
+    <li>The light energy is <span class="term">useful energy</span>: it is the form we want.</li>
+    <li>The heat energy is <span class="term">wasted energy</span>: it is a form we do not want from a lamp.</li>
+  </ul>
+  <p class="prose">Wasted energy has not disappeared. It has been converted to a form that is not useful to us.</p>
+
+  <div class="widget-card" id="usefulCard">
+    <div class="widget-label">Decide</div>
+    <div class="widget-title">Useful or wasted?</div>
+    <p class="widget-hint">Pick an appliance. For each form of energy it gives out, decide whether it is useful or wasted.</p>
+    <div class="pick-row" id="usefulTabs" role="group" aria-label="Appliances"></div>
+    <div class="appliance-layout">
+      <div class="appliance-picture"><svg id="usefulPicture" viewBox="0 0 200 130" role="img" aria-label=""></svg></div>
+      <div>
+        <div class="output-lead" id="usefulLead"></div>
+        <div class="output-list" id="usefulRows"></div>
+      </div>
+    </div>
+    <div class="status-line" id="usefulStatus" aria-live="polite"></div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    <strong>Useful energy</strong> is the form of energy we want from a device. <strong>Wasted energy</strong> is energy converted to forms we do not want, usually <strong>heat</strong> and <strong>sound</strong>. The same form can be useful in one device and wasted in another: heat is useful from a kettle but wasted from a lamp.
+  </div>
+  <div class="quick-check" data-quick-check="useful-wasted"></div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="lesson-section" id="saving-energy" data-section data-nav="Saving energy">
+  <div class="section-kicker"><span class="section-kicker-number">7</span> Caring for our world</div>
+  <h2>Energy resources and saving energy</h2>
+  <p class="prose">Much of the electrical energy we use is produced by burning <span class="term">fossil fuels</span>: coal, oil and natural gas. Fossil fuels took millions of years to form. Once they are burnt, they cannot be replaced, so one day they will run out. They are <strong>non-renewable</strong> energy resources.</p>
+  <p class="prose">Other energy resources will not run out. The Sun keeps shining, the wind keeps blowing and rivers keep flowing. They are <strong>renewable</strong> energy resources.</p>
+
+  <div class="resource-grid">
+    <div class="form-card" style="border-top-color: var(--good-line)">
+      <h3>Renewable: will not run out</h3>
+      <p><strong>The Sun</strong>: solar cells convert light energy to electrical energy.<br><strong>Wind</strong>: wind turbines convert the kinetic energy of wind to electrical energy.<br><strong>Flowing water</strong>: hydroelectric dams convert the gravitational potential energy of water held high behind the dam to electrical energy.</p>
+    </div>
+    <div class="form-card" style="border-top-color: var(--bad-line)">
+      <h3>Non-renewable: will run out one day</h3>
+      <p><strong>Fossil fuels</strong>: coal, oil and natural gas. They store chemical potential energy, which is converted to heat energy when they are burnt.</p>
+    </div>
+  </div>
+
+  <p class="prose">To <span class="term">conserve</span> energy means to use it carefully and not waste it. When we conserve energy, fossil fuels last longer. Everyone can help, every day.</p>
+
+  <div class="widget-card" id="habitCard">
+    <div class="widget-label">Sort it</div>
+    <div class="widget-title">Does it save energy or waste energy?</div>
+    <p class="widget-hint">Read the card, then tap the group it belongs to.</p>
+    <div id="habitSorter"></div>
+  </div>
+
+  <div class="takeaway">
+    <div class="takeaway-label">Remember</div>
+    Fossil fuels will run out one day. We should <strong>conserve energy</strong>: switch off appliances that are not in use, use a fan instead of the air conditioner, and walk, cycle or take public transport.
+  </div>
+  <div class="quick-check" data-quick-check="saving-energy"></div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="lesson-section" id="check" data-section data-nav="Check yourself">
+  <div class="section-kicker"><span class="section-kicker-number">8</span> Mixed practice</div>
+  <h2>Check yourself</h2>
+  <p class="prose">Eight questions on everything in this lesson. Read each one carefully and look out for the key words.</p>
+  <div class="widget-card" id="quizWidget">
+    <div id="quizItems"></div>
+    <div class="quiz-score" id="quizScore" aria-live="polite"></div>
+  </div>
+</section>
+
+</main>
+
+<footer class="page-footer">
+  <p>Polymath Learning Centre · polymathlc.com.sg · <span id="appVersion">v1.0.0</span></p>
+  <p><a href="../../">All Science concept apps</a></p>
+</footer>
+<script>
+(function () {
+  'use strict';
+
+  var SLUG = 'energy-conversion';
+  var STORAGE_KEY = 'polymath_concept_p6_energy-conversion';
+  var SECTION_IDS = ['energy-and-sun', 'forms', 'conversion', 'up-and-down', 'not-lost', 'useful-wasted', 'saving-energy', 'check'];
+
+  var ConceptApp = window.ConceptApp = {
+    slug: SLUG,
+    version: 'v1.0.0',
+    sections: SECTION_IDS.slice(),
+    startErrors: [],
+    models: {},
+    widgets: {}
+  };
+
+  function startWidget(widgetName, startFunction) {
+    try {
+      startFunction();
+    } catch (error) {
+      ConceptApp.startErrors.push({ widget: widgetName, message: String(error && error.message ? error.message : error) });
+    }
+  }
+
+  function byId(elementId) { return document.getElementById(elementId); }
+
+  function createElement(tagName, className, textContent) {
+    var element = document.createElement(tagName);
+    if (className) { element.className = className; }
+    if (textContent !== undefined && textContent !== null) { element.textContent = textContent; }
+    return element;
+  }
+
+  function escapeText(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function shuffleList(list) {
+    var copy = list.slice();
+    for (var index = copy.length - 1; index > 0; index--) {
+      var swapIndex = Math.floor(Math.random() * (index + 1));
+      var held = copy[index]; copy[index] = copy[swapIndex]; copy[swapIndex] = held;
+    }
+    return copy;
+  }
+
+  function roundTo(value, places) { var factor = Math.pow(10, places); return Math.round(value * factor) / factor; }
+
+  var prefersReducedMotion = false;
+  try { prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (error) { prefersReducedMotion = false; }
+
+  var nextFrame = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : function (callback) { return window.setTimeout(function () { callback(Date.now()); }, 16); };
+
+  /* ------------------------------------------------------------------
+     Saved progress
+     ------------------------------------------------------------------ */
+  var savedState = { done: {}, trails: {}, chains: {}, appliances: {}, coaster: {}, quizBest: 0 };
+
+  function loadSavedState() {
+    try {
+      var rawText = window.localStorage.getItem(STORAGE_KEY);
+      if (!rawText) { return; }
+      var parsed = JSON.parse(rawText);
+      if (!parsed || typeof parsed !== 'object') { return; }
+      ['done', 'trails', 'chains', 'appliances', 'coaster'].forEach(function (key) {
+        if (parsed[key] && typeof parsed[key] === 'object') { savedState[key] = parsed[key]; }
+      });
+      if (typeof parsed.quizBest === 'number') { savedState.quizBest = parsed.quizBest; }
+    } catch (error) { /* storage is unavailable: carry on without saving */ }
+  }
+
+  function saveState() {
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState)); } catch (error) { /* ignore */ }
+  }
+
+  function markSectionDone(sectionId) {
+    if (savedState.done[sectionId]) { return; }
+    savedState.done[sectionId] = true;
+    saveState();
+    updateNavigation();
+  }
+
+  /* ------------------------------------------------------------------
+     Section navigation
+     ------------------------------------------------------------------ */
+  var navigationChips = {};
+
+  function buildNavigation() {
+    var navigation = byId('sectionNav');
+    SECTION_IDS.forEach(function (sectionId, index) {
+      var section = byId(sectionId);
+      var chip = createElement('a', 'nav-chip');
+      chip.href = '#' + sectionId;
+      var number = createElement('span', 'nav-chip-number', String(index + 1));
+      chip.appendChild(number);
+      chip.appendChild(createElement('span', '', section ? section.getAttribute('data-nav') : sectionId));
+      navigation.appendChild(chip);
+      navigationChips[sectionId] = { chip: chip, number: number, index: index };
+    });
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) { return; }
+          SECTION_IDS.forEach(function (sectionId) {
+            navigationChips[sectionId].chip.classList.toggle('is-current', sectionId === entry.target.id);
+          });
+          var currentChip = navigationChips[entry.target.id].chip;
+          var strip = currentChip.parentNode;
+          if (strip && strip.scrollTo && strip.scrollWidth > strip.clientWidth) {
+            strip.scrollTo({ left: Math.max(0, currentChip.offsetLeft - 40), behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+          }
+        });
+      }, { rootMargin: '-30% 0px -60% 0px' });
+      SECTION_IDS.forEach(function (sectionId) { if (byId(sectionId)) { observer.observe(byId(sectionId)); } });
+    }
+    updateNavigation();
+  }
+
+  function updateNavigation() {
+    var doneCount = 0;
+    SECTION_IDS.forEach(function (sectionId) {
+      var entry = navigationChips[sectionId];
+      if (!entry) { return; }
+      var isDone = !!savedState.done[sectionId];
+      if (isDone) { doneCount++; }
+      entry.chip.classList.toggle('is-done', isDone);
+      entry.number.textContent = isDone ? '✓' : String(entry.index + 1);
+      entry.chip.setAttribute('aria-label', (entry.index + 1) + '. ' + entry.chip.lastChild.textContent + (isDone ? ' (done)' : ''));
+    });
+    var fill = byId('progressFill');
+    if (fill) { fill.style.width = Math.round(doneCount / SECTION_IDS.length * 100) + '%'; }
+  }
+
+  /* ------------------------------------------------------------------
+     Forms of energy
+     ------------------------------------------------------------------ */
+  var FORMS = {
+    kinetic: 'Kinetic energy',
+    gravitational: 'Gravitational potential energy',
+    elastic: 'Elastic potential energy',
+    chemical: 'Chemical potential energy',
+    light: 'Light energy',
+    heat: 'Heat energy',
+    sound: 'Sound energy',
+    electrical: 'Electrical energy'
+  };
+  var FORM_ORDER = ['kinetic', 'gravitational', 'elastic', 'chemical', 'light', 'heat', 'sound', 'electrical'];
+
+  function formLabel(formId, lowerCase) {
+    var name = FORMS[formId] || formId;
+    return lowerCase ? name.charAt(0).toLowerCase() + name.slice(1) : name;
+  }
+
+  /* ------------------------------------------------------------------
+     Small pictures (each fits a 200 by 130 box)
+     ------------------------------------------------------------------ */
+  function sunMarkup(centreX, centreY, radius) {
+    var rays = '';
+    for (var rayIndex = 0; rayIndex < 8; rayIndex++) {
+      var angle = rayIndex * Math.PI / 4;
+      rays += '<line x1="' + roundTo(centreX + Math.cos(angle) * (radius + 4), 1) + '" y1="' + roundTo(centreY + Math.sin(angle) * (radius + 4), 1) +
+        '" x2="' + roundTo(centreX + Math.cos(angle) * (radius + 11), 1) + '" y2="' + roundTo(centreY + Math.sin(angle) * (radius + 11), 1) + '"/>';
+    }
+    return '<g stroke="#F9A825" stroke-width="3" stroke-linecap="round">' + rays + '</g><circle cx="' + centreX + '" cy="' + centreY + '" r="' + radius + '" fill="#FFCA28" stroke="#F9A825" stroke-width="1.5"/>';
+  }
+
+  function bladesMarkup(centreX, centreY, bladeMarkup, startAngle) {
+    var markup = '<g transform="translate(' + centreX + ' ' + centreY + ')">';
+    for (var bladeIndex = 0; bladeIndex < 3; bladeIndex++) {
+      markup += '<g transform="rotate(' + (startAngle + bladeIndex * 120) + ')">' + bladeMarkup + '</g>';
+    }
+    return markup + '</g>';
+  }
+
+  var PICTURES = {
+    torch: { label: 'A torch with a battery inside. Its bulb gives out light.', markup:
+      '<polygon points="150,40 198,14 198,116 150,90" fill="#FFF59D" opacity="0.8"/>' +
+      '<rect x="20" y="48" width="100" height="34" rx="8" fill="#90A4AE"/>' +
+      '<polygon points="118,48 150,34 150,96 118,82" fill="#607D8B"/>' +
+      '<ellipse cx="150" cy="65" rx="5" ry="31" fill="#FFF9C4" stroke="#F9A825" stroke-width="1.5"/>' +
+      '<rect x="32" y="55" width="66" height="20" rx="3" fill="#FFB74D" stroke="#E65100" stroke-width="1.2"/>' +
+      '<rect x="98" y="60" width="5" height="10" fill="#E65100"/>' +
+      '<path d="M84 65h8M88 61v8M40 65h8" stroke="#5D2A00" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<rect x="60" y="42" width="22" height="7" rx="3" fill="#37474F"/>' },
+    kettle: { label: 'An electric kettle with steam coming from its spout.', markup:
+      '<path d="M40 30q-6-7 0-14M51 27q-6-7 0-14" stroke="#90A4AE" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M134 54Q170 58 162 92Q158 102 138 98" fill="none" stroke="#455A64" stroke-width="7" stroke-linecap="round"/>' +
+      '<path d="M71 54L46 40L51 33L73 44Z" fill="#B0BEC5" stroke="#607D8B" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M62 108L70 44Q100 34 130 44L138 108Z" fill="#B0BEC5" stroke="#607D8B" stroke-width="2" stroke-linejoin="round"/>' +
+      '<rect x="92" y="29" width="16" height="9" rx="3" fill="#455A64"/>' +
+      '<rect x="94" y="62" width="12" height="32" rx="4" fill="#E3F2FD" stroke="#607D8B" stroke-width="1.2"/>' +
+      '<rect x="95" y="76" width="10" height="17" rx="3" fill="#64B5F6"/>' +
+      '<rect x="56" y="108" width="88" height="9" rx="3" fill="#455A64"/>' +
+      '<path d="M144 113h28q8 0 8-8v-6" stroke="#455A64" stroke-width="2.5" fill="none" stroke-linecap="round"/>' },
+    catapult: { label: 'A catapult. Its rubber band is stretched back, holding a stone.', markup:
+      '<path d="M40 42L152 70M78 42L152 70" stroke="#E53935" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M59 122V84M59 84L40 42M59 84L78 42" stroke="#8D6E63" stroke-width="9" stroke-linecap="round" fill="none"/>' +
+      '<path d="M146 60q14 10 0 20" fill="none" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle cx="160" cy="70" r="10" fill="#78909C" stroke="#455A64" stroke-width="1.5"/>' },
+    candle: { label: 'A burning candle.', markup:
+      '<circle cx="100" cy="34" r="30" fill="#FFF59D" opacity="0.55"/>' +
+      '<ellipse cx="100" cy="116" rx="46" ry="8" fill="#B0BEC5"/>' +
+      '<rect x="84" y="56" width="32" height="60" rx="4" fill="#FFF3E0" stroke="#FFB74D" stroke-width="2"/>' +
+      '<path d="M100 56V44" stroke="#5D4037" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<path d="M100 12Q115 33 100 49Q85 33 100 12Z" fill="#FFA000"/>' +
+      '<path d="M100 28Q107 38 100 47Q93 38 100 28Z" fill="#FFF176"/>' },
+    solar: { label: 'The Sun shines on a solar cell that is joined by wires to a small fan.', markup:
+      sunMarkup(28, 26, 11) +
+      '<path d="M40 40L52 56M50 34L64 54" stroke="#F9A825" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>' +
+      '<polygon points="18,98 86,98 98,62 30,62" fill="#3949AB" stroke="#1A237E" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M24 80h68M41 98l12-36M63 98l12-36" stroke="#9FA8DA" stroke-width="1.5"/>' +
+      '<path d="M52 98v16M38 114h28" stroke="#607D8B" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M86 96Q112 122 146 112" stroke="#37474F" stroke-width="2.5" fill="none"/>' +
+      '<path d="M152 114V62" stroke="#607D8B" stroke-width="5" stroke-linecap="round"/>' +
+      '<rect x="132" y="112" width="40" height="7" rx="3" fill="#607D8B"/>' +
+      bladesMarkup(152, 56, '<ellipse cx="0" cy="-17" rx="8" ry="17" fill="#90CAF9" stroke="#1E88E5" stroke-width="1.5"/>', 15) +
+      '<circle cx="152" cy="56" r="5" fill="#1E88E5"/>' +
+      '<path d="M178 30q10 10 10 24M122 84q-10-8-12-22" stroke="#90A4AE" stroke-width="2" fill="none" stroke-linecap="round"/>' },
+    turbine: { label: 'A wind turbine. Wind blows on its blades.', markup:
+      '<path d="M10 34q10-8 20 0t20 0M16 54q10-8 20 0t20 0M8 74q10-8 20 0t20 0" stroke="#64B5F6" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M10 121H190" stroke="#A5D6A7" stroke-width="5" stroke-linecap="round"/>' +
+      '<polygon points="125,120 135,120 132,50 128,50" fill="#B0BEC5" stroke="#78909C" stroke-width="1.2"/>' +
+      bladesMarkup(130, 48, '<path d="M0 0L6-40Q0-48-6-40Z" fill="#ECEFF1" stroke="#78909C" stroke-width="1.5" stroke-linejoin="round"/>', 20) +
+      '<circle cx="130" cy="48" r="5" fill="#607D8B"/>' },
+    dam: { label: 'A hydroelectric dam. Water is held high behind the dam and flows down a pipe to a turbine.', markup:
+      '<rect x="6" y="36" width="94" height="82" fill="#90CAF9"/>' +
+      '<path d="M6 36h94" stroke="#42A5F5" stroke-width="2"/>' +
+      '<rect x="150" y="108" width="46" height="10" fill="#90CAF9"/>' +
+      '<polygon points="96,26 114,26 142,118 96,118" fill="#B0BEC5" stroke="#607D8B" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M98 82L152 104" stroke="#1E88E5" stroke-width="7" stroke-linecap="round"/>' +
+      '<rect x="146" y="88" width="34" height="28" fill="#ECEFF1" stroke="#607D8B" stroke-width="2"/>' +
+      '<circle cx="163" cy="103" r="9" fill="#FFFFFF" stroke="#455A64" stroke-width="2"/>' +
+      '<path d="M163 94v18M154 103h18M157 97l12 12M169 97l-12 12" stroke="#455A64" stroke-width="1.5"/>' +
+      '<path d="M165 62l-9 14h7l-3 11 10-15h-7z" fill="#FFCA28" stroke="#F9A825" stroke-width="1"/>' +
+      '<path d="M4 119H196" stroke="#8D6E63" stroke-width="4" stroke-linecap="round"/>' },
+    runner: { label: 'A child running.', markup:
+      '<path d="M26 48h26M16 66h30M28 84h22" stroke="#B0BEC5" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M40 121H180" stroke="#BCAAA4" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M100 76L84 96L62 96" stroke="#F4B183" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+      '<path d="M100 76L120 92L112 116" stroke="#F4B183" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+      '<path d="M108 46L90 52L82 66" stroke="#F4B183" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+      '<path d="M111 42L100 76" stroke="#1E88E5" stroke-width="13" stroke-linecap="round"/>' +
+      '<path d="M110 48L128 58L140 48" stroke="#F4B183" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+      '<circle cx="118" cy="24" r="11" fill="#F4B183" stroke="#C97B4A" stroke-width="1.5"/>' +
+      '<path d="M108 20q8-12 20-4" stroke="#4E342E" stroke-width="5" fill="none" stroke-linecap="round"/>' },
+    plant: { label: 'A green plant in a pot. Sunlight falls on its leaves.', markup:
+      sunMarkup(30, 28, 12) +
+      '<path d="M46 40L70 52M50 30L88 36" stroke="#F9A825" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>' +
+      '<path d="M108 98V40" stroke="#558B2F" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M108 76Q80 72 68 50Q98 50 108 76Z" fill="#7CB342" stroke="#558B2F" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M108 64Q136 60 148 38Q118 38 108 64Z" fill="#8BC34A" stroke="#558B2F" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M108 42Q96 28 108 12Q120 28 108 42Z" fill="#9CCC65" stroke="#558B2F" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<polygon points="86,96 130,96 124,122 92,122" fill="#D7896B" stroke="#A1543A" stroke-width="2" stroke-linejoin="round"/>' },
+    car: { label: 'A car moving along a road.', markup:
+      '<path d="M6 66h18M2 82h20" stroke="#B0BEC5" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M10 113H190" stroke="#90A4AE" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M32 98V80Q32 72 40 70L64 66L80 46Q84 42 92 42H126Q134 42 138 48L150 66L166 70Q174 72 174 80V98Z" fill="#EF5350" stroke="#B71C1C" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M86 50H104V66H72Z" fill="#E3F2FD"/><path d="M110 50H128L140 66H110Z" fill="#E3F2FD"/>' +
+      '<circle cx="66" cy="99" r="13" fill="#37474F"/><circle cx="66" cy="99" r="5" fill="#B0BEC5"/>' +
+      '<circle cx="142" cy="99" r="13" fill="#37474F"/><circle cx="142" cy="99" r="5" fill="#B0BEC5"/>' },
+    lamp: { label: 'A table lamp that is switched on.', markup:
+      '<circle cx="100" cy="56" r="50" fill="#FFF59D" opacity="0.5"/>' +
+      '<path d="M100 64V106" stroke="#607D8B" stroke-width="5" stroke-linecap="round"/>' +
+      '<rect x="74" y="106" width="52" height="9" rx="4" fill="#607D8B"/>' +
+      '<polygon points="68,66 132,66 118,22 82,22" fill="#FFCA28" stroke="#F9A825" stroke-width="2" stroke-linejoin="round"/>' },
+    fan: { label: 'An electric fan.', markup:
+      '<rect x="72" y="113" width="56" height="8" rx="4" fill="#607D8B"/>' +
+      '<path d="M100 113V86" stroke="#607D8B" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="100" cy="50" r="40" fill="#FFFFFF" stroke="#90A4AE" stroke-width="3"/>' +
+      bladesMarkup(100, 50, '<ellipse cx="0" cy="-18" rx="10" ry="17" fill="#90CAF9" stroke="#1E88E5" stroke-width="1.5"/>', 10) +
+      '<circle cx="100" cy="50" r="6" fill="#1E88E5"/>' +
+      '<path d="M150 30q10 20 0 40M162 22q14 28 0 56" stroke="#B0BEC5" stroke-width="2.5" fill="none" stroke-linecap="round"/>' },
+    radio: { label: 'A radio playing music.', markup:
+      '<path d="M62 44L118 12" stroke="#607D8B" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect x="30" y="44" width="128" height="72" rx="10" fill="#B0BEC5" stroke="#607D8B" stroke-width="2"/>' +
+      '<circle cx="70" cy="80" r="25" fill="#455A64"/><circle cx="70" cy="80" r="9" fill="#78909C"/>' +
+      '<rect x="108" y="58" width="38" height="15" rx="3" fill="#FFF8E1" stroke="#607D8B" stroke-width="1.5"/>' +
+      '<path d="M120 58v15" stroke="#E53935" stroke-width="2"/>' +
+      '<circle cx="116" cy="96" r="7" fill="#455A64"/><circle cx="138" cy="96" r="7" fill="#455A64"/>' +
+      '<path d="M168 64q9 16 0 32M179 54q15 26 0 52" stroke="#EC407A" stroke-width="3" fill="none" stroke-linecap="round"/>' },
+    television: { label: 'A television that is switched on.', markup:
+      '<rect x="30" y="14" width="140" height="90" rx="8" fill="#37474F"/>' +
+      '<rect x="38" y="22" width="124" height="74" rx="3" fill="#BBDEFB"/>' +
+      '<path d="M38 96L76 56L98 78L122 48L162 96Z" fill="#81C784"/>' +
+      '<circle cx="140" cy="38" r="8" fill="#FFCA28"/>' +
+      '<path d="M100 104V113" stroke="#37474F" stroke-width="7"/>' +
+      '<rect x="68" y="113" width="64" height="7" rx="3" fill="#37474F"/>' }
+  };
+
+  function drawPicture(svgElement, pictureName) {
+    var picture = PICTURES[pictureName];
+    svgElement.innerHTML = picture ? picture.markup : '';
+    if (picture) { svgElement.setAttribute('aria-label', picture.label); }
+  }
+
+  function pictureSvg(pictureName) {
+    var picture = PICTURES[pictureName];
+    return '<svg viewBox="0 0 200 130" role="img" aria-label="' + escapeText(picture.label) + '">' + picture.markup + '</svg>';
+  }
+
+  /* ------------------------------------------------------------------
+     Questions with instant feedback
+     question = { text, options: [..], answer: index, explain, hints: { index: text } }
+     ------------------------------------------------------------------ */
+  var TICK_ICON = '<svg class="feedback-icon is-good" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 13.5l5.5 5.5L21 8"/></svg>';
+  var CROSS_ICON = '<svg class="feedback-icon is-bad" viewBox="0 0 26 26" aria-hidden="true"><path d="M7 7l12 12M19 7L7 19"/></svg>';
+
+  function buildQuestion(container, question, settings) {
+    settings = settings || {};
+    var state = { answered: false, firstTry: true, attempts: 0 };
+    if (settings.label) { container.appendChild(createElement('div', 'question-label', settings.label)); }
+    container.appendChild(createElement('p', 'question-text', question.text));
+    var optionList = createElement('div', 'option-list');
+    optionList.setAttribute('role', 'group');
+    optionList.setAttribute('aria-label', 'Answer choices');
+    var feedback = createElement('div', 'question-feedback');
+    feedback.setAttribute('aria-live', 'polite');
+    feedback.hidden = true;
+    var optionButtons = question.options.map(function (optionText, optionIndex) {
+      var button = createElement('button', 'option-button');
+      button.type = 'button';
+      button.appendChild(createElement('span', 'option-letter', String.fromCharCode(65 + optionIndex)));
+      button.appendChild(createElement('span', '', optionText));
+      button.addEventListener('click', function () {
+        if (state.answered || button.disabled) { return; }
+        state.attempts++;
+        var isCorrect = optionIndex === question.answer;
+        feedback.hidden = false;
+        feedback.className = 'question-feedback ' + (isCorrect ? 'is-good' : 'is-bad');
+        if (isCorrect) {
+          state.answered = true;
+          button.classList.add('is-correct');
+          optionButtons.forEach(function (otherButton) {
+            otherButton.disabled = true;
+            if (otherButton !== button) { otherButton.classList.add('is-faded'); }
+          });
+          feedback.innerHTML = TICK_ICON + '<div><strong>' + (state.firstTry ? 'Correct!' : 'Yes, that is it.') + '</strong> ' + escapeText(question.explain) + '</div>';
+          if (settings.onAnswered) { settings.onAnswered(state.firstTry); }
+        } else {
+          state.firstTry = false;
+          button.classList.add('is-wrong');
+          button.disabled = true;
+          var hintText = (question.hints && question.hints[optionIndex]) || 'Think again and try another answer.';
+          feedback.innerHTML = CROSS_ICON + '<div><strong>Not quite.</strong> ' + escapeText(hintText) + '</div>';
+        }
+      });
+      optionList.appendChild(button);
+      return button;
+    });
+    container.appendChild(optionList);
+    container.appendChild(feedback);
+    return state;
+  }
+
+  /* ------------------------------------------------------------------
+     A one-card-at-a-time sorter
+     config = { items: [{ text, bin, why }], bins: [{ id, title, rule, form }], hint, doneText }
+     ------------------------------------------------------------------ */
+  function buildSorter(container, config) {
+    var order = [];
+    var position = 0;
+    var mistakes = 0;
+    var prompt = createElement('div', 'sort-prompt');
+    var promptCount = createElement('div', 'sort-prompt-count');
+    var promptText = createElement('div', 'sort-prompt-text');
+    var againButton = createElement('button', 'btn btn-secondary btn-small', 'Sort again');
+    againButton.type = 'button';
+    prompt.appendChild(promptCount); prompt.appendChild(promptText); prompt.appendChild(againButton);
+    var binGrid = createElement('div', 'sort-bins');
+    var status = createElement('div', 'status-line');
+    status.setAttribute('aria-live', 'polite');
+    var binViews = {};
+    config.bins.forEach(function (bin) {
+      var button = createElement('button', 'sort-bin');
+      button.type = 'button';
+      var title = createElement('span', 'sort-bin-title');
+      if (bin.form) { title.setAttribute('data-form', bin.form); title.appendChild(createElement('span', 'form-dot')); }
+      title.appendChild(createElement('span', '', bin.title));
+      button.appendChild(title);
+      button.appendChild(createElement('span', 'sort-bin-rule', bin.rule));
+      var items = createElement('span', 'sort-bin-items');
+      button.appendChild(items);
+      button.addEventListener('click', function () { choose(bin.id); });
+      binGrid.appendChild(button);
+      binViews[bin.id] = { button: button, items: items, title: bin.title };
+    });
+    container.appendChild(prompt); container.appendChild(binGrid); container.appendChild(status);
+
+    function showCard() {
+      var finished = position >= order.length;
+      againButton.hidden = !finished;
+      config.bins.forEach(function (bin) { binViews[bin.id].button.disabled = finished; });
+      if (finished) {
+        promptCount.textContent = 'All ' + order.length + ' cards sorted';
+        promptText.textContent = mistakes === 0 ? 'Every card was right the first time. Well done!' : 'Well done! You can sort the cards again to practise.';
+        return;
+      }
+      promptCount.textContent = 'Card ' + (position + 1) + ' of ' + order.length;
+      promptText.textContent = order[position].text;
+    }
+
+    function choose(binId) {
+      if (position >= order.length) { return; }
+      var item = order[position];
+      var view = binViews[binId];
+      if (item.bin === binId) {
+        view.items.appendChild(createElement('span', 'sort-chip', item.text));
+        status.className = 'status-line is-good';
+        status.innerHTML = '<strong>Correct.</strong> ' + escapeText(item.why);
+        position++;
+        showCard();
+        if (position >= order.length) {
+          status.innerHTML += ' ' + escapeText(config.doneText || '');
+          if (config.onDone) { config.onDone(); }
+        }
+      } else {
+        mistakes++;
+        view.button.classList.remove('is-wrong');
+        void view.button.offsetWidth;
+        view.button.classList.add('is-wrong');
+        window.setTimeout(function () { view.button.classList.remove('is-wrong'); }, 600);
+        status.className = 'status-line is-bad';
+        status.innerHTML = '<strong>Not quite.</strong> ' + escapeText(config.hint);
+      }
+    }
+
+    function restart() {
+      order = shuffleList(config.items);
+      position = 0; mistakes = 0;
+      config.bins.forEach(function (bin) { binViews[bin.id].items.innerHTML = ''; });
+      status.className = 'status-line';
+      status.textContent = config.startText || 'Tap a group to sort the card.';
+      showCard();
+    }
+    againButton.addEventListener('click', restart);
+    restart();
+    return { restart: restart, answerFor: function () { return position < order.length ? order[position].bin : null; }, remaining: function () { return order.length - position; } };
+  }
+
+  function setEnergyBar(barElement, gravitational, kinetic, heat) {
+    var parts = barElement.children;
+    parts[0].style.width = roundTo(Math.max(0, gravitational) * 100, 2) + '%';
+    parts[1].style.width = roundTo(Math.max(0, kinetic) * 100, 2) + '%';
+    parts[2].style.width = roundTo(Math.max(0, heat) * 100, 2) + '%';
+  }
+
+  ConceptApp.shared = {
+    byId: byId, createElement: createElement, escapeText: escapeText, shuffleList: shuffleList, roundTo: roundTo,
+    startWidget: startWidget, markSectionDone: markSectionDone, savedState: savedState, saveState: saveState,
+    prefersReducedMotion: prefersReducedMotion, nextFrame: nextFrame, FORMS: FORMS, FORM_ORDER: FORM_ORDER, formLabel: formLabel,
+    drawPicture: drawPicture, pictureSvg: pictureSvg, sunMarkup: sunMarkup, buildQuestion: buildQuestion, buildSorter: buildSorter,
+    setEnergyBar: setEnergyBar
+  };
+
+  loadSavedState();
+  startWidget('navigation', buildNavigation);
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var ConceptApp = window.ConceptApp;
+  var shared = ConceptApp.shared;
+  var byId = shared.byId, createElement = shared.createElement, escapeText = shared.escapeText;
+
+  /* ------------------------------------------------------------------
+     Section 1: follow the energy back to the Sun
+     ------------------------------------------------------------------ */
+  var TRAILS = [
+    { id: 'runner', name: 'A girl running', picture: 'runner', steps: [
+      'A girl runs a race. She needs energy to move.',
+      'She gets her energy from the food she eats, such as rice.',
+      'The rice plant made that food using light energy.'
+    ], sun: 'The light energy came from the Sun.' },
+    { id: 'car', name: 'A moving car', picture: 'car', steps: [
+      'A car moves along the road. It needs energy to move.',
+      'It gets its energy from burning petrol. Petrol is made from oil, a fossil fuel.',
+      'Fossil fuels were formed from plants and animals that lived millions of years ago.',
+      'Those plants made food using light energy, and the animals fed on plants.'
+    ], sun: 'The light energy came from the Sun.' },
+    { id: 'turbine', name: 'A wind turbine', picture: 'turbine', steps: [
+      'A wind turbine spins and produces electrical energy.',
+      'Wind turns its blades. Wind is moving air.',
+      'The air moves because some places on Earth are heated more than others.'
+    ], sun: 'The heat came from the Sun.' },
+    { id: 'dam', name: 'A hydroelectric dam', picture: 'dam', steps: [
+      'A hydroelectric dam produces electrical energy.',
+      'Water rushing down from high behind the dam turns its turbines.',
+      'Rain filled the reservoir behind the dam.',
+      'Water on Earth gained heat and evaporated. The water vapour later condensed and fell as rain.'
+    ], sun: 'The heat came from the Sun.' }
+  ];
+
+  ConceptApp.models.trailLength = function (trailId) {
+    for (var index = 0; index < TRAILS.length; index++) { if (TRAILS[index].id === trailId) { return TRAILS[index].steps.length + 1; } }
+    return 0;
+  };
+
+  shared.startWidget('trail', function () {
+    var picker = byId('trailPicker');
+    var list = byId('trailList');
+    var nextButton = byId('trailNext');
+    var status = byId('trailStatus');
+    var current = 0;
+    var revealed = {};
+    var chips = [];
+    var LINK_ARROW = '<svg viewBox="0 0 16 22" aria-hidden="true"><path d="M8 20V3M2 9l6-6 6 6" fill="none" stroke="#767676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    TRAILS.forEach(function (trail, index) {
+      revealed[trail.id] = 1;
+      var chip = createElement('button', 'pick-chip');
+      chip.type = 'button';
+      chip.appendChild(createElement('span', 'pick-chip-mark', '✓'));
+      chip.appendChild(createElement('span', '', trail.name));
+      chip.addEventListener('click', function () { current = index; render(); });
+      picker.appendChild(chip);
+      chips.push(chip);
+    });
+
+    function countDone() {
+      return TRAILS.filter(function (trail) { return shared.savedState.trails[trail.id]; }).length;
+    }
+
+    function render() {
+      var trail = TRAILS[current];
+      var shown = revealed[trail.id];
+      var total = trail.steps.length + 1;
+      chips.forEach(function (chip, index) {
+        chip.setAttribute('aria-pressed', index === current ? 'true' : 'false');
+        chip.classList.toggle('is-done', !!shared.savedState.trails[TRAILS[index].id]);
+      });
+      var markup = '';
+      for (var index = 0; index < shown; index++) {
+        if (index > 0) { markup += '<div class="trail-link">' + LINK_ARROW + 'That energy came from</div>'; }
+        if (index < trail.steps.length) {
+          markup += '<div class="trail-card">' + (index === 0 ? shared.pictureSvg(trail.picture) : '') + '<span>' + escapeText(trail.steps[index]) + '</span></div>';
+        } else {
+          markup += '<div class="trail-card is-sun"><svg viewBox="0 0 60 60" aria-hidden="true">' + shared.sunMarkup(30, 30, 13) + '</svg><span>' + escapeText(trail.sun) + '</span></div>';
+        }
+      }
+      list.innerHTML = markup;
+      var complete = shown >= total;
+      nextButton.disabled = complete;
+      var doneCount = countDone();
+      if (complete) {
+        status.className = 'status-line is-good';
+        status.innerHTML = '<strong>This trail ends at the Sun.</strong> ' + (doneCount >= TRAILS.length ? 'All four trails end at the Sun. Energy from most of our energy resources comes, in some way, from the Sun.' : 'You have followed ' + doneCount + ' of ' + TRAILS.length + ' trails. Try another picture.');
+      } else {
+        status.className = 'status-line';
+        status.textContent = 'Step ' + shown + ' of ' + total + '. Keep asking where the energy came from.';
+      }
+    }
+
+    nextButton.addEventListener('click', function () {
+      var trail = TRAILS[current];
+      var total = trail.steps.length + 1;
+      if (revealed[trail.id] >= total) { return; }
+      revealed[trail.id]++;
+      if (revealed[trail.id] >= total && !shared.savedState.trails[trail.id]) {
+        shared.savedState.trails[trail.id] = true;
+        shared.saveState();
+      }
+      render();
+    });
+    render();
+    ConceptApp.widgets.trail = { trails: TRAILS };
+  });
+
+  /* ------------------------------------------------------------------
+     Section 2: storing potential energy
+     ------------------------------------------------------------------ */
+  function heightEnergy(heightMetres) { return Math.max(0, Math.min(1, heightMetres / 2)); }
+  function springEnergy(changeCentimetres) { return Math.min(1, (changeCentimetres * changeCentimetres) / 16); }
+  ConceptApp.models.heightEnergy = heightEnergy;
+  ConceptApp.models.springEnergy = springEnergy;
+
+  shared.startWidget('store', function () {
+    var heightSlider = byId('heightSlider');
+    var springSlider = byId('springSlider');
+    var GROUND = 170, METRE = 66;
+
+    function drawHeight() {
+      var heightMetres = Number(heightSlider.value) / 10;
+      var shelfY = GROUND - heightMetres * METRE;
+      var markup = '<line x1="60" y1="' + GROUND + '" x2="244" y2="' + GROUND + '" stroke="#8D6E63" stroke-width="4" stroke-linecap="round"/>';
+      markup += '<line x1="60" y1="' + GROUND + '" x2="60" y2="' + (GROUND - 2 * METRE - 6) + '" stroke="#90A4AE" stroke-width="3" stroke-linecap="round"/>';
+      for (var tick = 0; tick <= 4; tick++) {
+        var tickY = GROUND - tick * METRE / 2;
+        markup += '<line x1="52" y1="' + tickY + '" x2="60" y2="' + tickY + '" stroke="#90A4AE" stroke-width="2"/>';
+        markup += '<text class="store-label" x="46" y="' + (tickY + 4) + '" text-anchor="end">' + (tick / 2) + ' m</text>';
+      }
+      if (heightMetres > 0) {
+        markup += '<line x1="150" y1="' + GROUND + '" x2="150" y2="' + shelfY + '" stroke="#B0BEC5" stroke-width="5"/>';
+        markup += '<rect x="104" y="' + (shelfY - 3) + '" width="92" height="7" rx="3" fill="#78909C"/>';
+        markup += '<line x1="60" y1="' + shelfY + '" x2="104" y2="' + shelfY + '" stroke="#9575CD" stroke-width="1.5" stroke-dasharray="4 4"/>';
+      }
+      markup += '<circle cx="150" cy="' + (shelfY - (heightMetres > 0 ? 17 : 16)) + '" r="14" fill="#FFB74D" stroke="#E65100" stroke-width="2"/>';
+      byId('heightPicture').innerHTML = markup;
+      byId('heightValue').textContent = heightMetres.toFixed(1) + ' m';
+      byId('heightMeter').style.width = Math.round(heightEnergy(heightMetres) * 100) + '%';
+      byId('heightNote').textContent = heightMetres === 0
+        ? 'The ball is on the ground. It has no gravitational potential energy.'
+        : (heightMetres >= 2 ? 'This is the highest shelf, so the ball has the most gravitational potential energy.' : 'The higher the ball is above the ground, the more gravitational potential energy it has.');
+    }
+
+    function drawSpring() {
+      var change = Number(springSlider.value);
+      var NATURAL = 150, WALL = 36, MID = 96;
+      var endX = NATURAL + change * 14;
+      var coils = 9;
+      var points = WALL + ',' + MID + ' ' + (WALL + 8) + ',' + MID;
+      var span = endX - 16 - WALL;
+      for (var coil = 0; coil < coils; coil++) {
+        points += ' ' + shared.roundTo(WALL + 8 + span * (coil + 0.5) / coils, 1) + ',' + (MID + (coil % 2 === 0 ? -15 : 15));
+      }
+      points += ' ' + (endX - 8) + ',' + MID + ' ' + endX + ',' + MID;
+      var markup = '<line x1="20" y1="122" x2="240" y2="122" stroke="#8D6E63" stroke-width="4" stroke-linecap="round"/>';
+      markup += '<rect x="22" y="52" width="14" height="70" fill="#90A4AE"/>';
+      markup += '<line x1="' + NATURAL + '" y1="44" x2="' + NATURAL + '" y2="134" stroke="#26A69A" stroke-width="1.5" stroke-dasharray="4 4"/>';
+      markup += '<text class="store-label" x="' + NATURAL + '" y="152" text-anchor="middle">natural length</text>';
+      markup += '<polyline points="' + points + '" fill="none" stroke="#455A64" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+      markup += '<rect x="' + endX + '" y="76" width="40" height="44" rx="4" fill="#FFB74D" stroke="#E65100" stroke-width="2"/>';
+      if (change !== 0) {
+        var arrowY = 30, fromX = NATURAL + 20, toX = endX + 20;
+        var head = change > 0 ? -7 : 7;
+        markup += '<path d="M' + fromX + ' ' + arrowY + 'H' + toX + 'M' + (toX + head) + ' ' + (arrowY - 5) + 'L' + toX + ' ' + arrowY + 'L' + (toX + head) + ' ' + (arrowY + 5) + '" fill="none" stroke="#26A69A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+      }
+      byId('springPicture').innerHTML = markup;
+      var size = Math.abs(change);
+      byId('springValue').textContent = change === 0 ? 'natural length' : (change < 0 ? 'compressed by ' + size + ' cm' : 'stretched by ' + size + ' cm');
+      byId('springMeter').style.width = Math.round(springEnergy(change) * 100) + '%';
+      byId('springNote').textContent = change === 0
+        ? 'The spring is at its natural length. It has no elastic potential energy.'
+        : 'The spring is ' + (change < 0 ? 'compressed' : 'stretched') + ', so it has elastic potential energy. The more it is ' + (change < 0 ? 'compressed' : 'stretched') + ', the more it has.';
+    }
+
+    heightSlider.addEventListener('input', drawHeight);
+    springSlider.addEventListener('input', drawSpring);
+    drawHeight();
+    drawSpring();
+  });
+
+  shared.startWidget('form-sorter', function () {
+    ConceptApp.widgets.formSorter = shared.buildSorter(byId('formSorter'), {
+      bins: [
+        { id: 'kinetic', form: 'kinetic', title: 'Kinetic energy', rule: 'It is moving.' },
+        { id: 'gravitational', form: 'gravitational', title: 'Gravitational potential energy', rule: 'It is raised above the ground.' },
+        { id: 'elastic', form: 'elastic', title: 'Elastic potential energy', rule: 'It is stretched or compressed.' },
+        { id: 'chemical', form: 'chemical', title: 'Chemical potential energy', rule: 'It is food, a fuel or a battery.' }
+      ],
+      items: [
+        { text: 'A book resting on a high shelf', bin: 'gravitational', why: 'The book is raised above the ground, so it has gravitational potential energy.' },
+        { text: 'A stretched rubber band', bin: 'elastic', why: 'A stretched rubber band has elastic potential energy.' },
+        { text: 'A bowl of rice', bin: 'chemical', why: 'Food stores chemical potential energy.' },
+        { text: 'A ball rolling along the floor', bin: 'kinetic', why: 'The ball is moving, so it has kinetic energy.' },
+        { text: 'A new battery', bin: 'chemical', why: 'A battery stores chemical potential energy.' },
+        { text: 'A compressed spring inside a toy', bin: 'elastic', why: 'A compressed spring has elastic potential energy.' },
+        { text: 'A coconut hanging high on a tree', bin: 'gravitational', why: 'The coconut is high above the ground, so it has gravitational potential energy.' },
+        { text: 'Petrol in the tank of a parked car', bin: 'chemical', why: 'Petrol is a fuel. Fuels store chemical potential energy.' },
+        { text: 'A toy car moving along the floor', bin: 'kinetic', why: 'The toy car is moving, so it has kinetic energy.' },
+        { text: 'Water held high behind a dam', bin: 'gravitational', why: 'The water is held high above the ground, so it has gravitational potential energy.' }
+      ],
+      hint: 'Ask yourself: Is it moving? Is it raised above the ground? Is it stretched or compressed? Or is it food, a fuel or a battery?',
+      startText: 'Tap the form of energy that fits the card.',
+      doneText: 'You can name the form of energy in all ten.'
+    });
+  });
+
+  /* ------------------------------------------------------------------
+     Section 3: energy chain builder
+     Each step lists the form(s) of energy at that point of the chain.
+     ------------------------------------------------------------------ */
+  var DEVICES = [
+    { id: 'torch', name: 'Torch', picture: 'torch', example: true, steps: [
+      { forms: ['chemical'], where: 'stored in the battery' },
+      { forms: ['electrical'], where: 'flowing in the circuit' },
+      { forms: ['light', 'heat'], where: 'given out by the bulb' }
+    ], explain: 'The chemical potential energy in the battery is converted to electrical energy. The bulb converts the electrical energy to light energy and heat energy.' },
+    { id: 'kettle', name: 'Electric kettle', picture: 'kettle', steps: [
+      { forms: ['electrical'], where: 'from the power socket' },
+      { forms: ['heat'], where: 'heats the water' }
+    ], explain: 'An electric kettle converts electrical energy to heat energy. The heat energy makes the water hotter.' },
+    { id: 'catapult', name: 'Catapult', picture: 'catapult', steps: [
+      { forms: ['elastic'], where: 'in the stretched rubber band' },
+      { forms: ['kinetic'], where: 'of the flying stone' }
+    ], explain: 'The stretched rubber band has elastic potential energy. When it is released, this is converted to the kinetic energy of the stone.' },
+    { id: 'candle', name: 'Burning candle', picture: 'candle', steps: [
+      { forms: ['chemical'], where: 'stored in the wax' },
+      { forms: ['light', 'heat'], where: 'given out by the flame' }
+    ], explain: 'Wax is a fuel. When it burns, its chemical potential energy is converted to light energy and heat energy.' },
+    { id: 'solar', name: 'Solar-powered fan', picture: 'solar', steps: [
+      { forms: ['light'], where: 'from the Sun' },
+      { forms: ['electrical'], where: 'from the solar cell' },
+      { forms: ['kinetic'], where: 'of the spinning fan blades' }
+    ], explain: 'The solar cell converts light energy from the Sun to electrical energy. The fan converts the electrical energy to the kinetic energy of its blades.' },
+    { id: 'turbine', name: 'Wind turbine', picture: 'turbine', steps: [
+      { forms: ['kinetic'], where: 'of the wind (moving air)' },
+      { forms: ['kinetic'], where: 'of the spinning blades' },
+      { forms: ['electrical'], where: 'supplied to homes' }
+    ], explain: 'The kinetic energy of the wind is converted to the kinetic energy of the spinning blades. This is then converted to electrical energy.' },
+    { id: 'dam', name: 'Hydroelectric dam', picture: 'dam', steps: [
+      { forms: ['gravitational'], where: 'of the water held high behind the dam' },
+      { forms: ['kinetic'], where: 'of the falling water' },
+      { forms: ['kinetic'], where: 'of the spinning turbine' },
+      { forms: ['electrical'], where: 'supplied to homes' }
+    ], explain: 'Water held high behind the dam has gravitational potential energy. As the water falls, this is converted to kinetic energy. The moving water turns the turbine, and the kinetic energy of the turbine is converted to electrical energy.' },
+    { id: 'runner', name: 'Running child', picture: 'runner', steps: [
+      { forms: ['chemical'], where: 'stored in the food the child ate' },
+      { forms: ['kinetic', 'heat'], where: 'the child moves and the body gets warm' }
+    ], explain: 'The chemical potential energy in the food is converted to kinetic energy as the child runs. Some is converted to heat energy, so the body gets warm.' },
+    { id: 'plant', name: 'Green plant', picture: 'plant', steps: [
+      { forms: ['light'], where: 'from the Sun' },
+      { forms: ['chemical'], where: 'stored in the food the plant makes' }
+    ], explain: 'A green plant converts light energy from the Sun to chemical potential energy, which is stored in the food it makes.' }
+  ];
+
+  function findDevice(deviceId) {
+    for (var index = 0; index < DEVICES.length; index++) { if (DEVICES[index].id === deviceId) { return DEVICES[index]; } }
+    return null;
+  }
+
+  /* Does this form fit the step, given the forms already placed in that step? */
+  function formFitsStep(step, placedForms, formId) {
+    var remaining = step.forms.slice();
+    placedForms.forEach(function (placed) {
+      var foundAt = remaining.indexOf(placed);
+      if (foundAt >= 0) { remaining.splice(foundAt, 1); }
+    });
+    return remaining.indexOf(formId) >= 0;
+  }
+
+  function chainText(deviceId) {
+    var device = findDevice(deviceId);
+    if (!device) { return ''; }
+    return device.steps.map(function (step) {
+      return step.forms.map(function (formId) { return shared.formLabel(formId, true); }).join(' + ');
+    }).join(' → ');
+  }
+  ConceptApp.models.formFitsStep = formFitsStep;
+  ConceptApp.models.chainText = chainText;
+  ConceptApp.models.devices = function () { return DEVICES.map(function (device) { return device.id; }); };
+
+  shared.startWidget('chain-builder', function () {
+    var tabs = byId('chainTabs');
+    var row = byId('chainRow');
+    var tray = byId('chainTray');
+    var status = byId('chainStatus');
+    var ARROW = '<svg viewBox="0 0 26 20" aria-hidden="true"><path d="M2 10h20M15 3l7 7-7 7" fill="none" stroke="#4F4F4F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var current = 0;
+    var placed = {};      /* device id -> list (per step) of lists (per slot) of form ids or null */
+    var active = null;    /* { step, slot } */
+    var tabButtons = [];
+    var trayButtons = {};
+
+    function isSolved(device) { return !!device.example || !!shared.savedState.chains[device.id]; }
+
+    DEVICES.forEach(function (device, index) {
+      placed[device.id] = device.steps.map(function (step) {
+        return step.forms.map(function (formId) { return isSolved(device) ? formId : null; });
+      });
+      var button = createElement('button', 'pick-chip');
+      button.type = 'button';
+      button.appendChild(createElement('span', 'pick-chip-mark', '✓'));
+      button.appendChild(createElement('span', '', device.name));
+      button.addEventListener('click', function () { current = index; active = null; render(); showStartStatus(); });
+      tabs.appendChild(button);
+      tabButtons.push(button);
+    });
+
+    shared.FORM_ORDER.forEach(function (formId) {
+      var button = createElement('button', 'form-chip');
+      button.type = 'button';
+      button.setAttribute('data-form', formId);
+      button.appendChild(createElement('span', 'form-dot'));
+      button.appendChild(createElement('span', '', shared.FORMS[formId]));
+      button.addEventListener('click', function () { place(formId); });
+      tray.appendChild(button);
+      trayButtons[formId] = button;
+    });
+
+    function firstEmpty(device) {
+      var slots = placed[device.id];
+      for (var stepIndex = 0; stepIndex < slots.length; stepIndex++) {
+        for (var slotIndex = 0; slotIndex < slots[stepIndex].length; slotIndex++) {
+          if (!slots[stepIndex][slotIndex]) { return { step: stepIndex, slot: slotIndex }; }
+        }
+      }
+      return null;
+    }
+
+    function render() {
+      var device = DEVICES[current];
+      var slots = placed[device.id];
+      if (!active || slots[active.step][active.slot]) { active = firstEmpty(device); }
+      shared.drawPicture(byId('chainPicture'), device.picture);
+      byId('chainName').textContent = device.name;
+      tabButtons.forEach(function (button, index) {
+        button.setAttribute('aria-pressed', index === current ? 'true' : 'false');
+        button.classList.toggle('is-done', isSolved(DEVICES[index]));
+      });
+      row.innerHTML = '';
+      device.steps.forEach(function (step, stepIndex) {
+        if (stepIndex > 0) {
+          var arrow = createElement('div', 'chain-arrow');
+          arrow.innerHTML = ARROW;
+          row.appendChild(arrow);
+        }
+        var stepBox = createElement('div', 'chain-step');
+        var slotBox = createElement('div', 'chain-slots');
+        step.forms.forEach(function (unused, slotIndex) {
+          if (slotIndex > 0) { slotBox.appendChild(createElement('div', 'chain-plus', '+')); }
+          var value = slots[stepIndex][slotIndex];
+          var slot = createElement('button', 'chain-slot');
+          slot.type = 'button';
+          if (value) {
+            slot.classList.add('is-filled');
+            slot.setAttribute('data-form', value);
+            slot.appendChild(createElement('span', 'form-dot'));
+            slot.appendChild(createElement('span', '', shared.FORMS[value]));
+            slot.setAttribute('aria-label', shared.FORMS[value] + ', ' + step.where);
+            slot.setAttribute('aria-disabled', 'true');
+          } else {
+            var isActive = active && active.step === stepIndex && active.slot === slotIndex;
+            if (isActive) { slot.classList.add('is-active'); }
+            slot.textContent = isActive ? 'Which form?' : 'Tap to choose';
+            slot.setAttribute('aria-label', 'Empty box: energy ' + step.where + (isActive ? ' (selected)' : ''));
+            slot.addEventListener('click', function () { active = { step: stepIndex, slot: slotIndex }; render(); });
+          }
+          slot.setAttribute('data-step', stepIndex);
+          slot.setAttribute('data-slot', slotIndex);
+          slotBox.appendChild(slot);
+        });
+        stepBox.appendChild(slotBox);
+        stepBox.appendChild(createElement('div', 'chain-where', step.where));
+        row.appendChild(stepBox);
+      });
+      var complete = !firstEmpty(device);
+      tray.hidden = complete;
+    }
+
+    function showStartStatus() {
+      var device = DEVICES[current];
+      if (!firstEmpty(device)) {
+        status.className = 'status-line is-good';
+        status.innerHTML = '<strong>' + escapeText(device.name) + (device.example ? ' (worked example).' : '.') + '</strong> ' + escapeText(device.explain);
+      } else {
+        status.className = 'status-line';
+        status.textContent = 'Read the label under the highlighted box, then tap the form of energy that belongs there.';
+      }
+    }
+
+    function place(formId) {
+      var device = DEVICES[current];
+      if (!active) { return; }
+      var slots = placed[device.id];
+      var step = device.steps[active.step];
+      var already = slots[active.step].filter(function (value) { return !!value; });
+      if (formFitsStep(step, already, formId)) {
+        slots[active.step][active.slot] = formId;
+        active = null;
+        if (!firstEmpty(device)) {
+          shared.savedState.chains[device.id] = true;
+          shared.saveState();
+          render();
+          var solvedCount = DEVICES.filter(isSolved).length;
+          status.className = 'status-line is-good';
+          status.innerHTML = '<strong>Chain complete.</strong> ' + escapeText(device.explain) + (solvedCount >= DEVICES.length ? ' You have built every chain!' : '');
+        } else {
+          render();
+          status.className = 'status-line is-good';
+          status.innerHTML = '<strong>Correct.</strong> ' + escapeText(shared.FORMS[formId]) + ': ' + escapeText(step.where) + '. Now fill in the next box.';
+        }
+      } else {
+        var chip = trayButtons[formId];
+        chip.classList.remove('is-wrong');
+        void chip.offsetWidth;
+        chip.classList.add('is-wrong');
+        window.setTimeout(function () { chip.classList.remove('is-wrong'); }, 600);
+        status.className = 'status-line is-bad';
+        status.innerHTML = '<strong>Not quite.</strong> Read the label under the highlighted box: “' + escapeText(step.where) + '”. Which form of energy is that?';
+      }
+    }
+
+    render();
+    showStartStatus();
+    ConceptApp.widgets.chains = {
+      devices: DEVICES,
+      expectedForActive: function () {
+        if (!active) { return null; }
+        var device = DEVICES[current];
+        var already = placed[device.id][active.step].filter(function (value) { return !!value; });
+        var remaining = device.steps[active.step].forms.slice();
+        already.forEach(function (value) { var at = remaining.indexOf(value); if (at >= 0) { remaining.splice(at, 1); } });
+        return remaining[0] || null;
+      }
+    };
+  });
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var ConceptApp = window.ConceptApp;
+  var shared = ConceptApp.shared;
+  var byId = shared.byId, roundTo = shared.roundTo;
+
+  /* ------------------------------------------------------------------
+     Section 4a: the pendulum
+     Energy is shown as a share of the total the bob started with at A.
+     ------------------------------------------------------------------ */
+  var SWING = { period: 2.4, amplitude: 42 * Math.PI / 180, fadeTime: 40, lowestShare: 0.25, pivotX: 220, pivotY: 28, length: 180, endTime: 72 };
+
+  function swingState(time) {
+    var amplitude = SWING.amplitude * Math.exp(-time / SWING.fadeTime);
+    var angle = -amplitude * Math.cos(2 * Math.PI * time / SWING.period);
+    var fullRise = 1 - Math.cos(SWING.amplitude);
+    var reach = (1 - Math.cos(amplitude)) / fullRise;      /* how high the bob can still rise (1 = starting height) */
+    var rise = (1 - Math.cos(angle)) / fullRise;           /* how high the bob is now */
+    var gravitational = SWING.lowestShare + (1 - SWING.lowestShare) * rise;
+    var heat = (1 - SWING.lowestShare) * (1 - reach);
+    var kinetic = Math.max(0, 1 - gravitational - heat);
+    return { angle: angle, gravitational: gravitational, kinetic: kinetic, heat: heat, reach: reach };
+  }
+
+  function swingZone(time) {
+    var phase = (time / SWING.period) % 1;
+    var margin = 0.035;
+    if (phase < margin || phase > 1 - margin) { return 'A'; }
+    if (Math.abs(phase - 0.5) < margin) { return 'C'; }
+    if (Math.abs(phase - 0.25) < margin || Math.abs(phase - 0.75) < margin) { return 'B'; }
+    return (phase < 0.25 || (phase > 0.5 && phase < 0.75)) ? 'falling' : 'rising';
+  }
+  ConceptApp.models.swingState = swingState;
+  ConceptApp.models.swingZone = swingZone;
+
+  shared.startWidget('pendulum', function () {
+    var picture = byId('swingPicture');
+    var bar = byId('swingBar');
+    var status = byId('swingStatus');
+    var releaseButton = byId('swingRelease');
+    var freezeButtons = Array.prototype.slice.call(byId('swingFreeze').querySelectorAll('button'));
+    var time = 0, running = false, lastStamp = 0, lastZone = '', lastSwing = -1;
+
+    function bobPoint(angle) {
+      return { x: roundTo(SWING.pivotX + SWING.length * Math.sin(angle), 1), y: roundTo(SWING.pivotY + SWING.length * Math.cos(angle), 1) };
+    }
+    var pointA = bobPoint(-SWING.amplitude), pointB = bobPoint(0), pointC = bobPoint(SWING.amplitude);
+    var GROUND = 238;
+
+    var markup = '';
+    markup += '<rect x="20" y="' + GROUND + '" width="400" height="10" rx="3" fill="#D7CCC8"/>';
+    markup += '<line x1="20" y1="' + GROUND + '" x2="420" y2="' + GROUND + '" stroke="#8D6E63" stroke-width="3" stroke-linecap="round"/>';
+    markup += '<text class="sim-label-soft" x="220" y="268" text-anchor="middle">ground</text>';
+    markup += '<line x1="24" y1="' + pointA.y + '" x2="416" y2="' + pointA.y + '" stroke="#9575CD" stroke-width="1.5" stroke-dasharray="5 5"/>';
+    markup += '<text class="sim-label-soft" x="24" y="' + (pointA.y + 20) + '">starting</text>';
+    markup += '<text class="sim-label-soft" x="24" y="' + (pointA.y + 39) + '">height</text>';
+    markup += '<path d="M' + pointA.x + ' ' + pointA.y + 'A' + SWING.length + ' ' + SWING.length + ' 0 0 0 ' + pointC.x + ' ' + pointC.y + '" fill="none" stroke="#B0BEC5" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>';
+    [pointA, pointB, pointC].forEach(function (point) {
+      markup += '<circle cx="' + point.x + '" cy="' + point.y + '" r="14" fill="#FFFFFF" stroke="#90A4AE" stroke-width="2" stroke-dasharray="4 4"/>';
+    });
+    markup += '<text class="sim-label sim-letter" x="' + (pointA.x - 22) + '" y="' + (pointA.y - 20) + '" text-anchor="middle">A</text>';
+    markup += '<text class="sim-label sim-letter" x="' + (pointB.x + 28) + '" y="' + (pointB.y + 6) + '" text-anchor="middle">B</text>';
+    markup += '<text class="sim-label sim-letter" x="' + (pointC.x + 22) + '" y="' + (pointC.y - 20) + '" text-anchor="middle">C</text>';
+    markup += '<rect x="130" y="16" width="180" height="12" rx="4" fill="#90A4AE"/>';
+    markup += '<line id="swingString" x1="' + SWING.pivotX + '" y1="' + SWING.pivotY + '" x2="' + pointA.x + '" y2="' + pointA.y + '" stroke="#455A64" stroke-width="2.5" stroke-linecap="round"/>';
+    markup += '<circle cx="' + SWING.pivotX + '" cy="' + SWING.pivotY + '" r="4" fill="#455A64"/>';
+    markup += '<circle id="swingBob" cx="' + pointA.x + '" cy="' + pointA.y + '" r="14" fill="#FFB74D" stroke="#E65100" stroke-width="2.5"/>';
+    picture.innerHTML = markup;
+    var stringLine = byId('swingString'), bob = byId('swingBob');
+
+    /* The three reference rows: the bob at A, B and C on its first swing. */
+    var REFERENCE = [
+      { letter: 'A', time: 0, text: '<strong>Highest point.</strong> Most gravitational potential energy, no kinetic energy.' },
+      { letter: 'B', time: SWING.period / 4, text: '<strong>Lowest point, fastest.</strong> Least gravitational potential energy, most kinetic energy.' },
+      { letter: 'C', time: SWING.period / 2, text: '<strong>Highest point again.</strong> Kinetic energy has been converted back to gravitational potential energy. A little is now heat and sound.' }
+    ];
+    var referenceBox = byId('swingRef');
+    REFERENCE.forEach(function (entry) {
+      var rowElement = shared.createElement('div', 'energy-ref-row');
+      rowElement.innerHTML = '<span class="energy-ref-letter">' + entry.letter + '</span>' +
+        '<div class="energy-bar is-small" aria-hidden="true"><span class="seg-gpe"></span><span class="seg-ke"></span><span class="seg-heat"></span></div>' +
+        '<div class="energy-ref-text">' + entry.text + '</div>';
+      referenceBox.appendChild(rowElement);
+      var state = swingState(entry.time);
+      shared.setEnergyBar(rowElement.querySelector('.energy-bar'), state.gravitational, state.kinetic, state.heat);
+    });
+
+    var ZONE_TEXT = {
+      A: '<strong>At A, the highest point.</strong> The bob stops for a moment. It has the most gravitational potential energy and no kinetic energy.',
+      C: '<strong>At C, the highest point on the other side.</strong> The bob stops for a moment. It has gravitational potential energy and no kinetic energy.',
+      B: '<strong>At B, the lowest point.</strong> The bob is moving fastest. It has the most kinetic energy and the least gravitational potential energy.',
+      falling: '<strong>Falling.</strong> The bob gets lower and faster: gravitational potential energy is converted to kinetic energy.',
+      rising: '<strong>Rising.</strong> The bob gets higher and slower: kinetic energy is converted to gravitational potential energy.'
+    };
+
+    function draw() {
+      var state = swingState(time);
+      var point = bobPoint(state.angle);
+      stringLine.setAttribute('x2', point.x); stringLine.setAttribute('y2', point.y);
+      bob.setAttribute('cx', point.x); bob.setAttribute('cy', point.y);
+      shared.setEnergyBar(bar, state.gravitational, state.kinetic, state.heat);
+      var zone = swingZone(time);
+      var swingCount = Math.floor(time / SWING.period + 0.02);
+      if (zone !== lastZone || swingCount !== lastSwing) {
+        lastZone = zone; lastSwing = swingCount;
+        var text = ZONE_TEXT[zone];
+        if (swingCount >= 2) {
+          text += ' After ' + swingCount + ' swings, the bob no longer reaches the dashed line: friction has converted some of its energy to heat and sound.';
+        }
+        status.className = 'status-line';
+        status.innerHTML = text;
+      }
+    }
+
+    function setButtons() {
+      if (shared.prefersReducedMotion) { releaseButton.textContent = time === 0 ? 'Release the bob' : 'Next position'; }
+      else { releaseButton.textContent = running ? 'Pause' : (time === 0 ? 'Release the bob' : 'Carry on'); }
+      var frozenAt = '';
+      if (!running) {
+        if (time === 0) { frozenAt = 'A'; }
+        else if (Math.abs(time - SWING.period / 4) < 0.001) { frozenAt = 'B'; }
+        else if (Math.abs(time - SWING.period / 2) < 0.001) { frozenAt = 'C'; }
+      }
+      freezeButtons.forEach(function (button) { button.setAttribute('aria-pressed', button.getAttribute('data-position') === frozenAt ? 'true' : 'false'); });
+    }
+
+    function finish() {
+      running = false;
+      setButtons();
+      status.className = 'status-line is-warm';
+      status.innerHTML = '<strong>The bob has almost stopped.</strong> Its energy was not destroyed. Nearly all of it has been converted to heat and sound. Press Reset to pull the bob back to A.';
+    }
+
+    function tick(stamp) {
+      if (!running) { return; }
+      if (lastStamp) { time += Math.min(0.05, (stamp - lastStamp) / 1000); }
+      lastStamp = stamp;
+      if (time >= SWING.endTime) { time = SWING.endTime; draw(); finish(); return; }
+      draw();
+      shared.nextFrame(tick);
+    }
+
+    releaseButton.addEventListener('click', function () {
+      if (time >= SWING.endTime) { return; }
+      if (shared.prefersReducedMotion) {
+        time = Math.round((time + SWING.period / 4) / (SWING.period / 4)) * (SWING.period / 4);
+        draw(); setButtons();
+        if (time >= SWING.endTime) { finish(); }
+        return;
+      }
+      running = !running;
+      lastStamp = 0;
+      setButtons();
+      if (running) { shared.nextFrame(tick); }
+    });
+    byId('swingReset').addEventListener('click', function () { running = false; time = 0; lastZone = ''; draw(); setButtons(); });
+    freezeButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        var position = button.getAttribute('data-position');
+        running = false;
+        time = position === 'A' ? 0 : (position === 'B' ? SWING.period / 4 : SWING.period / 2);
+        lastZone = '';
+        draw(); setButtons();
+      });
+    });
+    draw();
+    setButtons();
+    ConceptApp.widgets.pendulum = { getTime: function () { return time; }, isRunning: function () { return running; } };
+  });
+
+  /* ------------------------------------------------------------------
+     Section 4b: the roller coaster
+     Heights are in metres. The cart's energy is counted in "metres of height":
+     it starts with as much as the first hill is high, and friction takes a little
+     away for every bit of track it covers.
+     ------------------------------------------------------------------ */
+  var COASTER = { secondHill: 6, low: 1, startX: 66, endX: 500, loss: 0.0028, speed: 95, step: 1 / 60, ground: 228, metre: 17 };
+
+  function blend(from, to, share) { return from + (to - from) * (1 - Math.cos(Math.PI * share)) / 2; }
+
+  function trackHeight(x, firstHill) {
+    if (x <= 60) { return firstHill; }
+    if (x <= 200) { return blend(firstHill, COASTER.low, (x - 60) / 140); }
+    if (x <= 330) { return blend(COASTER.low, COASTER.secondHill, (x - 200) / 130); }
+    if (x <= 470) { return blend(COASTER.secondHill, COASTER.low, (x - 330) / 140); }
+    return COASTER.low;
+  }
+
+  function trackSlope(x, firstHill) { return (trackHeight(x + 0.5, firstHill) - trackHeight(x - 0.5, firstHill)) * COASTER.metre; }
+
+  function simulateCoaster(firstHill) {
+    var x = COASTER.startX, energy = firstHill, direction = 1, reversals = 0, clears = false, frames = [];
+    for (var count = 0; count < 60 * 30; count++) {
+      frames.push({ x: x, energy: energy });
+      var kinetic = Math.max(energy - trackHeight(x, firstHill), 0.05);
+      var slope = trackSlope(x, firstHill);
+      var move = direction * COASTER.speed * Math.sqrt(kinetic) * COASTER.step / Math.sqrt(1 + slope * slope);
+      var nextX = x + move;
+      var nextEnergy = energy - COASTER.loss * Math.abs(move);
+      if (nextEnergy < trackHeight(nextX, firstHill)) {
+        direction = -direction;
+        reversals++;
+        if (reversals >= 2) { break; }
+        continue;
+      }
+      x = nextX; energy = nextEnergy;
+      if (x >= COASTER.endX) { clears = true; frames.push({ x: COASTER.endX, energy: energy }); break; }
+    }
+    return { frames: frames, clears: clears };
+  }
+  ConceptApp.models.trackHeight = trackHeight;
+  ConceptApp.models.simulateCoaster = simulateCoaster;
+  ConceptApp.models.coasterClears = function (firstHill) { return simulateCoaster(firstHill).clears; };
+
+  shared.startWidget('roller-coaster', function () {
+    var picture = byId('coasterPicture');
+    var slider = byId('coasterSlider');
+    var bar = byId('coasterBar');
+    var status = byId('coasterStatus');
+    var releaseButton = byId('coasterRelease');
+    var trialList = byId('coasterTrials');
+    var firstHill = Number(slider.value);
+    var run = null, running = false, startStamp = 0, cart = null;
+    var TRIALS = [
+      { id: 'lower', text: 'First hill lower than the second hill (4 m or 5 m)' },
+      { id: 'same', text: 'First hill the same height as the second hill (6 m)' },
+      { id: 'higher', text: 'First hill higher than the second hill (7 m or more)' }
+    ];
+    var trialViews = {};
+    TRIALS.forEach(function (trial) {
+      var item = shared.createElement('li', 'trial-item');
+      item.appendChild(shared.createElement('span', 'trial-mark', '✓'));
+      var text = shared.createElement('span', '', trial.text);
+      item.appendChild(text);
+      trialList.appendChild(item);
+      trialViews[trial.id] = { item: item, text: text, base: trial.text };
+    });
+
+    function yFor(height) { return roundTo(COASTER.ground - height * COASTER.metre, 1); }
+
+    function showTrials() {
+      TRIALS.forEach(function (trial) {
+        var result = shared.savedState.coaster[trial.id];
+        trialViews[trial.id].item.classList.toggle('is-done', !!result);
+        trialViews[trial.id].text.textContent = trial.text + (result ? (trial.id === 'higher' ? ': the cart gets over.' : ': the cart rolls back.') : '');
+      });
+    }
+
+    function drawTrack() {
+      var points = '';
+      for (var x = 20; x <= 505; x += 5) { points += x + ',' + yFor(trackHeight(x, firstHill)) + ' '; }
+      var startY = yFor(firstHill), hillY = yFor(COASTER.secondHill);
+      var markup = '<polygon points="20,' + COASTER.ground + ' ' + points + '505,' + COASTER.ground + '" fill="#ECEFF1"/>';
+      markup += '<line x1="12" y1="' + COASTER.ground + '" x2="512" y2="' + COASTER.ground + '" stroke="#8D6E63" stroke-width="3" stroke-linecap="round"/>';
+      markup += '<line x1="60" y1="' + startY + '" x2="508" y2="' + startY + '" stroke="#9575CD" stroke-width="1.5" stroke-dasharray="5 5"/>';
+      markup += '<polyline points="' + points.trim() + '" fill="none" stroke="#455A64" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+      markup += '<text class="sim-label" x="22" y="' + (startY - 28) + '">First hill: ' + firstHill + ' m</text>';
+      markup += '<text class="sim-label" x="330" y="' + (hillY + 60) + '" text-anchor="middle">Second hill</text>';
+      markup += '<text class="sim-label" x="330" y="' + (hillY + 84) + '" text-anchor="middle">6 m</text>';
+      markup += '<g id="coasterCart"><rect x="-13" y="-18" width="26" height="12" rx="3" fill="#EF5350" stroke="#B71C1C" stroke-width="1.5"/><circle cx="-7" cy="-5" r="4" fill="#37474F"/><circle cx="7" cy="-5" r="4" fill="#37474F"/></g>';
+      picture.innerHTML = markup;
+      cart = byId('coasterCart');
+    }
+
+    function placeCart(frame) {
+      var height = trackHeight(frame.x, firstHill);
+      var angle = Math.atan(-trackSlope(frame.x, firstHill)) * 180 / Math.PI;
+      cart.setAttribute('transform', 'translate(' + roundTo(frame.x, 1) + ' ' + (yFor(height) - 2) + ') rotate(' + roundTo(angle, 1) + ')');
+      var gravitational = height / firstHill;
+      var heat = (firstHill - frame.energy) / firstHill;
+      shared.setEnergyBar(bar, gravitational, Math.max(0, 1 - gravitational - heat), heat);
+    }
+
+    function showStart() {
+      running = false; run = null;
+      slider.disabled = false;
+      releaseButton.disabled = false;
+      drawTrack();
+      placeCart({ x: COASTER.startX, energy: firstHill });
+      shared.setEnergyBar(bar, 1, 0, 0);
+      byId('coasterValue').textContent = firstHill + ' m';
+      status.className = 'status-line';
+      status.innerHTML = 'The cart is at rest at the top of the first hill, ' + firstHill + ' m high. All of its energy is gravitational potential energy. The dashed line shows its starting height.';
+    }
+
+    function finishRun() {
+      running = false;
+      slider.disabled = false;
+      var trialId = firstHill > COASTER.secondHill ? 'higher' : (firstHill === COASTER.secondHill ? 'same' : 'lower');
+      shared.savedState.coaster[trialId] = true;
+      shared.saveState();
+      showTrials();
+      if (run.clears) {
+        status.className = 'status-line is-good';
+        status.innerHTML = '<strong>The cart gets over the second hill.</strong> It started higher, so it had more than enough gravitational potential energy.' +
+          (firstHill === 7 ? ' But only just! Friction converted some of its energy to heat and sound on the way.' : ' Look at the orange part of the bar: friction converted some of the energy to heat and sound.');
+      } else if (trialId === 'same') {
+        status.className = 'status-line is-warm';
+        status.innerHTML = '<strong>The cart rolls back.</strong> Both hills are 6 m high, but friction converted some of the cart’s energy to heat and sound. The cart cannot rise to the height it started from. It rolls back and forth in the dip, a little lower each time, until it stops.';
+      } else {
+        status.className = 'status-line is-warm';
+        status.innerHTML = '<strong>The cart rolls back.</strong> At ' + firstHill + ' m, it did not start with enough gravitational potential energy to reach the top of a 6 m hill. It rolls back and forth in the dip, a little lower each time, until it stops.';
+      }
+    }
+
+    function tick(stamp) {
+      if (!running) { return; }
+      if (!startStamp) { startStamp = stamp; }
+      var index = Math.floor((stamp - startStamp) / 1000 * 60);
+      if (index >= run.frames.length - 1) { placeCart(run.frames[run.frames.length - 1]); finishRun(); return; }
+      placeCart(run.frames[index]);
+      shared.nextFrame(tick);
+    }
+
+    releaseButton.addEventListener('click', function () {
+      if (running) { return; }
+      drawTrack();
+      run = simulateCoaster(firstHill);
+      slider.disabled = true;
+      releaseButton.disabled = true;
+      if (shared.prefersReducedMotion) { placeCart(run.frames[run.frames.length - 1]); finishRun(); return; }
+      running = true; startStamp = 0;
+      status.className = 'status-line';
+      status.innerHTML = 'Going down: gravitational potential energy is converted to kinetic energy. Going up: kinetic energy is converted to gravitational potential energy.';
+      shared.nextFrame(tick);
+    });
+    byId('coasterReset').addEventListener('click', showStart);
+    slider.addEventListener('input', function () { firstHill = Number(slider.value); showStart(); });
+    showTrials();
+    showStart();
+    ConceptApp.widgets.coaster = { isRunning: function () { return running; } };
+  });
+
+  /* ------------------------------------------------------------------
+     Section 5: the bouncing ball
+     Every bounce reaches 0.7 of the height before it.
+     ------------------------------------------------------------------ */
+  var BOUNCE = { ratio: 0.7, bounces: 4, fallTime: 0.9, floor: 252, scale: 2, startX: 104, endX: 486, radius: 10 };
+
+  function bounceHeights(dropHeight) {
+    var heights = [dropHeight];
+    for (var index = 1; index <= BOUNCE.bounces; index++) { heights.push(heights[index - 1] * BOUNCE.ratio); }
+    return heights;
+  }
+
+  function bouncePlan(dropHeight) {
+    var heights = bounceHeights(dropHeight);
+    var arcs = [], start = 0;
+    heights.forEach(function (height, index) {
+      var duration = BOUNCE.fallTime * Math.sqrt(height / 100) * (index === 0 ? 1 : 2);
+      arcs.push({ start: start, duration: duration, top: height });
+      start += duration;
+    });
+    return { arcs: arcs, total: start, dropHeight: dropHeight };
+  }
+
+  function bounceState(plan, time) {
+    var clamped = Math.max(0, Math.min(plan.total, time));
+    var arcIndex = plan.arcs.length - 1;
+    for (var index = 0; index < plan.arcs.length; index++) {
+      if (clamped < plan.arcs[index].start + plan.arcs[index].duration) { arcIndex = index; break; }
+    }
+    var arc = plan.arcs[arcIndex];
+    var share = Math.min(1, (clamped - arc.start) / arc.duration);
+    var height = arcIndex === 0 ? arc.top * (1 - share * share) : arc.top * 4 * share * (1 - share);
+    var gravitational = height / plan.dropHeight;
+    var heat = 1 - arc.top / plan.dropHeight;
+    return { arc: arcIndex, height: height, x: BOUNCE.startX + (BOUNCE.endX - BOUNCE.startX) * clamped / plan.total, gravitational: gravitational, heat: heat, kinetic: Math.max(0, 1 - gravitational - heat) };
+  }
+  ConceptApp.models.bounceHeights = bounceHeights;
+  ConceptApp.models.bouncePlan = bouncePlan;
+  ConceptApp.models.bounceState = bounceState;
+
+  shared.startWidget('bouncing-ball', function () {
+    var picture = byId('bouncePicture');
+    var bar = byId('bounceBar');
+    var status = byId('bounceStatus');
+    var dropButton = byId('bounceDrop');
+    var heightButtons = Array.prototype.slice.call(byId('bounceHeights').querySelectorAll('button'));
+    var tableBody = byId('bounceTable').querySelector('tbody');
+    var dropHeight = 100, plan = bouncePlan(100), running = false, startStamp = 0, results = {}, lastArc = -1;
+    var RULER_X = 60;
+
+    function ballY(height) { return roundTo(BOUNCE.floor - BOUNCE.radius - height * BOUNCE.scale, 1); }
+
+    function drawScene(time) {
+      var markup = '<rect x="52" y="' + BOUNCE.floor + '" width="452" height="10" rx="3" fill="#D7CCC8"/>';
+      markup += '<line x1="52" y1="' + BOUNCE.floor + '" x2="504" y2="' + BOUNCE.floor + '" stroke="#8D6E63" stroke-width="3" stroke-linecap="round"/>';
+      markup += '<line x1="' + RULER_X + '" y1="' + BOUNCE.floor + '" x2="' + RULER_X + '" y2="' + (BOUNCE.floor - 100 * BOUNCE.scale - 8) + '" stroke="#90A4AE" stroke-width="3" stroke-linecap="round"/>';
+      for (var mark = 0; mark <= 100; mark += 20) {
+        var markY = BOUNCE.floor - mark * BOUNCE.scale;
+        markup += '<line x1="' + (RULER_X - 8) + '" y1="' + markY + '" x2="' + RULER_X + '" y2="' + markY + '" stroke="#90A4AE" stroke-width="2"/>';
+        markup += '<text class="sim-label-soft" x="' + (RULER_X - 12) + '" y="' + (markY + 4) + '" text-anchor="end">' + mark + '</text>';
+      }
+      markup += '<text class="sim-label-soft" x="' + (RULER_X - 12) + '" y="26" text-anchor="end">cm</text>';
+      var dropLineY = BOUNCE.floor - dropHeight * BOUNCE.scale;
+      markup += '<line x1="' + RULER_X + '" y1="' + dropLineY + '" x2="500" y2="' + dropLineY + '" stroke="#9575CD" stroke-width="1.5" stroke-dasharray="5 5"/>';
+      markup += '<text class="sim-label" x="500" y="' + (dropLineY - 7) + '" text-anchor="end">Drop height: ' + dropHeight + ' cm</text>';
+      /* the path so far */
+      var trace = '';
+      for (var sample = 0; sample <= time; sample += 1 / 50) {
+        var past = bounceState(plan, sample);
+        trace += roundTo(past.x, 1) + ',' + ballY(past.height) + ' ';
+      }
+      if (trace) { markup += '<polyline points="' + trace.trim() + '" fill="none" stroke="#B0BEC5" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>'; }
+      /* the top of each bounce the ball has passed */
+      plan.arcs.forEach(function (arc, index) {
+        if (index === 0 || time < arc.start + arc.duration / 2) { return; }
+        var top = bounceState(plan, arc.start + arc.duration / 2);
+        var topY = BOUNCE.floor - arc.top * BOUNCE.scale;
+        markup += '<line x1="' + RULER_X + '" y1="' + topY + '" x2="' + roundTo(top.x + 22, 1) + '" y2="' + topY + '" stroke="#FF7043" stroke-width="1.5" stroke-dasharray="3 4"/>';
+        markup += '<line x1="' + roundTo(top.x - 22, 1) + '" y1="' + topY + '" x2="' + roundTo(top.x + 22, 1) + '" y2="' + topY + '" stroke="#FF7043" stroke-width="2.5" stroke-linecap="round"/>';
+      });
+      var now = bounceState(plan, time);
+      markup += '<circle cx="' + roundTo(now.x, 1) + '" cy="' + ballY(now.height) + '" r="' + BOUNCE.radius + '" fill="#FFB74D" stroke="#E65100" stroke-width="2.5"/>';
+      picture.innerHTML = markup;
+      shared.setEnergyBar(bar, now.gravitational, now.kinetic, now.heat);
+      return now;
+    }
+
+    function showTable() {
+      tableBody.innerHTML = '';
+      [60, 80, 100].forEach(function (height) {
+        var row = document.createElement('tr');
+        var result = results[height];
+        row.innerHTML = '<td>' + height + ' cm</td>' + (result ? '<td>' + result[0] + ' cm</td><td>' + result[1] + ' cm</td>' : '<td class="is-empty">not tested</td><td class="is-empty">not tested</td>');
+        tableBody.appendChild(row);
+      });
+    }
+
+    function showStart() {
+      running = false; lastArc = -1;
+      plan = bouncePlan(dropHeight);
+      dropButton.disabled = false;
+      heightButtons.forEach(function (button) {
+        button.disabled = false;
+        button.setAttribute('aria-pressed', Number(button.getAttribute('data-height')) === dropHeight ? 'true' : 'false');
+      });
+      drawScene(0);
+      status.className = 'status-line';
+      status.innerHTML = 'The ball is held still, ' + dropHeight + ' cm above the floor. It has gravitational potential energy and no kinetic energy.';
+    }
+
+    function finishRun() {
+      running = false;
+      dropButton.disabled = false;
+      heightButtons.forEach(function (button) { button.disabled = false; });
+      var heights = bounceHeights(dropHeight);
+      results[dropHeight] = [Math.round(heights[1]), Math.round(heights[2])];
+      showTable();
+      var testedAll = results[60] && results[80] && results[100];
+      status.className = 'status-line is-good';
+      status.innerHTML = '<strong>Dropped from ' + dropHeight + ' cm, the ball rose to only ' + results[dropHeight][0] + ' cm, then ' + results[dropHeight][1] + ' cm.</strong> Each time it hit the floor, some of its energy was converted to heat and sound.' +
+        (testedAll ? ' Compare the rows: a ball dropped from a greater height starts with more gravitational potential energy, so it bounces higher. But it never bounces back to its drop height.' : ' Now try another drop height.');
+    }
+
+    function showProgress(now) {
+      if (now.arc === lastArc) { return; }
+      lastArc = now.arc;
+      status.className = 'status-line';
+      status.innerHTML = now.arc === 0
+        ? '<strong>Falling.</strong> Gravitational potential energy is converted to kinetic energy.'
+        : '<strong>Bounce ' + now.arc + '.</strong> The ball rises to only ' + Math.round(plan.arcs[now.arc].top) + ' cm. When it hit the floor, some of its energy was converted to heat and sound.';
+    }
+
+    function tick(stamp) {
+      if (!running) { return; }
+      if (!startStamp) { startStamp = stamp; }
+      var time = (stamp - startStamp) / 1000;
+      if (time >= plan.total) { drawScene(plan.total); finishRun(); return; }
+      showProgress(drawScene(time));
+      shared.nextFrame(tick);
+    }
+
+    dropButton.addEventListener('click', function () {
+      if (running) { return; }
+      plan = bouncePlan(dropHeight);
+      dropButton.disabled = true;
+      heightButtons.forEach(function (button) { button.disabled = true; });
+      if (shared.prefersReducedMotion) { drawScene(plan.total); finishRun(); return; }
+      running = true; startStamp = 0; lastArc = -1;
+      shared.nextFrame(tick);
+    });
+    heightButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (running) { return; }
+        dropHeight = Number(button.getAttribute('data-height'));
+        showStart();
+      });
+    });
+    showTable();
+    showStart();
+    ConceptApp.widgets.bounce = { isRunning: function () { return running; }, results: results };
+  });
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var ConceptApp = window.ConceptApp;
+  var shared = ConceptApp.shared;
+  var byId = shared.byId, createElement = shared.createElement, escapeText = shared.escapeText;
+
+  /* ------------------------------------------------------------------
+     Section 6: useful or wasted
+     ------------------------------------------------------------------ */
+  var APPLIANCES = [
+    { id: 'lamp', name: 'Lamp', phrase: 'a lamp', picture: 'lamp', outputs: [
+      { form: 'light', useful: true, why: 'We switch on a lamp to get light.' },
+      { form: 'heat', useful: false, why: 'We do not want heat from a lamp.' }
+    ] },
+    { id: 'fan', name: 'Electric fan', phrase: 'an electric fan', picture: 'fan', outputs: [
+      { form: 'kinetic', useful: true, why: 'We want the blades to spin and move the air.' },
+      { form: 'sound', useful: false, why: 'We do not want the humming sound.' },
+      { form: 'heat', useful: false, why: 'The fan becomes warm, but we do not want this heat.' }
+    ] },
+    { id: 'kettle', name: 'Electric kettle', phrase: 'an electric kettle', picture: 'kettle', outputs: [
+      { form: 'heat', useful: true, why: 'We want the water to become hot.' },
+      { form: 'sound', useful: false, why: 'The kettle is noisy as the water heats up, but we do not want this sound.' }
+    ] },
+    { id: 'radio', name: 'Radio', phrase: 'a radio', picture: 'radio', outputs: [
+      { form: 'sound', useful: true, why: 'We switch on a radio to listen to it.' },
+      { form: 'heat', useful: false, why: 'The radio becomes slightly warm, but we do not want this heat.' }
+    ] },
+    { id: 'television', name: 'Television', phrase: 'a television', picture: 'television', outputs: [
+      { form: 'light', useful: true, why: 'We want to see the picture on the screen.' },
+      { form: 'sound', useful: true, why: 'We want to hear the programme.' },
+      { form: 'heat', useful: false, why: 'The television becomes warm, but we do not want this heat.' }
+    ] }
+  ];
+
+  function applianceSummary(appliance) {
+    var parts = appliance.outputs.map(function (output) { return shared.formLabel(output.form, true) + ' (' + (output.useful ? 'useful' : 'wasted') + ')'; });
+    var joined = parts.length > 2 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts.join(' and ');
+    var phrase = appliance.phrase.charAt(0).toUpperCase() + appliance.phrase.slice(1);
+    return phrase + ' converts electrical energy to ' + joined + '.';
+  }
+  ConceptApp.models.applianceSummary = function (applianceId) {
+    for (var index = 0; index < APPLIANCES.length; index++) { if (APPLIANCES[index].id === applianceId) { return applianceSummary(APPLIANCES[index]); } }
+    return '';
+  };
+
+  shared.startWidget('useful-or-wasted', function () {
+    var tabs = byId('usefulTabs');
+    var rows = byId('usefulRows');
+    var status = byId('usefulStatus');
+    var current = 0;
+    var answered = {};
+    var tabButtons = [];
+
+    APPLIANCES.forEach(function (appliance, index) {
+      var solved = !!shared.savedState.appliances[appliance.id];
+      answered[appliance.id] = appliance.outputs.map(function () { return solved; });
+      var button = createElement('button', 'pick-chip');
+      button.type = 'button';
+      button.appendChild(createElement('span', 'pick-chip-mark', '✓'));
+      button.appendChild(createElement('span', '', appliance.name));
+      button.addEventListener('click', function () { current = index; render(); showStatus(); });
+      tabs.appendChild(button);
+      tabButtons.push(button);
+    });
+
+    function isComplete(appliance) { return answered[appliance.id].every(function (value) { return value; }); }
+
+    function showStatus() {
+      var appliance = APPLIANCES[current];
+      if (isComplete(appliance)) {
+        status.className = 'status-line is-good';
+        status.innerHTML = '<strong>' + escapeText(applianceSummary(appliance)) + '</strong>';
+      } else {
+        status.className = 'status-line';
+        status.textContent = 'Ask yourself: is this the form of energy we want from ' + appliance.phrase + '?';
+      }
+    }
+
+    function render() {
+      var appliance = APPLIANCES[current];
+      shared.drawPicture(byId('usefulPicture'), appliance.picture);
+      byId('usefulLead').textContent = appliance.phrase.charAt(0).toUpperCase() + appliance.phrase.slice(1) + ' converts electrical energy to:';
+      tabButtons.forEach(function (button, index) {
+        button.setAttribute('aria-pressed', index === current ? 'true' : 'false');
+        button.classList.toggle('is-done', isComplete(APPLIANCES[index]));
+      });
+      rows.innerHTML = '';
+      appliance.outputs.forEach(function (output, outputIndex) {
+        var row = createElement('div', 'output-row');
+        var name = createElement('span', 'output-name');
+        name.setAttribute('data-form', output.form);
+        name.appendChild(createElement('span', 'form-dot'));
+        name.appendChild(createElement('span', '', shared.FORMS[output.form]));
+        row.appendChild(name);
+        if (answered[appliance.id][outputIndex]) {
+          row.classList.add('is-right');
+          row.appendChild(createElement('span', 'output-tag', output.useful ? 'Useful energy' : 'Wasted energy'));
+        } else {
+          var buttons = createElement('span', 'output-buttons');
+          [true, false].forEach(function (choice) {
+            var button = createElement('button', 'btn btn-secondary btn-small', choice ? 'Useful' : 'Wasted');
+            button.type = 'button';
+            button.setAttribute('aria-label', shared.FORMS[output.form] + ': ' + (choice ? 'useful' : 'wasted'));
+            button.setAttribute('data-choice', choice ? 'useful' : 'wasted');
+            button.addEventListener('click', function () {
+              if (choice === output.useful) {
+                answered[appliance.id][outputIndex] = true;
+                if (isComplete(appliance)) { shared.savedState.appliances[appliance.id] = true; shared.saveState(); }
+                render();
+                if (isComplete(appliance)) { showStatus(); }
+                else {
+                  status.className = 'status-line is-good';
+                  status.innerHTML = '<strong>Correct.</strong> ' + escapeText(output.why);
+                }
+              } else {
+                row.classList.remove('is-wrong');
+                void row.offsetWidth;
+                row.classList.add('is-wrong');
+                status.className = 'status-line is-bad';
+                status.innerHTML = '<strong>Not quite.</strong> ' + escapeText(output.why);
+              }
+            });
+            buttons.appendChild(button);
+          });
+          row.appendChild(buttons);
+        }
+        rows.appendChild(row);
+      });
+    }
+
+    render();
+    showStatus();
+    ConceptApp.widgets.useful = { appliances: APPLIANCES };
+  });
+
+  /* ------------------------------------------------------------------
+     Section 7: saving energy
+     ------------------------------------------------------------------ */
+  shared.startWidget('habit-sorter', function () {
+    ConceptApp.widgets.habitSorter = shared.buildSorter(byId('habitSorter'), {
+      bins: [
+        { id: 'saves', title: 'Saves energy', rule: 'Less energy is used.' },
+        { id: 'wastes', title: 'Wastes energy', rule: 'Energy is used when it is not needed.' }
+      ],
+      items: [
+        { text: 'Switching off the lights when you leave a room', bin: 'saves', why: 'No electrical energy is used when the lights are off.' },
+        { text: 'Using a fan instead of the air conditioner', bin: 'saves', why: 'A fan uses much less electrical energy than an air conditioner.' },
+        { text: 'Walking or cycling to a place nearby instead of going by car', bin: 'saves', why: 'No petrol is burnt when you walk or cycle.' },
+        { text: 'Hanging clothes out to dry in the sunshine instead of using a clothes dryer', bin: 'saves', why: 'The heat from the Sun dries the clothes, so no electrical energy is needed.' },
+        { text: 'Leaving the television on when nobody is watching it', bin: 'wastes', why: 'The television keeps using electrical energy although nobody is watching it.' },
+        { text: 'Leaving the refrigerator door open for a long time', bin: 'wastes', why: 'The inside warms up, so the refrigerator uses more electrical energy to become cold again.' },
+        { text: 'Boiling a full kettle of water to make one cup of tea', bin: 'wastes', why: 'Electrical energy is used to heat water that is not needed.' },
+        { text: 'Leaving the air conditioner on in an empty room', bin: 'wastes', why: 'Electrical energy is used to cool a room that nobody is in.' }
+      ],
+      hint: 'Ask yourself: is more energy being used than is needed?',
+      startText: 'Tap “Saves energy” or “Wastes energy”.',
+      doneText: 'Small habits like these help to conserve energy.'
+    });
+  });
+
+  /* ------------------------------------------------------------------
+     Quick checks (one at the end of each section)
+     ------------------------------------------------------------------ */
+  var QUICK_CHECKS = {
+    'energy-and-sun': {
+      text: 'A boy eats chicken rice and then plays football. Where did the energy in his food come from in the first place?',
+      options: ['The soil the rice plant grew in', 'The Sun', 'The water the rice plant took in', 'The stove used to cook the food'],
+      answer: 1,
+      explain: 'Rice plants make food using light energy from the Sun, and chickens feed on plants. So the energy in his food came from the Sun.',
+      hints: { 0: 'Plants take in water and mineral salts from the soil, but they do not get their energy from the soil.', 2: 'Plants need water to make food, but water is not their source of energy.', 3: 'The stove only heated the food. The energy stored in the food was there before it was cooked.' }
+    },
+    'forms': {
+      text: 'Three identical balls are placed on three shelves. Ball P is 0.5 m above the ground, ball Q is 1 m above the ground and ball R is 1.5 m above the ground. Which ball has the most gravitational potential energy?',
+      options: ['Ball P', 'Ball Q', 'Ball R', 'They all have the same amount.'],
+      answer: 2,
+      explain: 'The balls are identical, so the ball that is highest above the ground has the most gravitational potential energy.',
+      hints: { 0: 'Ball P is the lowest. The lower an object is, the less gravitational potential energy it has.', 1: 'Is ball Q the highest of the three balls?', 3: 'The balls are identical, but they are at different heights.' }
+    },
+    'conversion': {
+      text: 'A battery-operated toy car moves across the floor. Which shows the energy conversion that takes place?',
+      options: [
+        'Electrical energy → chemical potential energy → kinetic energy',
+        'Chemical potential energy → electrical energy → kinetic energy',
+        'Kinetic energy → electrical energy → chemical potential energy',
+        'Chemical potential energy → kinetic energy → electrical energy'
+      ],
+      answer: 1,
+      explain: 'The battery stores chemical potential energy. This is converted to electrical energy, which is then converted to the kinetic energy of the moving car.',
+      hints: { 0: 'Which form of energy is stored in a battery? Start the chain with that.', 2: 'The car ends up moving, so kinetic energy should come at the end of the chain.', 3: 'The battery must supply electrical energy before the car can move.' }
+    },
+    'up-and-down': {
+      text: 'A girl on a swing moves from the highest point down to the lowest point. What happens to her energy?',
+      options: [
+        'Kinetic energy is converted to gravitational potential energy.',
+        'Gravitational potential energy is converted to kinetic energy.',
+        'Both her kinetic energy and her gravitational potential energy increase.',
+        'Her gravitational potential energy is destroyed.'
+      ],
+      answer: 1,
+      explain: 'As she moves down she gets lower, so she has less gravitational potential energy. She also gets faster, so she has more kinetic energy.',
+      hints: { 0: 'That happens when she moves up. Here she is moving down and getting faster.', 2: 'She is getting lower. What happens to gravitational potential energy when the height decreases?', 3: 'Energy cannot be destroyed. It is converted to another form.' }
+    },
+    'not-lost': {
+      text: 'A ball is dropped from a height of 100 cm. It bounces up to only 70 cm. Why does it not bounce back up to 100 cm?',
+      options: [
+        'Some of its energy was destroyed when it hit the floor.',
+        'Some of its energy was converted to heat and sound when it hit the floor.',
+        'The ball has more gravitational potential energy at 70 cm than at 100 cm.',
+        'All of its kinetic energy was converted to gravitational potential energy.'
+      ],
+      answer: 1,
+      explain: 'Some of the energy of the ball was converted to heat and sound, so the ball had less energy left to rise with.',
+      hints: { 0: 'Energy cannot be destroyed. It can only be converted to another form.', 2: 'The lower an object is, the less gravitational potential energy it has.', 3: 'If all of it had been converted back, the ball would have returned to 100 cm.' }
+    },
+    'useful-wasted': {
+      text: 'An electric fan is switched on. Its blades spin, it makes a humming sound and it becomes warm. Which is the useful energy?',
+      options: ['Heat energy', 'Sound energy', 'Kinetic energy', 'Light energy'],
+      answer: 2,
+      explain: 'We want the blades to spin and move the air, so kinetic energy is the useful energy. The sound energy and heat energy are wasted energy.',
+      hints: { 0: 'Do we switch on a fan because we want heat?', 1: 'Do we switch on a fan because we want to hear it hum?', 3: 'The question does not say that the fan gives out light.' }
+    },
+    'saving-energy': {
+      text: 'Which of these energy resources will run out one day?',
+      options: ['Wind', 'Sunlight', 'Natural gas', 'Flowing water'],
+      answer: 2,
+      explain: 'Natural gas is a fossil fuel. Fossil fuels took millions of years to form, so they cannot be replaced once they are burnt.',
+      hints: { 0: 'The wind keeps blowing. It will not run out.', 1: 'The Sun keeps shining. Sunlight will not run out.', 3: 'Rain keeps filling the rivers. Flowing water will not run out.' }
+    }
+  };
+
+  shared.startWidget('quick-checks', function () {
+    var boxes = document.querySelectorAll('[data-quick-check]');
+    Array.prototype.forEach.call(boxes, function (box) {
+      var sectionId = box.getAttribute('data-quick-check');
+      var question = QUICK_CHECKS[sectionId];
+      if (!question) { throw new Error('No quick check for ' + sectionId); }
+      shared.buildQuestion(box, question, { label: 'Quick check', onAnswered: function () { shared.markSectionDone(sectionId); } });
+    });
+    ConceptApp.widgets.quickChecks = QUICK_CHECKS;
+  });
+
+  /* ------------------------------------------------------------------
+     Section 8: check yourself
+     ------------------------------------------------------------------ */
+  var QUIZ_QUESTIONS = [
+    {
+      text: 'A boy pulls back the rubber band of a catapult and holds it still. Which form of energy does the stretched rubber band have?',
+      options: ['Kinetic energy', 'Gravitational potential energy', 'Elastic potential energy', 'Chemical potential energy'],
+      answer: 2,
+      explain: 'A stretched rubber band has elastic potential energy.',
+      hints: { 0: 'The rubber band is held still. Only moving objects have kinetic energy.', 1: 'The question is about the rubber band being stretched, not about how high it is.', 3: 'Chemical potential energy is stored in food, fuels and batteries.' }
+    },
+    {
+      text: 'Which of these has both kinetic energy and gravitational potential energy?',
+      options: ['A book resting on a high shelf', 'A bird flying high in the sky', 'A ball rolling along the ground', 'A new battery lying on the ground'],
+      answer: 1,
+      explain: 'The bird is moving, so it has kinetic energy. It is high above the ground, so it also has gravitational potential energy.',
+      hints: { 0: 'The book is not moving, so it has no kinetic energy.', 2: 'The ball is on the ground, so it is not raised.', 3: 'A battery stores chemical potential energy. It is not moving and it is not raised.' }
+    },
+    {
+      text: 'Which shows the energy conversion at a hydroelectric dam?',
+      options: [
+        'Gravitational potential energy → kinetic energy → electrical energy',
+        'Kinetic energy → gravitational potential energy → electrical energy',
+        'Chemical potential energy → heat energy → electrical energy',
+        'Electrical energy → kinetic energy → gravitational potential energy'
+      ],
+      answer: 0,
+      explain: 'Water held high behind the dam has gravitational potential energy. As the water falls, this is converted to kinetic energy, which is then converted to electrical energy.',
+      hints: { 1: 'The water starts high up and at rest behind the dam. Which form of energy does it have there?', 2: 'No fuel is burnt at a hydroelectric dam.', 3: 'A dam produces electrical energy, so electrical energy should come at the end.' }
+    },
+    {
+      text: 'A roller coaster cart is released from the top of a hill and rolls to the bottom. Where does the cart have the most kinetic energy?',
+      options: ['At the top of the hill', 'Halfway down the hill', 'At the bottom of the hill', 'It has the same kinetic energy everywhere.'],
+      answer: 2,
+      explain: 'As the cart rolls down, more and more of its gravitational potential energy is converted to kinetic energy. It moves fastest at the bottom.',
+      hints: { 0: 'At the top, the cart has just been released. It is hardly moving.', 1: 'The cart is still speeding up when it is halfway down.', 3: 'The cart gets faster as it rolls down, so its kinetic energy changes.' }
+    },
+    {
+      text: 'A swing is given one push and then left alone. After some time, it stops moving. What has happened to its energy?',
+      options: ['It has been destroyed.', 'It has been converted to heat and sound.', 'It has been converted to chemical potential energy.', 'It is still in the swing as kinetic energy.'],
+      answer: 1,
+      explain: 'Friction converted the energy of the swing to heat and sound. Energy cannot be destroyed.',
+      hints: { 0: 'Energy cannot be created or destroyed.', 2: 'Chemical potential energy is stored in food, fuels and batteries.', 3: 'The swing has stopped moving, so it has no kinetic energy.' }
+    },
+    {
+      text: 'A lamp converts electrical energy to light energy and heat energy. Which statement is correct?',
+      options: [
+        'Both the light energy and the heat energy are useful energy.',
+        'The light energy is useful energy and the heat energy is wasted energy.',
+        'The heat energy is useful energy and the light energy is wasted energy.',
+        'Both the light energy and the heat energy are wasted energy.'
+      ],
+      answer: 1,
+      explain: 'We use a lamp to get light, so the light energy is useful. We do not want the heat, so the heat energy is wasted.',
+      hints: { 0: 'Do we switch on a lamp to warm ourselves?', 2: 'What do we want from a lamp?', 3: 'A lamp does give us something we want.' }
+    },
+    {
+      text: 'A green plant makes food in sunlight. Which energy conversion takes place?',
+      options: [
+        'Chemical potential energy → light energy',
+        'Heat energy → kinetic energy',
+        'Light energy → electrical energy',
+        'Light energy → chemical potential energy'
+      ],
+      answer: 3,
+      explain: 'The plant converts light energy from the Sun to chemical potential energy, which is stored in the food it makes.',
+      hints: { 0: 'The plant takes in light. It does not give out light.', 1: 'Which form of energy is stored in food?', 2: 'That is what a solar cell does. A plant stores energy in food.' }
+    },
+    {
+      text: 'Which action helps to conserve energy?',
+      options: [
+        'Leaving the lights on in an empty room',
+        'Switching on the air conditioner with the windows open',
+        'Switching off the television when nobody is watching it',
+        'Boiling a full kettle of water for one cup of tea'
+      ],
+      answer: 2,
+      explain: 'Switching off appliances that are not in use means less electrical energy is used.',
+      hints: { 0: 'Nobody needs the light in an empty room.', 1: 'Cool air escapes through the open windows, so more electrical energy is used.', 3: 'Electrical energy is used to heat water that is not needed.' }
+    }
+  ];
+
+  shared.startWidget('check-yourself', function () {
+    var itemsBox = byId('quizItems');
+    var scoreBox = byId('quizScore');
+    var answeredCount = 0, firstTryCount = 0;
+
+    function showScore() {
+      scoreBox.innerHTML = '';
+      var text = createElement('span', '');
+      var total = QUIZ_QUESTIONS.length;
+      if (answeredCount < total) {
+        text.textContent = 'Answered ' + answeredCount + ' of ' + total + '.';
+      } else {
+        text.textContent = 'You got ' + firstTryCount + ' of ' + total + ' right on the first try. ' + (firstTryCount >= 7 ? 'Excellent work!' : (firstTryCount >= 5 ? 'Good work! Look again at the ones you missed.' : 'Go back to the sections you found hard, then try again.'));
+      }
+      scoreBox.appendChild(text);
+      if (answeredCount >= total) {
+        var again = createElement('button', 'btn btn-secondary btn-small', 'Try again');
+        again.type = 'button';
+        again.addEventListener('click', build);
+        scoreBox.appendChild(again);
+      } else if (shared.savedState.quizBest > 0) {
+        scoreBox.appendChild(createElement('span', '', 'Best so far: ' + shared.savedState.quizBest + ' of ' + total));
+      }
+    }
+
+    function build() {
+      itemsBox.innerHTML = '';
+      answeredCount = 0; firstTryCount = 0;
+      QUIZ_QUESTIONS.forEach(function (question, index) {
+        var item = createElement('div', 'quiz-item');
+        shared.buildQuestion(item, question, {
+          label: 'Question ' + (index + 1) + ' of ' + QUIZ_QUESTIONS.length,
+          onAnswered: function (firstTry) {
+            answeredCount++;
+            if (firstTry) { firstTryCount++; }
+            if (answeredCount === QUIZ_QUESTIONS.length) {
+              if (firstTryCount > shared.savedState.quizBest) { shared.savedState.quizBest = firstTryCount; shared.saveState(); }
+              shared.markSectionDone('check');
+            }
+            showScore();
+          }
+        });
+        itemsBox.appendChild(item);
+      });
+      showScore();
+    }
+    build();
+    ConceptApp.widgets.quiz = { questions: QUIZ_QUESTIONS };
+  });
+
+  shared.startWidget('print-button', function () {
+    byId('printButton').addEventListener('click', function () { window.print(); });
+  });
+})();
+</script>
+</body>
+</html>

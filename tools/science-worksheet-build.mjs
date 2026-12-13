@@ -411,7 +411,8 @@ for (const [i, slug] of ORDER.entries()) {
   let oeqs = [];
   if (OEQ_DIR && fs.existsSync(path.join(OEQ_DIR, `${slug}.json`))) oeqs = JSON.parse(fs.readFileSync(path.join(OEQ_DIR, `${slug}.json`), 'utf8')).questions || [];
   const html = worksheetHtml({ notes, index: i + 1, total, qr, url, shots, oeqs });
-  const base = `${LEVEL.toUpperCase()} Science ${String(i + 1).padStart(2, '0')} - ${notes.title}`;
+  const base = `${LEVEL.toUpperCase()} Science ${String(i + 1).padStart(2, '0')} - ${notes.title}`
+    .replace(/\s*:\s*/g, ' - ').replace(/[\\/*?"<>|]/g, ''); // safe on Windows and phones
   fs.writeFileSync(path.join(OUT, base + '.html'), html);
   const pdfPage = await browser.newPage();
   await pdfPage.setContent(html, { waitUntil: 'load' });

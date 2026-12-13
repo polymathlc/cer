@@ -1,0 +1,107 @@
+{
+  "slug": "forces",
+  "level": "P6",
+  "title": "Interaction of Forces",
+  "cerTopic": "Forces",
+  "tagline": "Push, pull, drop, stretch and slide to find out what forces do and how we measure them.",
+  "notes": [
+    {
+      "heading": "Forces and their effects",
+      "points": [
+        "A **force** is a **push** or a **pull**. We cannot see a force, but we can see or feel its effects.",
+        "A force can **move a stationary object**, **change the speed** of a moving object, **change the direction** of a moving object, **stop a moving object** or **change the shape** of an object.",
+        "One force can have more than one effect at the same time. A bat hitting a ball can change both its direction and its speed."
+      ],
+      "inApp": "Section 2: play the six pushes on the ball, then sort the seven everyday examples by effect."
+    },
+    {
+      "heading": "Gravitational force and weight",
+      "points": [
+        "**Gravitational force** is the pull of the Earth on objects, towards the **centre of the Earth**. It makes objects fall.",
+        "Objects have **weight** because of the gravitational force acting on them.",
+        "Weight is a force. It is measured in **newtons (N)** with a **spring balance**."
+      ],
+      "inApp": "Section 3: move the child around the Earth and let go of the ball, then read the spring balance for five objects."
+    },
+    {
+      "heading": "Elastic spring force",
+      "points": [
+        "A **stretched** or **compressed** spring exerts an **elastic spring force** as it tries to return to its **original length**.",
+        "**Extension** = length of stretched spring − original length.",
+        "**The greater the load, the greater the extension** of the spring, within limits.",
+        "A spring that is **overstretched** may not return to its original length."
+      ],
+      "inApp": "Section 4: add 1 N weights to the spring, watch the results table fill in and compare the extension graph with the length graph."
+    },
+    {
+      "heading": "Frictional force",
+      "points": [
+        "**Frictional force** (friction) acts **between two surfaces in contact** and **opposes motion**.",
+        "**The rougher the surfaces, the greater the friction.**",
+        "In a **fair test** with a ramp, only the type of surface is changed. The same car, the same ramp height and the same starting position are used.",
+        "The car travels the **shortest distance** on the surface with the **greatest friction**."
+      ],
+      "inApp": "Section 5: release the toy car onto four surfaces, then raise one ramp to see why the test becomes unfair."
+    },
+    {
+      "heading": "Friction: useful or a problem?",
+      "points": [
+        "Friction **produces heat** and causes **wear and tear** when surfaces rub against each other.",
+        "Friction is **useful**: it lets us walk without slipping (the **treads** on shoes increase friction), stop a bicycle with its brakes and write with a pencil.",
+        "Friction is a **problem**: tyres, shoe soles and the moving parts of machines wear out, and machines become hot.",
+        "To **reduce friction**, use **lubricants** (oil, grease), **ball bearings**, **wheels or rollers**, or make the surfaces **smoother**."
+      ],
+      "inApp": "Section 6: rub out a pencil mark, sort seven examples, and find the way that needs the least force to pull a crate."
+    },
+    {
+      "heading": "Naming the force",
+      "points": [
+        "There are four types of forces to know: **magnetic force**, **gravitational force**, **elastic spring force** and **frictional force**.",
+        "A **magnetic force** can be a pull or a push: a magnet attracts magnetic materials, unlike poles attract and like poles repel.",
+        "More than one force can act on an object at the same time. A load on a spring is pulled down by gravitational force and pulled up by elastic spring force."
+      ],
+      "inApp": "Section 7: spot the forces in three pictures, then sort eight examples by type of force."
+    }
+  ],
+  "keywords": [
+    { "term": "force", "meaning": "A push or a pull." },
+    { "term": "stationary", "meaning": "Not moving; at rest." },
+    { "term": "gravitational force", "meaning": "The pull of the Earth on objects, towards the centre of the Earth." },
+    { "term": "weight", "meaning": "The gravitational force acting on an object. It is measured in newtons." },
+    { "term": "newton", "meaning": "The unit of force and of weight. Its symbol is N." },
+    { "term": "spring balance", "meaning": "An instrument used to measure weight (a force) in newtons." },
+    { "term": "elastic spring force", "meaning": "The force exerted by a stretched or compressed spring as it tries to return to its original length." },
+    { "term": "original length", "meaning": "The length of a spring when it is not stretched or compressed." },
+    { "term": "extension", "meaning": "The increase in length of a stretched spring: length of stretched spring − original length." },
+    { "term": "load", "meaning": "The object hung on a spring that stretches it." },
+    { "term": "frictional force", "meaning": "The force that acts between two surfaces in contact and opposes motion. Also called friction." },
+    { "term": "fair test", "meaning": "An experiment in which only one variable is changed and the others are kept the same." },
+    { "term": "wear and tear", "meaning": "Damage caused when friction slowly rubs surfaces away." },
+    { "term": "treads", "meaning": "The grooves on the soles of shoes and on tyres that increase friction." },
+    { "term": "lubricant", "meaning": "A substance, such as oil or grease, put between surfaces to reduce friction." },
+    { "term": "ball bearings", "meaning": "Small, smooth steel balls placed between moving parts to reduce friction." },
+    { "term": "magnetic force", "meaning": "The push or pull exerted by a magnet." }
+  ],
+  "recall": [
+    { "sentence": "A push or a pull is called a ____.", "answer": "force" },
+    { "sentence": "An object that is not moving is ____.", "answer": "stationary" },
+    { "sentence": "The Earth pulls objects towards its centre. This pull is called ____.", "answer": "gravitational force" },
+    { "sentence": "An object has ____ because of the gravitational force acting on it.", "answer": "weight" },
+    { "sentence": "The unit of force is the ____ (N).", "answer": "newton" },
+    { "sentence": "The weight of an object is measured with a ____.", "answer": "spring balance" },
+    { "sentence": "A stretched or compressed spring exerts an ____ as it tries to return to its original length.", "answer": "elastic spring force" },
+    { "sentence": "The length of a spring when it is not stretched or compressed is its ____.", "answer": "original length" },
+    { "sentence": "The increase in length of a stretched spring is called its ____.", "answer": "extension" },
+    { "sentence": "The object hung on a spring to stretch it is called the ____.", "answer": "load" },
+    { "sentence": "The force that acts between two surfaces in contact and opposes motion is ____.", "answer": "frictional force" },
+    { "sentence": "In a ____, only one variable is changed and the other variables are kept the same.", "answer": "fair test" },
+    { "sentence": "Friction slowly rubs away the soles of shoes and the surfaces of tyres. This damage is called ____.", "answer": "wear and tear" },
+    { "sentence": "The ____ on the soles of shoes increase friction so that we do not slip.", "answer": "treads" },
+    { "sentence": "Oil is a ____ that reduces friction between the moving parts of a machine.", "answer": "lubricant" },
+    { "sentence": "Small steel balls called ____ are placed between moving parts so that the parts roll instead of rub.", "answer": "ball bearings" }
+  ],
+  "shots": {
+    "1": "A spring hangs beside a ruler with a 3 N load. It is 16 cm long and its original length is 10 cm, so its extension is 6 cm. The table and graph show that each extra 1 N stretches the spring 2 cm more.",
+    "2": "The same toy car is released from the same ramp onto four surfaces. It travels 120 cm on glass, 90 cm on wood, 60 cm on carpet and only 30 cm on sandpaper. The rougher the surface, the greater the friction and the shorter the distance travelled."
+  }
+}

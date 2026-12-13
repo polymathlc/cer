@@ -1,0 +1,109 @@
+{
+  "slug": "living-together",
+  "level": "P6",
+  "title": "Living Together: Environment and Adaptations",
+  "cerTopic": "Living Together",
+  "tagline": "What organisms need from their surroundings, and how their bodies and behaviour help them to survive.",
+  "notes": [
+    {
+      "heading": "Environment and the factors that affect survival",
+      "points": [
+        "The **environment** of an organism is its **surroundings**. It is made up of living and non-living things.",
+        "**Physical factors**: **temperature**, **amount of light**, **amount of water** and **air** (oxygen).",
+        "Survival also depends on the **availability of food** and on **other organisms** (for example, predators).",
+        "An organism needs **all** the factors to be **favourable**. One unfavourable factor is enough to stop it from surviving."
+      ],
+      "inApp": "Section 1: tap the six factors in the garden snail's environment. Section 3: change one factor in the guppy tank."
+    },
+    {
+      "heading": "Organism, population, community and habitat",
+      "points": [
+        "An **organism** is one living thing. Its **habitat** is the place where it lives.",
+        "A **population** is a group of organisms of the **same kind** living together in a place at the same time.",
+        "A **community** is made up of all the **different populations** living together in the same habitat.",
+        "Different habitats (garden, field, pond, seashore, tree, mangrove swamp) have different physical factors, so they **support different communities**."
+      ],
+      "inApp": "Section 2: switch the pond picture between Organism, Population, Community and Habitat, then sort the eight cards."
+    },
+    {
+      "heading": "Investigation: woodlice choose dark, damp places",
+      "points": [
+        "In a **choice chamber**, woodlice are free to move to the half they prefer. Most of them end up in the **dark** half and in the **damp** half.",
+        "For a **fair test**, change **only one variable** (light **or** dampness) and keep the other variables the same.",
+        "**Repeat** the experiment to make sure the results are **reliable**.",
+        "In a dark, damp place, a woodlouse does not dry out and is hidden from the animals that eat it."
+      ],
+      "inApp": "Section 4: run Test A (light) and Test B (dampness) a few times and read the results table."
+    },
+    {
+      "heading": "When the environment becomes unfavourable",
+      "points": [
+        "An environment can change: a pond dries up, it gets too hot or too cold, or food runs out.",
+        "The organisms may **adapt and survive**, **move to another place**, or **die**.",
+        "When organisms move away or die, the **population** of that organism in the habitat **decreases**."
+      ],
+      "inApp": "Section 5: let the pond dry up week by week, then sort the six organisms into adapt, move or die."
+    },
+    {
+      "heading": "Structural and behavioural adaptations",
+      "points": [
+        "An **adaptation** is a body part or a behaviour that helps an organism to survive in its environment.",
+        "A **structural adaptation** is a **body part** (what the organism **has**), such as thick fur or a hooked beak.",
+        "A **behavioural adaptation** is an **action** (what the organism **does**), such as playing dead or moving in a group.",
+        "Always explain **how** the adaptation helps the organism to survive."
+      ],
+      "inApp": "Section 6: tap the numbered body parts of the camel, cactus, polar bear and mangrove trees, then sort structural from behavioural."
+    },
+    {
+      "heading": "What adaptations help organisms to do",
+      "points": [
+        "**Cope with physical factors:** a polar bear's **thick fur and fat** reduce heat loss. A cactus has **spines** to reduce water loss and a **thick stem** to store water. Mangrove **breathing roots** take in air and **prop roots** support the tree in soft mud.",
+        "**Obtain food:** beaks of different shapes, a long sticky tongue, a spider's web.",
+        "**Escape from predators:** **camouflage** (blending in), **mimicry** (looking like a dangerous organism), hard shells, playing dead, moving in groups.",
+        "**Reproduce:** brightly coloured petals attract insects that pollinate the flowers. Birds build nests for their eggs and young."
+      ],
+      "inApp": "Section 7: match each beak to its food, then work through the eight cards of the adaptation matcher."
+    }
+  ],
+  "keywords": [
+    { "term": "environment", "meaning": "The surroundings of an organism, made up of living and non-living things." },
+    { "term": "habitat", "meaning": "The place where an organism lives." },
+    { "term": "organism", "meaning": "One living thing, such as one plant or one animal." },
+    { "term": "population", "meaning": "A group of organisms of the same kind living together in a place at the same time." },
+    { "term": "community", "meaning": "All the different populations living together in the same habitat." },
+    { "term": "physical factors", "meaning": "The temperature, amount of light, amount of water and air in an environment." },
+    { "term": "favourable", "meaning": "Describes an environment that gives an organism what it needs to survive." },
+    { "term": "fair test", "meaning": "An experiment in which only one variable is changed and the rest are kept the same." },
+    { "term": "adaptation", "meaning": "A body part or a behaviour that helps an organism to survive in its environment." },
+    { "term": "structural adaptation", "meaning": "A body part that helps an organism to survive: something the organism has." },
+    { "term": "behavioural adaptation", "meaning": "An action that helps an organism to survive: something the organism does." },
+    { "term": "camouflage", "meaning": "Blending in with the surroundings so that the organism is hard to see." },
+    { "term": "mimicry", "meaning": "Looking like another organism, often a dangerous one, so that predators stay away." },
+    { "term": "predator", "meaning": "An animal that hunts and eats other animals." },
+    { "term": "spines", "meaning": "The needle-like leaves of a cactus. They reduce the amount of water the plant loses." },
+    { "term": "breathing roots", "meaning": "Roots of some mangrove trees that stick up out of the mud to take in air." },
+    { "term": "prop roots", "meaning": "Roots of some mangrove trees that grow from the trunk into the mud to support the tree firmly." }
+  ],
+  "recall": [
+    { "sentence": "The surroundings of an organism are called its ____.", "answer": "environment" },
+    { "sentence": "The place where an organism lives is called its ____.", "answer": "habitat" },
+    { "sentence": "One living thing, such as a single frog, is called an ____.", "answer": "organism" },
+    { "sentence": "All the guppies living together in a pond form a ____ of guppies.", "answer": "population" },
+    { "sentence": "All the different populations living together in a pond form the pond ____.", "answer": "community" },
+    { "sentence": "Temperature, amount of light, amount of water and air are the ____ of an environment.", "answer": "physical factors" },
+    { "sentence": "When an environment gives an organism what it needs to survive, the environment is ____ for the organism.", "answer": "favourable" },
+    { "sentence": "In a ____, only one variable is changed and all the other variables are kept the same.", "answer": "fair test" },
+    { "sentence": "The thick fur of a polar bear is a body part that helps it to survive, so it is a ____.", "answer": "structural adaptation" },
+    { "sentence": "Playing dead is an action that helps an animal to survive, so it is a ____.", "answer": "behavioural adaptation" },
+    { "sentence": "A leaf insect is hard to see among leaves because it blends in with its surroundings. This is called ____.", "answer": "camouflage" },
+    { "sentence": "A harmless hoverfly looks like a wasp that can sting, so predators leave it alone. This is called ____.", "answer": "mimicry" },
+    { "sentence": "An animal that hunts and eats other animals is called a ____.", "answer": "predator" },
+    { "sentence": "The needle-like leaves of a cactus are called ____. They reduce water loss.", "answer": "spines" },
+    { "sentence": "Some mangrove trees have ____ that stick up out of the mud to take in air.", "answer": "breathing roots" },
+    { "sentence": "Some mangrove trees have ____ that grow from the trunk into the mud to support the tree firmly.", "answer": "prop roots" }
+  ],
+  "shots": {
+    "1": "A pond habitat. Each dashed ring marks one population: 2 dragonflies, 4 water lilies, 3 frogs, 6 guppies, 4 hydrilla plants and 3 water snails. The six populations together form the pond community.",
+    "2": "Choice chamber after 10 minutes. Ten woodlice started with 5 in each half. Now 8 are in the dark half and only 2 are in the bright half. Only the amount of light was changed."
+  }
+}
