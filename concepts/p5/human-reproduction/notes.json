@@ -18,7 +18,7 @@
       "points": [
         "The **sperm** is the **male reproductive cell**. It is tiny and has a **tail** for swimming.",
         "The **egg** is the **female reproductive cell**. It is **much larger** than a sperm and cannot swim.",
-        "Both cells have a **nucleus** that contains **genetic information**."
+        "Both cells carry **genetic information** from a parent."
       ],
       "inApp": "Open the real size comparison, then sort the ten cards into sperm, egg or both."
     },
@@ -71,39 +71,124 @@
     }
   ],
   "keywords": [
-    { "term": "reproduce", "meaning": "To produce young of the same kind." },
-    { "term": "reproductive cells", "meaning": "Special cells, the sperm and the egg, that fuse to start a new life." },
-    { "term": "sperm", "meaning": "The male reproductive cell. It is tiny and has a tail for swimming." },
-    { "term": "egg", "meaning": "The female reproductive cell. It is much larger than a sperm." },
-    { "term": "testes", "meaning": "Organs in the male reproductive system that produce sperm." },
-    { "term": "ovaries", "meaning": "Organs in the female reproductive system that produce eggs." },
-    { "term": "womb", "meaning": "The organ where the fertilised egg develops into a baby. Also called the uterus." },
-    { "term": "fertilisation", "meaning": "The fusion of a male reproductive cell with a female reproductive cell." },
-    { "term": "fertilised egg", "meaning": "The cell formed when a sperm fuses with an egg." },
-    { "term": "foetus", "meaning": "A developing baby in the womb, before it is born." },
-    { "term": "nucleus", "meaning": "The part of a cell that contains genetic information." },
-    { "term": "genetic information", "meaning": "Instructions in the nucleus that decide characteristics such as eye colour." },
-    { "term": "inherit", "meaning": "To receive characteristics from your parents." },
-    { "term": "characteristics", "meaning": "Features such as dimples, eye colour and shape of earlobes. Also called traits." },
-    { "term": "pollen grain", "meaning": "The part of a flower that contains the male reproductive cell." },
-    { "term": "ovule", "meaning": "The part of a flower that contains the egg cell. It develops into a seed after fertilisation." }
+    {
+      "term": "reproduce",
+      "meaning": "To produce young of the same kind."
+    },
+    {
+      "term": "reproductive cells",
+      "meaning": "Special cells, the sperm and the egg, that fuse to start a new life."
+    },
+    {
+      "term": "sperm",
+      "meaning": "The male reproductive cell. It is tiny and has a tail for swimming."
+    },
+    {
+      "term": "egg",
+      "meaning": "The female reproductive cell. It is much larger than a sperm."
+    },
+    {
+      "term": "testes",
+      "meaning": "Organs in the male reproductive system that produce sperm."
+    },
+    {
+      "term": "ovaries",
+      "meaning": "Organs in the female reproductive system that produce eggs."
+    },
+    {
+      "term": "womb",
+      "meaning": "The organ where the fertilised egg develops into a baby. Also called the uterus."
+    },
+    {
+      "term": "fertilisation",
+      "meaning": "The fusion of a male reproductive cell with a female reproductive cell."
+    },
+    {
+      "term": "fertilised egg",
+      "meaning": "The cell formed when a sperm fuses with an egg."
+    },
+    {
+      "term": "foetus",
+      "meaning": "A developing baby in the womb, before it is born."
+    },
+    {
+      "term": "genetic information",
+      "meaning": "Instructions passed from parents to their young that decide characteristics such as eye colour."
+    },
+    {
+      "term": "inherit",
+      "meaning": "To receive characteristics from your parents."
+    },
+    {
+      "term": "characteristics",
+      "meaning": "Features such as dimples, eye colour and shape of earlobes. Also called traits."
+    },
+    {
+      "term": "pollen grain",
+      "meaning": "The part of a flower that contains the male reproductive cell."
+    },
+    {
+      "term": "ovule",
+      "meaning": "The part of a flower that contains the egg cell. It develops into a seed after fertilisation."
+    }
   ],
   "recall": [
-    { "sentence": "Humans ____ to ensure the continuity of their kind.", "answer": "reproduce" },
-    { "sentence": "In humans, the male reproductive cell, which has a tail for swimming, is the ____.", "answer": "sperm" },
-    { "sentence": "In humans, the female reproductive cell, which is much larger than a sperm, is the ____.", "answer": "egg" },
-    { "sentence": "The sperm and the egg are called ____ because they fuse to start a new life.", "answer": "reproductive cells" },
-    { "sentence": "Sperm are produced by the ____ in the male reproductive system.", "answer": "testes" },
-    { "sentence": "Eggs are produced by the ____ in the female reproductive system.", "answer": "ovaries" },
-    { "sentence": "The fusion of a sperm with an egg is called ____.", "answer": "fertilisation" },
-    { "sentence": "When a sperm fuses with an egg, a ____ is formed.", "answer": "fertilised egg" },
-    { "sentence": "The fertilised egg develops into a baby in the mother's ____.", "answer": "womb" },
-    { "sentence": "A developing baby in the womb is called a ____.", "answer": "foetus" },
-    { "sentence": "Genetic information is found in the ____ of the sperm and of the egg.", "answer": "nucleus" },
-    { "sentence": "The young look like both parents because they ____ characteristics from both of them.", "answer": "inherit" },
-    { "sentence": "Dimples, eye colour and the shape of earlobes are ____ that are passed from parents to their young.", "answer": "characteristics" },
-    { "sentence": "In a flowering plant, the male reproductive cell is found in the ____.", "answer": "pollen grain" },
-    { "sentence": "In a flowering plant, the egg cell is found in the ____, which develops into a seed after fertilisation.", "answer": "ovule" }
+    {
+      "sentence": "Humans ____ to ensure the continuity of their kind.",
+      "answer": "reproduce"
+    },
+    {
+      "sentence": "In humans, the male reproductive cell, which has a tail for swimming, is the ____.",
+      "answer": "sperm"
+    },
+    {
+      "sentence": "In humans, the female reproductive cell, which is much larger than a sperm, is the ____.",
+      "answer": "egg"
+    },
+    {
+      "sentence": "The sperm and the egg are called ____ because they fuse to start a new life.",
+      "answer": "reproductive cells"
+    },
+    {
+      "sentence": "Sperm are produced by the ____ in the male reproductive system.",
+      "answer": "testes"
+    },
+    {
+      "sentence": "Eggs are produced by the ____ in the female reproductive system.",
+      "answer": "ovaries"
+    },
+    {
+      "sentence": "The fusion of a sperm with an egg is called ____.",
+      "answer": "fertilisation"
+    },
+    {
+      "sentence": "When a sperm fuses with an egg, a ____ is formed.",
+      "answer": "fertilised egg"
+    },
+    {
+      "sentence": "The fertilised egg develops into a baby in the mother's ____.",
+      "answer": "womb"
+    },
+    {
+      "sentence": "A developing baby in the womb is called a ____.",
+      "answer": "foetus"
+    },
+    {
+      "sentence": "The young look like both parents because they ____ characteristics from both of them.",
+      "answer": "inherit"
+    },
+    {
+      "sentence": "Dimples, eye colour and the shape of earlobes are ____ that are passed from parents to their young.",
+      "answer": "characteristics"
+    },
+    {
+      "sentence": "In a flowering plant, the male reproductive cell is found in the ____.",
+      "answer": "pollen grain"
+    },
+    {
+      "sentence": "In a flowering plant, the egg cell is found in the ____, which develops into a seed after fertilisation.",
+      "answer": "ovule"
+    }
   ],
   "shots": {
     "1": "The male and female reproductive systems: testes produce sperm, ovaries produce eggs, and the womb is where the fertilised egg develops.",
