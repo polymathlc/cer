@@ -789,7 +789,7 @@ details.data-table td, details.data-table th { padding: 3px 10px; border: 1px so
 
 <footer class="page-footer">
   <p>Polymath Learning Centre · polymathlc.com.sg</p>
-  <p>P5 Science concept app · Transport Systems in Plants and Humans · v1.0.0</p>
+  <p>P5 Science concept app · Transport Systems in Plants and Humans · v1.0.1</p>
 </footer>
 <script>
 (function () {
@@ -804,7 +804,7 @@ details.data-table td, details.data-table th { padding: 3px 10px; border: 1px so
   var SECTION_IDS = LESSON_IDS.concat(['check-yourself', 'summary']);
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
-  var app = { slug: SLUG, sections: SECTION_IDS.slice(), startErrors: [], models: {}, version: '1.0.0' };
+  var app = { slug: SLUG, sections: SECTION_IDS.slice(), startErrors: [], models: {}, version: '1.0.1' };
   window.ConceptApp = app;
 
   var reduceMotion = false;
@@ -1285,7 +1285,7 @@ details.data-table td, details.data-table th { padding: 3px 10px; border: 1px so
         readout.innerHTML = 'Day ' + day + ': set-up A has <strong>' + models.waterLevel(day, true) + ' ml</strong>. Set-up B still has <strong>100 ml</strong>. Keep going to day 5.';
       } else {
         var verdict = prediction === 'drop' ? 'Your prediction was correct. ' : (prediction ? 'Your prediction was different. ' : '');
-        readout.className = 'readout is-good';
+        readout.className = (prediction && prediction !== 'drop') ? 'readout is-accent' : 'readout is-good';
         readout.innerHTML = verdict + 'After 5 days the water level in set-up A <strong>dropped from 100 ml to 80 ml</strong>. Set-up B did not change. The roots absorbed 20 ml of water.';
       }
     }

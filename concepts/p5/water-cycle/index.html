@@ -524,7 +524,7 @@ input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--a
 <section class="lesson-section" id="heating-graph" data-section="heating-graph">
   <div class="section-head"><span class="section-number">3</span><h2 class="section-heading">Melting point, freezing point and boiling point</h2><span class="section-done-tag">Done</span></div>
   <div class="prose">
-    <p>Each change of state happens at a fixed temperature.</p>
+    <p>Melting, freezing and boiling each happen at a fixed temperature. Evaporation is different: it can happen at any temperature.</p>
     <ul>
       <li>Ice melts at <strong>0°C</strong>. This is the <span class="term">melting point</span> of ice.</li>
       <li>Water freezes at <strong>0°C</strong>. This is the <span class="term">freezing point</span> of water.</li>
@@ -843,14 +843,14 @@ input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--a
 
   <article class="widget-card" id="checklistCard">
     <div class="widget-label">Before you go</div>
-    <h3 class="widget-title">I can ...</h3>
+    <h3 class="widget-title">Tick each one you can do</h3>
     <ul class="checklist" id="checklist"></ul>
   </article>
 </section>
 
 </main>
 
-<footer class="page-footer">Polymath Learning Centre · polymathlc.com.sg · <span id="versionText">v1.0.0</span></footer>
+<footer class="page-footer">Polymath Learning Centre · polymathlc.com.sg · <span id="versionText">v1.0.1</span></footer>
 <script>
 (function () {
 'use strict';
@@ -943,7 +943,7 @@ const models = {
   }
 };
 
-window.ConceptApp = { slug: SLUG, version: 'v1.0.0', sections: SECTION_IDS.slice(), startErrors: startErrors, models: models };
+window.ConceptApp = { slug: SLUG, version: 'v1.0.1', sections: SECTION_IDS.slice(), startErrors: startErrors, models: models };
 
 function startWidget(name, startFunction) {
   try {
