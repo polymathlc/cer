@@ -564,7 +564,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
   <p class="section-kicker">Section 2</p>
   <h2 class="section-heading">Two special cells: sperm and egg</h2>
   <p class="prose">A new human life starts from two special cells, one from the father and one from the mother. They are called <button type="button" class="term" data-tip="Reproductive cells are the special cells that join to start a new life: the sperm and the egg.">reproductive cells</button>.</p>
-  <p class="prose">The <strong>sperm</strong> is the <strong>male reproductive cell</strong>. The <strong>egg</strong> is the <strong>female reproductive cell</strong>. Each has a <button type="button" class="term" data-tip="The nucleus is the part of a cell that controls its activities and contains genetic information.">nucleus</button> that contains <strong>genetic information</strong>.</p>
+  <p class="prose">The <strong>sperm</strong> is the <strong>male reproductive cell</strong>. The <strong>egg</strong> is the <strong>female reproductive cell</strong>. Each carries <button type="button" class="term" data-tip="Genetic information decides characteristics such as eye colour. It is passed from parents to their young.">genetic information</button> from one parent.</p>
 
   <div class="widget-card" id="cellCompareWidget">
     <p class="widget-label">Try it · Look closer</p>
@@ -598,7 +598,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
 
   <div class="takeaway">
     <p class="takeaway-label">Key idea</p>
-    The <strong>sperm</strong> (male reproductive cell) is tiny and has a tail for swimming. The <strong>egg</strong> (female reproductive cell) is much larger and cannot move on its own. Both have a nucleus that contains genetic information.
+    The <strong>sperm</strong> (male reproductive cell) is tiny and has a tail for swimming. The <strong>egg</strong> (female reproductive cell) is much larger and cannot move on its own. Both carry genetic information from a parent.
   </div>
   <div class="quick-check" data-check="cells"></div>
 </section>
@@ -729,7 +729,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
 <section id="inheritance" data-section class="lesson-section">
   <p class="section-kicker">Section 6</p>
   <h2 class="section-heading">Why you take after both parents</h2>
-  <p class="prose">The nucleus of the sperm contains genetic information from the father. The nucleus of the egg contains genetic information from the mother. At fertilisation the two come together, so the fertilised egg has genetic information from <strong>both parents</strong>.</p>
+  <p class="prose">The sperm carries genetic information from the father. The egg carries genetic information from the mother. At fertilisation the two come together, so the fertilised egg has genetic information from <strong>both parents</strong>.</p>
   <p class="prose">This is why the young <button type="button" class="term" data-tip="To inherit is to receive characteristics from your parents through their genetic information.">inherit</button> <strong>characteristics</strong> (also called traits) from both parents, such as dimples, eye colour, type of hair and shape of earlobes.</p>
 
   <div class="widget-card" id="inheritWidget">
@@ -762,7 +762,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
 
   <div class="takeaway">
     <p class="takeaway-label">Key idea</p>
-    The young <strong>inherit characteristics from both parents</strong> because the fertilised egg gets genetic information from the nucleus of the sperm <strong>and</strong> the nucleus of the egg.
+    The young <strong>inherit characteristics from both parents</strong> because the fertilised egg gets genetic information from the sperm <strong>and</strong> the egg.
   </div>
   <div class="quick-check" data-check="inheritance"></div>
 </section>
@@ -881,7 +881,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
 
 <footer class="site-footer">
   <p>Polymath Learning Centre · polymathlc.com.sg</p>
-  <p>Reproduction in Humans · P5 Science · v1.0.1</p>
+  <p>Reproduction in Humans · P5 Science · v1.0.2</p>
 </footer>
 <div class="tooltip-bubble" id="tooltipBubble" role="tooltip"></div>
 <script>
@@ -915,7 +915,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
     { id: "ovaries", text: "Produced by the ovaries", bin: "egg", why: "Ovaries produce eggs." },
     { id: "femalecell", text: "Female reproductive cell", bin: "egg", why: "The egg is the female reproductive cell." },
     { id: "nomove", text: "Cannot swim on its own", bin: "egg", why: "The egg has no tail, so it cannot swim." },
-    { id: "nucleus", text: "Has a nucleus with genetic information", bin: "both", why: "Both cells have a nucleus that contains genetic information." },
+    { id: "genetic", text: "Carries genetic information", bin: "both", why: "Both cells carry genetic information from a parent." },
     { id: "needed", text: "Needed for fertilisation", bin: "both", why: "Fertilisation needs one sperm and one egg." }
   ];
 
@@ -1605,18 +1605,18 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
             '<text x="150" y="44" text-anchor="middle" ' + small + ">male reproductive cell</text>" +
             '<g transform="translate(222,130)">' + spermShape(3.1) + "</g>" +
             '<path d="M222,112 L222,84" class="leader-line"/><text x="222" y="76" text-anchor="middle" ' + label + ' font-weight="700">head</text>' +
-            '<path d="M228,138 L246,176" class="leader-line"/><text x="250" y="192" text-anchor="middle" ' + label + ' font-weight="700">nucleus</text>' +
-            '<text x="250" y="208" text-anchor="middle" ' + small + ">contains genetic</text>" + '<text x="250" y="222" text-anchor="middle" ' + small + ">information</text>" +
+            '<path d="M228,138 L246,176" class="leader-line"/><text x="250" y="192" text-anchor="middle" ' + label + ' font-weight="700">carries</text>' +
+            '<text x="250" y="208" text-anchor="middle" ' + small + ">genetic</text>" + '<text x="250" y="222" text-anchor="middle" ' + small + ">information</text>" +
             '<path d="M110,140 L100,176" class="leader-line"/><text x="96" y="192" text-anchor="middle" ' + label + ' font-weight="700">tail</text>' +
             '<text x="96" y="208" text-anchor="middle" ' + small + ">for swimming</text>";
           var eggPart =
             '<text x="490" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="' + INK.femaleDark + '">EGG</text>' +
             '<text x="490" y="44" text-anchor="middle" ' + small + ">female reproductive cell</text>" +
             '<g transform="translate(470,145)">' + eggShape(82) + "</g>" +
-            '<path d="M488,132 L560,96" class="leader-line"/><text x="586" y="82" text-anchor="middle" ' + label + ' font-weight="700">nucleus</text>' +
-            '<text x="586" y="98" text-anchor="middle" ' + small + ">contains</text>" + '<text x="586" y="112" text-anchor="middle" ' + small + ">genetic</text>" + '<text x="586" y="126" text-anchor="middle" ' + small + ">information</text>" +
+            '<path d="M488,132 L560,96" class="leader-line"/><text x="586" y="82" text-anchor="middle" ' + label + ' font-weight="700">carries</text>' +
+            '<text x="586" y="98" text-anchor="middle" ' + small + "" + '<text x="586" y="112" text-anchor="middle" ' + small + ">genetic</text>" + '<text x="586" y="126" text-anchor="middle" ' + small + ">information</text>" +
             '<text x="596" y="196" text-anchor="middle" ' + small + ">no tail:</text>" + '<text x="596" y="210" text-anchor="middle" ' + small + ">cannot</text>" + '<text x="596" y="224" text-anchor="middle" ' + small + ">swim</text>";
-          var cellLabel = "Labelled diagram of a sperm and an egg. The sperm has a head with a nucleus and a tail. The egg is round with a nucleus.";
+          var cellLabel = "Labelled diagram of a sperm and an egg. The sperm has a head and a tail. The egg is round and has no tail. Both carry genetic information.";
           return dualSvg(
             svgWrap("0 0 640 250", spermPart + '<line x1="330" y1="20" x2="330" y2="232" stroke="#E8E8E4" stroke-width="1.5" stroke-dasharray="4 5"/>' + eggPart, cellLabel),
             svgWrap("20 0 300 490", spermPart + '<line x1="30" y1="244" x2="310" y2="244" stroke="#E8E8E4" stroke-width="1.5" stroke-dasharray="4 5"/>' + '<g transform="translate(-325,250)">' + eggPart + "</g>", cellLabel));
@@ -1678,7 +1678,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
         if (slotKey === "both") { return "Not both. This is true for only one of the two cells."; }
         return "Not " + binNames[slotKey] + ". Look at the pictures above and try again.";
       },
-      doneText: "The sperm is tiny with a tail; the egg is much larger. Both have a nucleus that contains genetic information."
+      doneText: "The sperm is tiny with a tail; the egg is much larger. Both carry genetic information from a parent."
     });
   }
 
@@ -1800,7 +1800,6 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
     }
     var zoomFrames = [
       '<g transform="translate(130,100)">' + eggShape(60) + "</g>" +
-        '<path d="M138,92 L196,48" class="leader-line"/><text x="212" y="42" ' + zoomLabel + ">nucleus</text>" +
         '<text x="130" y="192" ' + zoomLabel + ' font-weight="700">egg</text><text x="130" y="210" text-anchor="middle" font-size="12" fill="#4F4F4F">female reproductive cell</text>',
       '<g transform="translate(180,100)">' + eggShape(54) + "</g>" +
         zoomSperm(104, 100, 0, 1.15) + zoomSperm(96, 56, 22, 1.05) + zoomSperm(100, 146, -22, 1.05) + zoomSperm(52, 82, 8, 0.95) + zoomSperm(56, 128, -10, 0.95) +
@@ -2230,7 +2229,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
         { text: "The egg is smaller than the sperm.", note: "It is the other way round. Look at the real size comparison." },
         { text: "Both cells are produced in the womb.", note: "The womb does not produce reproductive cells." },
         { text: "The sperm is much smaller than the egg and has a tail.", correct: true, note: "The tail helps the sperm swim towards the egg." },
-        { text: "Only the egg has a nucleus.", note: "Both the sperm and the egg have a nucleus." }
+        { text: "Only the egg carries genetic information.", note: "Both the sperm and the egg carry genetic information." }
       ] }
     ],
     organs: [
@@ -2316,8 +2315,8 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
       why: "Only one sperm fuses with the egg during fertilisation." },
     { text: "What happens to the fertilised egg after fertilisation?", options: ["It moves to the testes.", "It stays in the ovary and becomes a new egg.", "It is digested in the stomach.", "It develops into a foetus in the womb."], answer: 3,
       why: "The fertilised egg divides, moves into the womb and develops into a foetus there." },
-    { text: "Genetic information is found in which part of the sperm and the egg?", options: ["The tail", "The nucleus", "The womb", "The outer covering"], answer: 1,
-      why: "The nucleus of each reproductive cell contains genetic information." },
+    { text: "Which statement about genetic information is correct?", options: ["Only the sperm carries it.", "Both the sperm and the egg carry it.", "Only the egg carries it.", "It comes from the food the mother eats."], answer: 1,
+      why: "The sperm carries genetic information from the father and the egg carries genetic information from the mother." },
     { text: "Ravi has his mother's eye colour and his father's earlobes. This shows that…", options: ["boys only take after their fathers.", "characteristics come from the food we eat.", "the young inherit characteristics from both parents.", "characteristics are learnt from parents."], answer: 2,
       why: "The fertilised egg has genetic information from both the father and the mother." },
     { text: "A man's testes cannot produce sperm. Why can he not have a baby of his own?", options: ["There are no sperm to fuse with an egg, so fertilisation cannot take place.", "The egg cannot be released from the ovary.", "The womb cannot protect the foetus.", "The baby cannot get oxygen."], answer: 0,

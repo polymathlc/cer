@@ -14,6 +14,13 @@ printed notes at 900px) and saves progress under `polymath_concept_<level>_<slug
 website sync like `interactive-textbook/`. P5 apps: plant-reproduction, human-reproduction, water-cycle,
 transport-systems, respiratory-systems, electrical-systems. Run `node tools/concept-apps-browser.mjs` after touching any
 (CI: `.github/workflows/concept-apps.yml`; `PLAYWRIGHT_MODULE` / `CHROMIUM` / `CONCEPT_SCREENSHOTS` optional).
+- **Worksheets**: `node tools/science-worksheet-build.mjs --level p5 --out DIR --oeq OEQDIR [--only slug] [--font-css f]`
+  (needs Playwright + the `qrcode` package; `PLAYWRIGHT_MODULE` / `CHROMIUM` / `QRCODE_MODULE`) builds one A4 PDF + HTML per
+  app: A notes (QR to the app, both shots), B keyword recall (word bank, fill-ins, matching), C OEQs, answer key. OEQs
+  come from `OEQDIR/<slug>.json` (`{questions:[{id, source, marks?, blocks}]}`, read from the bank) and must NEVER be
+  committed (bank and sold PSLE content). Marks = `marks` or the parts' `block.marks` / typed "[n]"; key part labels
+  follow the fields, else typed "(b)(i)"; image `answerImg` / `answerKey` and `[[fill]]` answers go to the key only.
+  P5 Reproduction in Humans says "genetic information", never "nucleus" (cells are out of the 2023 P5 syllabus).
 
 ## 📚 /online: one worksheet set per level and subject (online v1.29.0)
 
