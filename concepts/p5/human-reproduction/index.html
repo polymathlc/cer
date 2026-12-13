@@ -474,6 +474,8 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
   .stage-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
   .stage-slots .placed-chip { font-size: 0.8rem; }
 }
+@media (max-width: 560px) { .only-wide { display: none; } }
+@media (min-width: 561px) { .only-narrow { display: none; } }
 @media (max-width: 400px) {
   .header-inner, main { padding-left: 12px; padding-right: 12px; }
   .nav-chip { padding: 6px 10px; font-size: 0.76rem; }
@@ -879,7 +881,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
 
 <footer class="site-footer">
   <p>Polymath Learning Centre · polymathlc.com.sg</p>
-  <p>Reproduction in Humans · P5 Science · v1.0.0</p>
+  <p>Reproduction in Humans · P5 Science · v1.0.1</p>
 </footer>
 <div class="tooltip-bubble" id="tooltipBubble" role="tooltip"></div>
 <script>
@@ -1045,7 +1047,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
 
   window.ConceptApp = {
     slug: SLUG,
-    version: "1.0.0",
+    version: "1.0.1",
     sections: SECTION_LIST.map(function (section) { return section.id; }),
     startErrors: [],
     models: models
@@ -1119,6 +1121,10 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
 
   function svgWrap(viewBox, inner, label) {
     return '<svg viewBox="' + viewBox + '" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="' + label + '">' + inner + "</svg>";
+  }
+  /* A wide drawing for tablets and computers, and a rearranged one that stays readable on a phone. */
+  function dualSvg(wide, narrow) {
+    return '<div class="only-wide">' + wide + '</div><div class="only-narrow">' + narrow + "</div>";
   }
 
   /* A sperm drawn at the origin with its head pointing right. */
@@ -1594,7 +1600,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
         svg: function () {
           var label = 'font-size="13.5" fill="#1A1A1A"';
           var small = 'font-size="12" fill="#4F4F4F"';
-          return svgWrap("0 0 640 250",
+          var spermPart =
             '<text x="150" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="' + INK.maleDark + '">SPERM</text>' +
             '<text x="150" y="44" text-anchor="middle" ' + small + ">male reproductive cell</text>" +
             '<g transform="translate(222,130)">' + spermShape(3.1) + "</g>" +
@@ -1602,21 +1608,36 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
             '<path d="M228,138 L246,176" class="leader-line"/><text x="250" y="192" text-anchor="middle" ' + label + ' font-weight="700">nucleus</text>' +
             '<text x="250" y="208" text-anchor="middle" ' + small + ">contains genetic</text>" + '<text x="250" y="222" text-anchor="middle" ' + small + ">information</text>" +
             '<path d="M110,140 L100,176" class="leader-line"/><text x="96" y="192" text-anchor="middle" ' + label + ' font-weight="700">tail</text>' +
-            '<text x="96" y="208" text-anchor="middle" ' + small + ">for swimming</text>" +
-            '<line x1="330" y1="20" x2="330" y2="232" stroke="#E8E8E4" stroke-width="1.5" stroke-dasharray="4 5"/>' +
+            '<text x="96" y="208" text-anchor="middle" ' + small + ">for swimming</text>";
+          var eggPart =
             '<text x="490" y="26" text-anchor="middle" font-size="16" font-weight="700" fill="' + INK.femaleDark + '">EGG</text>' +
             '<text x="490" y="44" text-anchor="middle" ' + small + ">female reproductive cell</text>" +
             '<g transform="translate(470,145)">' + eggShape(82) + "</g>" +
             '<path d="M488,132 L560,96" class="leader-line"/><text x="586" y="82" text-anchor="middle" ' + label + ' font-weight="700">nucleus</text>' +
             '<text x="586" y="98" text-anchor="middle" ' + small + ">contains</text>" + '<text x="586" y="112" text-anchor="middle" ' + small + ">genetic</text>" + '<text x="586" y="126" text-anchor="middle" ' + small + ">information</text>" +
-            '<text x="596" y="196" text-anchor="middle" ' + small + ">no tail:</text>" + '<text x="596" y="210" text-anchor="middle" ' + small + ">cannot</text>" + '<text x="596" y="224" text-anchor="middle" ' + small + ">swim</text>",
-            "Labelled diagram of a sperm and an egg. The sperm has a head with a nucleus and a tail. The egg is round with a nucleus.");
+            '<text x="596" y="196" text-anchor="middle" ' + small + ">no tail:</text>" + '<text x="596" y="210" text-anchor="middle" ' + small + ">cannot</text>" + '<text x="596" y="224" text-anchor="middle" ' + small + ">swim</text>";
+          var cellLabel = "Labelled diagram of a sperm and an egg. The sperm has a head with a nucleus and a tail. The egg is round with a nucleus.";
+          return dualSvg(
+            svgWrap("0 0 640 250", spermPart + '<line x1="330" y1="20" x2="330" y2="232" stroke="#E8E8E4" stroke-width="1.5" stroke-dasharray="4 5"/>' + eggPart, cellLabel),
+            svgWrap("20 0 300 490", spermPart + '<line x1="30" y1="244" x2="310" y2="244" stroke="#E8E8E4" stroke-width="1.5" stroke-dasharray="4 5"/>' + '<g transform="translate(-325,250)">' + eggPart + "</g>", cellLabel));
         },
         note: "These drawings are <strong>not the same scale</strong>. The sperm is drawn bigger so that you can see its parts."
       },
       scale: {
         svg: function () {
-          return svgWrap("0 0 640 250",
+          var tinySperm = '<path d="M-4,0 q-7.5,-5 -15,0 t-15,0 t-15,0 t-15,0 t-15,0 t-15,0" fill="none" stroke="' + INK.male + '" stroke-width="1.4" stroke-linecap="round"/>' +
+            '<ellipse rx="4.4" ry="2.7" fill="#90CAF9" stroke="#1E88E5" stroke-width="1"/><ellipse cx="0.8" rx="2.2" ry="1.5" fill="' + INK.maleDark + '"/>';
+          var scaleLabel = "A sperm and an egg drawn to the same scale. The egg is many times larger than the sperm.";
+          var narrow = svgWrap("0 0 260 318",
+            '<text x="130" y="20" text-anchor="middle" font-size="15" font-weight="700" fill="' + INK.maleDark + '">sperm</text>' +
+            '<g transform="translate(176,38)">' + tinySperm + "</g>" +
+            '<text x="130" y="64" text-anchor="middle" font-size="12" fill="#4F4F4F">tiny: seen only under a microscope</text>' +
+            '<g transform="translate(130,190)">' + eggShape(104) + "</g>" +
+            '<text x="130" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="' + INK.femaleDark + '">egg</text>' +
+            '<text x="130" y="252" text-anchor="middle" font-size="12" fill="#4F4F4F">about 0.1 mm wide</text>' +
+            '<line x1="26" y1="306" x2="234" y2="306" stroke="#767676" stroke-width="1.5"/><line x1="26" y1="300" x2="26" y2="312" stroke="#767676" stroke-width="1.5"/><line x1="234" y1="300" x2="234" y2="312" stroke="#767676" stroke-width="1.5"/>',
+            scaleLabel);
+          return dualSvg(svgWrap("0 0 640 250",
             '<g transform="translate(410,125)">' + eggShape(104) + "</g>" +
             '<g transform="translate(236,125)"><path d="M-4,0 q-7.5,-5 -15,0 t-15,0 t-15,0 t-15,0 t-15,0 t-15,0" fill="none" stroke="' + INK.male + '" stroke-width="1.4" stroke-linecap="round"/>' +
             '<ellipse rx="4.4" ry="2.7" fill="#90CAF9" stroke="#1E88E5" stroke-width="1"/><ellipse cx="0.8" rx="2.2" ry="1.5" fill="' + INK.maleDark + '"/></g>' +
@@ -1625,7 +1646,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
             '<text x="410" y="80" text-anchor="middle" font-size="15" font-weight="700" fill="' + INK.femaleDark + '">egg</text>' +
             '<line x1="306" y1="238" x2="514" y2="238" stroke="#767676" stroke-width="1.5"/><line x1="306" y1="232" x2="306" y2="244" stroke="#767676" stroke-width="1.5"/><line x1="514" y1="232" x2="514" y2="244" stroke="#767676" stroke-width="1.5"/>' +
             '<text x="410" y="190" text-anchor="middle" font-size="12" fill="#4F4F4F">about 0.1 mm wide</text>',
-            "A sperm and an egg drawn to the same scale. The egg is many times larger than the sperm.");
+            scaleLabel), narrow);
         },
         note: "Now both cells are drawn to the <strong>same scale</strong>. The egg is much larger than the sperm. It is one of the largest cells in the human body, yet it is only about 0.1 mm wide."
       }
@@ -1761,9 +1782,9 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
     });
     var sceneInner =
       '<g transform="translate(0,8)">' + female.tubes + female.ovaries + female.womb + female.vagina +
-      '<text x="350" y="172" text-anchor="middle" font-size="13" fill="#4F4F4F">ovary</text>' +
-      '<text x="50" y="172" text-anchor="middle" font-size="13" fill="#4F4F4F">ovary</text>' +
-      '<path d="M128,206 L172,178" class="leader-line"/><text x="108" y="218" text-anchor="middle" font-size="13" fill="#4F4F4F">womb</text>' +
+      '<text x="350" y="172" text-anchor="middle" font-size="15" fill="#4F4F4F">ovary</text>' +
+      '<text x="50" y="172" text-anchor="middle" font-size="15" fill="#4F4F4F">ovary</text>' +
+      '<path d="M128,206 L172,178" class="leader-line"/><text x="108" y="218" text-anchor="middle" font-size="15" fill="#4F4F4F">womb</text>' +
       '<g class="fert-mover" id="fertFoetus" opacity="0" transform="translate(200,152)"><g transform="scale(0.2)">' + foetusShape() + "</g></g>" +
       spermHtml +
       '<g class="fert-mover" id="fertEgg"><g id="fertEggPlain">' + eggShape(6.5) + '</g><g id="fertEggDone">' + eggShape(6.5, true) + "</g></g>" +
@@ -1972,16 +1993,21 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
         (role === "father" ? "Father" : "Mother") + '</p><p class="parent-cell">' + (role === "father" ? "passes on genetic information in the <strong>sperm</strong>" : "passes on genetic information in the <strong>egg</strong>") + "</p></div></div>" + rows + "</div>";
     }).join("");
 
-    byId("halfDiagram").innerHTML = svgWrap("-22 0 620 128",
-      '<g transform="translate(96,50)">' + spermShape(1.5) + "</g>" +
-      '<text x="80" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + INK.maleDark + '">sperm</text><text x="80" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">half, from the father</text>' +
-      '<text x="165" y="58" text-anchor="middle" font-size="24" fill="#767676">+</text>' +
-      '<g transform="translate(245,48)">' + eggShape(32) + "</g>" +
-      '<text x="245" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + INK.femaleDark + '">egg</text><text x="245" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">half, from the mother</text>' +
-      '<text x="345" y="58" text-anchor="middle" font-size="24" fill="#767676">→</text>' +
-      '<g transform="translate(470,48)">' + eggShape(32, true) + "</g>" +
-      '<text x="470" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="#4527A0">fertilised egg</text><text x="470" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">genetic information from both parents</text>',
-      "A sperm carries half of the genetic information from the father. An egg carries half from the mother. Together they form a fertilised egg with genetic information from both parents.");
+    var halfSperm = '<g transform="translate(96,50)">' + spermShape(1.5) + "</g>" +
+      '<text x="80" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + INK.maleDark + '">sperm</text><text x="80" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">half, from the father</text>';
+    var halfEgg = '<g transform="translate(245,48)">' + eggShape(32) + "</g>" +
+      '<text x="245" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="' + INK.femaleDark + '">egg</text><text x="245" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">half, from the mother</text>';
+    var halfFused = '<g transform="translate(470,48)">' + eggShape(32, true) + "</g>" +
+      '<text x="470" y="100" text-anchor="middle" font-size="13" font-weight="700" fill="#4527A0">fertilised egg</text><text x="470" y="118" text-anchor="middle" font-size="12" fill="#4F4F4F">genetic information from both parents</text>';
+    var halfLabel = "A sperm carries half of the genetic information from the father. An egg carries half from the mother. Together they form a fertilised egg with genetic information from both parents.";
+    byId("halfDiagram").innerHTML = dualSvg(svgWrap("-22 0 620 128",
+      halfSperm + '<text x="165" y="58" text-anchor="middle" font-size="24" fill="#767676">+</text>' + halfEgg +
+      '<text x="345" y="58" text-anchor="middle" font-size="24" fill="#767676">→</text>' + halfFused, halfLabel),
+      svgWrap("0 0 300 268",
+      '<g transform="translate(-10,0)">' + halfSperm + "</g>" + '<text x="150" y="58" text-anchor="middle" font-size="24" fill="#767676">+</text>' +
+      '<g transform="translate(-15,0)">' + halfEgg + "</g>" +
+      '<text x="150" y="150" text-anchor="middle" font-size="22" fill="#767676">↓</text>' +
+      '<g transform="translate(-320,140)">' + halfFused + "</g>", halfLabel));
 
     function refreshParents() {
       ["father", "mother"].forEach(function (role) {
@@ -2067,16 +2093,22 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
     var caption = 'text-anchor="middle" font-size="12.5" font-weight="700" fill="#1A1A1A"';
     var sub = 'text-anchor="middle" font-size="11" fill="#4F4F4F"';
     var sign = 'text-anchor="middle" font-size="20" fill="#767676"';
-    byId("humanFlow").innerHTML = svgWrap("0 0 400 158",
-      '<text x="12" y="20" font-size="12" font-weight="700" fill="#4527A0" letter-spacing="1">HUMANS</text>' +
-      '<g transform="translate(72,74)">' + spermShape(1.05) + "</g>" + '<text x="58" y="122" ' + caption + '>sperm</text><text x="58" y="138" ' + sub + ">male cell</text>" +
-      '<text x="104" y="81" ' + sign + ">+</text>" +
-      '<g transform="translate(152,74)">' + eggShape(24) + "</g>" + '<text x="152" y="122" ' + caption + '>egg</text><text x="152" y="138" ' + sub + ">female cell</text>" +
-      '<text x="200" y="81" ' + sign + ">→</text>" +
-      '<g transform="translate(250,74)">' + eggShape(24, true) + "</g>" + '<text x="250" y="122" ' + caption + '>fertilised egg</text>' +
-      '<text x="298" y="81" ' + sign + ">→</text>" +
-      '<g transform="translate(350,72) scale(0.34)">' + foetusShape() + "</g>" + '<text x="346" y="122" ' + caption + '>baby</text><text x="346" y="138" ' + sub + ">develops in womb</text>",
-      "In humans, a sperm fuses with an egg to form a fertilised egg, which develops into a baby in the womb.");
+    function flowSvg(title, colour, items, label) {
+      var head = '<text x="12" y="20" font-size="12" font-weight="700" fill="' + colour + '" letter-spacing="1">' + title + "</text>";
+      var move = function (item, dx, dy) { return '<g transform="translate(' + dx + "," + dy + ')">' + item + "</g>"; };
+      var wide = svgWrap("0 0 400 158", head + items[0] + '<text x="104" y="81" ' + sign + ">+</text>" + items[1] +
+        '<text x="200" y="81" ' + sign + ">→</text>" + items[2] + '<text x="298" y="81" ' + sign + ">→</text>" + items[3], label);
+      var narrow = svgWrap("0 0 280 296", head + move(items[0], 17, 0) + '<text x="140" y="81" ' + sign + ">+</text>" + move(items[1], 53, 0) +
+        '<path d="M140,148 V160 H75 V180" fill="none" stroke="#767676" stroke-width="1.6"/><path d="M70,178 L80,178 L75,186 Z" fill="#767676"/>' +
+        move(items[2], -175, 140) + '<text x="140" y="221" ' + sign + ">→</text>" + move(items[3], -141, 140), label);
+      return dualSvg(wide, narrow);
+    }
+    byId("humanFlow").innerHTML = flowSvg("HUMANS", "#4527A0", [
+      '<g transform="translate(72,74)">' + spermShape(1.05) + "</g>" + '<text x="58" y="122" ' + caption + '>sperm</text><text x="58" y="138" ' + sub + ">male cell</text>",
+      '<g transform="translate(152,74)">' + eggShape(24) + "</g>" + '<text x="152" y="122" ' + caption + '>egg</text><text x="152" y="138" ' + sub + ">female cell</text>",
+      '<g transform="translate(250,74)">' + eggShape(24, true) + "</g>" + '<text x="250" y="122" ' + caption + '>fertilised egg</text>',
+      '<g transform="translate(350,72) scale(0.34)">' + foetusShape() + "</g>" + '<text x="346" y="122" ' + caption + '>baby</text><text x="346" y="138" ' + sub + ">develops in womb</text>"
+    ], "In humans, a sperm fuses with an egg to form a fertilised egg, which develops into a baby in the womb.");
     var ovule = function (done) {
       return '<ellipse rx="19" ry="25" fill="#DCEDC8" stroke="#66BB6A" stroke-width="2"/>' + (done ? '<g transform="translate(0,6)">' + splitNucleus(7) + "</g>" : '<circle cy="6" r="7" fill="' + INK.femaleDark + '"/>');
     };
@@ -2085,18 +2117,14 @@ main { max-width: 860px; margin: 0 auto; padding: 0 var(--space-md) var(--space-
       var turn = spike * 36 * Math.PI / 180;
       spikes += '<circle cx="' + (17 * Math.cos(turn)).toFixed(1) + '" cy="' + (17 * Math.sin(turn)).toFixed(1) + '" r="2.6" fill="#F9A825"/>';
     }
-    byId("plantFlow").innerHTML = svgWrap("0 0 400 158",
-      '<text x="12" y="20" font-size="12" font-weight="700" fill="#2E7D32" letter-spacing="1">FLOWERING PLANTS</text>' +
+    byId("plantFlow").innerHTML = flowSvg("FLOWERING PLANTS", "#2E7D32", [
       '<g transform="translate(58,74)">' + spikes + '<circle r="17" fill="#FFF59D" stroke="#F9A825" stroke-width="2"/><circle r="6" fill="' + INK.maleDark + '"/></g>' +
-      '<text x="58" y="122" ' + caption + '>pollen grain</text><text x="58" y="138" ' + sub + ">male cell inside</text>" +
-      '<text x="104" y="81" ' + sign + ">+</text>" +
-      '<g transform="translate(152,72)">' + ovule(false) + "</g>" + '<text x="152" y="122" ' + caption + '>ovule</text><text x="152" y="138" ' + sub + ">egg cell inside</text>" +
-      '<text x="200" y="81" ' + sign + ">→</text>" +
-      '<g transform="translate(250,72)">' + ovule(true) + "</g>" + '<text x="250" y="122" ' + caption + '>fertilised ovule</text>' +
-      '<text x="298" y="81" ' + sign + ">→</text>" +
+        '<text x="58" y="122" ' + caption + '>pollen grain</text><text x="58" y="138" ' + sub + ">male cell inside</text>",
+      '<g transform="translate(152,72)">' + ovule(false) + "</g>" + '<text x="152" y="122" ' + caption + '>ovule</text><text x="152" y="138" ' + sub + ">egg cell inside</text>",
+      '<g transform="translate(250,72)">' + ovule(true) + "</g>" + '<text x="250" y="122" ' + caption + '>fertilised ovule</text>',
       '<g transform="translate(346,74)"><path d="M-20,-4 C-20,-22 20,-24 22,-2 C23,14 8,20 0,12 C-8,20 -20,12 -20,-4 Z" fill="#A1887F" stroke="#6D4C41" stroke-width="2"/><path d="M0,12 C-3,6 -2,0 2,-4" fill="none" stroke="#6D4C41" stroke-width="1.6" stroke-linecap="round"/></g>' +
-      '<text x="346" y="122" ' + caption + '>seed</text>',
-      "In flowering plants, the male reproductive cell from a pollen grain fuses with the egg cell in an ovule. The fertilised ovule develops into a seed.");
+        '<text x="346" y="122" ' + caption + '>seed</text>'
+    ], "In flowering plants, the male reproductive cell from a pollen grain fuses with the egg cell in an ovule. The fertilised ovule develops into a seed.");
 
     var widget = byId("plantWidget");
     var table = widget.querySelector("[data-rows]");

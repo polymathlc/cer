@@ -347,9 +347,9 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius
 .fruit-stage-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 4px; }
 .fruit-stage-text { font-size: 0.97rem; line-height: 1.55; color: var(--text-secondary); min-height: 96px; }
 .becomes-list { display: grid; gap: 6px; margin-top: var(--space-sm); font-size: 0.9rem; }
-.becomes-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg-secondary); line-height: 1.35; }
+.becomes-row { display: block; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--bg-secondary); line-height: 1.35; }
 .becomes-row strong { font-weight: 700; }
-.becomes-arrow { color: var(--accent-ink); font-weight: 700; }
+.becomes-arrow { color: var(--accent-ink); font-weight: 700; margin: 0 4px; }
 .filmstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin-top: var(--space-md); }
 .filmstrip-frame {
   border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-secondary); padding: 6px 6px 8px; cursor: pointer;
@@ -918,7 +918,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius
 
 <footer class="page-footer">
   <p>Polymath Learning Centre · polymathlc.com.sg</p>
-  <p>Reproduction in Plants · P5 Science concept app · v1.0.0</p>
+  <p>Reproduction in Plants · P5 Science concept app · v1.0.1</p>
 </footer>
 <div class="term-popover" id="termPopover" role="tooltip" hidden></div>
 <script>
@@ -946,7 +946,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius
   var models = {};
   var ConceptApp = {
     slug: SLUG,
-    version: '1.0.0',
+    version: '1.0.1',
     sections: SECTION_LIST.map(function (section) { return section.id; }),
     startErrors: [],
     models: models
@@ -2138,7 +2138,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius
     var playButton = byId('fruitPlayButton');
     var playing = null;
     var frames = [
-      { percent: 5, caption: 'Flower: fertilisation has taken place' },
+      { percent: 5, caption: 'Fertilised flower' },
       { percent: 40, caption: 'Petals and stamens wither' },
       { percent: 66, caption: 'Ovary swells' },
       { percent: 100, caption: 'Fruit with seeds' }
