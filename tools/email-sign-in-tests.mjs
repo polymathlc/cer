@@ -26,7 +26,7 @@ const gateCore = load(GATE_SOURCE, 'access-gate.js').PolymathAccess.core;
 const pw = (extra = {}) => ({ uid: 'u1', email: 'parent@example.com', emailVerified: false, isAnonymous: false, providerData: [{ providerId: 'password' }], ...extra });
 
 test('version and exports', () => {
-  assert.equal(E.version, '1.0.0');
+  assert.equal(E.version, '1.1.0');
   for (const name of ['isEmail', 'needsVerification', 'passwordProblem', 'validate', 'friendlyError', 'returnUrl', 'sdkVersionsFrom', 'looksLikeGoogleSignIn', 'maySendAgain'])
     assert.equal(typeof core[name], 'function', name);
 });
@@ -156,7 +156,7 @@ test('every customer app gets the button through the gate, and pages with their 
   assert.ok(read('math.html').includes(OFF), 'the Math page has its own email form');
   assert.ok(read('math.html').includes("PolymathEmailSignIn.open('reset'"), 'and gets "Forgot your password?"');
   for (const file of ['maps/index.html', 'math-worksheet.html', 'science-worksheet.html', 'pdf-annotator.html'])
-    assert.ok(/<script defer src="(\.\.\/)?student\/email-sign-in\.js\?v=1\.0\.0"><\/script>/.test(read(file)), file + ' loads it directly (no gate there)');
+    assert.ok(/<script defer src="(\.\.\/)?student\/email-sign-in\.js\?v=1\.1\.0"><\/script>/.test(read(file)), file + ' loads it directly (no gate there)');
   for (const file of ['student/index.html', 'online/index.html', 'mindmap/index.html', 'homework/index.html', 'notebook/index.html', 'mistakes.html'])
     assert.ok(read(file).includes('access-gate.js?v=1.3.0'), file + ' carries the gate (which brings the button)');
 });

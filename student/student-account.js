@@ -48,7 +48,12 @@
 (function () {
   'use strict';
 
-  var VERSION = 'v1.11.0';
+  var VERSION = 'v1.12.0';
+  // 🔑 Forgot password (v1.12.0, Zhi Kai 14 Dec 2026): a "Forgot password?" button on the sign-in card.
+  // Any family (an account the centre made, a centre username, an email account or a Google account)
+  // types a username or email and admin@polymathlc.com.sg emails a one-time link to choose their own
+  // password (reset-password.html). The server is the polymath-password-reset Cloud Function; the
+  // browser side is password-reset.js (window.PolymathPasswordReset), loaded before this file.
   // 🎥 Join Zoom (v1.10.0, Zhi Kai 17 Nov 2026): the centre's class Zoom, a button at the top of
   // /student. Shown only to a signed-in approved family, staff and the admins; never to a visitor
   // who is signed out, waiting or paused. This file is public on GitHub, so the link (and the
@@ -614,6 +619,8 @@
   var loginMode = 'google';
   var loginBusy = false;
   var loginError = '';
+  // 🔑 Forgot password (v1.12.0): the reset panel's own state.
+  var reset = { busy: false, error: '', sent: '', prefill: '' };
 
   /* ---------------------------- account card ---------------------------- */
   function statusChip() {
@@ -655,7 +662,9 @@
                 '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>' +
                 '<span>' + (loginBusy ? 'Signing in…' : 'Sign in with Google') + '</span></button>' +
               '<button type="button" class="button" data-account="use-password">Username &amp; password</button>' +
-            '</div>'
+            '</div>' +
+            '<div class="signin-links"><button type="button" class="link-button" data-account="forgot">Forgot password?</button></div>'
+          : loginMode === 'reset' ? resetFormHtml()
           : '<form class="signin-form" data-account-form="password">' +
               '<label>Username or email<input type="text" name="loginId" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>' +
               '<label>Password<input type="password" name="loginPass" autocomplete="current-password" required></label>' +
@@ -663,9 +672,53 @@
                 '<button type="submit" class="button button-accent"' + (loginBusy ? ' disabled' : '') + '>' + (loginBusy ? 'Signing in…' : 'Sign in') + '</button>' +
                 '<button type="button" class="button" data-account="use-google">Use Google instead</button>' +
               '</div>' +
+              '<div class="signin-links"><button type="button" class="link-button" data-account="forgot">Forgot password?</button></div>' +
             '</form>') +
-        (loginError ? '<p class="signin-error" role="alert">' + esc(loginError) + '</p>' : '') +
+        (loginError && loginMode !== 'reset' ? '<p class="signin-error" role="alert">' + esc(loginError) + '</p>' : '') +
       '</div>';
+  }
+
+  // 🔑 Forgot password (v1.12.0): "Username or email", then admin@polymathlc.com.sg emails a link.
+  function resetFormHtml() {
+    var ready = !!window.PolymathPasswordReset;
+    return '<form class="signin-form reset-form" data-account-form="reset">' +
+        '<p class="reset-intro"><b>Forgot your password?</b> Type your username or the email you sign in with. ' +
+          'We will email a link from admin@polymathlc.com.sg so you can choose a new password. ' +
+          'A centre username\'s link goes to the parent\'s email on our records. ' +
+          'Joined with Google? This adds a password to the same account.</p>' +
+        '<label>Username or email<input type="text" name="resetId" autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(reset.prefill) + '" required></label>' +
+        '<div class="signin-actions">' +
+          '<button type="submit" class="button button-accent"' + (reset.busy || !ready ? ' disabled' : '') + '>' + (reset.busy ? 'Sending…' : 'Email me a reset link') + '</button>' +
+          '<button type="button" class="button" data-account="reset-back">Back to sign in</button>' +
+        '</div>' +
+        (reset.sent ? '<p class="signin-sent" role="status">' + esc(reset.sent) + '</p>' : '') +
+        (reset.error ? '<p class="signin-error" role="alert">' + esc(reset.error) + '</p>' : '') +
+        (ready ? '' : '<p class="signin-error" role="alert">Password reset is not available right now. Please WhatsApp us on ' + esc(WHATSAPP_NUMBER) + '.</p>') +
+      '</form>';
+  }
+
+  function openReset() {
+    var typed = accountCard && accountCard.querySelector('[name="loginId"]');
+    reset.prefill = typed && typed.value ? typed.value.trim() : reset.prefill;
+    reset.error = ''; reset.sent = ''; reset.busy = false;
+    loginMode = 'reset'; loginError = '';
+    renderAccount();
+    var f = accountCard.querySelector('[name="resetId"]');
+    if (f) f.focus();
+  }
+
+  function requestReset(form) {
+    var api = window.PolymathPasswordReset;
+    var id = form.querySelector('[name="resetId"]').value.trim();
+    reset.prefill = id; reset.error = ''; reset.sent = '';
+    if (!api) { renderAccount(); return; }
+    if (!id) { reset.error = api.message('invalid-id'); renderAccount(); return; }
+    reset.busy = true; renderAccount();
+    api.request(id).then(function (out) {
+      reset.busy = false; reset.sent = api.sentText(out && out.kind); renderAccount();
+    }).catch(function (error) {
+      reset.busy = false; reset.error = api.message(error); renderAccount();
+    });
   }
 
   function friendlyError(error) {
@@ -673,8 +726,8 @@
     var map = {
       'auth/user-not-found': 'No account with that username or email.',
       'auth/wrong-password': 'That password is not right. Please try again.',
-      'auth/invalid-credential': 'That username or password is not right. Please try again.',
-      'auth/invalid-login-credentials': 'That username or password is not right. Please try again.',
+      'auth/invalid-credential': 'That username or password is not right. Please try again, or tap "Forgot password?" to get a reset link by email.',
+      'auth/invalid-login-credentials': 'That username or password is not right. Please try again, or tap "Forgot password?" to get a reset link by email.',
       'auth/invalid-email': 'Please type a username or a full email address.',
       'auth/too-many-requests': 'Too many tries. Please wait a few minutes and try again.',
       'auth/network-request-failed': 'No connection. Please check the internet and try again.',
@@ -724,11 +777,14 @@
       if (action === 'google') signInGoogle();
       else if (action === 'use-password') { loginMode = 'password'; loginError = ''; renderAccount(); var f = accountCard.querySelector('[name="loginId"]'); if (f) f.focus(); }
       else if (action === 'use-google') { loginMode = 'google'; loginError = ''; renderAccount(); }
+      else if (action === 'forgot') openReset();
+      else if (action === 'reset-back') { loginMode = 'password'; loginError = ''; renderAccount(); var back = accountCard.querySelector('[name="loginId"]'); if (back) { back.value = reset.prefill; back.focus(); } }
       else if (action === 'sign-out') auth.signOut();
     });
     accountCard.addEventListener('submit', function (event) {
       var form = event.target;
       if (form && form.getAttribute('data-account-form') === 'password') { event.preventDefault(); signInPassword(form); }
+      else if (form && form.getAttribute('data-account-form') === 'reset') { event.preventDefault(); requestReset(form); }
     });
   }
 
