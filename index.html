@@ -299,9 +299,9 @@
 <!-- Start fetching the app module immediately. Without this the browser only
      discovers app.js once it has parsed its way down to the <script> tag near
      the end of the document, so the download would start hundreds of ms late. -->
-  <link rel="modulepreload" href="app.js?v=1.496.0">
+  <link rel="modulepreload" href="app.js?v=1.497.0">
 <!-- 🙋 Consults (v1.446.0): the archive window shared with Study Buddy, Ans Key and the Maths portal. -->
-<link rel="stylesheet" href="consult-answer.css?v=1.496.0">
+<link rel="stylesheet" href="consult-answer.css?v=1.497.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- The "Your next lightbulb moment" card (practice-preview.js) asks the sample service for its
@@ -324,7 +324,7 @@
      preview copy these links with media="all"). quest-frames.css is loaded the
      same non-blocking way. -->
 <link rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Pixelify+Sans:wght@400..700&display=swap">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="quest-frames.css?v=1.496.0">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="quest-frames.css?v=1.497.0">
 
 <!-- Tailwind, prebuilt. This used to be <script src="cdn.tailwindcss.com">:
      the Play CDN, which ships a full CSS compiler to the browser, scans the
@@ -1191,6 +1191,20 @@ option {
    above the pad because it applies to everything queued after it, and an
    author who reads it only after pasting forty screenshots has filed forty
    questions at the wrong level. */
+/* ✨ Rapid add Plus — a violet "premium" door beside the orange ⚡ one. */
+.btn-plus { background: linear-gradient(135deg, var(--accent-purple), #8467ba); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,0.15) inset; }
+.btn-plus:hover { background: linear-gradient(135deg, #5a4189, var(--accent-purple)); transform: translateY(-1px); }
+.rapid-mode { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; padding: 4px; border-radius: 12px; background: var(--surface-alt); border: 1px solid var(--border); }
+.rapid-mode-btn { flex: 1 1 160px; border: 1px solid transparent; border-radius: 9px; padding: 8px 10px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer; background: transparent; color: var(--text-muted); }
+.rapid-mode-btn.on { background: var(--surface); color: var(--accent-orange); border-color: var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.rapid-mode-btn.plus.on { background: linear-gradient(135deg, var(--accent-purple), #8467ba); color: #fff; border-color: transparent; }
+.rapid-mode-btn:focus-visible { outline: 2px solid var(--accent-purple); outline-offset: 2px; }
+.rapid-mode-note { color: var(--text-muted); font-size: 0.76rem; line-height: 1.55; margin: 0 2px 12px; }
+#rapidAddOverlay.rapid-plus-on .confirm-dialog { border-top: 4px solid var(--accent-purple); }
+#rapidAddOverlay.rapid-plus-on #rapidPasteZone { border-color: #b7a5d8; background: var(--accent-purple-light); }
+#rapidAddOverlay.rapid-plus-on .rapid-mode-note { color: var(--accent-purple); }
+.rapid-plus-chip { background: var(--accent-purple-light); color: var(--accent-purple); border: 1px solid #cdbfe6; font-weight: 600; font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; }
+.rapid-plus-chip.fell { background: #fdf4e3; color: #92400e; border-color: #e0b768; }
 .rapid-level {
   display: flex;
   flex-direction: column;
@@ -11585,6 +11599,12 @@ html { scroll-behavior:smooth; }
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             ⚡ Rapid add
           </button>
+          <!-- ✨ RAPID ADD PLUS (14 Dec 2026): the same pad, but each page is read
+               by GPT-6.3 Astra. ⚡ Rapid add beside it is unchanged. -->
+          <button class="btn btn-plus" id="rapidAddPlusBtn" onclick="openRapidAddPlus()" title="Rapid add Plus: the same paste pad, but every screenshot or PDF page is read by GPT-6.3 Astra, OpenAI's strongest reader. Best for hard tables, crowded pages and tricky diagrams. About four times the cost of a normal read; checks and picture redraws stay on the usual AI.">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px;"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
+            ✨ Rapid add Plus
+          </button>
         </div>
       </div>
       <div class="page-body">
@@ -13787,7 +13807,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Tower Defense MCQ — answer 3 science questions before each round. Every question also pays 🪙 points into your wallet for booster packs.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-defenders.html?v=1.496.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-defenders.html?v=1.497.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="defendersFrame" class="embed-frame" title="Science Defenders — Tower Defense MCQ"></iframe>
     </div>
@@ -13801,7 +13821,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Roguelite top-down shooter — clear rooms, answer science questions to pick power-ups. Every question also pays 🪙 points into your wallet for booster packs.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-raiders.html?v=1.496.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline" href="science-raiders.html?v=1.497.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="raidersFrame" class="embed-frame" title="Science Raiders — Roguelite Shooter MCQ"></iframe>
     </div>
@@ -13817,7 +13837,7 @@ html { scroll-behavior:smooth; }
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><button class="btn btn-primary" id="spireBookBtn" type="button" style="font-size:0.82rem;">🃏 Spellbook &amp; Packs</button>
-          <a class="btn btn-outline" href="science-spire.html?v=1.496.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a>
+          <a class="btn btn-outline" href="science-spire.html?v=1.497.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a>
         </div>
       </div>
       <iframe id="spireFrame" class="embed-frame" title="Science Spire — Deck-building MCQ Roguelike"></iframe>
@@ -13832,7 +13852,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Top-down action RPG — pick a class, grow a Diablo-style skill tree, and answer a science question every 20 seconds. Beta: no game leaderboard yet, but questions still count.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-legends.html?v=1.496.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-legends.html?v=1.497.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="legendsFrame" class="embed-frame" title="Science Legends — Top-Down Action RPG MCQ (BETA)"></iframe>
     </div>
@@ -13846,7 +13866,7 @@ html { scroll-behavior:smooth; }
           </div>
           <div class="subtitle">Dungeon crawler — procedural floors, idle monster packs, boss loot, and questions powered by action points: answer wrong and you fight the next turn on ⅓ actions.</div>
         </div>
-        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-slayers.html?v=1.496.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;"><div class="game-pts" title="Points the questions in this game have paid you this run. Spend them on Realm of Embers booster packs, Spire packs and the shop."><span class="ico">🪙</span><b data-game-pts>0</b><span class="lbl">points this run</span></div><a class="btn btn-outline admin-only" href="science-slayers.html?v=1.497.0" target="_blank" rel="noopener" style="font-size:0.82rem;">Open in new tab ↗</a></div>
       </div>
       <iframe id="slayersFrame" class="embed-frame" title="Science Slayers — Dungeon Crawler MCQ (BETA)"></iframe>
     </div>
@@ -14575,7 +14595,16 @@ html { scroll-behavior:smooth; }
 <!-- ==================== RAPID ADD (paste → vetting, background) DIALOG ==================== -->
 <div class="confirm-overlay" id="rapidAddOverlay">
   <div class="confirm-dialog" style="max-width:560px;text-align:left;max-height:90vh;overflow-y:auto;">
-    <h3 style="margin-bottom:4px;">⚡ Rapid add to vetting</h3>
+    <h3 style="margin-bottom:4px;" id="rapidAddTitle">⚡ Rapid add to vetting</h3>
+    <!-- ✨ Which AI reads what is added next. Two doors into ONE pad: ⚡ is the
+         usual reader, ✨ Plus asks GPT-6.3 Astra. Read when a file is queued,
+         like the level below, so switching never changes what is already
+         being read. Painted by _rapidPlusPaint(). -->
+    <div class="rapid-mode" role="group" aria-label="Which AI reads what you add">
+      <button type="button" class="rapid-mode-btn on" id="rapidModeNormal" aria-pressed="true" onclick="setRapidPlus(false)">⚡ Rapid add</button>
+      <button type="button" class="rapid-mode-btn plus" id="rapidModePlus" aria-pressed="false" onclick="setRapidPlus(true)">✨ Rapid add Plus · GPT-6.3 Astra</button>
+    </div>
+    <p class="rapid-mode-note" id="rapidModeNote">Each page is read by the usual AI.</p>
     <p class="rapid-desk" style="color:var(--text-muted);font-size:0.85rem;margin-bottom:14px;">Paste, drop or choose screenshots <b>and whole PDFs</b> (Ctrl/⌘+V). AI reads each one, enhances the picture to black &amp; white, and drops the question straight into your <b>Vetting</b> list — no editor stop. <b>A PDF is read page by page</b>, exactly as if you had screenshotted every page of it, so a whole paper — or a pile of papers at once — comes in on its own. Select multiple PDFs together using the button below. Browser mode requires this tab to stay open; online mode can continue after upload. <span style="color:var(--text-muted);opacity:0.85;">Tip: open this from anywhere with <b>Ctrl/⌘+Shift+V</b>.</span></p>
     <p class="rapid-touch" style="color:var(--text-muted);font-size:0.85rem;margin-bottom:14px;">Photograph a question, or pick one from your gallery. AI reads it and drops the question straight into your <b>Vetting</b> list — no editor stop. You can pick <b>PDFs</b> here too: each one is read page by page, as if you had photographed every page. Select multiple PDFs together. Keep the tab open until online mode confirms that the files are stored.</p>
     <!-- The level everything queued after it is filed at. It sits ABOVE the pad
@@ -17414,22 +17443,22 @@ body.lore-reading { overflow: hidden; }
      before the page can paint, and the browser fetches and compiles it in
      parallel with the markup instead of afterwards. -->
 <script defer src="landing-motion.js"></script>
-<link rel="stylesheet" href="game-insights.css?v=1.496.0">
+<link rel="stylesheet" href="game-insights.css?v=1.497.0">
 <script defer src="rpg-svg-art.js"></script>
 <script defer src="rpg-hero-svg.js"></script>
 <script defer src="spire-svg-art.js"></script>
 <script defer src="shape-snap.js"></script>
-<script defer src="pwa-install.js?v=1.496.0"></script>
-  <script src="psle-export.js?v=1.496.0"></script>
-  <script src="export-options.js?v=1.496.0"></script>
-  <script src="worksheet-cover.js?v=1.496.0"></script>
-  <script src="quest-frames.js?v=1.496.0"></script>
-  <script defer src="consult-answer.js?v=1.496.0"></script>
-  <script defer src="consult-bridge.js?v=1.496.0"></script>
-  <script src="game-question-pressure.js?v=1.496.0"></script>
-  <script src="game-question-flag.js?v=1.496.0"></script>
-  <script src="teacher-voice.js?v=1.496.0"></script>
-  <script type="module" src="app.js?v=1.496.0"></script>
+<script defer src="pwa-install.js?v=1.497.0"></script>
+  <script src="psle-export.js?v=1.497.0"></script>
+  <script src="export-options.js?v=1.497.0"></script>
+  <script src="worksheet-cover.js?v=1.497.0"></script>
+  <script src="quest-frames.js?v=1.497.0"></script>
+  <script defer src="consult-answer.js?v=1.497.0"></script>
+  <script defer src="consult-bridge.js?v=1.497.0"></script>
+  <script src="game-question-pressure.js?v=1.497.0"></script>
+  <script src="game-question-flag.js?v=1.497.0"></script>
+  <script src="teacher-voice.js?v=1.497.0"></script>
+  <script type="module" src="app.js?v=1.497.0"></script>
 <!-- 🔐 Polymath student access (v1.0.0): the enrolment pop-up every Polymath app shares. A signed-in student is
      blocked here until an admin approves them at polymathlc.com.sg/student/#admin. Source: polymathlc/cer student/access-gate.js -->
 <script defer src="student/access-gate.js?v=1.3.0" data-app="science" data-subject="science"></script>

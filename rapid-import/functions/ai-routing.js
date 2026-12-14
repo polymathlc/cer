@@ -19,7 +19,15 @@ function completeJson(result, provider) {
   return result;
 }
 
-export function createRapidAiRouter({openaiKey, openaiModel, getKimiKey, kimiModel, generateGemini, fetchImpl = (...args) => fetch(...args)}) {
+// ✨ Rapid add Plus (Zhi Kai, 14 Dec 2026): a Plus job's PAGE READ asks OpenAI
+// for GPT-6.3 Astra instead of the normal model. The read is the call that
+// writes the wording, tables, answers and figure rectangles; every later check,
+// crop clean-up and figure redraw keeps the normal model, so Plus costs more
+// only where it buys a better reading. The model id is the server's own
+// constant — a browser can ask for Plus, never name a model.
+export const RAPID_PLUS_OPENAI_MODEL = 'gpt-6.3-astra';
+
+export function createRapidAiRouter({openaiKey, openaiModel, openaiPlusModel = () => RAPID_PLUS_OPENAI_MODEL, getKimiKey, kimiModel, generateGemini, fetchImpl = (...args) => fetch(...args)}) {
   return async (prompt, images = [], job = {}, validate) => {
     let lastError;
     for (const engine of rapidAiOrder(job.engineOrder)) {
@@ -32,7 +40,7 @@ export function createRapidAiRouter({openaiKey, openaiModel, getKimiKey, kimiMod
           if (typeof credential !== 'string' || !credential.trim()) throw new Error(engine + ' backup is not configured.');
           const content = [{type:'text', text:prompt}, ...images.map(data => ({type:'image_url', image_url:{url:'data:image/jpeg;base64,' + data}}))];
           const options = engine === 'openai'
-            ? {model:openaiModel(), max_completion_tokens:24000, reasoning_effort:'medium'}
+            ? {model:job.plusRead === true ? openaiPlusModel() : openaiModel(), max_completion_tokens:24000, reasoning_effort:'medium'}
             : {model:kimiModel(), max_completion_tokens:24000, reasoning_effort:'high'};
           const response = await fetchImpl(engine === 'openai' ? 'https://api.openai.com/v1/chat/completions' : 'https://api.moonshot.ai/v1/chat/completions', {
             method:'POST', headers:{Authorization:'Bearer ' + credential, 'Content-Type':'application/json'},
@@ -46,6 +54,9 @@ export function createRapidAiRouter({openaiKey, openaiModel, getKimiKey, kimiMod
         // A syntactically complete reply can still omit required question
         // blocks. Let the caller's shape check trigger the next provider too.
         if (validate) validate(result);
+        // Which engine really answered, so a Plus read that fell back to
+        // Gemini or Kimi says so instead of being labelled Astra.
+        Object.defineProperty(result, 'engine', {value:engine, enumerable:false, configurable:true});
         return result;
       } catch (error) {
         lastError = error;

@@ -57,6 +57,24 @@ admin or member). `renderHeader` shows `#liveBtn` / `#zoomBtn`; `joinCardHtml()`
 logo 34px. Never give the header anchors the `.btn` class (it turns Live lesson white). Tests:
 `tools/online-portal-tests.mjs`, `tools/online-portal-browser-check.mjs` (signed out, stranger, phone, computer).
 
+## ✨ Rapid add Plus — GPT-6.3 Astra reads the page (v1.497.0)
+
+Owner (2026-12-15): "i want all rapid add to stay with original but have a rapid add plus button that uses 6.3 astra.
+auto push and merge". Every ⚡ Rapid add stays exactly as it was (GPT-6.1 Sol first, then Gemini, then Kimi). Never
+move normal Rapid add onto Astra. `✨ Rapid add Plus` (`#rapidAddPlusBtn`, violet `.btn-plus`, beside `#rapidAddBtn`)
+opens the same pad through `openRapidAddPlus()`; the pad's `.rapid-mode` switch (`setRapidPlus(true|false)`) flips
+between the two. `rapidAddFiles` captures `plus` at queue time with level/release/key, so a later switch never changes
+queued work. Plus changes ONLY the main page read (`OPENAI_PLUS_MODEL = 'gpt-6.3-astra'`, $8/$40 per 1M in
+ai-cost-core.mjs): checks, crop clean-ups and picture redraws stay on the normal engines. The read asks
+`askGeminiVision({model, strictModel:true, onRoute})`: `askOpenAiServer` refuses a reply that names another model (an old
+askOpenAi that ignores the name answers on Sol), so the next route answers. Every Plus question carries
+`q.rapidPlus = {asked, engine, model, at}`; the vetting card shows `rapidPlusChipHtml(q)` — violet "✨ Plus · GPT-6.3
+Astra" when OpenAI read it, amber "read by Gemini/Kimi" when it fell back. Never label a fallback as Astra. Online PDF
+worker: `rapidImportBegin` stores `plus:true` (only boolean true); the page read passes `{...job, plusRead:true}` so
+`createRapidAiRouter` uses `openaiPlusModel()` (`RAPID_IMPORT_PLUS_OPENAI_MODEL`, default gpt-6.3-astra) for that call
+only, and `result.engine` (non-enumerable) feeds `plusReadStamp`. Tests: `npm test --prefix rapid-import/functions`,
+`tools/ai-routes-tests.mjs`, `tools/ai-cost-tests.mjs`, `tools/rapid-cloud-tests.mjs`.
+
 ## 🎟 The access gate lets a name pass straight in (access-gate v1.3.0, v1.496.0)
 
 Owner (2026-12-10, third time): after signing into Ans Key by tapping their name, a child must get in at once with no

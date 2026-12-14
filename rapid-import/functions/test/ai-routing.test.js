@@ -119,3 +119,22 @@ test('configured server environment uses no additional secret lookup',async()=>{
   const read=createOptionalKimiKeyReader({projectId:'mathgen--app',envKey:()=>' key ',getAccessToken:()=>{throw new Error('unexpected lookup');}});
   assert.equal(await read(),'key');
 });
+
+test('✨ Rapid add Plus: only a plusRead call asks OpenAI for GPT-6.3 Astra, and the answering engine is reported',async()=>{
+  const {ask,calls}=route();
+  const normal=await ask('Read',['page'],{plus:true});
+  const plus=await ask('Read',['page'],{plus:true,plusRead:true});
+  assert.equal(calls[0].request.model,'gpt-6.1-sol','the rest of a Plus job keeps the normal model');
+  assert.equal(calls[1].request.model,'gpt-6.3-astra');
+  assert.equal(calls[1].request.reasoning_effort,'medium');
+  assert.equal(normal.engine,'openai');assert.equal(plus.engine,'openai');
+  assert.ok(!Object.keys(plus).includes('engine'),'the engine tag never leaks into stored JSON');
+});
+
+test('✨ a Plus read that OpenAI refuses falls back to Gemini and says so',async()=>{
+  const {ask,calls}=route({fetchImpl:async(url,init)=>{calls.push({engine:'openai',request:JSON.parse(init.body)});return {ok:false,status:429};}});
+  const result=await ask('Read',['page'],{plusRead:true});
+  assert.deepEqual(calls.map(c=>c.engine),['openai','gemini']);
+  assert.equal(calls[0].request.model,'gpt-6.3-astra');
+  assert.equal(result.engine,'gemini');
+});
