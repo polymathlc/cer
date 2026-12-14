@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-SG">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eaf5f0">
+  <meta name="referrer" content="no-referrer">
+  <title>Science lab · Primary 4 · Polymath Learning Centre</title>
+  <link rel="icon" href="../assets/branding/polymath-learning-centre.png">
+  <link rel="stylesheet" href="lab.css">
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <header>
+    <img width="76" height="56" alt="Polymath Learning Centre" src="../assets/branding/polymath-learning-centre.png">
+    <div class="name"><span>Primary 4</span>Science lab</div>
+    <label class="pick">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+      All activities
+      <select id="jump" aria-label="Choose an activity"></select>
+    </label>
+  </header>
+  <main>
+    <div class="heading">
+      <div class="sup"><span id="category"></span><span id="num"></span></div>
+      <h1 id="title"></h1>
+      <p id="prompt"></p>
+    </div>
+    <div id="activity">
+      <div class="paper">
+        <div class="board" id="view"></div>
+        <div class="tools">
+          <span id="instrument"></span>
+          <button class="plain" id="restart" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a9 9 0 1 1-.5 7M4 2v6h6"/></svg> Reset</button>
+        </div>
+      </div>
+      <div class="side">
+        <div id="controls" role="group" aria-label="Experiment controls"></div>
+        <div class="readout" role="status" aria-live="polite" aria-atomic="true">
+          <b id="result"></b>
+          <p id="notice"></p>
+        </div>
+        <details id="think">
+          <summary>Explain what happened</summary>
+          <p id="explain"></p>
+          <p id="try"></p>
+        </details>
+        <div id="related"></div>
+      </div>
+    </div>
+    <noscript>Turn on JavaScript to run the activities.</noscript>
+  </main>
+  <footer>Polymath Learning Centre <span>·</span> Primary Science</footer>
+</body>
+</html>

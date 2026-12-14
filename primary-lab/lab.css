@@ -1,0 +1,94 @@
+:root{color-scheme:light;--ink:#132f40;--teal:#05665f;--soft:#465e68;--line:#c8dad9;--pale:#e2f4ed;--pink:#aa235a;--bg:#f2f7f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:ui-rounded,"Avenir Next","Trebuchet MS",Arial,sans-serif;font-size:16px;line-height:1.45;color:var(--ink);-webkit-text-size-adjust:100%}
+header,main,footer{width:min(calc(100% - 34px),1000px);margin:auto}
+header{display:flex;align-items:center;gap:14px;padding:16px 0 15px;border-bottom:1px solid var(--line)}
+header img{height:57px;width:78px;object-fit:contain}
+.name,.sup{font-weight:800}
+.name{font-size:19px;letter-spacing:-.5px;line-height:1.14}
+.name span,.sup,.tools span{display:block;font-size:12px;color:var(--teal);text-transform:uppercase;letter-spacing:1.5px;font-weight:800}
+.name span{margin-bottom:5px}
+.pick,button,.link{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:46px;line-height:1.25;background:#fff;font:inherit;font-weight:700;border:1.35px solid #adc6c5;border-radius:13px;padding:9px 15px;cursor:pointer;color:var(--ink);text-decoration:none;touch-action:manipulation;transition:.17s ease}
+button:hover,.pick:hover,.link:hover{border-color:var(--teal);background:#e9f9f7}
+button:active{transform:translateY(1px)}
+button:focus-visible,summary:focus-visible,.link:focus-visible,.pick:focus-within,input:focus-visible{outline:3px solid #ae2c64;outline-offset:3px}
+button[aria-pressed=true],button.run{background:var(--teal);border-color:var(--teal);box-shadow:0 3px 0 #033c3b;color:white}
+button.run{padding:12px 18px}
+button:disabled{opacity:.45;cursor:default;box-shadow:none}
+.pick{margin-left:auto;position:relative;font-size:15px}
+.pick select{position:absolute;width:100%;height:100%;inset:0;cursor:pointer;opacity:0;font-size:16px}
+.pick svg,.plain svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sup{display:flex;align-items:center;gap:14px;font-size:13px}
+#num{font-feature-settings:"tnum";color:var(--pink)}
+.heading{padding:32px 0 24px}
+h1{margin:6px 0;font-size:clamp(28px,4vw,42px);letter-spacing:-1.4px;line-height:1.12}
+p{margin:0}
+#prompt{font-size:18px;color:var(--soft);max-width:750px}
+#activity{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(330px,1fr);gap:24px;align-items:start}
+.paper,.side{background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:0 5px 12px #193b3610;overflow:hidden}
+.board{background:radial-gradient(ellipse at 0 0,#fff7db77,transparent 46%),radial-gradient(circle,#c5e1e3 .65px,transparent .9px) 0 0/15px 15px,#f9fdfd;aspect-ratio:400/300;isolation:isolate}
+.board svg{width:100%;height:100%;display:block;overflow:visible}
+.board text{font:700 15px ui-rounded,"Avenir Next","Trebuchet MS",Arial,sans-serif;fill:#153c4c;paint-order:stroke;stroke:#faffff;stroke-width:3.4;stroke-linejoin:round}
+.board .small{font-size:13px;letter-spacing:.15px}
+.board .mono{font:bold 23px ui-monospace,monospace;stroke:none}
+.board .mark{fill:var(--pink)}
+.board .light{stroke:none;fill:white}
+.board [data-hot]{cursor:pointer;outline:none}
+.board [data-hot]:focus-visible .target{stroke:#ae2c64;stroke-width:4}
+.tools{padding:1px 15px;display:flex;align-items:center;justify-content:space-between;gap:5px;border-top:1px solid var(--line)}
+.tools span{font-size:12px;letter-spacing:1px;color:var(--soft)}
+.plain{padding:7px 4px;border:0;border-radius:6px;color:var(--teal);font-size:15px}
+.side{padding:22px}
+#controls{display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:9px;align-items:stretch}
+.row>button{flex:auto;padding-inline:12px;line-height:1.12}
+.row>button.single{flex-basis:100%}
+.controlname{font-size:14px;color:var(--soft);font-weight:bold;display:block;margin-bottom:8px}
+.slide label{display:flex;justify-content:space-between;gap:8px;font-weight:bold}
+input[type=range]{width:100%;margin:5px 0 0;height:28px;cursor:pointer;accent-color:var(--teal)}
+input[type=range]::-webkit-slider-thumb{width:19px;height:19px}
+.readout{background:var(--pale);border:1px solid #c1e3d7;padding:14px 16px;border-radius:15px;margin:20px 0 10px}
+.readout b{display:block;color:#005949;font-size:18px;line-height:1.26;margin-bottom:5px}
+summary{display:flex;justify-content:space-between;align-items:center;padding:12px 0;cursor:pointer;color:var(--pink);font-weight:750}
+summary::after{content:'+';font-size:20px;line-height:1}
+details[open] summary::after{content:'−'}
+summary::-webkit-details-marker{display:none}
+#try{margin-top:13px;font-weight:700;color:var(--teal)}
+#related{margin-top:12px;border-top:1px solid var(--line);padding-top:14px}
+.link{width:100%;border:0;justify-content:flex-start;padding:0 3px;min-height:38px;font-size:15px;color:var(--teal)}
+.link span{color:var(--soft);font-weight:500}
+footer{padding:28px 0 34px;color:var(--soft);font-size:14px;text-align:center}
+footer span{color:var(--teal);margin:0 5px}
+@media(max-width:810px){
+ header,main,footer{width:min(calc(100% - 28px),560px)}
+ #activity{display:block}
+ header{padding:6px 0 7px;gap:10px}
+ header img{width:63px;height:46px}
+ .name{font-size:16px}
+ .name span{font-size:10.5px;margin-bottom:3px}
+ .pick{font-size:14px;min-height:42px;padding:7px 11px}
+ .heading{padding:17px 2px 15px}
+ .sup{font-size:11.5px}
+ h1{letter-spacing:-.7px}
+ #prompt{font-size:16px}
+ .paper,.side{border-radius:18px}
+ .side{background:transparent;box-shadow:none;border:0;padding:15px 2px 0;overflow:visible}
+ .board{max-height:44dvh;max-width:100%;width:100%}
+ .tools{padding:0 13px}
+ .tools span{font-size:11px}
+ .plain{min-height:39px;font-size:14px}
+ .readout{padding:12px 14px;margin-top:16px;background:#e0f2eb}
+ .readout b{font-size:17px}
+ .row>button{padding:9px 11px;font-size:15px}
+ #controls{gap:12px}
+ #related{margin-top:6px;padding-top:7px}
+ footer{padding-top:22px}
+}
+@media(max-width:350px){header img{width:55px}.pick svg{display:none}.pick{padding-inline:9px}.row>button{font-size:14px;padding-inline:8px}}
+@media(orientation:landscape) and (max-height:480px) and (min-width:625px){
+ header,main,footer{width:calc(100% - 32px)}
+ #activity{display:grid;gap:14px;grid-template-columns:1.2fr 1fr}
+ .side{padding-top:0}
+ .board{max-height:unset}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
