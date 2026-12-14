@@ -49,6 +49,7 @@ jobs:
             --exclude='/enquiry-function/' \
             --exclude='/homework-function/' \
             --exclude='/live-assistant/' \
+            --exclude='/password-reset-function/' \
             --exclude='/rapid-import/' \
             --exclude='/reminders-function/' \
             --exclude='/tools/' \

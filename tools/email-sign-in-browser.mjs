@@ -193,9 +193,20 @@ function fileAnswer(file) {
   return { status: 200, headers: { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', ...cors }, body: fs.readFileSync(file) };
 }
 
+// v1.1.0: the centre's reset service (emails from admin@polymathlc.com.sg). Down by default,
+// so the Firebase fallback is what the first reset step sees; a later step switches it on.
+let resetService = { up: false, calls: [] };
 async function route(r) {
   const request = r.request();
   const url = new URL(request.url());
+  if (url.hostname === 'us-central1-mathgen--app.cloudfunctions.net' && url.pathname === '/polymathPasswordReset') {
+    if (!resetService.up) return r.abort();
+    const headers = { 'content-type': 'application/json', 'access-control-allow-origin': request.headers().origin || '*',
+      'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'Content-Type' };
+    if (request.method() === 'OPTIONS') return r.fulfill({ status: 204, headers, body: '' });
+    resetService.calls.push(JSON.parse(request.postData() || 'null'));
+    return r.fulfill({ status: 202, headers, body: JSON.stringify({ accepted: true, kind: 'email' }) });
+  }
   if (url.hostname === 'identitytoolkit.googleapis.com' || url.hostname === 'securetoken.googleapis.com') return r.fulfill(identityAnswer(request));
   if (url.hostname === 'firestore.googleapis.com') return r.fulfill(firestoreAnswer(request));
   const sdk = /^\/firebasejs\/(\d+\.\d+\.\d+)\/(firebase-[a-z-]+\.js)$/.exec(url.pathname);
@@ -369,6 +380,23 @@ await step('Forgot password sends the reset email and shows "Check your inbox"',
   assert.equal(resets[0].email, parent.email);
   assert.equal(resets[0].continueUrl, APPS + '/compat-app/');
   await shot(page, 'phone-7-reset-sent');
+  await context.close();
+});
+
+await step('with the centre\'s reset service up, the reset email goes through it (admin@polymathlc.com.sg), not Firebase', async () => {
+  resetService = { up: true, calls: [] };
+  const before = outboxOf('PASSWORD_RESET').length;
+  const { page, context } = await newPage({ width: 390, height: 844 }, { deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.goto(APPS + '/compat-app/');
+  await page.locator('polymath-email-button button').first().click();
+  await dlg(page).getByRole('button', { name: 'Forgot your password?' }).click();
+  await waitText(dlg(page), 'admin@polymathlc.com.sg');
+  await fill(page, 'email', parent.email);
+  await dlg(page).getByRole('button', { name: 'Email me a reset link' }).click();
+  await waitText(dlg(page), 'Check your inbox');
+  assert.deepEqual(resetService.calls, [{ action: 'request', id: parent.email }]);
+  assert.equal(outboxOf('PASSWORD_RESET').length, before, 'Firebase sent nothing');
+  resetService = { up: false, calls: [] };
   await context.close();
 });
 

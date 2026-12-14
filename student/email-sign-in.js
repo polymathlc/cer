@@ -1,5 +1,5 @@
 /*
-  POLYMATH EMAIL SIGN-IN  (v1.0.0, November 2026)
+  POLYMATH EMAIL SIGN-IN  (v1.1.0, December 2026)
   ===============================================
   One script that gives every Polymath student app the same three things,
   next to the "Sign in with Google" button it already has:
@@ -46,6 +46,15 @@
   reset link adds a password to the SAME account (same approval, same
   subjects, same classes), so nothing is ever split in two.
 
+  RESET EMAILS FROM admin@polymathlc.com.sg (v1.1.0, Zhi Kai 14 Dec 2026)
+  "Forgot password" first asks the centre's own reset service (the
+  polymath-password-reset Cloud Function, password-reset-function/ in this
+  repository), so the email comes from Polymath Learning Centre
+  <admin@polymathlc.com.sg> and opens polymathlc.com.sg/student/reset-password.html,
+  and it also reaches the children's centre-username accounts on the parent's
+  enrolment. Only if that service cannot be reached does it fall back to
+  Firebase's own reset email (noreply@mathgen--app.firebaseapp.com).
+
   EMAIL VERIFICATION
   A new email account is sent a verification link at once. Until the link is
   opened, the access gate shows "Confirm your email address" instead of the
@@ -62,7 +71,9 @@
   var root = typeof window !== 'undefined' ? window : this;
   if (root.PolymathEmailSignIn && root.PolymathEmailSignIn.version) return;   // loaded twice: the first one wins
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
+  // v1.1.0: the centre's reset service (emails from admin@polymathlc.com.sg); Firebase's own email only as a fallback.
+  var RESET_SERVICE = 'https://us-central1-mathgen--app.cloudfunctions.net/polymathPasswordReset';
   var DEFAULT_SDK_VERSION = '11.10.0';
   var MIN_PASSWORD = 8;
   // Centre usernames are stored as username@this-domain. They have no inbox.
@@ -432,7 +443,38 @@
     });
   }
 
+  /**
+   * The centre's reset service. Resolves true when it took the request, false when it
+   * could not be reached (then Firebase sends its own email), and rejects with a
+   * person-readable error when it refused the request (too many tries, a bad address).
+   */
+  function serviceReset(email) {
+    if (typeof root.fetch !== 'function') return Promise.resolve(false);
+    return Promise.resolve().then(function () {
+      return root.fetch(RESET_SERVICE, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'request', id: email }), cache: 'no-store', credentials: 'omit' });
+    }).then(function (response) {
+      if (response.ok) return true;
+      if (response.status === 429 || response.status === 400) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          var error = new Error(response.status === 429 ? 'too-many' : 'bad-address');
+          error.code = response.status === 429 ? 'auth/too-many-requests' : 'auth/invalid-email';
+          error.serviceCode = data && data.error;
+          throw error;
+        });
+      }
+      return false;
+    }, function () { return false; });
+  }
+
   function sendReset(email) {
+    return serviceReset(email).then(function (sent) {
+      if (sent) return true;
+      return firebaseReset(email);
+    });
+  }
+
+  function firebaseReset(email) {
     return whenAuth().then(function (a) {
       var settings = actionSettings();
       return Promise.resolve(a.reset(email, settings)).catch(function (error) {
@@ -612,7 +654,7 @@
       bannerHtml() +
       '<div class="actions"><button type="submit" class="primary"' + (dialog.busy ? ' disabled' : '') + '>' + (dialog.busy ? 'Sending…' : 'Email me a reset link') + '</button></div>' +
       '<div class="links"><button type="button" class="link" data-action="go-signin">Back to sign in</button></div>' +
-      '<p class="help">Joined with Google? This link adds a password to the same account, so you can sign in either way. Centre usernames have no inbox: ask your teacher to reset those.</p>' +
+      '<p class="help">Joined with Google? This link adds a password to the same account, so you can sign in either way. The email comes from admin@polymathlc.com.sg. A centre username? Type the parent\'s email: the link for the child\'s username goes there too.</p>' +
       '</form>';
   }
 

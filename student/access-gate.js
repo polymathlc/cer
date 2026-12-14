@@ -68,7 +68,7 @@
   if (root.PolymathAccess && root.PolymathAccess.version) return;   // loaded twice: the first one wins
 
   var VERSION = '1.3.0';
-  var EMAIL_SIGN_IN = 'email-sign-in.js?v=1.0.0';
+  var EMAIL_SIGN_IN = 'email-sign-in.js?v=1.1.0';
   var EMAIL_SIGN_IN_FALLBACK = 'https://polymathlc.github.io/cer/student/' + EMAIL_SIGN_IN;
   // Centre usernames are stored as username@this-domain (no inbox to verify).
   var USERNAME_DOMAINS = ['students.sciencequest.app'];

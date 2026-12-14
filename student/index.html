@@ -7,7 +7,10 @@
 <title>My Polymath — Student Dashboard | Polymath Learning Centre</title>
 <meta name="description" content="Every Polymath Learning Centre app in one place: Science, Science PSLE, Math, Answer Keys, Study Buddy, Rewards, Worksheets, Chinese, English, Mind Map and the Homework Helper.">
 <!--
-  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.14.0)
+  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.15.0)
+  FORGOT PASSWORD (v1.15.0, 14 Dec 2026, Zhi Kai): the sign-in card has "Forgot password?". Any family, including
+    accounts the centre made, centre usernames and Google accounts, types a username or email and admin@polymathlc.com.sg
+    emails a one-time link to reset-password.html to choose their own password (student-account.js v1.12.0, password-reset.js).
   LIVE LESSON FIRST (v1.14.0, 1 Dec 2026, Zhi Kai): the live lesson is now the main way to attend class.
   The red "Live lesson" button comes first and is solid; Zoom is a small grey "Zoom (backup)" button after it.
   TUTORIAL (v1.12.0, 30 Nov 2026): a yellow Tutorial button (bottom left) walks a family through the
@@ -555,6 +558,15 @@
   }
   .signin-form input:focus, .edit-form input:focus, .edit-form select:focus, #adminSearch:focus { outline: none; border-color: var(--accent-base); box-shadow: 0 0 0 3px var(--accent-light); }
   .signin-error { margin: 0; color: #B3261E; font-size: var(--font-size-sm); }
+  /* 🔑 Forgot password (v1.15.0) */
+  .signin-links { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: calc(-1 * var(--space-xs)); }
+  .link-button { border: 0; background: none; padding: 4px 0; font: inherit; font-size: var(--font-size-sm); font-weight: 700; color: var(--accent-dark); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent-light); transition: text-decoration-color var(--transition-fast); }
+  .link-button:hover { text-decoration-color: var(--accent-dark); }
+  .link-button:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; border-radius: 4px; }
+  .reset-intro { margin: 0; color: var(--text-secondary); font-size: var(--font-size-sm); }
+  .reset-intro b { color: var(--text-primary); }
+  .signin-sent { margin: 0; color: var(--accent-dark); background: var(--accent-bg); border: 1px solid var(--accent-light); border-radius: var(--radius-md); padding: 10px 12px; font-size: var(--font-size-sm); animation: sentIn 0.35s var(--spring); }
+  @keyframes sentIn { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
   .status-chip { display: inline-block; border-radius: var(--radius-full); padding: 2px 10px; font-size: var(--font-size-xs); font-weight: 700; vertical-align: middle; white-space: nowrap; }
   .status-chip.is-approved { background: var(--accent-light); color: var(--accent-dark); }
   .status-chip.is-pending { background: #FFF4D6; color: #8A5A00; }
@@ -915,14 +927,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.14.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.15.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.14.0';  // v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.15.0';  // v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
@@ -995,7 +1007,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="student-account.js?v=1.11.0"></script>
+<script src="password-reset.js?v=1.0.0"></script>
+<script src="student-account.js?v=1.12.0"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
