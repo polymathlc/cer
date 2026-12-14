@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.497.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.497.0';
+import { createGameInsightsController } from './game-insights.js?v=1.498.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.498.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -4828,7 +4828,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.497.0';
+const APP_VERSION = 'v1.498.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7546,26 +7546,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.497.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.498.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.497.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.498.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.497.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.498.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.497.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.498.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.497.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.498.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -18325,9 +18325,16 @@ function _dupDiffHtml(mine, theirs) {
 }
 // One column. `sub` is the line under the title — where this question lives, or
 // that it lives nowhere yet.
-function _dupCompareSide(q, heading, headColour, sub) {
+function _dupCompareSide(q, heading, headColour, sub, keepWhich) {
   const body = renderQuestionBodyPreviewHtml(q)
     || '<p style="color:var(--text-muted);font-style:italic;">Nothing in it yet</p>';
+  const keep = keepWhich
+    ? `<div class="dupk-side-foot" style="border-top:1px solid ${headColour}55;">
+        <button type="button" class="dupk-keep" style="background:${headColour};" onclick="dupKeep('${keepWhich}')"
+          title="Keep this question. The other one is removed, and every paper that used it uses this one in the same place. You confirm first, and you can undo.">✅ Keep this one</button>
+        <div class="dupk-side-hint">The other one is removed, and papers use this one instead.</div>
+      </div>`
+    : '';
   return `<div style="border:1.5px solid ${headColour};border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0;">
     <div style="padding:12px 16px;background:${headColour}1a;border-bottom:1px solid ${headColour};">
       <div style="font-weight:700;font-size:0.82rem;color:${headColour};letter-spacing:0.02em;">${escapeHtml(heading)}</div>
@@ -18335,6 +18342,7 @@ function _dupCompareSide(q, heading, headColour, sub) {
       <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">${escapeHtml(sub)}</div>
     </div>
     <div style="padding:16px;overflow:auto;text-align:left;flex:1;">${body}</div>
+    ${keep}
   </div>`;
 }
 let _dupCompareOriginalId = null;
@@ -18352,33 +18360,602 @@ function dupCompare(dupId, mineId) {
   const theirSub = found.where === 'vetting' ? 'Already waiting in your vetting list' : 'Already in your question bank';
   const pct = (findDuplicateCandidate(mine, mine.id) || {}).pct;
   _dupCompareOriginalId = dupId;
+  _dupCompareMineId = mineFound ? mineId : '';
+  _dupKeepPending = null;
+  // ✅ Keep this one, on each side — for an author, and on the left only when
+  // there is something to keep (an empty editor, or a 🗂️ paper question that
+  // is not filed anywhere, has no place to keep it in).
+  const canKeep = typeof _canAuthor === 'function' && _canAuthor();
+  const mineKeepable = canKeep && (mineFound
+    || (Array.isArray(blocks) && blocks.length && !(typeof _cpbEditActive === 'function' && _cpbEditActive())));
   const body = document.getElementById('dupCompareBody');
   if (body) {
     body.innerHTML =
       `<p style="color:var(--text-muted);font-size:0.86rem;line-height:1.65;margin-bottom:16px;max-width:820px;">
-         Read them together and decide${pct != null ? ` — the matcher puts them <strong>${pct}% alike</strong>` : ''}. Nothing here changes either question; close it and carry on writing.
+         Read them together and decide${pct != null ? ` — the matcher puts them <strong>${pct}% alike</strong>` : ''}. ${canKeep ? 'Press <strong>✅ Keep this one</strong> under the one you want: the other is removed and every paper that used it uses the kept one instead. Nothing changes until you confirm.' : 'Nothing here changes either question; close it and carry on writing.'}
        </p>
        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;align-items:stretch;">
-         ${_dupCompareSide(mine, '📝 THE ONE YOU ARE WRITING', '#2563eb', mineSub)}
-         ${_dupCompareSide(found.q, '📚 THE ONE ALREADY FILED', '#b45309', theirSub)}
+         ${_dupCompareSide(mine, '📝 THE ONE YOU ARE WRITING', '#2563eb', mineSub, mineKeepable ? 'mine' : '')}
+         ${_dupCompareSide(found.q, '📚 THE ONE ALREADY FILED', '#b45309', theirSub, canKeep ? 'theirs' : '')}
        </div>
        ${_dupDiffHtml(mine, found.q)}`;
   }
   // The one destructive way out is only offered when there is a draft to lose;
   // from a vetting card it is an ordinary edit and needs no warning.
-  const btn = document.getElementById('dupCompareOpenBtn');
-  if (btn) btn.style.display = mineFound ? 'none' : '';
+  _dupKeepFoot('compare');
   const ov = document.getElementById('dupCompareOverlay');
   if (ov) ov.classList.add('show');
 }
 function dupCompareClose() {
+  if (_dupKeepBusy) return;   // mid-write: the result has to be seen
   pvsFlush();   // 🔍± a picture resized in the comparison is written as it closes
+  _dupKeepPending = null;
   const ov = document.getElementById('dupCompareOverlay');
   if (ov) ov.classList.remove('show');
+  // The editor's draft was used up by a keep: land where the kept one lives.
+  if (_dupKeepNavTo) { const to = _dupKeepNavTo; _dupKeepNavTo = ''; try { navigateTo(to); } catch (e) { console.warn('keep one nav', e); } }
 }
 function dupCompareOpenOriginal() {
   if (_dupCompareOriginalId) dupOpenOriginal(_dupCompareOriginalId);
 }
+
+// =====================================================================
+// ⇄ KEEP ONE — the side-by-side ends with a decision, not just a read
+//
+// Owner, 14 Dec 2026: "when two questions are similar add a button to choose
+// either one and the one chosen replace the original question completely and
+// if its included in any paper they shall be replaced by the chosen question".
+//
+// Each side of ⇄ Compare now has ✅ Keep this one. The one kept stays; the
+// other is taken out; every paper that held the other holds the kept one in
+// the SAME place.
+//
+//   * WHERE THE KEPT QUESTION ENDS UP is the more FILED of the two places —
+//     the bank beats the vetting list, which beats an unsaved draft. Keeping a
+//     vetting draft over a bank question therefore writes the draft's content
+//     INTO the bank question's own document (same id, same number, same
+//     release state), so every paper, attempt and number that pointed at the
+//     bank question already points at the kept content. Two questions in the
+//     same place: the kept one keeps its own id and the other's references
+//     move onto it.
+//   * NOTHING POINTS AT A GONE QUESTION, EVEN FOR A MOMENT. The order is:
+//     safety copy → kept content written → papers repointed → the other
+//     deleted. A failed safety copy or a failed write changes nothing at all.
+//   * IT CAN BE UNDONE. This app has no bin (see 🔗 Merge), and a wrong tap
+//     here would take away a vetted question. So the removed question, the
+//     content that was overwritten and the papers' old lists go into
+//     users/{owner}/questionBin first, and ↩ Undo puts all of it back.
+//   * A PAPER THAT WOULD HOLD THE KEPT QUESTION TWICE keeps it once, at the
+//     first place either held, and the result says so.
+//   * "Papers" are every list that holds a question id: saved worksheets (and
+//     the one being built), 🗂️ custom papers on the shelf (they hold a COPY,
+//     so the copy is replaced), PSLE past-paper attachments and 🎯 objective
+//     lists. They reach this account's own lists, like 🔗 Merge.
+//
+// Run `node tools/duplicate-keep-tests.mjs` after touching any of it.
+// =====================================================================
+// ── ⇄ KEEP ONE: the pure half ─────────────────────────────────────────────
+const DUP_KEEP_RANK = { bank: 2, vetting: 1, draft: 0 };
+// Fields that belong to the PLACE a question sits in rather than to what it
+// says, so the kept content takes the host document's own.
+const DUP_KEEP_PLACE_FIELDS = ['qno', 'status', 'holdBack', 'releaseOn', 'createdAt'];
+
+// mine / theirs: { id, where: 'bank' | 'vetting' | 'draft', fromEditor }
+// keep: 'mine' | 'theirs'
+function dupKeepPlan(mine, theirs, keep) {
+  if (!mine || !theirs || (keep !== 'mine' && keep !== 'theirs')) return null;
+  const side = { mine, theirs };
+  const rm = DUP_KEEP_RANK[mine.where] != null ? DUP_KEEP_RANK[mine.where] : 0;
+  const rt = DUP_KEEP_RANK[theirs.where] != null ? DUP_KEEP_RANK[theirs.where] : 0;
+  const hostSide = rm > rt ? 'mine' : rt > rm ? 'theirs' : keep;
+  const otherSide = hostSide === 'mine' ? 'theirs' : 'mine';
+  const host = side[hostSide], other = side[otherSide];
+  const otherSaved = other.where !== 'draft' && !!other.id;
+  return {
+    keep,
+    hostSide, otherSide,
+    hostId: host.id || null, hostWhere: host.where,
+    otherId: otherSaved ? other.id : null, otherWhere: other.where,
+    // The host's stored content changes when the kept content is not already
+    // what it holds: the other side's content was chosen, or the content
+    // comes from the editor and has not been saved.
+    write: hostSide !== keep || !!side[keep].fromEditor,
+    // The editor's draft is used up either way: kept (it is written) or not.
+    clearEditor: !!mine.fromEditor,
+  };
+}
+
+// The kept question as it will be stored in the host's document.
+function dupKeepContent(chosen, host, hostWhere) {
+  const out = JSON.parse(JSON.stringify(chosen || {}));
+  Object.keys(out).forEach(k => { if (k === '_dupOf' || k.indexOf('_cpb') === 0) delete out[k]; });
+  out.id = host.id;
+  DUP_KEEP_PLACE_FIELDS.forEach(k => {
+    if (host && host[k] !== undefined && host[k] !== null) out[k] = JSON.parse(JSON.stringify(host[k]));
+    else if (k !== 'status' && k !== 'createdAt') delete out[k];
+  });
+  // A draft written into the bank is a bank question: never left 'pending' there.
+  if (hostWhere === 'bank' && (!out.status || out.status === 'pending')) out.status = 'approved';
+  if (!out.status) out.status = 'pending';
+  return out;
+}
+
+// One list of question ids: the gone id becomes the host id IN ITS PLACE, and
+// if the host was there already it is kept once, at the first place.
+function dupKeepRepointIds(ids, goneId, hostId) {
+  const list = (Array.isArray(ids) ? ids : []).map(String);
+  const gone = goneId == null ? '' : String(goneId), host = String(hostId);
+  if (!gone || list.indexOf(gone) < 0) return { ids: list, changed: false, doubled: false };
+  const out = [];
+  let doubled = false;
+  list.forEach(id => {
+    const to = id === gone ? host : id;
+    if (out.indexOf(to) >= 0) { if (to === host) doubled = true; return; }
+    out.push(to);
+  });
+  return { ids: out, changed: true, doubled };
+}
+
+// PSLE past-paper attachments: { slotId: bankQuestionId }.
+function dupKeepRepointMap(map, goneId, hostId) {
+  const out = Object.assign({}, map || {});
+  const moved = [];
+  if (goneId == null) return { map: out, moved };
+  Object.keys(out).forEach(k => {
+    if (String(out[k]) === String(goneId)) { moved.push({ key: k, from: out[k] }); out[k] = hostId; }
+  });
+  return { map: out, moved };
+}
+
+// A custom paper holds COPIES. Every copy of the gone question — and, when the
+// kept content was written over the host, every copy of the host — becomes a
+// copy of the kept question, keeping the paper's own page notes (`_cpb…`,
+// `_ep…`) and its place. Two copies of the kept question: the first stays.
+function dupKeepRepointCopies(questions, goneId, hostId, hostChanged, makeCopy) {
+  const list = Array.isArray(questions) ? questions : [];
+  const gone = goneId == null ? '' : String(goneId), host = String(hostId);
+  const hits = q => q && (String(q.id) === gone || (hostChanged && String(q.id) === host));
+  if (!list.some(hits)) return { questions: list, changed: false, doubled: false };
+  const out = [];
+  let seen = false, doubled = false;
+  list.forEach(q => {
+    const isHost = q && (String(q.id) === gone || String(q.id) === host);
+    if (!isHost) { out.push(q); return; }
+    if (seen) { doubled = true; return; }
+    seen = true;
+    out.push(hits(q) ? makeCopy(q) : q);
+  });
+  return { questions: out, changed: true, doubled };
+}
+
+// What a keep will change, in numbers the confirm step can print.
+// papers: { worksheets: [{id,title,questionIds}], building: [ids],
+//           paperMap: {}, objectives: [{id,title}] + loMap: {loId:[ids]},
+//           customPapers: [{id,name,questions}] }
+function dupKeepPaperPlan(plan, papers) {
+  const p = papers || {};
+  const gone = plan && plan.otherId, host = plan && plan.hostId;
+  const res = { worksheets: [], building: null, paperSlots: [], paperSlotsShowing: 0, objectives: [], customPapers: [], doubled: [] };
+  if (!plan || !host) return res;
+  (p.worksheets || []).forEach(ws => {
+    const r = dupKeepRepointIds(ws.questionIds, gone, host);
+    if (r.changed) { res.worksheets.push({ id: ws.id, title: ws.title || 'Untitled worksheet', before: (ws.questionIds || []).map(String), after: r.ids });
+      if (r.doubled) res.doubled.push(ws.title || 'Untitled worksheet'); }
+    else if (plan.write && (ws.questionIds || []).map(String).indexOf(String(host)) >= 0) {
+      // Points at the host already; its content is the kept one now. Nothing to
+      // write, but it is a paper that now shows the kept question.
+      res.worksheets.push({ id: ws.id, title: ws.title || 'Untitled worksheet', before: null, after: null });
+    }
+  });
+  if (Array.isArray(p.building)) {
+    const r = dupKeepRepointIds(p.building, gone, host);
+    if (r.changed) { res.building = { before: p.building.map(String), after: r.ids }; if (r.doubled) res.doubled.push('the worksheet you are building'); }
+  }
+  const m = dupKeepRepointMap(p.paperMap, gone, host);
+  res.paperSlots = m.moved;
+  res.paperMapAfter = m.map;
+  // PSLE questions that already point at the host show the kept wording now.
+  res.paperSlotsShowing = plan.write ? Object.keys(p.paperMap || {}).filter(k => String(p.paperMap[k]) === String(host)).length : 0;
+  Object.keys(p.loMap || {}).forEach(loId => {
+    const r = dupKeepRepointIds(p.loMap[loId], gone, host);
+    if (r.changed) res.objectives.push({ id: loId, before: (p.loMap[loId] || []).map(String), after: r.ids });
+  });
+  (p.customPapers || []).forEach(cp => {
+    const ids = (cp.questions || []).map(q => q && String(q.id));
+    const has = (gone && ids.indexOf(String(gone)) >= 0) || (plan.write && ids.indexOf(String(host)) >= 0);
+    if (has) res.customPapers.push({ id: cp.id, name: cp.name || 'Untitled paper' });
+  });
+  res.count = res.worksheets.length + (res.building ? 1 : 0) + res.paperSlots.length + res.paperSlotsShowing + res.customPapers.length;
+  return res;
+}
+// ── ⇄ KEEP ONE: end of the pure half ──────────────────────────────────────
+
+// ── ⇄ KEEP ONE: the glue ──────────────────────────────────────────────────
+let _dupCompareMineId = '';
+let _dupKeepBusy = false;
+let _dupKeepPending = null;   // the confirm step: { keep, sides, plan, papers, paperPlan, unread }
+let _dupKeepLast = null;      // what ↩ Undo puts back
+let _dupKeepNavTo = '';       // after an editor draft was used up: where to land on Close
+
+// A copy Firestore will take: a loaded table block holds arrays of arrays.
+function _dupFsSafe(q) {
+  const out = JSON.parse(JSON.stringify(q || {}));
+  (out.blocks || []).forEach(b => {
+    if (!b || b.type !== 'table') return;
+    if (Array.isArray(b.data)) b.data = tableDataToFirestore(b.data);
+    if (Array.isArray(b.colWidths)) {
+      const cw = {};
+      b.colWidths.forEach((w, i) => { if (w !== null && w !== undefined) cw[String(i)] = w; });
+      b.colWidths = cw;
+    }
+  });
+  return out;
+}
+function _dupLoaded(q) { return normalizeLoadedQuestion(JSON.parse(JSON.stringify(q || {}))); }
+function _dupPlaceWords(where) {
+  return where === 'bank' ? 'your question bank' : where === 'vetting' ? 'your vetting list' : 'the editor';
+}
+
+// The two sides as the keep needs them. The left is a vetting card (by id) or
+// the editor's draft; a 🗂️ custom-paper question in the editor is neither
+// filed nor a draft of the bank, so it gets no keep buttons.
+function _dupKeepSides() {
+  const theirs = _dupFindQuestion(_dupCompareOriginalId);
+  if (!theirs) return null;
+  let mine;
+  if (_dupCompareMineId) {
+    const f = _dupFindQuestion(_dupCompareMineId);
+    if (!f) return null;
+    mine = { q: f.q, where: f.where, id: f.q.id, fromEditor: false };
+  } else {
+    if (typeof _cpbEditActive === 'function' && _cpbEditActive()) return null;
+    if (!Array.isArray(blocks) || !blocks.length) return null;
+    const editId = currentEditingQuestion || null;
+    const f = editId ? _dupFindQuestion(editId) : null;
+    const q = collectQuestionData();
+    if (f) { q.id = editId; carryOverQuestionMeta(q); }
+    mine = { q: _dupLoaded(q), saved: f ? f.q : null, where: f ? f.where : 'draft', id: f ? editId : null, fromEditor: true };
+  }
+  return { mine, theirs: { q: theirs.q, where: theirs.where, id: theirs.q.id, fromEditor: false } };
+}
+
+// Every list that may hold one of the two ids, read fresh. What could not be
+// read is named, so the confirm never promises a paper it did not look at.
+async function _dupKeepLoadPapers() {
+  const unread = [];
+  const out = { worksheets: [], building: Array.from(wsSelectedIds || []), paperMap: {}, loMap: {}, customPapers: [] };
+  try { await loadSavedWorksheets(); out.worksheets = (savedWorksheets || []).slice(); }
+  catch (e) { unread.push('saved worksheets'); }
+  if (typeof ppIsAdmin === 'function' && ppIsAdmin()) {
+    try { await loadPaperMap(true); out.paperMap = Object.assign({}, paperMap || {}); }
+    catch (e) { unread.push('PSLE paper attachments'); }
+  }
+  if (typeof loIsAdmin === 'function' && loIsAdmin()) {
+    try { await loadLOData(true); out.loMap = JSON.parse(JSON.stringify((loData && loData.map) || {})); }
+    catch (e) { unread.push('learning objectives'); }
+  }
+  try {
+    const snap = await getDocs(_cpbLibCol());
+    snap.forEach(d => { const v = d.data() || {}; out.customPapers.push({ id: d.id, name: v.name || '', questions: Array.isArray(v.questions) ? v.questions : [] }); });
+  } catch (e) { unread.push('saved custom papers'); }
+  return { papers: out, unread };
+}
+
+// ✅ Keep this one — step 1: work out what changes, and ask.
+async function dupKeep(which) {
+  if (_dupKeepBusy) return;
+  if (!_canAuthor()) { showToast('Only question authors can choose which question to keep', 'error'); return; }
+  const sides = _dupKeepSides();
+  if (!sides) { showToast('One of the two questions is no longer there', 'error'); return; }
+  const plan = dupKeepPlan(sides.mine, sides.theirs, which);
+  if (!plan) return;
+  _dupKeepBusy = true;
+  _dupKeepRenderBusy('Checking which papers use these questions…');
+  let loaded;
+  try { loaded = await _dupKeepLoadPapers(); }
+  finally { _dupKeepBusy = false; }
+  const paperPlan = dupKeepPaperPlan(plan, loaded.papers);
+  _dupKeepPending = { keep: which, sides, plan, papers: loaded.papers, paperPlan, unread: loaded.unread };
+  _dupKeepRenderConfirm();
+}
+
+function _dupKeepRenderBusy(msg) {
+  const body = document.getElementById('dupCompareBody');
+  if (body) body.innerHTML = `<div class="dupk-panel"><div class="dupk-busy">⏳ ${escapeHtml(msg)}</div></div>`;
+  _dupKeepFoot('busy');
+}
+
+// The footer follows the step: the usual buttons while comparing, Back /
+// Replace while confirming, Undo / Close when done.
+function _dupKeepFoot(step) {
+  const close = document.getElementById('dupCompareCloseBtn');
+  const open = document.getElementById('dupCompareOpenBtn');
+  const back = document.getElementById('dupKeepBackBtn');
+  const go = document.getElementById('dupKeepGoBtn');
+  const undo = document.getElementById('dupKeepUndoBtn');
+  const show = (el, on) => { if (el) el.style.display = on ? '' : 'none'; };
+  if (close) close.textContent = step === 'compare' ? '✕ Close — keep what I am writing' : '✕ Close';
+  show(close, step !== 'busy');
+  show(open, step === 'compare' && !_dupCompareMineId);
+  show(back, step === 'confirm');
+  show(go, step === 'confirm');
+  show(undo, step === 'done' && !!_dupKeepLast && !_dupKeepLast.undone);
+}
+
+function _dupKeepRenderConfirm() {
+  const P = _dupKeepPending;
+  if (!P) return;
+  const { sides, plan, paperPlan: pp } = P;
+  const kept = sides[P.keep], gone = sides[P.keep === 'mine' ? 'theirs' : 'mine'];
+  const keptLabel = P.keep === 'mine' ? (sides.mine.fromEditor ? 'the one you are writing' : 'the one on the left') : 'the one already filed';
+  const lines = [];
+  lines.push(`<li><b>Kept:</b> “${escapeHtml(kept.q.title || 'Untitled')}” (${keptLabel}). It ${plan.hostWhere === kept.where && plan.hostSide === P.keep ? 'stays in' : 'goes into'} ${_dupPlaceWords(plan.hostWhere)}.</li>`);
+  if (gone.where === 'draft') lines.push(`<li><b>Thrown away:</b> what is in the editor now. A copy is kept so you can undo.</li>`);
+  else lines.push(`<li><b>Removed:</b> “${escapeHtml(gone.q.title || 'Untitled')}” from ${_dupPlaceWords(gone.where)}. A copy is kept so you can undo.</li>`);
+  const names = [];
+  pp.worksheets.forEach(w => names.push('📄 ' + w.title));
+  if (pp.building) names.push('📄 The worksheet you are building');
+  pp.customPapers.forEach(c => names.push('🗂️ ' + c.name));
+  const slotN = pp.paperSlots.length + (pp.paperSlotsShowing || 0);
+  if (slotN) names.push('🎓 ' + slotN + ' PSLE past-paper question' + (slotN === 1 ? '' : 's'));
+  const n = pp.count || 0;
+  const shown = names.slice(0, 6);
+  lines.push(n
+    ? `<li><b>${n} paper${n === 1 ? '' : 's'} change${n === 1 ? 's' : ''}:</b> the kept question takes the other one's place.<div class="dupk-names">${shown.map(s => `<span>${escapeHtml(s)}</span>`).join('')}${names.length > shown.length ? `<span>and ${names.length - shown.length} more</span>` : ''}</div></li>`
+    : `<li><b>No paper uses the removed one</b>, so no paper changes.</li>`);
+  if (pp.objectives.length) lines.push(`<li><b>${pp.objectives.length} learning objective${pp.objectives.length === 1 ? '' : 's'}</b> now list the kept question instead.</li>`);
+  if (pp.doubled.length) lines.push(`<li><b>Already had both:</b> ${pp.doubled.map(escapeHtml).join(', ')}. The kept question stays there once, in the first place.</li>`);
+  if (P.unread.length) lines.push(`<li class="dupk-warn"><b>Could not check:</b> ${P.unread.map(escapeHtml).join(', ')}. Those are not changed.</li>`);
+  const body = document.getElementById('dupCompareBody');
+  if (body) body.innerHTML = `<div class="dupk-panel">
+      <h4 class="dupk-title">Keep “${escapeHtml(kept.q.title || 'Untitled')}”?</h4>
+      <ul class="dupk-list">${lines.join('')}</ul>
+    </div>`;
+  _dupKeepFoot('confirm');
+}
+
+function dupKeepBack() {
+  _dupKeepPending = null;
+  dupCompare(_dupCompareOriginalId, _dupCompareMineId);
+}
+
+// ✅ Keep this one — step 2: the work, in the order that never strands a paper.
+async function dupKeepGo() {
+  if (_dupKeepBusy || !_dupKeepPending) return;
+  const P = _dupKeepPending;
+  _dupKeepBusy = true;
+  _dupKeepRenderBusy('Replacing…');
+  let res;
+  try { res = await _dupKeepApply(P); }
+  catch (e) { console.warn('keep one', e); res = { ok: false, reason: 'error' }; }
+  finally { _dupKeepBusy = false; }
+  _dupKeepPending = null;
+  if (!res.ok) {
+    showToast(res.reason === 'bin' ? 'Could not keep a safety copy, so nothing was changed. Check your connection and try again.'
+      : res.reason === 'write' ? 'The kept question could not be saved, so nothing was changed.'
+      : 'Something went wrong, so nothing was changed.', 'error');
+    if (_dupFindQuestion(_dupCompareOriginalId)) dupCompare(_dupCompareOriginalId, _dupCompareMineId);
+    else dupCompareClose();
+    return;
+  }
+  _dupKeepRenderDone(res);
+}
+
+async function _dupKeepApply(P) {
+  const { sides, plan, papers, paperPlan: pp } = P;
+  const host = sides[plan.hostSide], other = sides[plan.otherSide], chosen = sides[P.keep];
+  const hostStored = host.fromEditor ? (host.saved || null) : host.q;
+  const finalQ = plan.write ? dupKeepContent(chosen.q, hostStored || host.q, plan.hostWhere) : null;
+  const hostId = plan.hostId || (finalQ && finalQ.id);
+  const otherStored = other.fromEditor ? (other.saved || other.q) : other.q;
+  const owner = _bankOwnerUid();
+  const binId = 'dk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+  // 1 · The safety copy, before anything changes.
+  const record = {
+    kind: 'duplicate-keep', at: new Date().toISOString(), by: (currentUser && currentUser.uid) || '',
+    keptId: hostId, keptTitle: (chosen.q && chosen.q.title) || '',
+    removed: { id: plan.otherId || '', where: other.where, question: _dupFsSafe(otherStored) },
+    overwritten: plan.write && hostStored ? { id: hostId, where: plan.hostWhere, question: _dupFsSafe(hostStored) } : null,
+    papers: {
+      worksheets: pp.worksheets.filter(w => w.before).map(w => ({ id: w.id, title: w.title, before: w.before })),
+      paperSlots: pp.paperSlots, objectives: pp.objectives.map(o => ({ id: o.id, before: o.before })),
+      customPapers: pp.customPapers.map(c => c.id),
+    },
+  };
+  let bytes = 0;
+  try { bytes = JSON.stringify(record).length; } catch (e) { bytes = Infinity; }
+  if (bytes > 900 * 1024) return { ok: false, reason: 'bin' };
+  try { await setDoc(doc(db, 'users', owner, 'questionBin', binId), record); }
+  catch (e) { console.warn('keep one: safety copy', e); return { ok: false, reason: 'bin' }; }
+
+  const undo = { binId, plan, hostId, hostWhere: plan.hostWhere,
+    hostBefore: plan.write && hostStored ? _dupLoaded(hostStored) : null,
+    removed: { id: plan.otherId, where: other.where, q: _dupLoaded(otherStored) },
+    worksheets: [], building: null, paperSlots: [], objectives: [], customPapers: [], undone: false };
+
+  // 2 · The kept content into the host's own document.
+  if (plan.write) {
+    const list = plan.hostWhere === 'bank' ? questionBank : vettingList;
+    const idx = list.findIndex(q => q && q.id === hostId);
+    const was = idx >= 0 ? list[idx] : null;
+    if (idx >= 0) list[idx] = finalQ; else list.unshift(finalQ);
+    let wrote = false;
+    try { wrote = plan.hostWhere === 'bank' ? await saveQuestion(finalQ) : await saveVettingQuestion(finalQ); }
+    catch (e) { console.warn('keep one: write', e); }
+    if (!wrote) {
+      if (idx >= 0) list[idx] = was; else list.splice(list.indexOf(finalQ), 1);
+      return { ok: false, reason: 'write' };
+    }
+  }
+  const keptQ = finalQ || (plan.hostWhere === 'bank' ? questionBank : vettingList).find(q => q && q.id === hostId) || host.q;
+
+  // 3 · Every paper: the other one's place now holds the kept one.
+  const gone = plan.otherId;
+  let wsWritten = 0;
+  for (const w of pp.worksheets) {
+    if (!w.before) continue;
+    const ws = (savedWorksheets || []).find(x => x && x.id === w.id);
+    if (!ws) continue;
+    ws.questionIds = w.after.slice();
+    ws.updatedAt = new Date().toISOString();
+    try { await setDoc(_wsRef(ws.id), ws); wsWritten++; undo.worksheets.push({ id: w.id, before: w.before }); }
+    catch (e) { console.warn('keep one: worksheet', e); }
+  }
+  if (pp.building) {
+    wsSelectedIds = new Set(pp.building.after);
+    undo.building = pp.building.before;
+  }
+  if (gone) {
+    if (wsManualBreaks.delete(gone)) wsManualBreaks.add(hostId);
+    if (wsMergeUp.delete(gone)) wsMergeUp.add(hostId);
+  }
+  if (pp.paperSlots.length) {
+    pp.paperSlots.forEach(s => { paperMap[s.key] = hostId; });
+    await savePaperMap();
+    undo.paperSlots = pp.paperSlots.slice();
+  }
+  if (pp.objectives.length && loData && loData.map) {
+    pp.objectives.forEach(o => { loData.map[o.id] = o.after.slice(); });
+    await saveLOData();
+    undo.objectives = pp.objectives.map(o => ({ id: o.id, before: o.before }));
+  }
+  const makeCopy = old => {
+    const c = JSON.parse(JSON.stringify(keptQ));
+    delete c._dupOf;
+    Object.keys(old || {}).forEach(k => { if (k.charAt(0) === '_' && k !== '_dupOf') c[k] = old[k]; });
+    c._cpbFromBank = plan.hostWhere === 'bank' ? true : !!(old && old._cpbFromBank);
+    return c;
+  };
+  for (const c of pp.customPapers) {
+    const src = (papers.customPapers || []).find(x => x.id === c.id);
+    if (!src) continue;
+    const r = dupKeepRepointCopies(src.questions, gone, hostId, plan.write, old => _dupFsSafe(makeCopy(old)));
+    if (!r.changed) continue;
+    try {
+      await setDoc(_cpbLibDoc(c.id), { questions: r.questions }, { merge: true });
+      undo.customPapers.push({ id: c.id, before: src.questions });
+      if (r.doubled) pp.doubled.push(c.name);
+    } catch (e) { console.warn('keep one: custom paper', e); }
+  }
+  // …and the paper open on the 🗂️ page right now, saved or not.
+  if (Array.isArray(_cpbQuestions) && _cpbQuestions.length) {
+    const r = dupKeepRepointCopies(_cpbQuestions, gone, hostId, plan.write, old => makeCopy(old));
+    if (r.changed) { undo.cpbOpen = _cpbQuestions; _cpbQuestions = r.questions; try { cpbRender(); } catch (e) {} }
+  }
+
+  // 4 · Only now is the other one taken out.
+  let deleted = true;
+  if (gone) {
+    deleted = other.where === 'bank' ? await deleteQuestionDocAwait(gone) : await deleteVettingDocAwait(gone);
+    if (deleted) {
+      if (other.where === 'bank') questionBank = questionBank.filter(q => q && q.id !== gone);
+      else vettingList = vettingList.filter(q => q && q.id !== gone);
+      try { wsSelectedIds.delete(gone); } catch (e) {}
+      try { _vetSelected.delete(gone); } catch (e) {}
+      try { _rapidJustAdded.delete(gone); } catch (e) {}
+    }
+  }
+  if (plan.clearEditor) {
+    currentEditingQuestion = null;
+    setEditMode(false);
+    blocks = []; selectedBlanks = {}; editorKeywords = {};
+    try { renderBlocks(); } catch (e) {}
+    try { _hideDupBanner(); } catch (e) {}
+    _dupKeepNavTo = plan.hostWhere === 'bank' ? 'bank' : 'vetting';
+  }
+  try { updateCounts(); } catch (e) {}
+  try { renderVettingList(); } catch (e) {}
+  try { renderQuestionBank(); } catch (e) {}
+  try { updateWsCount(); } catch (e) {}
+  try { renderSavedWorksheets(); } catch (e) {}
+  _dupKeepLast = undo;
+  return { ok: true, deleted, keptQ, plan, paperPlan: pp, wsWritten, chosen, other };
+}
+
+function _dupKeepRenderDone(res) {
+  const pp = res.paperPlan;
+  const n = pp.count || 0;
+  const lines = [];
+  lines.push(`<li>“${escapeHtml(res.keptQ.title || 'Untitled')}” is the one in ${_dupPlaceWords(res.plan.hostWhere)} now.</li>`);
+  if (!res.deleted) lines.push(`<li class="dupk-warn">The other one could not be removed. Its papers already use the kept one, so delete it by hand.</li>`);
+  else if (res.other.where === 'draft') lines.push(`<li>The editor's draft was thrown away.</li>`);
+  else lines.push(`<li>“${escapeHtml(res.other.q.title || 'Untitled')}” was removed from ${_dupPlaceWords(res.other.where)}.</li>`);
+  lines.push(n ? `<li>${n} paper${n === 1 ? '' : 's'} now use${n === 1 ? 's' : ''} the kept question in the same place.</li>` : `<li>No paper needed changing.</li>`);
+  if (pp.doubled.length) lines.push(`<li>${pp.doubled.map(escapeHtml).join(', ')} already had both, so the kept question is there once.</li>`);
+  const body = document.getElementById('dupCompareBody');
+  if (body) body.innerHTML = `<div class="dupk-panel dupk-done">
+      <h4 class="dupk-title">✅ Done</h4>
+      <ul class="dupk-list">${lines.join('')}</ul>
+      <p class="dupk-note">Tapped the wrong one? ↩ Undo puts everything back as it was.</p>
+    </div>`;
+  _dupKeepFoot('done');
+  showToast('Kept “' + (res.keptQ.title || 'Untitled') + '”' + (n ? ' · ' + n + ' paper' + (n === 1 ? '' : 's') + ' updated' : ''), 'success');
+}
+
+// ↩ Undo: everything back, from the record made before anything changed.
+async function dupKeepUndo() {
+  const U = _dupKeepLast;
+  if (!U || U.undone || _dupKeepBusy) return;
+  _dupKeepBusy = true;
+  _dupKeepRenderBusy('Putting it back…');
+  let problems = 0;
+  try {
+    // The host's old content first, then the removed one back in its place.
+    if (U.hostBefore) {
+      const list = U.hostWhere === 'bank' ? questionBank : vettingList;
+      const i = list.findIndex(q => q && q.id === U.hostId);
+      if (i >= 0) list[i] = U.hostBefore; else list.unshift(U.hostBefore);
+      const ok = U.hostWhere === 'bank' ? await saveQuestion(U.hostBefore) : await saveVettingQuestion(U.hostBefore);
+      if (!ok) problems++;
+    }
+    if (U.removed) {
+      const r = U.removed;
+      if (r.id && (r.where === 'bank' || r.where === 'vetting')) {
+        const list = r.where === 'bank' ? questionBank : vettingList;
+        if (!list.some(q => q && q.id === r.id)) list.unshift(r.q);
+        const ok = r.where === 'bank' ? await saveQuestion(r.q) : await saveVettingQuestion(r.q);
+        if (!ok) problems++;
+      } else if (r.q && Array.isArray(r.q.blocks) && r.q.blocks.length) {
+        // An unsaved draft has no place of its own: it comes back to the
+        // vetting list, where nothing reaches a student.
+        const q = r.q;
+        if (!q.id) q.id = 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        q.status = 'pending';
+        vettingList.unshift(q);
+        if (!await saveVettingQuestion(q)) problems++;
+      }
+    }
+    for (const w of U.worksheets) {
+      const ws = (savedWorksheets || []).find(x => x && x.id === w.id);
+      if (!ws) continue;
+      ws.questionIds = w.before.slice();
+      try { await setDoc(_wsRef(ws.id), ws); } catch (e) { problems++; }
+    }
+    if (U.building) wsSelectedIds = new Set(U.building);
+    if (U.paperSlots.length) {
+      U.paperSlots.forEach(s => { if (String(paperMap[s.key]) === String(U.hostId)) paperMap[s.key] = s.from; });
+      await savePaperMap();
+    }
+    if (U.objectives.length && loData && loData.map) {
+      U.objectives.forEach(o => { loData.map[o.id] = o.before.slice(); });
+      await saveLOData();
+    }
+    for (const c of U.customPapers) {
+      try { await setDoc(_cpbLibDoc(c.id), { questions: c.before }, { merge: true }); } catch (e) { problems++; }
+    }
+    if (U.cpbOpen) { _cpbQuestions = U.cpbOpen; try { cpbRender(); } catch (e) {} }
+    try { await setDoc(doc(db, 'users', _bankOwnerUid(), 'questionBin', U.binId), { undoneAt: new Date().toISOString() }, { merge: true }); } catch (e) {}
+    U.undone = true;
+  } finally { _dupKeepBusy = false; }
+  try { updateCounts(); renderVettingList(); renderQuestionBank(); updateWsCount(); renderSavedWorksheets(); } catch (e) {}
+  const body = document.getElementById('dupCompareBody');
+  if (body) body.innerHTML = `<div class="dupk-panel"><h4 class="dupk-title">↩ Put back</h4>
+    <ul class="dupk-list"><li>${problems ? 'Most of it is back, but ' + problems + ' part' + (problems === 1 ? '' : 's') + ' could not be saved. Check your connection and look at the two questions again.' : 'Both questions and every paper are back as they were.'}</li></ul></div>`;
+  _dupKeepFoot('done');
+  showToast(problems ? 'Undo was only partly saved' : 'Put back as it was', problems ? 'error' : 'success');
+}
+// ── ⇄ KEEP ONE: end of the glue ───────────────────────────────────────────
 // The question currently in the editor, in the shape the matcher wants.
 function _dupEditorQuestion() {
   return {
@@ -32229,7 +32806,13 @@ async function _cpbLibOpenNow(id) {
       // `_cpbDirty` stays FALSE, because the questions are not out of step
       // with an empty pad. Set true it would nag to re-read a paper it cannot.
       _cpbShots = [];
+      // A copy put on the paper by ⇄ Keep this one is stored the way Firestore
+      // takes a table (no arrays inside arrays); the page draws arrays.
       _cpbQuestions = Array.isArray(v.questions) ? v.questions : [];
+      // normalizeLoadedQuestion works in place, so every flag on the copy stays.
+      _cpbQuestions.forEach(q => {
+        if (q && Array.isArray(q.blocks) && q.blocks.some(b => b && b.type === 'table' && b.data && !Array.isArray(b.data))) normalizeLoadedQuestion(q);
+      });
       _cpbMeta = Object.assign({}, CPB_META_DEFAULTS, v.meta || {});
       _cpbDirty = false;
       // No screenshots came with it, so there is no pile for a later one to
@@ -66687,7 +67270,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.497.0';
+      f.src = 'science-legends.html?v=1.498.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -68044,7 +68627,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.497.0';
+  window.location.href = 'fps.html?v=1.498.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -94201,6 +94784,10 @@ window.dupOpenOriginal = dupOpenOriginal;
 window.dupCompare = dupCompare;
 window.dupCompareClose = dupCompareClose;
 window.dupCompareOpenOriginal = dupCompareOpenOriginal;
+window.dupKeep = dupKeep;
+window.dupKeepGo = dupKeepGo;
+window.dupKeepBack = dupKeepBack;
+window.dupKeepUndo = dupKeepUndo;
 window.vetSelToggle = vetSelToggle;
 window.vetSelAllVisible = vetSelAllVisible;
 window.vetSelClear = vetSelClear;

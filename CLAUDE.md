@@ -57,6 +57,23 @@ admin or member). `renderHeader` shows `#liveBtn` / `#zoomBtn`; `joinCardHtml()`
 logo 34px. Never give the header anchors the `.btn` class (it turns Live lesson white). Tests:
 `tools/online-portal-tests.mjs`, `tools/online-portal-browser-check.mjs` (signed out, stranger, phone, computer).
 
+## ⇄ Keep one of two duplicates (v1.498.0)
+
+Owner (2026-12-15): "when two questions are similar add a button to choose either one and the one chosen replace the
+original question completely and if its incldued in any paper th ey shall be replace by the choosen question auto push
+and merge". The ⇄ "Are these the same question?" modal (`dupCompare`) shows `✅ Keep this one` (`dupKeep('mine'|'theirs')`)
+under each side for `_canAuthor()`; none for a 🗂️ custom-paper edit or an empty editor. Code: app.js between
+`⇄ KEEP ONE: the pure half` / `the glue` markers. The kept CONTENT goes into the HOST = the more filed side
+(bank > vetting > editor draft, `DUP_KEEP_RANK`), keeping the host's id, qno, status, holdBack, releaseOn, createdAt,
+so papers already pointing at the host stay valid; the other doc is deleted. Confirm step (`_dupKeepRenderConfirm`)
+names every paper that changes before anything is written. Order in `_dupKeepApply` (never change it): 1 safety copy to
+users/{owner}/questionBin/dk_* (fails → nothing changes), 2 write kept into host (fails → nothing deleted), 3 repoint
+saved worksheets, the worksheet being built, PSLE `paperMap`, learning objectives `loData.map`, custom papers
+(`_cpbLibDoc`, Firestore-safe copies) and the open paper, same position; a list that held both keeps it once, first
+place (reported as "Already had both"), 4 delete the other. `↩ Undo` (`dupKeepUndo`) restores all of it; an unsaved
+editor draft comes back to vetting as pending. Only this account's own papers; Ans Key and other apps are not touched.
+Tests: `tools/duplicate-keep-tests.mjs` (runs the real cut code, both directions, papers, abort paths, undo).
+
 ## ✨ Rapid add Plus — GPT-6.3 Astra reads the page (v1.497.0)
 
 Owner (2026-12-15): "i want all rapid add to stay with original but have a rapid add plus button that uses 6.3 astra.

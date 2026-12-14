@@ -2,10 +2,10 @@ name: PDF import crop checks
 
 on:
   pull_request:
-    paths: ['app.js', 'index.html', 'rapid-import/**', 'tools/rapid-*', 'tools/preview-*', 'tools/hover-preview-tests.mjs', 'tools/question-merge-tests.mjs', 'tools/crop-tighten-tests.mjs', 'decisions-review-core.mjs', 'tools/decisions-review-tests.mjs', 'option-table.js', '.github/workflows/rapid-import-tests.yml']
+    paths: ['app.js', 'index.html', 'rapid-import/**', 'tools/rapid-*', 'tools/preview-*', 'tools/hover-preview-tests.mjs', 'tools/question-merge-tests.mjs', 'tools/duplicate-keep-tests.mjs', 'tools/crop-tighten-tests.mjs', 'decisions-review-core.mjs', 'tools/decisions-review-tests.mjs', 'option-table.js', '.github/workflows/rapid-import-tests.yml']
   push:
     branches: [main]
-    paths: ['app.js', 'index.html', 'rapid-import/**', 'tools/rapid-*', 'tools/preview-*', 'tools/hover-preview-tests.mjs', 'tools/question-merge-tests.mjs', 'tools/crop-tighten-tests.mjs', 'decisions-review-core.mjs', 'tools/decisions-review-tests.mjs', 'option-table.js', '.github/workflows/rapid-import-tests.yml']
+    paths: ['app.js', 'index.html', 'rapid-import/**', 'tools/rapid-*', 'tools/preview-*', 'tools/hover-preview-tests.mjs', 'tools/question-merge-tests.mjs', 'tools/duplicate-keep-tests.mjs', 'tools/crop-tighten-tests.mjs', 'decisions-review-core.mjs', 'tools/decisions-review-tests.mjs', 'option-table.js', '.github/workflows/rapid-import-tests.yml']
 
 permissions:
   contents: read
@@ -36,6 +36,7 @@ jobs:
           node tools/mcq-labels-tests.mjs
           node tools/rapid-pdf-tests.mjs
           node tools/question-merge-tests.mjs
+          node tools/duplicate-keep-tests.mjs
           node tools/preview-picture-size-tests.mjs
           node tools/preview-return-tests.mjs
           node tools/hover-preview-tests.mjs
