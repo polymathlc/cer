@@ -71,7 +71,7 @@ test('every code has plain words; the inbox words say who sends it', () => {
 test('/student loads the reset client before the sign-in card, and the card has "Forgot password?"', () => {
   const page = read('student/index.html');
   const at = text => page.indexOf(text);
-  assert.ok(at('<script src="password-reset.js?v=1.0.0"></script>') > 0);
+  assert.ok(at('<script src="password-reset.js?v=1.1.0"></script>') > 0);
   assert.ok(at('<script src="password-reset.js') < at('<script src="student-account.js'));
   const account = read('student/student-account.js');
   assert.equal((account.match(/data-account="forgot">Forgot password\?<\/button>/g) || []).length, 2, 'on the Google buttons and on the password form');

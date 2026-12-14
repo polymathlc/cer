@@ -39,9 +39,9 @@ function world() {
       (isSmoke ? smoke : mails).push({ id: mailId, mail });
     },
     async readToken(hash) { return tokens.get(hash) || null; },
-    async useToken(hash, now) {
+    async useToken(hash, now, kind) {
       const row = tokens.get(hash);
-      if (!row) return { ok: false, error: 'link-invalid' };
+      if (!row || (row.kind || 'reset') !== kind) return { ok: false, error: 'link-invalid' };
       if (row.usedAt) return { ok: false, error: 'link-used' };
       if (row.expiresAt <= now) return { ok: false, error: 'link-expired' };
       row.usedAt = now;
@@ -53,6 +53,12 @@ function world() {
     async userByEmail(email) { for (const u of users.values()) if (u.email.toLowerCase() === email.toLowerCase()) return u; return null; },
     async userByUid(uid) { return users.get(uid) || null; },
     async createUser(email) { return addUser(email, []); },
+    async verifyIdToken(idToken) {
+      const m = /^id-token-for-(\S+?)-x+$/.exec(idToken);
+      if (!m || !users.has(m[1])) throw new Error('bad token');
+      return { uid: m[1], email: users.get(m[1]).email };
+    },
+    async setVerified(uid) { users.get(uid).emailVerified = true; },
     async setPassword(uid, password, verify) {
       const u = users.get(uid);
       passwords.set(uid, password);
@@ -394,7 +400,93 @@ test('HTTP: a storage failure is a 503 that leaks nothing', async () => {
 });
 
 test('toUser reads the Admin SDK user record', () => {
-  assert.deepEqual(toUser({ uid: 'a', email: 'x@y.co', disabled: false, providerData: [{ providerId: 'google.com' }] }),
-    { uid: 'a', email: 'x@y.co', disabled: false, displayName: '', providers: ['google.com'] });
+  assert.deepEqual(toUser({ uid: 'a', email: 'x@y.co', disabled: false, emailVerified: true, providerData: [{ providerId: 'google.com' }] }),
+    { uid: 'a', email: 'x@y.co', disabled: false, displayName: '', emailVerified: true, providers: ['google.com'] });
   assert.equal(toUser(null), null);
+});
+
+/* ------------------------------ confirm your email (v1.1.0) ------------------------------ */
+const idTokenFor = user => ('id-token-for-' + user.uid + '-').padEnd(160, 'x');
+const confirmLinksIn = mail => (mail.message.text.match(/https:\/\/polymathlc\.com\.sg\/student\/confirm-email\.html#t=[A-Za-z0-9_-]+/g) || []);
+const { buildVerifyMail, CONFIRM_PAGE, VERIFY_LIFE_MS } = require('../service');
+
+test('verify: a new Yahoo password account gets its confirmation link from admin@polymathlc.com.sg', async () => {
+  const w = world();
+  const mum = w.addUser('mum@yahoo.com', ['password']);
+  const out = await w.service.verifySend({ idToken: idTokenFor(mum) }, '1.1.1.1');
+  assert.deepEqual(out, { ok: true, sent: true, email: 'mum@yahoo.com' });
+  const mail = w.mails[0].mail;
+  assert.equal(mail.from, 'Polymath Learning Centre <admin@polymathlc.com.sg>');
+  assert.deepEqual(mail.to, ['mum@yahoo.com']);
+  assert.equal(mail.message.subject, 'Confirm your email for Polymath');
+  assert.ok(w.mails[0].id.startsWith('polymath-online-'), 'a path browsers cannot read');
+  const link = confirmLinksIn(mail)[0];
+  assert.ok(link && link.startsWith(CONFIRM_PAGE + '#t='));
+  const done = await w.service.verifyConfirm({ token: tokenFrom(link) }, '1.1.1.1');
+  assert.deepEqual(done, { ok: true, email: 'mum@yahoo.com' });
+  assert.equal(mum.emailVerified, true);
+  assert.deepEqual(await w.service.verifyConfirm({ token: tokenFrom(link) }, '1.1.1.1'), { ok: false, error: 'link-used' });
+});
+
+test('verify: already confirmed, a username, or a bad token sends nothing', async () => {
+  const w = world();
+  const done = w.addUser('dad@gmail.com', ['google.com'], { emailVerified: true });
+  assert.deepEqual(await w.service.verifySend({ idToken: idTokenFor(done) }, '1.1.1.1'), { ok: true, sent: false, already: true });
+  const kid = w.addUser('jon@' + D);
+  await assert.rejects(w.service.verifySend({ idToken: idTokenFor(kid) }, '1.1.1.1'), e => e.code === 'nothing-to-confirm');
+  await assert.rejects(w.service.verifySend({ idToken: 'x'.repeat(200) }, '1.1.1.1'), e => e.status === 401);
+  await assert.rejects(w.service.verifySend({}, '1.1.1.1'), e => e.status === 400);
+  assert.equal(w.mails.length, 0);
+});
+
+test('verify: 3 links an hour per account', async () => {
+  const w = world();
+  const mum = w.addUser('mum@yahoo.com', ['password']);
+  for (let i = 0; i < 3; i++) await w.service.verifySend({ idToken: idTokenFor(mum) }, '1.1.1.' + i);
+  await assert.rejects(w.service.verifySend({ idToken: idTokenFor(mum) }, '9.9.9.9'), e => e.status === 429);
+});
+
+test('verify: the link lasts 24 hours', async () => {
+  const w = world();
+  const mum = w.addUser('mum@yahoo.com', ['password']);
+  await w.service.verifySend({ idToken: idTokenFor(mum) }, '1.1.1.1');
+  w.tick(VERIFY_LIFE_MS);
+  assert.deepEqual(await w.service.verifyConfirm({ token: tokenFrom(confirmLinksIn(w.mails[0].mail)[0]) }, '1.1.1.1'), { ok: false, error: 'link-expired' });
+});
+
+test('verify: a confirm link can never set a password, and a reset link can never confirm', async () => {
+  const w = world();
+  const mum = w.addUser('mum@yahoo.com', ['password']);
+  await w.service.verifySend({ idToken: idTokenFor(mum) }, '1.1.1.1');
+  const confirm = tokenFrom(confirmLinksIn(w.mails[0].mail)[0]);
+  assert.deepEqual(await w.service.set({ token: confirm, password: 'hijack1234' }, '1.1.1.1'), { ok: false, error: 'link-invalid' });
+  assert.deepEqual(await w.service.check({ token: confirm }), { ok: false, error: 'link-invalid' });
+  await w.service.request({ id: 'mum@yahoo.com' }, '1.1.1.1');
+  const reset = tokenFrom(linksIn(w.mails[1].mail)[0]);
+  assert.deepEqual(await w.service.verifyConfirm({ token: reset }, '1.1.1.1'), { ok: false, error: 'link-invalid' });
+  assert.notEqual(mum.emailVerified, true);
+  assert.equal((await w.service.verifyConfirm({ token: confirm }, '1.1.1.1')).ok, true, 'the confirm link still works');
+});
+
+test('verify: a link for an address the account no longer has is refused', async () => {
+  const w = world();
+  const mum = w.addUser('mum@yahoo.com', ['password']);
+  await w.service.verifySend({ idToken: idTokenFor(mum) }, '1.1.1.1');
+  mum.email = 'other@yahoo.com';
+  assert.deepEqual(await w.service.verifyConfirm({ token: tokenFrom(confirmLinksIn(w.mails[0].mail)[0]) }, '1.1.1.1'), { ok: false, error: 'link-invalid' });
+  assert.notEqual(mum.emailVerified, true);
+});
+
+test('verify: HTTP actions', async () => {
+  const w = world();
+  const mum = w.addUser('mum@yahoo.com', ['password']);
+  const sent = await call(w.service, { body: { action: 'verify-send', idToken: idTokenFor(mum) } });
+  assert.deepEqual([sent.status, sent.body.sent], [200, true]);
+  const bad = await call(w.service, { body: { action: 'verify-send', idToken: 'y'.repeat(200) } });
+  assert.deepEqual([bad.status, bad.body.error], [401, 'invalid-id-token']);
+  const ok = await call(w.service, { body: { action: 'verify-confirm', token: tokenFrom(confirmLinksIn(w.mails[0].mail)[0]) } });
+  assert.deepEqual([ok.status, ok.body.ok], [200, true]);
+  const again = await call(w.service, { body: { action: 'verify-confirm', token: tokenFrom(confirmLinksIn(w.mails[0].mail)[0]) } });
+  assert.deepEqual([again.status, again.body.error], [410, 'link-used']);
+  assert.doesNotMatch(buildVerifyMail('<b>@x.co', CONFIRM_PAGE + '#t=a').message.html, /<b>@x/);
 });

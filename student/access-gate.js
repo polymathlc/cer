@@ -68,11 +68,18 @@
   if (root.PolymathAccess && root.PolymathAccess.version) return;   // loaded twice: the first one wins
 
   var VERSION = '1.3.0';
-  var EMAIL_SIGN_IN = 'email-sign-in.js?v=1.1.0';
+  var EMAIL_SIGN_IN = 'email-sign-in.js?v=1.2.0';
   var EMAIL_SIGN_IN_FALLBACK = 'https://polymathlc.github.io/cer/student/' + EMAIL_SIGN_IN;
   // Centre usernames are stored as username@this-domain (no inbox to verify).
   var USERNAME_DOMAINS = ['students.sciencequest.app'];
   var VERIFY_SENT_PREFIX = 'polymath-verify-sent-v1:';   // shared with email-sign-in.js
+  // 📮 v1.3.0+ (Zhi Kai, 14 Dec 2026): a parent on Yahoo never got Firebase's own "Confirm your
+  // email" message (sent from noreply@mathgen--app.firebaseapp.com). The link now comes from
+  // admin@polymathlc.com.sg through the centre's account service (password-reset-function/),
+  // with Firebase's email only as a fallback; and "Continue without confirming" lets a parent
+  // whose email never comes go on to the enrolment form (the centre approves every request).
+  var ACCOUNT_SERVICE = 'https://us-central1-mathgen--app.cloudfunctions.net/polymathPasswordReset';
+  var VERIFY_SKIP_PREFIX = 'polymath-verify-skip-v1:';   // shared with email-sign-in.js
   var VERIFY_RESEND_MS = 60 * 1000;
   var VERIFY_POLL_MS = 5000;
   // Where the verification link may send people back to (an authorised domain in Firebase).
@@ -364,14 +371,15 @@
   }
 
   /** The plain-text email the centre receives for a new (or repeated) request. */
-  function buildMail(record) {
+  function buildMail(record, extra) {
     if (!record || !(record.submissions >= 1 && record.submissions <= MAX_MAILS)) return null;
     var lines = [
       (record.submissions > 1 ? 'An updated' : 'A new') + ' request for access to the Polymath apps is waiting for approval.',
       '',
       'Parent: ' + record.parentName,
       'Parent email: ' + record.parentEmail,
-      'Signed in as: ' + (record.email || '(no email on the account)'),
+      'Signed in as: ' + (record.email || '(no email on the account)') +
+        (extra && extra.emailUnconfirmed ? ' (NOT confirmed: our confirmation email did not reach them, so they continued without it. Check the address before approving.)' : ''),
       'Sent from: ' + record.app,
       'Children (' + record.childCount + '):'
     ];
@@ -589,7 +597,7 @@
   }
 
   function sendMail(user, record) {
-    var mail = buildMail(record);
+    var mail = buildMail(record, { emailUnconfirmed: !!(user && needsVerification(user)) });
     if (!mail) return Promise.resolve(false);
     return token(user).then(function (idToken) {
       return http(DOCS + '/mail?documentId=' + encodeURIComponent(mail.id) + '&key=' + encodeURIComponent(API_KEY), {
@@ -699,7 +707,7 @@
           if (!subjectAllowed(record, APP_SUBJECT)) { setPhase('subject'); return scheduleRecheck(); }
           return setPhase('approved');
         }
-        if (status === 'none' && mustVerifyFirst(user, record)) { setPhase('verify'); return startVerify(mine); }
+        if (status === 'none' && mustVerifyFirst(user, record) && !skippedThisVisit[user.uid] && !verifySkipped(user.uid)) { setPhase('verify'); return startVerify(mine); }
         if (status === 'none') { if (!draft) draft = draftFrom(null, user); return setPhase('form'); }
         if (!editing) draft = draftFrom(record, user);
         setPhase(status);
@@ -739,6 +747,32 @@
     try { root.localStorage.setItem(VERIFY_SENT_PREFIX + uid, String(Date.now())); } catch (error) { /* private mode */ }
   }
 
+  function verifySkipped(uid) {
+    try { return !!root.localStorage.getItem(VERIFY_SKIP_PREFIX + uid); } catch (error) { return false; }
+  }
+  function rememberVerifySkip(uid) {
+    try { root.localStorage.setItem(VERIFY_SKIP_PREFIX + uid, String(Date.now())); } catch (error) { /* private mode: this visit only */ }
+    skippedThisVisit[uid] = true;
+  }
+  var skippedThisVisit = {};
+
+  /**
+   * The centre's service sends the link from admin@polymathlc.com.sg. Resolves
+   * { sent, already } when it took the request, null when it could not be reached
+   * (then Firebase sends its own email), and rejects on "too many".
+   */
+  function serviceVerify(user) {
+    if (typeof root.fetch !== 'function' || !user || typeof user.getIdToken !== 'function') return Promise.resolve(null);
+    return Promise.resolve(user.getIdToken()).then(function (idToken) {
+      return root.fetch(ACCOUNT_SERVICE, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify-send', idToken: idToken }), cache: 'no-store', credentials: 'omit' });
+    }).then(function (response) {
+      if (response.status === 429) throw { code: 'auth/too-many-requests' };
+      if (!response.ok) return null;
+      return response.json().then(function (data) { return data && data.ok ? data : null; }, function () { return null; });
+    }, function () { return null; });
+  }
+
   var verifySending = null;
   function sendVerify(force) {
     if (verifySending) return verifySending;   // one email at a time
@@ -753,11 +787,14 @@
     if (!force && Date.now() - verifySentAt(user.uid) < VERIFY_RESEND_MS) return Promise.resolve(false);
     var url = verifyReturnUrl(root.location);
     var settings = url ? { url: url } : null;
-    return Promise.resolve(adapter.verify(user, settings)).catch(function (error) {
-      // Firebase refused the return address: send the plain email instead.
-      if (settings && /continue-uri|unauthorized-domain|argument-error/.test(String(error && error.code || ''))) return adapter.verify(user, null);
-      throw error;
-    }).then(function () { rememberVerifySent(user.uid); return true; });
+    return serviceVerify(user).then(function (out) {
+      if (out) { rememberVerifySent(user.uid); return true; }
+      return Promise.resolve(adapter.verify(user, settings)).catch(function (error) {
+        // Firebase refused the return address: send the plain email instead.
+        if (settings && /continue-uri|unauthorized-domain|argument-error/.test(String(error && error.code || ''))) return adapter.verify(user, null);
+        throw error;
+      }).then(function () { rememberVerifySent(user.uid); return true; });
+    });
   }
 
   function verifyErrorText(error) {
@@ -1103,13 +1140,16 @@
     return header() +
       '<h1>Confirm your email address</h1>' +
       '<p>Welcome to Polymath! We have sent a link to <span class="who">' + escapeHtml(email) + '</span>. Please open it to confirm this is your email address. Then you can tell us about your child.</p>' +
-      '<ol class="steps"><li>Open the email from Polymath (look in Spam or Promotions too).</li><li>Tap the link in it.</li><li>Come back to this page. It carries on by itself.</li></ol>' +
+      '<ol class="steps"><li>Open the email from Polymath Learning Centre, admin@polymathlc.com.sg (look in Spam, Junk or Promotions too).</li><li>Tap the button in it.</li><li>Come back to this page. It carries on by itself.</li></ol>' +
       note +
       '<div class="actions">' +
       '<button type="button" class="primary" data-action="verified"' + (verifyBusy ? ' disabled' : '') + '>' + (verifyBusy ? 'Checking…' : 'I have opened the link') + '</button>' +
       '<button type="button" class="ghost" data-action="resend">Send the email again</button>' +
       '<button type="button" class="link" data-action="sign-out">Wrong email? Sign out</button>' +
-      '</div>' + helpLine();
+      '</div>' +
+      '<div class="summary"><b>No email after a few minutes?</b> Some inboxes (Yahoo, Hotmail) hold our emails back. You can carry on now: the centre checks every request before letting anyone in.' +
+      '<div class="actions"><button type="button" class="ghost" data-action="skip-verify">Continue without confirming</button></div></div>' +
+      helpLine();
   }
 
   function checkingHtml() {
@@ -1193,6 +1233,12 @@
     else if (action === 'edit') { editing = true; stopRecheck(); draft = draftFrom(state.record, state.user); draft.enrolled = false; render(); }
     else if (action === 'cancel-edit') { editing = false; render(); if (state.phase === 'pending') scheduleRecheck(); }
     else if (action === 'verified') { checkVerified(runToken, false); }
+    else if (action === 'skip-verify' && state.user) {
+      rememberVerifySkip(state.user.uid);
+      stopVerify();
+      if (!draft) draft = draftFrom(null, state.user);
+      setPhase('form');
+    }
     else if (action === 'resend') {
       var mine = runToken;
       sendVerify(true).then(function () {

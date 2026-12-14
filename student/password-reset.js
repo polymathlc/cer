@@ -14,6 +14,7 @@
       PolymathPasswordReset.set(token, password)               → Promise<{ ok, signInEmail, label, username } | { ok:false, error }>
       PolymathPasswordReset.message(errorOrCode)               → words for a person
       PolymathPasswordReset.sentText(kind)                     → the "check your inbox" words
+      PolymathPasswordReset.verifyConfirm(token)               → Promise<{ ok, email } | { ok:false, error }>   (v1.1.0)
 
   A failed call rejects with an Error whose .code is the server's code
   ('invalid-id', 'too-many-requests', 'password-too-short', …) or 'network'.
@@ -73,7 +74,7 @@
   function cleanId(raw) { return String(raw == null ? '' : raw).trim(); }
 
   var api = {
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
     ENDPOINT: ENDPOINT,
     MIN_PASSWORD: MIN_PASSWORD,
     message: message,
@@ -88,6 +89,8 @@
       if (String(password || '').length < MIN_PASSWORD) return Promise.reject(fail('password-too-short'));
       return post({ action: 'set', token: String(token || ''), password: String(password) }, fetchImpl);
     },
+    /** v1.1.0: the "Confirm your email" link's page (confirm-email.html). */
+    verifyConfirm: function (token, fetchImpl) { return post({ action: 'verify-confirm', token: String(token || '') }, fetchImpl); },
     /** The token from a link's #t=… (or ?t=…), or ''. */
     tokenFrom: function (href) {
       var m = String(href || '').match(/[#?&]t=([A-Za-z0-9_-]{40,64})/);
