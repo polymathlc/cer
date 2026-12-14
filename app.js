@@ -32808,9 +32808,11 @@ async function _cpbLibOpenNow(id) {
       _cpbShots = [];
       // A copy put on the paper by ⇄ Keep this one is stored the way Firestore
       // takes a table (no arrays inside arrays); the page draws arrays.
-      _cpbQuestions = (Array.isArray(v.questions) ? v.questions : []).map(q =>
-        (q && Array.isArray(q.blocks) && q.blocks.some(b => b && b.type === 'table' && b.data && !Array.isArray(b.data)))
-          ? normalizeLoadedQuestion(q) : q);
+      _cpbQuestions = Array.isArray(v.questions) ? v.questions : [];
+      // normalizeLoadedQuestion works in place, so every flag on the copy stays.
+      _cpbQuestions.forEach(q => {
+        if (q && Array.isArray(q.blocks) && q.blocks.some(b => b && b.type === 'table' && b.data && !Array.isArray(b.data))) normalizeLoadedQuestion(q);
+      });
       _cpbMeta = Object.assign({}, CPB_META_DEFAULTS, v.meta || {});
       _cpbDirty = false;
       // No screenshots came with it, so there is no pile for a later one to
