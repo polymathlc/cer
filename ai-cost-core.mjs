@@ -31,6 +31,8 @@ export const AI_DEFAULT_PRICES = {
   'gpt-6.1-sol':        { label: 'GPT-6.1 Sol',            in: 2.00, out: 10.00 },
   'gpt-6-luna':         { label: 'GPT-6 Luna',             in: 0.10, out: 0.50 },
   'gpt-6-astra':        { label: 'GPT-6 Astra',            in: 2.00, out: 10.00, assumed: true },
+  // ✨ Rapid add Plus reads pages on GPT-6.3 Astra (OpenAI's model page, Dec 2026).
+  'gpt-6.3-astra':      { label: 'GPT-6.3 Astra',          in: 8.00, out: 40.00 },
   // Gemini 4 Hydrogen (12 Nov 2026) is the app's Gemini model from v1.465.0.
   'gemini-4-hydrogen':  { label: 'Gemini 4 Hydrogen',      in: 1.50, out: 7.50 },
   // The model before it, kept for the fallback and for totals that still hold its calls.
@@ -58,6 +60,7 @@ const FAMILY_RULES = [
   [/^gemini-nano-banana/i, 'gemini-image'],
   [/^gpt-6\.1-sol/i, 'gpt-6.1-sol'],
   [/^gpt-6-luna/i, 'gpt-6-luna'],
+  [/^gpt-6\.3-astra/i, 'gpt-6.3-astra'],
   [/^gpt-6-astra/i, 'gpt-6-astra'],
   [/^gemini-4-hydrogen/i, 'gemini-4-hydrogen'],
   [/^gemini-3\.8-flash/i, 'gemini-3.8-flash'],

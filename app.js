@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.496.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.496.0';
+import { createGameInsightsController } from './game-insights.js?v=1.497.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.497.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -13,7 +13,7 @@ import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepair
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
 import * as PKC from './psle-key-check-core.mjs?v=9';
 import * as PMR from './psle-marks-core.mjs?v=2';
-import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=2';
+import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=3';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
 import { measureCrop, figureFacts, figureHardIssues, questionFacts, questionHardIssues, decideReview, failuresToFindings, recropReasons, migrateDecisionsReviewState, DECISIONS_MAY_SKIP } from './decisions-review-core.mjs?v=2';
 import { findRapidDuplicates, rapidDuplicateThreshold, rapidDuplicateFingerprint, rapidDuplicatePairCurrent } from './rapid-duplicates.js';
@@ -412,6 +412,26 @@ const OPENAI_DEFAULT_MODEL = 'gpt-6.1-sol';
    answer. That is the half of the census that matters: a call that starts
    passing `light: true` is a quiet downgrade nobody chose. */
 const OPENAI_LIGHT_MODEL = 'gpt-6-luna';
+/* ✨ RAPID ADD PLUS (Zhi Kai, 14 Dec 2026): "I want all rapid add to stay with
+   original but have a rapid add plus button that uses 6.3 astra."
+
+   Plus is a SECOND DOOR into the same pad, not a setting: ⚡ Rapid add keeps
+   reading on the main model exactly as before, and only a file queued while
+   the pad is in Plus mode has its PAGE READ asked of GPT-6.3 Astra. The read
+   is the one call that writes the wording, the tables, the answers and the
+   figure rectangles, so that is where the dearer model ($8 / $40 per million
+   tokens in / out, four times Sol) buys a better question. Every later check,
+   crop clean-up and picture redraw stays on the normal engines.
+
+   A refused Astra (out of credit, a server that will not name it) falls back
+   exactly like any read — the server route, then a key in this browser, then
+   Gemini and Kimi — and the question SAYS which engine really read it
+   (`q.rapidPlus`), so a fallback is never labelled Astra. The online PDF
+   worker does the same with its own copy of the id (rapid-import's
+   `RAPID_PLUS_OPENAI_MODEL`); a browser asks for Plus, it never names a model
+   to the worker. */
+const OPENAI_PLUS_MODEL = 'gpt-6.3-astra';
+const OPENAI_PLUS_LABEL = 'GPT-6.3 Astra';
 /* A REASONING MODEL IS A FAMILY, NOT ONE ID, and this is the one place the
    family is named. gpt-5.x and gpt-6-astra behave identically where the
    request SHAPE is concerned — both take `reasoning_effort` and both REFUSE a
@@ -757,11 +777,20 @@ function aiEngineOrder(task) {
   return have.sort((a, b) => (aiEngineIsDown(a) ? 1 : 0) - (aiEngineIsDown(b) ? 1 : 0));
 }
 
+/* Is the model a route REPORTED the one that was asked for? A dated snapshot
+   (gpt-6.3-astra-2026-12-01) is the same model; a missing report is not
+   proof, so it is accepted only when nothing says otherwise. */
+function _openAiSameModel(reported, asked) {
+  const r = String(reported || '').trim(), a = String(asked || '').trim();
+  if (!r) return true;
+  return r === a || r.indexOf(a + '-') === 0;
+}
+
 /* The SERVER route — the one that answers on a device nobody has ever typed a
    key into. Same modular app as auth and App Check, so the callable carries
    the signed-in user and the function refuses anybody it cannot name. */
 let _aiFns = null;
-async function askOpenAiServer(prompt, media, { maxOutputTokens = 512, temperature, json = false, reasoningEffort = 'low', exactOutputBudget = false, model: modelOverride = '' } = {}) {
+async function askOpenAiServer(prompt, media, { maxOutputTokens = 512, temperature, json = false, reasoningEffort = 'low', exactOutputBudget = false, model: modelOverride = '', strictModel = false } = {}) {
   if (!_aiFns) _aiFns = getFunctions(app);
   const call = httpsCallable(_aiFns, 'askOpenAi', { timeout: 240000 });
   const res = await call({
@@ -781,6 +810,12 @@ async function askOpenAiServer(prompt, media, { maxOutputTokens = 512, temperatu
   // returns `usage` too, that is read and the estimate stops.
   const usedModel = (res && res.data && res.data.model) || modelOverride || getOpenAiModel();
   if (typeof _aiMeterText === 'function') _aiMeterText('openai', usedModel, 'openai', res && res.data && res.data.usage, prompt, media, text, OPENAI_REASONING_RE.test(usedModel));
+  // ✨ A caller that NEEDS the model it named (Rapid add Plus) does not take
+  // an answer an older server gave on its own default: that answer would be
+  // labelled Astra and be Sol. Refusing it moves on to the next route.
+  if (strictModel && modelOverride && !_openAiSameModel(res && res.data && res.data.model, modelOverride)) {
+    throw new Error('The server answered on ' + (res.data.model || 'its default model') + ', not ' + modelOverride + '.');
+  }
   if (typeof text !== 'string' || !text.trim()) throw new Error('The server backup returned an unexpected response shape.');
   return text.trim();
 }
@@ -930,6 +965,10 @@ async function _aiAsk(prompt, media, opts, order) {
       const out = await _aiRun(engine, prompt, media, opts);
       _aiMarkUp(engine);
       aiLastCall = { engine, fellBack: i > 0, error: first ? String(first.message || first) : '' };
+      // Which route answered THIS call. `aiLastCall` is shared by every call
+      // in flight, so a caller that must record its own engine (✨ Rapid add
+      // Plus) is told directly.
+      if (opts && typeof opts.onRoute === 'function') { try { opts.onRoute(engine, i > 0, first ? String(first.message || first) : ''); } catch (_) { /* a label, never the answer */ } }
       return out;
     } catch (e) {
       /* A refusal of a NAMED model (a light job asking for Luna) says
@@ -4789,7 +4828,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.496.0';
+const APP_VERSION = 'v1.497.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7507,26 +7546,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.496.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.497.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.496.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.497.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.496.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.497.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.496.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.497.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.496.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.497.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -17248,9 +17287,15 @@ function _fileToBase64(file) {
 // time, and without this the "Gemini" column silently becomes ChatGPT
 // whenever ChatGPT is the selected engine — two columns of the same model,
 // agreeing with each other constantly, reported as an independent check.
-async function askGeminiVision(prompt, media, { maxOutputTokens = 2048, json = false, skipOpenAi = false, authoring = false, reasoningEffort = 'low' } = {}) {
+async function askGeminiVision(prompt, media, { maxOutputTokens = 2048, json = false, skipOpenAi = false, authoring = false, reasoningEffort = 'low', model = '', onRoute } = {}) {
   const order = skipOpenAi ? ['gemini'] : aiEngineOrder(authoring ? 'author' : '');
-  return _aiAsk(prompt, media, { maxOutputTokens, temperature: 0.2, json, reasoningEffort }, order);
+  // ✨ `model` names the ChatGPT model for THIS call only (Rapid add Plus asks
+  // for GPT-6.3 Astra). Gemini and Kimi do not read it; the server route must
+  // confirm it (`strictModel`) or the next route answers.
+  const extra = {};
+  if (model) { extra.model = model; extra.strictModel = true; }
+  if (typeof onRoute === 'function') extra.onRoute = onRoute;
+  return _aiAsk(prompt, media, Object.assign({ maxOutputTokens, temperature: 0.2, json, reasoningEffort }, extra), order);
 }
 
 // Convert text with [[keyword]] marks into { content, blanks } where blanks
@@ -20309,12 +20354,65 @@ function _rapidApplyRelease(q, iso) {
   return q;
 }
 
-function openRapidAdd() {
+// ✨ RAPID ADD PLUS — the pad's mode. Every door that opens the pad says which
+// mode it means: `openRapidAdd()` is ⚡ Rapid add as it always was (the button,
+// Ctrl/⌘+Shift+V, /test, Ai-nstein) and `openRapidAddPlus()` is the ✨ button.
+// Like the level, the mode is read ONCE when a file is queued, so switching
+// it while a paper is still being read changes only what is queued next.
+let _rapidPlus = false;
+function rapidPlusOn() { return _rapidPlus === true; }
+function setRapidPlus(on) {
+  _rapidPlus = on === true;
+  _rapidPlusPaint();
+  _setRapidStatus(_rapidPlus
+    ? '✨ Rapid add Plus — what you add now is read by ' + OPENAI_PLUS_LABEL + '.'
+    : '⚡ Rapid add — what you add now is read by the usual AI.');
+}
+function _rapidPlusPaint() {
+  const on = rapidPlusOn();
+  const overlay = document.getElementById('rapidAddOverlay');
+  if (overlay) overlay.classList.toggle('rapid-plus-on', on);
+  const title = document.getElementById('rapidAddTitle');
+  if (title) title.textContent = on ? '✨ Rapid add Plus to vetting' : '⚡ Rapid add to vetting';
+  for (const [id, pressed] of [['rapidModeNormal', !on], ['rapidModePlus', on]]) {
+    const b = document.getElementById(id);
+    if (b) { b.classList.toggle('on', pressed); b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); }
+  }
+  const note = document.getElementById('rapidModeNote');
+  if (note) note.textContent = on
+    ? 'Each page is read by ' + OPENAI_PLUS_LABEL + ' — better on hard tables, crowded pages and tricky diagrams, and about four times the cost of a normal read. Checks and picture redraws stay on the usual AI. If ' + OPENAI_PLUS_LABEL + ' is unavailable the usual backups read it, and the card says which.'
+    : 'Each page is read by the usual AI (' + getOpenAiModel() + ' first, with Gemini and Kimi behind it).';
+}
+function openRapidAddPlus() { openRapidAdd({ plus: true }); }
+// What a ✨ Plus question carries: the model asked for, the engine family that
+// really read it ('openai' | 'gemini' | 'kimi', the worker's own words) and its
+// model — so a page Astra could not read is never labelled Astra.
+function rapidPlusStamp(route) {
+  const r = String(route || '');
+  const engine = /^openai/.test(r) ? 'openai' : /^kimi/.test(r) ? 'kimi' : r === 'gemini' ? 'gemini' : '';
+  const model = engine === 'openai' ? OPENAI_PLUS_MODEL
+    : engine === 'gemini' ? (typeof AI_MODEL === 'string' ? AI_MODEL : 'gemini')
+    : engine === 'kimi' ? getKimiModel() : '';
+  return { asked: OPENAI_PLUS_MODEL, engine, model, at: new Date().toISOString() };
+}
+// The vetting card's chip. Violet when Astra read it; amber, and saying which
+// backup did, when it fell back.
+function rapidPlusChipHtml(q) {
+  const p = q && q.rapidPlus;
+  if (!p || typeof p !== 'object') return '';
+  if (p.engine === 'openai') return '<span class="qb-tag rapid-plus-chip" title="Read by ' + escapeHtml(OPENAI_PLUS_LABEL) + ' through ✨ Rapid add Plus">✨ Plus · ' + escapeHtml(OPENAI_PLUS_LABEL) + '</span>';
+  const who = p.engine === 'gemini' ? 'Gemini' : p.engine === 'kimi' ? 'Kimi' : 'a backup AI';
+  return '<span class="qb-tag rapid-plus-chip fell" title="Added with ✨ Rapid add Plus, but ' + escapeHtml(OPENAI_PLUS_LABEL) + ' was unavailable, so ' + who + ' read it' + (p.model ? ' (' + escapeHtml(p.model) + ')' : '') + '. Worth a closer look.">✨ Plus · read by ' + who + '</span>';
+}
+function openRapidAdd(opts) {
   if (!window.__aiReady || !window.__aiReady()) {
     showToast("AI isn't set up yet — add your reCAPTCHA site key in the code", 'info');
     return;
   }
   if (typeof closeAiBuild === 'function') closeAiBuild();
+  // A click passes an Event, never `{ plus: true }`: only the ✨ door is Plus.
+  _rapidPlus = !!(opts && opts.plus === true);
+  _rapidPlusPaint();
   document.getElementById('rapidAddOverlay').classList.add('active');
   // Built at OPEN time, not at module eval: currentTopicsByLevel() reads the
   // admin's own custom topics, which are loaded at sign-in.
@@ -21090,7 +21188,7 @@ function _rapidCloudPaint() {
   const el = document.getElementById('rapidCloudJobs');
   if (!el) return;
   el.innerHTML = _rapidCloudJobs.map(j => '<div style="padding:10px 0;border-top:1px solid var(--border);line-height:1.6;">'
-    + '<b>' + escapeHtml(j.name) + '</b><br>'
+    + '<b>' + (j.plus ? '✨ ' : '') + escapeHtml(j.name) + '</b>' + (j.plus ? ' <span class="rapid-plus-chip">Plus · ' + escapeHtml(OPENAI_PLUS_LABEL) + '</span>' : '') + '<br>'
     + escapeHtml(j.status === 'completed' ? 'Complete · ' + j.added + ' questions added to vetting'
       : j.status === 'uploading' ? 'Upload incomplete — select this PDF again; keep the tab open until upload finishes.'
       : j.status === 'failed' ? 'Stopped on page ' + (j.page + 1)
@@ -21168,21 +21266,23 @@ function _rapidCloudWatchVetting() {
     }
   }, error => { _rapidCloudWatchUid = null; console.warn('Rapid Add vetting sync', error); });
 }
-function _rapidUploadPdf(file, level, release) {
+function _rapidUploadPdf(file, level, release, plus) {
   // Capture all authoring settings before waiting behind another upload.
   const uid=currentUser?.uid;
-  const resumeKey='sq_rapid_upload_'+uid+'_'+file.name+'_'+file.size+'_'+file.lastModified;
+  // ✨ Plus is part of the resume key: the same PDF sent once each way is two
+  // jobs, not a Plus upload quietly resuming as the normal one.
+  const resumeKey='sq_rapid_upload_'+uid+'_'+file.name+'_'+file.size+'_'+file.lastModified+(plus===true?'_plus':'');
   let id=crypto.randomUUID();
   try {id=localStorage.getItem(resumeKey)||id;localStorage.setItem(resumeKey,id);} catch(e) {}
   const topics=level ? currentTopicsByLevel()[level]||currentTopics() : currentTopics();
-  const settings={id,name:file.name||'PDF',size:file.size,level,release,topics,
+  const settings={id,name:file.name||'PDF',size:file.size,level,release,topics,plus:plus===true,
     engineOrder:aiEngineOrder('author').filter(e=>AI_ENGINES.includes(e)),
     prompt:_aiBuildQuestionPrompt(false,1,level,{continuation:true}),grounding:aiGrounding('check','')||'',autoCheck:autoChkOn()};
   const jobId='rapid_upload_'+id;
   const previous=rapidJobs.find(j=>j.id===jobId);
   if(previous?.status==='processing') return _rapidCloudUploadTail;
   if(previous) _removeRapidJob(jobId);
-  rapidJobs.unshift({id:jobId,status:'processing',title:'📤 '+settings.name,sub:'Waiting to upload — keep this tab open.'});
+  rapidJobs.unshift({id:jobId,status:'processing',title:(settings.plus?'✨ ':'')+'📤 '+settings.name,sub:'Waiting to upload — keep this tab open.'});
   _rapidCloudUploading++;
   _updateRapidCounts();renderVettingList();
   const upload = async () => {
@@ -21258,11 +21358,13 @@ function rapidAddFiles(files, how) {
   // 🔑 Captured here like the level: the key applies to what is queued while
   // it is loaded, and only to that.
   const key = (typeof _rapidKey !== 'undefined' && _rapidKey) || undefined;
+  // ✨ …and the mode, the same way: Plus is what the pad said when it was dropped.
+  const plus = rapidPlusOn();
   let imgs = 0, pdfs = 0, other = 0;
   for (const file of list) {
     const type = (file && file.type) || '';
-    if (type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) { startRapidJob(file, level, { release, key }); pdfs++; }
-    else if (type.startsWith('image/')) { startRapidJob(file, level, { release, key }); imgs++; }
+    if (type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) { startRapidJob(file, level, { release, key, plus }); pdfs++; }
+    else if (type.startsWith('image/')) { startRapidJob(file, level, { release, key, plus }); imgs++; }
     else other++;
   }
   if (!imgs && !pdfs) {
@@ -21279,7 +21381,7 @@ function rapidAddFiles(files, how) {
   // sees them all land in vetting, approves them, and cannot work out why the
   // class is not getting them.
   const on = (release ? ' · ⏳ released ' + qReleaseLabel(release) : '') + (key ? ' · 🔑 answers from the marking scheme' : '');
-  _setRapidStatus('Queued ' + bits.join(' and ') + at + on + ' — add the next one whenever you like…');
+  _setRapidStatus((plus ? '✨ Plus · ' : '') + 'Queued ' + bits.join(' and ') + at + on + (plus ? ' · read by ' + OPENAI_PLUS_LABEL : '') + ' — add the next one whenever you like…');
   if (other) showToast(other + ' file' + (other === 1 ? ' was' : 's were') + ' not an image or a PDF and ' + (other === 1 ? 'was' : 'were') + ' skipped', 'info');
   return imgs + pdfs;
 }
@@ -21339,12 +21441,12 @@ const RAPID_FROM_TEST_ORIGINS = ['https://polymathlc.com.sg', 'https://www.polym
   setTimeout(() => clearInterval(timer), 10 * 60000);
 })();
 
-function _rapidQueuePdf(file, level, release, key) {
+function _rapidQueuePdf(file, level, release, key, plus) {
   if (_rapidCloudEnabled()) {
     if (key) showToast('🔑 The answer key is not used for PDFs processed online — the AI writes those answers', 'info');
-    return _rapidUploadPdf(file, level, release);
+    return _rapidUploadPdf(file, level, release, plus === true);
   }
-  _rapidPdfQueue.push({ file, level, release, key });
+  _rapidPdfQueue.push({ file, level, release, key, plus: plus === true });
   _rapidPdfPump();
 }
 // One PDF at a time. The pump is re-entrant-safe: every queue push calls it and
@@ -21355,7 +21457,7 @@ async function _rapidPdfPump() {
   try {
     while (_rapidPdfQueue.length) {
       const next = _rapidPdfQueue.shift();
-      await _rapidExpandPdf(next.file, next.level, next.release, next.key);
+      await _rapidExpandPdf(next.file, next.level, next.release, next.key, next.plus);
     }
   } finally { _rapidPdfBusy = false; }
 }
@@ -21371,10 +21473,10 @@ function _rapidPageFile(img, name, pageNo) {
 }
 
 // Render a PDF page by page and feed each page into the ordinary queue.
-async function _rapidExpandPdf(file, level, release, key) {
+async function _rapidExpandPdf(file, level, release, key, plus) {
   const name = file.name || 'PDF';
   const jobId = 'rapid_' + (++_rapidSeq);
-  rapidJobs.unshift({ id: jobId, status: 'processing', title: '📄 ' + name, sub: 'Opening the PDF…', level, release, source: name });
+  rapidJobs.unshift({ id: jobId, status: 'processing', title: (plus ? '✨ ' : '') + '📄 ' + name, sub: 'Opening the PDF…', level, release, source: name });
   _updateRapidCounts();
   renderVettingList();
   let added = 0, blank = 0, failed = 0, pages = 0, stitched = 0;
@@ -21435,6 +21537,7 @@ async function _rapidExpandPdf(file, level, release, key) {
           // the whole time. The 🔑 answer key is carried the same way.
           release,
           key,
+          plus: plus === true,
           source: name + ' — page ' + p + ' of ' + take,
           blankOk: true,
           // 🖼 Rendered by `_pdfRenderPage`, not photographed — said here, never
@@ -21476,7 +21579,8 @@ function startRapidJob(file, level, opts) {
     _rapidQueuePdf(file,
       level === undefined || level === null ? rapidLevel() : level,
       o.release === undefined || o.release === null ? rapidRelease() : o.release,
-      o.key);
+      o.key,
+      o.plus === true);
     return Promise.resolve({ queued: true });
   }
   const jobId = 'rapid_' + (++_rapidSeq);
@@ -21494,8 +21598,8 @@ function startRapidJob(file, level, opts) {
   rapidJobs.unshift({
     id: jobId,
     status: 'processing',
-    title: o.source ? '📄 ' + o.source : 'Reading screenshot…',
-    sub: 'AI is reading the question…',
+    title: (o.plus === true ? '✨ ' : '') + (o.source ? '📄 ' + o.source : 'Reading screenshot…'),
+    sub: o.plus === true ? OPENAI_PLUS_LABEL + ' is reading the question…' : 'AI is reading the question…',
     level: lv,
     release: rel,
     source: o.source || ''
@@ -22187,7 +22291,15 @@ async function processRapidJob(jobId, file, batchLevel, opts) {
     // checks stay exactly as they were — they simply find less to fix. The
     // budget grew with the thinking (8192 → 12288): a thinking model spends part
     // of it thinking, and running out TRUNCATES rather than failing.
-    const raw = await askGeminiVision(_aiBuildQuestionPrompt(isPdf, 1, batchLevel, { continuation: !!o.continuation }), [{ mimeType: file.type, data: b64 }], { maxOutputTokens: 12288, json: true, authoring: true, reasoningEffort: 'medium' });
+    // ✨ RAPID ADD PLUS: the same read, asked of GPT-6.3 Astra, and told which
+    // route really answered so the question can say so. A normal job passes
+    // neither and is the call it always was.
+    let plusRoute = '';
+    // ✨ Plus asks GPT-6.3 Astra for this one read; normal Rapid add is untouched.
+    const plusOpts = o.plus === true ? { model: OPENAI_PLUS_MODEL, onRoute: r => { plusRoute = r; } } : {};
+    const raw = await askGeminiVision(_aiBuildQuestionPrompt(isPdf, 1, batchLevel, { continuation: !!o.continuation }), [{ mimeType: file.type, data: b64 }],
+      Object.assign({ maxOutputTokens: 12288, json: true, authoring: true, reasoningEffort: 'medium' }, plusOpts));
+    const plusStamp = o.plus === true ? rapidPlusStamp(plusRoute) : null;
     const parsed = _parseAIJson(raw);
     const payloads = _aiQuestionPayloads(parsed);
     if (!payloads.length) {
@@ -22247,6 +22359,7 @@ async function processRapidJob(jobId, file, batchLevel, opts) {
     for (let pi = 0; pi < payloads.length; pi++) {
       const payload = payloads[pi];
       const q = buildQuestionFromAi(payload);
+      if (plusStamp) q.rapidPlus = Object.assign({}, plusStamp);
       // What Decisions and the AI recrop did to THIS question's pictures. It is read
       // again at 2c, where its findings guide the visual AI read.
       const decisionsRun = { figures: [] };
@@ -25062,6 +25175,7 @@ function renderVettingList() {
               ${qReleaseChipHtml(q)}
               ${q.diagramWhole ? '<span class="qb-tag" style="background:#fdf4e3;color:#b45309;" title="No rectangle came back for this question\'s figure, so the WHOLE page is in the picture slot. Open it and use ✂️ Crop.">🖼 Whole page — crop it</span>' : ''}
               ${q.answerSource === 'key' ? '<span class="qb-tag" style="background:#ecfdf5;color:#047857;" title="The answer was taken from the paper\'s own marking scheme, matched by question number">🔑 from the marking scheme</span>' : ''}
+              ${rapidPlusChipHtml(q)}
               ${isNew ? '<span class="qb-tag" style="background:var(--accent-orange-light);color:var(--accent-orange);" title="Just added by Rapid add — review and approve">⚡ Just added</span>' : ''}
               ${q.topicConfidence === 'low' ? '<span class="qb-tag" style="background:#fee2e2;color:#dc2626;" title="AI was unsure of this topic — please check it">⚠ check topic</span>' : q.topicConfidence === 'medium' ? '<span class="qb-tag" style="background:#fdf4e3;color:#b45309;" title="AI was fairly sure of this topic — worth a glance">~ topic?</span>' : ''}
               <span class="vetting-badge ${statusClass}">${statusClass.charAt(0).toUpperCase() + statusClass.slice(1)}</span>
@@ -66573,7 +66687,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.496.0';
+      f.src = 'science-legends.html?v=1.497.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -67930,7 +68044,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.496.0';
+  window.location.href = 'fps.html?v=1.497.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -94491,6 +94605,8 @@ window.closeAiBuild = closeAiBuild;
 window.aiBuildPaste = aiBuildPaste;
 window.aiBuildDrop = aiBuildDrop;
 window.openRapidAdd = openRapidAdd;
+window.openRapidAddPlus = openRapidAddPlus;
+window.setRapidPlus = setRapidPlus;
 window.closeRapidAdd = closeRapidAdd;
 window.rapidPaste = rapidPaste;
 window.rapidDrop = rapidDrop;

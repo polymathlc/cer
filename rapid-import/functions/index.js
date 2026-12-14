@@ -14,7 +14,7 @@ import { cropDiagramEx, cropWordingOf, refinePrompt, subCrop } from './crop.js';
 import { decisionsReview, decisionsAllow, DecisionsUnavailable } from './decisions.js';
 import { figureFacts, figureHardIssues, questionFacts, questionHardIssues, decideReview, failuresToFindings, recropReasons, migrateDecisionsReviewState } from './decisions-review-core.js';
 import { FIGURE_KINDS, CLASSIFY_FIGURE_PROMPT, figureMode, imageInstruction, originalImageUrl, adoptOriginal, figureFixTargets, storageImagePath, enhancementFindings, nextImageIndex, requireImageAudits } from './image-core.js';
-import { rapidAiOrder, createRapidAiRouter, createOptionalKimiKeyReader } from './ai-routing.js';
+import { rapidAiOrder, createRapidAiRouter, createOptionalKimiKeyReader, RAPID_PLUS_OPENAI_MODEL } from './ai-routing.js';
 
 const firebaseApp = initializeApp();
 Object.assign(globalThis, {DOMMatrix, ImageData, Path2D});
@@ -24,6 +24,8 @@ const key = defineSecret('GEMINI_API_KEY');
 const openaiKey = defineSecret('OPENAI_API_KEY');
 // Review decisions use the shared server-side OpenAI secret.
 const openaiModel = defineString('RAPID_IMPORT_OPENAI_MODEL', {default:'gpt-6.1-sol'});
+// ✨ Rapid add Plus reads each page on this model; everything else stays on openaiModel.
+const openaiPlusModel = defineString('RAPID_IMPORT_PLUS_OPENAI_MODEL', {default:RAPID_PLUS_OPENAI_MODEL});
 const kimiModel = defineString('RAPID_IMPORT_KIMI_MODEL', {default:'kimi-k3'});
 const model = defineString('RAPID_IMPORT_MODEL', {default:'gemini-4-hydrogen'});
 const imageModel = defineString('RAPID_IMPORT_IMAGE_MODEL', {default:'gemini-nano-banana-2.1'});
@@ -48,7 +50,7 @@ async function owned(request) {
   return {ref, job:snap.data()};
 }
 const stale = j => j.status === 'queued' && Date.now()-Date.parse(j.updatedAt)>60*60*1000;
-const publicJob = j => ({id:j.id,name:j.name,status:stale(j)?'failed':j.status,page:j.nextPage-1,total:j.total||0,added:j.added||0,error:j.error||(stale(j)?'Worker has not progressed for an hour. Retry to resume.':''),updatedAt:j.updatedAt});
+const publicJob = j => ({id:j.id,name:j.name,plus:j.plus===true,status:stale(j)?'failed':j.status,page:j.nextPage-1,total:j.total||0,added:j.added||0,error:j.error||(stale(j)?'Worker has not progressed for an hour. Retry to resume.':''),updatedAt:j.updatedAt});
 export const rapidImportStatus = onCall(callOpts, async request => {
   const a = admin(request);
   // Single-field query needs no new index; sort after the bounded read.
@@ -84,7 +86,7 @@ export const rapidImportBegin = onCall(callOpts, async request => {
       return;
     }
     tx.create(ref,{id:d.id,ownerUid:a.uid,size:d.size,name:String(d.name||'PDF').slice(0,180),status:'uploading',
-      prompt:d.prompt,engineOrder:rapidAiOrder(d.engineOrder),grounding:String(d.grounding||'').slice(0,80000),topics:Array.isArray(d.topics)?d.topics.slice(0,100).map(String):[],
+      prompt:d.prompt,plus:d.plus===true,engineOrder:rapidAiOrder(d.engineOrder),grounding:String(d.grounding||'').slice(0,80000),topics:Array.isArray(d.topics)?d.topics.slice(0,100).map(String):[],
       level:String(d.level||''),release,autoCheck:true,enhanceImages:true,createdBy:String(a.token.name||a.token.email||'Admin'),
       createdAt:now,updatedAt:now,nextPage:1,added:0,generation:0,phase:'page',publishIndex:0,figureIndex:0});
   });
@@ -161,13 +163,20 @@ const getKimiKey = createOptionalKimiKeyReader({
   projectId:process.env.GCLOUD_PROJECT || process.env.GOOGLE_CLOUD_PROJECT || firebaseApp.options?.projectId || 'mathgen--app',
   getAccessToken:() => firebaseApp.options?.credential?.getAccessToken()
 });
-const ask = createRapidAiRouter({openaiKey:() => openaiKey.value(), openaiModel:() => openaiModel.value(),
+const ask = createRapidAiRouter({openaiKey:() => openaiKey.value(), openaiModel:() => openaiModel.value(), openaiPlusModel:() => openaiPlusModel.value(),
   getKimiKey, kimiModel:() => kimiModel.value(), generateGemini:(prompt, images, timeout) =>
     new GoogleGenAI({apiKey:key.value()}).models.generateContent({model:model.value(),
       contents:[{role:'user',parts:[{text:prompt},...images.map(data=>({inlineData:{mimeType:'image/jpeg',data}}))]}],
       config:{responseMimeType:'application/json',maxOutputTokens:16000,httpOptions:{timeout}}})
 });
 
+// What a Plus question carries: the model asked for and the engine that really
+// read it, so a page that fell back to Gemini or Kimi is not labelled Astra.
+function plusReadStamp(job, read) {
+  if(job.plus!==true) return null;
+  const engine=read?.engine||'';
+  return {asked:openaiPlusModel.value(),engine,model:engine==='openai'?openaiPlusModel.value():engine==='gemini'?model.value():engine==='kimi'?kimiModel.value():'',at:new Date().toISOString()};
+}
 async function storedImage(url, ownerUid) {
   const path=storageImagePath(url,bucket().name,ownerUid);
   const bytes=(await bucket().file(path).download())[0];
@@ -639,7 +648,10 @@ export const rapidImportPage = onTaskDispatched({region:'us-central1',secrets:[k
     const reference=page>1?(await render(doc,page-1)).toBuffer('image/jpeg').toString('base64'):null;
     const boundary=`\nPDF BOUNDARY RULES (override single-image assumptions): image 1 is the CURRENT page ${page}. ${reference?'Image 2 is the PREVIOUS page for context only; NEVER extract it again.':''} Extract ALL and ONLY questions/parts printed on image 1. Add sourceQuestionNumber to each entry (original main number, no part suffix). The first entry may have continuation:true if it belongs to the last question on the previous page, including repeated numbers with (continued), a new diagram for an existing question, a stem split mid-sentence, or later lettered parts. A repeated number or a continuation diagram does NOT start a new question. All other entries have continuation:false. Never renumber lettered parts. Use previous-page context to answer continuation parts. A continuation-only page is NOT blank. All image rectangles refer to image 1. Last held question: ${pending?JSON.stringify({number:pending.sourceQuestionNumber,blocks:pending.blocks}).slice(0,35000):'none; do not guess a preceding question'}.`;
     const figures='\nFIGURE RULES: Keep text and image blocks in source reading order, at the exact point each figure belongs among the stem and lettered parts. Use one image block per figure or complete table, and retain every figure needed to answer the question. Give every image block figureKind:"diagram", "table", "flowchart" or "graph". Tables, graphs and every WORD diagram (boxes, circles or brackets holding only words or numbers joined by lines or arrows: flow charts, classification trees, concept maps, cycles) must be classified accurately (table, graph or flowchart) so they are redrawn in black and white; only a figure with pictured objects, apparatus or organisms is a diagram and receives colour. Each box_2d is [ymin,xmin,ymax,xmax], 0-1000 on CURRENT image 1 only, never on the previous context page or on an already cropped image. Include complete labels, units, arrows, legends, captions, table headers and borders belonging to the figure; check the last letter on every side and leave clear whitespace beyond it. Exclude surrounding question prose, question numbers, ordinary written options and answer lines; put that wording in text or mcq blocks instead. A table rectangle runs from its top border to its bottom border (plus a title printed on it): never the sentence that introduces it, the lettered parts printed under it such as "(a) State..." or "(i) Substance 1", marks such as [2], blank answer lines, or the end of the previous question. Keep picture answer choices together in one image including their option labels. Do not use a whole-page rectangle as a figure. If you cannot locate a required figure, keep its image block with box_2d:null in its original position so its source page can be retained for review.';
-    const payloads=parseReply(await ask(job.prompt+boundary+figures,reference?[image,reference]:[image],job,parseReply));
+    // ✨ A Plus job reads the page on GPT-6.3 Astra; only this call is Plus.
+    const read=await ask(job.prompt+boundary+figures,reference?[image,reference]:[image],job.plus===true?{...job,plusRead:true}:job,parseReply);
+    const payloads=parseReply(read);
+    const plusStamp=plusReadStamp(job,read);
     if(payloads.length>60) throw new Error('Too many questions on one page; review this PDF.');
     const token=randomUUID(), cropWork=limitWork(REFINE_PARALLEL), storeWork=limitWork(4);
     // Source preservation and crop preparation are independent. Capture the
@@ -660,6 +672,7 @@ export const rapidImportPage = onTaskDispatched({region:'us-central1',secrets:[k
       });
       const q=normaliseQuestion(payload,`q_rapid_${id}_${page}_${i}`,job,page,sourceUrl,urls);
       if(q.blocks.some(b=>b.type==='image'&&b.url===sourceUrl)) q.diagramWhole=true;
+      if(plusStamp) q.rapidPlus=plusStamp;
       // What Decisions and the AI recrop did, kept so the publish step can raise anything still wrong.
       const flagged=reviewed.map((r,n)=>({index:n,state:r.state,tries:r.tries,reasons:(r.reasons||[]).slice(0,4)})).filter(r=>r.state!=='ok'||r.tries);
       if(flagged.length) q.decisionsFigures=flagged;

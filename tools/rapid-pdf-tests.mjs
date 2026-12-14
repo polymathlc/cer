@@ -50,6 +50,10 @@ function rapidLevel() { return LEVEL; }
 // 📅 The batch's RELEASE DATE rides the same rails as its level — captured at
 // the door, carried to every page — so the expander cannot be run without it.
 let RELEASE = '';
+// ✨ Rapid add Plus: the pad's mode, read once per drop like the level.
+let PLUS = false;
+function rapidPlusOn() { return PLUS; }
+const OPENAI_PLUS_LABEL = 'GPT-6.3 Astra';
 function rapidRelease() { return RELEASE; }
 function qReleaseLabel(on) { return String(on || ''); }
 function showToast(m, k) { LOG.toasts.push({ m, k }); }
@@ -79,7 +83,7 @@ async function processRapidJob(jobId, file, batchLevel, opts) {
   LIVE--;
   const m = /page (\\d+) of/.exec(o.source || '');
   const p = m ? Number(m[1]) : 0;
-  LOG.read.push({ page: p, level: batchLevel, release: o.release || '', source: o.source || '', blankOk: !!o.blankOk, name: file && file.name });
+  LOG.read.push({ page: p, level: batchLevel, release: o.release || '', source: o.source || '', blankOk: !!o.blankOk, plus: o.plus === true, name: file && file.name });
   const answer = PAGES[p] === undefined ? 1 : PAGES[p];
   if (answer === 'throw') { _failRapidJob(jobId, new Error('unreadable')); return undefined; }
   if (answer === 0) {
@@ -114,7 +118,7 @@ function pdfFile(name, bytes) {
 function imgFile(name) { return new File([new Uint8Array(4)], name, { type: 'image/png' }); }
 function reset() {
   rapidJobs = []; _rapidSeq = 0; LOG.toasts = []; LOG.status = []; LOG.read = [];
-  PAGES = {}; NUMPAGES = 3; RENDERED.length = 0; DESTROYED = 0; LEVEL = ''; RELEASE = ''; LIVE = 0; PEAK = 0;
+  PAGES = {}; NUMPAGES = 3; RENDERED.length = 0; DESTROYED = 0; LEVEL = ''; RELEASE = ''; PLUS = false; LIVE = 0; PEAK = 0;
   _rapidPdfQueue = []; _rapidPdfBusy = false;
 }
 `;
@@ -131,6 +135,7 @@ return {
   LOG, RENDERED, reset,
   setLevel: v => { LEVEL = v; },
   setRelease: v => { RELEASE = v; },
+  setPlus: v => { PLUS = v; },
   setPages: v => { PAGES = v; },
   setNumPages: n => { NUMPAGES = n; },
   jobs: () => rapidJobs,
@@ -283,6 +288,25 @@ test('a paper dropped with NO date behaves byte-for-byte as it always did', asyn
   M.rapidAddFiles([M.pdfFile('paper.pdf')], 'drop');
   await settle();
   eq(M.LOG.read.map(r => r.release), ['', ''], 'an unscheduled paper picked up a date from somewhere');
+});
+
+test('✨ a paper dropped in Plus mode is read by Plus on EVERY page, even if the switch moves mid-render', async () => {
+  M.reset();
+  M.setNumPages(3);
+  M.setPlus(true);
+  M.rapidAddFiles([M.pdfFile('paper.pdf')], 'drop');
+  M.setPlus(false);
+  await settle();
+  eq(M.LOG.read.map(r => r.plus), [true, true, true], 'a Plus paper lost Plus part-way, or picked up the new switch');
+});
+
+test('⚡ normal Rapid add never asks for Plus', async () => {
+  M.reset();
+  M.setNumPages(2);
+  M.rapidAddFiles([M.pdfFile('paper.pdf'), M.imgFile('a.png')], 'drop');
+  M.setPlus(true);
+  await settle();
+  ok(M.LOG.read.every(r => r.plus === false), 'a normal drop was read as Plus');
 });
 
 test('every page is told a blank page is allowed', async () => {

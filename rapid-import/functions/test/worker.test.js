@@ -671,3 +671,28 @@ test('a figure that stays rejected is fixed only once and still ends up flagged,
   const saved=docs.get('users/teacher/vetting/'+q.id);
   assert.equal(recrops,1);assert.equal(reads,2);assert.equal(saved.autoCheck.state,'red');
 });
+
+test('✨ Rapid add Plus is stored on the job and stamps each question with the engine that really read it',async()=>{
+  setup();docs.clear();
+  await api.rapidImportBegin({auth,data:{id:'plusjob',name:'p.pdf',size:10,prompt:'Read',plus:true}});
+  await api.rapidImportBegin({auth,data:{id:'normaljob',name:'n.pdf',size:10,prompt:'Read',plus:'yes'}});
+  assert.equal(docs.get('cerRapidImports/plusjob').plus,true);
+  assert.equal(docs.get('cerRapidImports/normaljob').plus,false,'only a literal true turns Plus on');
+  const status=await api.rapidImportStatus({auth,data:{}});
+  assert.equal(status.jobs.find(j=>j.id==='plusjob').plus,true);
+  for(const plus of [true,false]) {
+    const pdf=pdfFixture(1,['1 0 0 rg 20 20 50 60 re f\n']);
+    const j=setup({...makeJob(plus?'plusread':'plainread'),phase:'page',nextPage:1,total:1,checkpoint:null,path:'original.pdf',engineOrder:['gemini'],decisions:false,enhanceImages:false,prompt:'Read all questions',plus});
+    files.set(j.path,pdf);
+    aiPages=[[{title:'Q',sourceQuestionNumber:'1',blocks:[{type:'text',text:'Why?'},{type:'plainanswer',text:'Because'}]}]];
+    await api.rapidImportPage({data:{id:j.id,page:1,generation:0,phase:'page',publishIndex:0},retryCount:0});
+    const next=docs.get('cerRapidImports/'+j.id);
+    await api.rapidImportPage({data:{id:j.id,page:next.nextPage,generation:0,phase:next.phase,publishIndex:0},retryCount:0});
+    const q=[...docs].find(([key])=>key.includes('/vetting/'))[1];
+    if(plus) {
+      assert.equal(q.rapidPlus.asked,'gpt-6.3-astra');
+      assert.equal(q.rapidPlus.engine,'gemini','no OpenAI key here, so Gemini read it and the stamp says so');
+      assert.equal(q.rapidPlus.model,'gemini-4-hydrogen');
+    } else assert.equal(q.rapidPlus,undefined);
+  }
+});
