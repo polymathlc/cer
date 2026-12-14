@@ -55,6 +55,15 @@
   enrolment. Only if that service cannot be reached does it fall back to
   Firebase's own reset email (noreply@mathgen--app.firebaseapp.com).
 
+  CONFIRMATION EMAILS FROM admin@polymathlc.com.sg (v1.2.0, Zhi Kai 14 Dec 2026)
+  A parent on Yahoo never received Firebase's own "Confirm your email" message
+  (noreply@mathgen--app.firebaseapp.com). The link now comes from the same centre
+  service, from admin@polymathlc.com.sg, and opens
+  polymathlc.com.sg/student/confirm-email.html; Firebase's email is only the
+  fallback. "Continue without confirming" lets a parent whose email never comes
+  carry on (the access gate then shows the enrolment form; the centre approves
+  every request and is told the address was not confirmed).
+
   EMAIL VERIFICATION
   A new email account is sent a verification link at once. Until the link is
   opened, the access gate shows "Confirm your email address" instead of the
@@ -71,7 +80,8 @@
   var root = typeof window !== 'undefined' ? window : this;
   if (root.PolymathEmailSignIn && root.PolymathEmailSignIn.version) return;   // loaded twice: the first one wins
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
+  // v1.2.0: the confirmation link comes from admin@polymathlc.com.sg too; "Continue without confirming".
   // v1.1.0: the centre's reset service (emails from admin@polymathlc.com.sg); Firebase's own email only as a fallback.
   var RESET_SERVICE = 'https://us-central1-mathgen--app.cloudfunctions.net/polymathPasswordReset';
   var DEFAULT_SDK_VERSION = '11.10.0';
@@ -408,6 +418,22 @@
   function sentAt(uid) { var s = storage(); try { return s ? Number(s.getItem(SENT_PREFIX + uid)) || 0 : 0; } catch (error) { return 0; } }
   function rememberSent(uid) { var s = storage(); try { if (s) s.setItem(SENT_PREFIX + uid, String(Date.now())); } catch (error) { /* private mode */ } }
 
+  var SKIP_PREFIX = 'polymath-verify-skip-v1:';   // shared with access-gate.js
+  function rememberSkip(uid) { var s = storage(); try { if (s) s.setItem(SKIP_PREFIX + uid, String(Date.now())); } catch (error) { /* private mode */ } }
+
+  /** v1.2.0: the centre's service sends the link (admin@polymathlc.com.sg). null = not reached. */
+  function serviceVerify(who) {
+    if (typeof root.fetch !== 'function' || !who || typeof who.getIdToken !== 'function') return Promise.resolve(null);
+    return Promise.resolve(who.getIdToken()).then(function (idToken) {
+      return root.fetch(RESET_SERVICE, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify-send', idToken: idToken }), cache: 'no-store', credentials: 'omit' });
+    }).then(function (response) {
+      if (response.status === 429) { var e = new Error('too-many'); e.code = 'auth/too-many-requests'; throw e; }
+      if (!response.ok) return null;
+      return response.json().then(function (data) { return data && data.ok ? data : null; }, function () { return null; });
+    }, function () { return null; });
+  }
+
   function actionSettings() {
     var url = returnUrl(root.location);
     return url ? { url: url } : null;
@@ -420,10 +446,13 @@
       if (!who) throw { code: 'auth/no-current-user' };
       if (!force && !maySendAgain(sentAt(who.uid), Date.now())) return false;
       var settings = actionSettings();
-      return Promise.resolve(a.verify(who, settings)).catch(function (error) {
-        if (settings && isReturnUrlProblem(error)) return a.verify(who, null);
-        throw error;
-      }).then(function () { rememberSent(who.uid); return true; });
+      return serviceVerify(who).then(function (out) {
+        if (out) { rememberSent(who.uid); return true; }
+        return Promise.resolve(a.verify(who, settings)).catch(function (error) {
+          if (settings && isReturnUrlProblem(error)) return a.verify(who, null);
+          throw error;
+        }).then(function () { rememberSent(who.uid); return true; });
+      });
     });
   }
 
@@ -671,10 +700,12 @@
     var email = currentUser && currentUser.email ? currentUser.email : dialog.values.email;
     return brand() + '<div class="big" aria-hidden="true">✉️</div><h1 id="pe-title">Confirm your email address</h1>' +
       '<p>Welcome! We have sent a link to <span class="who">' + escapeHtml(email) + '</span>. Open it to confirm this is your email.</p>' +
-      '<ol class="steps"><li>Open the email from Polymath (look in Spam or Promotions too).</li><li>Tap the link in it.</li><li>Come back to this page: it carries on by itself.</li></ol>' +
+      '<ol class="steps"><li>Open the email from Polymath Learning Centre, admin@polymathlc.com.sg (look in Spam, Junk or Promotions too).</li><li>Tap the button in it.</li><li>Come back to this page: it carries on by itself.</li></ol>' +
       bannerHtml() +
       '<div class="actions"><button type="button" class="primary" data-action="verified"' + (dialog.busy ? ' disabled' : '') + '>' + (dialog.busy ? 'Checking…' : 'I have opened the link') + '</button>' +
       '<button type="button" class="ghost" data-action="resend">Send the email again</button></div>' +
+      '<p class="help"><b>No email after a few minutes?</b> Some inboxes (Yahoo, Hotmail) hold our emails back. You can carry on now: the centre checks every request before letting anyone in.</p>' +
+      '<div class="actions"><button type="button" class="ghost" data-action="skip-verify">Continue without confirming</button></div>' +
       '<div class="links"><button type="button" class="link" data-action="sign-out">Wrong email? Sign out and start again</button></div>' + helpLine();
   }
 
@@ -884,6 +915,14 @@
     else if (action === 'peek') { readForm(); dialog.show = !dialog.show; render(); }
     else if (action === 'verified') checkVerified();
     else if (action === 'resend') resend();
+    else if (action === 'skip-verify') {
+      var who = currentUser;
+      if (who && who.uid) rememberSkip(who.uid);
+      stopVerifyPoll();
+      closeDialog();
+      // The access gate (when the page has one) takes it from here: the enrolment form.
+      if (root.PolymathAccess && typeof root.PolymathAccess.recheck === 'function') { try { root.PolymathAccess.recheck(); } catch (error) { /* the gate checks again by itself */ } }
+    }
     else if (action === 'sign-out') {
       whenAuth().then(function (a) { return a.signOut(); }).then(function () { setMode('create'); }, function () { closeDialog(); });
     }

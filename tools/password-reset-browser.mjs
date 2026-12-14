@@ -66,9 +66,9 @@ const service = createService({
     async hasPendingInvite() { return false; },
     async saveRequest({ tokens: rows, mailId, mail }) { rows.forEach(r => tokens.set(r.hash, { ...r.data })); mails.push({ id: mailId, mail }); },
     async readToken(hash) { return tokens.get(hash) || null; },
-    async useToken(hash, now) {
+    async useToken(hash, now, kind) {
       const row = tokens.get(hash);
-      if (!row) return { ok: false, error: 'link-invalid' };
+      if (!row || (row.kind || 'reset') !== kind) return { ok: false, error: 'link-invalid' };
       if (row.usedAt) return { ok: false, error: 'link-used' };
       if (row.expiresAt <= now) return { ok: false, error: 'link-expired' };
       row.usedAt = now;
@@ -80,6 +80,8 @@ const service = createService({
     async userByEmail(email) { return byEmail(email); },
     async userByUid(uid) { return users.get(uid) || null; },
     async createUser(email) { return addUser(email, []); },
+    async verifyIdToken(idToken) { const u = users.get(String(idToken).replace(/^test-id-/, '').replace(/-+$/, '')); if (!u) throw new Error('bad'); return { uid: u.uid, email: u.email }; },
+    async setVerified(uid) { users.get(uid).emailVerified = true; },
     async setPassword(uid, password, verify) {
       const u = users.get(uid);
       u.password = password;
@@ -281,6 +283,28 @@ await step('a made-up link asks for a reset link instead', async () => {
   await page.getByRole('heading', { name: 'Ask for a reset link' }).waitFor();
   await page.goto(SITE + '/student/reset-password.html');
   await page.getByRole('heading', { name: 'Ask for a reset link' }).waitFor();
+  await context.close();
+});
+
+await step('confirm-email.html: the link from admin@polymathlc.com.sg confirms the address, once', async () => {
+  const yahoo = addUser('lee.parent@yahoo.com', ['password'], 'whatever1');
+  yahoo.emailVerified = false;
+  const out = await service.verifySend({ idToken: ('test-id-' + yahoo.uid).padEnd(120, '-') }, '198.51.100.1');
+  assert.equal(out.sent, true);
+  const mail = mails.at(-1).mail;
+  assert.equal(mail.from, 'Polymath Learning Centre <admin@polymathlc.com.sg>');
+  const link = (mail.message.text.match(/https:\/\/polymathlc\.com\.sg\/student\/confirm-email\.html#t=[A-Za-z0-9_-]+/) || [])[0];
+  assert.ok(link);
+  const { page, context, errors } = await newPage({ width: 390, height: 844 });
+  await page.goto(link);
+  await page.getByRole('heading', { name: 'Your email is confirmed' }).waitFor();
+  assert.equal(new URL(page.url()).hash, '');
+  assert.equal(yahoo.emailVerified, true);
+  await shot(page, 'confirm-done');
+  await page.goto('about:blank');
+  await page.goto(link);
+  await page.getByRole('heading', { name: 'This link has already been used' }).waitFor();
+  assert.deepEqual(errors, []);
   await context.close();
 });
 

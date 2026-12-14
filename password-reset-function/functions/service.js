@@ -34,6 +34,19 @@
   rules already close to every browser (create by the admins only, no reads), and
   the tokens and counters live under onlineSettings/passwordReset/…, which the same
   rules close to browsers. No rules change is needed.
+
+  CONFIRM YOUR EMAIL (v1.1.0, 14 Dec 2026)
+  A parent on Yahoo never got the "Confirm your email address" link, which Firebase
+  sends itself from noreply@mathgen--app.firebaseapp.com (a shared sender Yahoo and
+  Outlook often drop). The same service now sends it from admin@polymathlc.com.sg:
+
+    { action: 'verify-send', idToken }     the signed-in account asks for its own link
+                                           (password accounts with an unconfirmed real
+                                           address only; 3 an hour per account)
+    { action: 'verify-confirm', token }    the link's page confirms the address
+
+  The link opens polymathlc.com.sg/student/confirm-email.html#t=…; it lasts 24 hours
+  and works once. A reset link can never confirm an address, nor the other way round.
 */
 
 const { createHash, randomBytes } = require('node:crypto');
@@ -56,6 +69,9 @@ const MAIL_PREFIX = 'polymath-online-password-reset-';
 // uses them, and their message is kept where only the server (and that check) reads it.
 const SMOKE_DOMAIN = 'polymath-smoke.invalid';
 const RESET_PAGE = 'https://polymathlc.com.sg/student/reset-password.html';
+const CONFIRM_PAGE = 'https://polymathlc.com.sg/student/confirm-email.html';
+const VERIFY_LIFE_MS = 24 * HOUR;
+const VERIFY_MAIL_PREFIX = 'polymath-online-verify-email-';
 const SIGN_IN_PAGE = 'https://polymathlc.com.sg/student/';
 const WHATSAPP_NUMBER = '+65 9645 0588';
 const LOGO = 'https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj';
@@ -187,6 +203,28 @@ function buildMail(recipient, targets) {
   };
 }
 
+/** The "Confirm your email address" email. */
+function buildVerifyMail(recipient, link) {
+  const subject = 'Confirm your email for Polymath';
+  const text = ['Hello,', '',
+    'Welcome to Polymath Learning Centre! Please confirm that this is your email address, so we can let you into the Polymath apps.', '',
+    'Confirm my email: ' + link, '',
+    'The link works for 24 hours. Then go back to the Polymath page you were on: it carries on by itself.', '',
+    'Did not sign up? You can ignore this email.', 'Need help? WhatsApp us on ' + WHATSAPP_NUMBER + '.', '', 'Polymath Learning Centre'].join('\n');
+  const html =
+    '<div style="font-family:\'Century Gothic\',CenturyGothic,AppleGothic,Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;color:#1A1A1A">' +
+    '<img src="' + LOGO + '" alt="Polymath Learning Centre" height="56" style="height:56px;margin-bottom:24px">' +
+    '<h1 style="font-size:22px;line-height:1.3;margin:0 0 12px">Confirm your email</h1>' +
+    '<p style="font-size:16px;line-height:1.6;margin:0 0 22px">Welcome to Polymath Learning Centre! Please confirm that <b>' + escapeHtml(recipient) + '</b> is your email address, so we can let you into the Polymath apps.</p>' +
+    '<p style="margin:0 0 22px"><a href="' + escapeHtml(link) + '" style="display:inline-block;background:#0B6B4F;color:#FFFFFF;text-decoration:none;font-weight:700;padding:13px 24px;border-radius:12px">Confirm my email</a></p>' +
+    '<p style="font-size:14px;line-height:1.6;color:#5C5C5C;margin:0 0 8px">The link works for 24 hours. Then go back to the Polymath page you were on: it carries on by itself.</p>' +
+    '<p style="font-size:14px;line-height:1.6;color:#5C5C5C;margin:0 0 8px">Did not sign up? You can ignore this email.</p>' +
+    '<p style="font-size:12px;line-height:1.6;color:#8A8A8A;margin:24px 0 0">Need help? WhatsApp us on ' + WHATSAPP_NUMBER + '.<br>If the button does not work, copy this link:<br>' +
+    '<a href="' + escapeHtml(link) + '" style="color:#0B6B4F;word-break:break-all">' + escapeHtml(link) + '</a></p></div>';
+  return { to: [recipient], from: SENDER, replyTo: SENDER_EMAIL, message: { subject, text, html },
+    polymathOnline: { sender: SENDER_EMAIL, kind: 'verify-email' } };
+}
+
 /* ------------------------------ the service ------------------------------ */
 
 /**
@@ -295,7 +333,7 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
         hash: sha256(secret),
         data: {
           uid: target.uid, email: target.email, username: target.username || null, label: accountLabel(target),
-          google: !!target.google, created: !!target.created, mailId: MAIL_PREFIX + id,
+          kind: 'reset', google: !!target.google, created: !!target.created, mailId: MAIL_PREFIX + id,
           createdAt: t, expiresAt: t + TOKEN_LIFE_MS, removeAt: t + TOKEN_KEEP_MS, usedAt: null
         }
       };
@@ -308,8 +346,10 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
     return { accepted: true, kind: parsed.kind };
   }
 
-  function linkState(row, t) {
-    if (!row) return 'link-invalid';
+  // A row made before kinds existed is a reset link.
+  const kindOf = row => (row && row.kind) || 'reset';
+  function linkState(row, t, kind) {
+    if (!row || kindOf(row) !== kind) return 'link-invalid';
     if (row.usedAt) return 'link-used';
     if (Number(row.expiresAt) <= t) return 'link-expired';
     return 'ok';
@@ -318,7 +358,7 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
   async function check(body) {
     const hash = sha256(validateToken(body.token));
     const row = await store.readToken(hash);
-    const state = linkState(row, now());
+    const state = linkState(row, now(), 'reset');
     if (state !== 'ok') return { ok: false, error: state };
     return { ok: true, label: row.label, username: row.username || null, google: !!row.google, created: !!row.created,
       minutesLeft: Math.max(1, Math.round((Number(row.expiresAt) - now()) / 60000)) };
@@ -330,7 +370,7 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
     const t = now();
     await store.consume(quotasFor('set', null, ip, t));
     const hash = sha256(secret);
-    const used = await store.useToken(hash, t);       // { ok, row } or { ok:false, error }
+    const used = await store.useToken(hash, t, 'reset');       // { ok, row } or { ok:false, error }
     if (!used.ok) return { ok: false, error: used.error };
     const row = used.row;
     const user = await auth.userByUid(row.uid);
@@ -338,6 +378,46 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
     // A real inbox opened the link, so its address is proven; a username has no inbox to verify.
     await auth.setPassword(row.uid, password, !isUsernameEmail(user.email));
     return { ok: true, signInEmail: String(user.email || '').toLowerCase(), label: row.label, username: row.username || null };
+  }
+
+  /** The signed-in account asks for its own "Confirm your email" link. */
+  async function verifySend(body, ip) {
+    if (typeof body.idToken !== 'string' || body.idToken.length < 100 || body.idToken.length > 4096) fail('invalid-id-token');
+    let decoded;
+    try { decoded = await auth.verifyIdToken(body.idToken); } catch (error) { throw new ResetError(401, 'invalid-id-token'); }
+    const t = now();
+    await store.consume(quotasFor('verify', 'uid:' + decoded.uid, ip, t));
+    const user = await auth.userByUid(decoded.uid);
+    if (!user || user.disabled) throw new ResetError(401, 'invalid-id-token');
+    const email = String(user.email || '').toLowerCase();
+    if (user.emailVerified) return { ok: true, sent: false, already: true };
+    if (!email || isUsernameEmail(email) || !EMAIL_PATTERN.test(email)) fail('nothing-to-confirm');
+    const secret = token();
+    const id = mailId();
+    const link = CONFIRM_PAGE + '#t=' + secret;
+    await store.saveRequest({
+      tokens: [{ hash: sha256(secret), data: { kind: 'verify', uid: user.uid, email, username: null, label: email, google: false, created: false,
+        mailId: VERIFY_MAIL_PREFIX + id, createdAt: t, expiresAt: t + VERIFY_LIFE_MS, removeAt: t + VERIFY_LIFE_MS + TOKEN_KEEP_MS, usedAt: null } }],
+      mailId: VERIFY_MAIL_PREFIX + id, mail: buildVerifyMail(email, link), smoke: email.endsWith('@' + SMOKE_DOMAIN)
+    });
+    report('verify-sent');
+    try { await store.cleanup(t); } catch (error) { report('cleanup-failed'); }
+    return { ok: true, sent: true, email };
+  }
+
+  /** The link's page confirms the address. */
+  async function verifyConfirm(body, ip) {
+    const secret = validateToken(body.token);
+    const t = now();
+    await store.consume(quotasFor('set', null, ip, t));
+    const used = await store.useToken(sha256(secret), t, 'verify');
+    if (!used.ok) return { ok: false, error: used.error };
+    const user = await auth.userByUid(used.row.uid);
+    if (!user || user.disabled) return { ok: false, error: 'account-unavailable' };
+    // The address must still be the one the link was sent to.
+    if (String(user.email || '').toLowerCase() !== used.row.email) return { ok: false, error: 'link-invalid' };
+    await auth.setVerified(user.uid);
+    return { ok: true, email: used.row.email };
   }
 
   async function handler(req, res) {
@@ -361,6 +441,8 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
       if (body.action === 'request') return res.status(202).json(await request(body, ip));
       if (body.action === 'check') { const out = await check(body); return res.status(out.ok ? 200 : 410).json(out); }
       if (body.action === 'set') { const out = await set(body, ip); return res.status(out.ok ? 200 : 410).json(out); }
+      if (body.action === 'verify-send') return res.status(200).json(await verifySend(body, ip));
+      if (body.action === 'verify-confirm') { const out = await verifyConfirm(body, ip); return res.status(out.ok ? 200 : 410).json(out); }
       fail('unknown-action');
     } catch (error) {
       if (error instanceof ResetError) {
@@ -373,11 +455,11 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
     }
   }
 
-  return { handler, request, check, set, resolve };
+  return { handler, request, check, set, resolve, verifySend, verifyConfirm };
 }
 
 module.exports = {
   ORIGINS, LIMITS, TOKEN_LIFE_MS, TOKEN_KEEP_MS, STUDENT_USERNAME_DOMAIN, RESET_SUFFIX_MAX, MIN_PASSWORD, SENDER, SENDER_EMAIL,
-  MAIL_PREFIX, SMOKE_DOMAIN, RESET_PAGE, ResetError, sha256, parseLoginId, usernameCandidates, usernameOf, accountLabel,
+  MAIL_PREFIX, VERIFY_MAIL_PREFIX, SMOKE_DOMAIN, RESET_PAGE, CONFIRM_PAGE, VERIFY_LIFE_MS, buildVerifyMail, ResetError, sha256, parseLoginId, usernameCandidates, usernameOf, accountLabel,
   validatePassword, validateToken, buildMail, createService
 };

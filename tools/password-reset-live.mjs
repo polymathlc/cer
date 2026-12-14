@@ -59,7 +59,7 @@ async function smokeLinks(recipient) {
     const snap = await root.collection('smokeMail').where('to', 'array-contains', recipient).get();
     if (!snap.empty) {
       const text = snap.docs.map(d => d.data().message.text).join('\n');
-      return { ids: snap.docs.map(d => d.id), links: text.match(/reset-password\.html#t=[A-Za-z0-9_-]+/g) || [], mail: snap.docs[0].data() };
+      return { ids: snap.docs.map(d => d.id), links: text.match(/(?:reset-password|confirm-email)\.html#t=[A-Za-z0-9_-]+/g) || [], mail: snap.docs[0].data() };
     }
     await new Promise(r => setTimeout(r, 1500));
   }
@@ -73,7 +73,7 @@ async function passwordSignIn(email, password) {
     body: JSON.stringify({ email, password, returnSecureToken: true })
   });
   const data = await response.json().catch(() => ({}));
-  return { ok: response.ok && !!data.idToken, uid: data.localId, error: data.error && data.error.message };
+  return { ok: response.ok && !!data.idToken, uid: data.localId, idToken: data.idToken, error: data.error && data.error.message };
 }
 
 async function cleanup() {
@@ -155,6 +155,27 @@ try {
   say(setU.status === 200 && setU.data.ok && setU.data.signInEmail === user + '.r2@' + D && setU.data.username === user, 'the password is set on the CURRENT .r2 sign-in');
   say((await passwordSignIn(user + '.r2@' + D, uPassword)).ok, 'the username\'s new password signs in');
   say(!(await passwordSignIn(user + '@' + D, uPassword)).ok, 'the retired sign-in did not get the new password');
+
+  /* 4. "Confirm your email" from admin@polymathlc.com.sg (v1.1.0) */
+  const newEmail = 'new-' + run + '@' + SMOKE;
+  made.emails.push(newEmail);
+  const newPass = 'Smoke-' + randomBytes(9).toString('base64url');
+  const fresh = await auth.createUser({ email: newEmail, password: newPass, emailVerified: false });
+  made.uids.push(fresh.uid);
+  const signedIn = await passwordSignIn(newEmail, newPass);
+  say(signedIn.ok, 'a new, unconfirmed email account signs in');
+  const sent = await post({ action: 'verify-send', idToken: signedIn.idToken });
+  say(sent.status === 200 && sent.data.ok && sent.data.sent === true, 'it asks for its confirmation link and the service sends it (HTTP ' + sent.status + (sent.data && sent.data.error ? ', ' + sent.data.error : '') + ')');
+  const v = await smokeLinks(newEmail);
+  say(v.links.length === 1 && /^confirm-email\.html/.test(v.links[0]) && v.mail.from === 'Polymath Learning Centre <admin@polymathlc.com.sg>', 'the confirmation email is from admin@polymathlc.com.sg and opens confirm-email.html');
+  const vToken = tokenOf(v.links[0] || '#t=');
+  const notReset = await post({ action: 'set', token: vToken, password: 'Hijack-' + run });
+  say(notReset.status === 410 && notReset.data.error === 'link-invalid', 'a confirmation link can never set a password');
+  const confirmed = await post({ action: 'verify-confirm', token: vToken });
+  say(confirmed.status === 200 && confirmed.data.ok, 'the link confirms the address');
+  say((await auth.getUser(fresh.uid)).emailVerified === true, 'Firebase now shows the address as confirmed');
+  const badToken = await post({ action: 'verify-send', idToken: 'x'.repeat(200) });
+  say(badToken.status === 401, 'a made-up sign-in cannot ask for a link (HTTP ' + badToken.status + ')');
 } catch (error) {
   say(false, 'the check stopped: ' + String(error && error.message || error).slice(0, 300));
 } finally {

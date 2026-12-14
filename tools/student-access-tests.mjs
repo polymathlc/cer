@@ -327,6 +327,9 @@ test('the centre\'s email: to admin@, copied to support@, plain text, an id the 
   assert.match(mail.data.message.text, /Tan Wei Ming — Primary 5 — Both Math and Science/);
   assert.match(mail.data.message.text, /polymathlc\.com\.sg\/student\/#admin/);
   assert.equal(buildMail({ ...record, submissions: 10 }), null, 'never a tenth email for one account');
+  // v1.3.0+ (14 Dec 2026): a parent who continued without confirming their email is flagged to the centre.
+  assert.match(buildMail(record, { emailUnconfirmed: true }).data.message.text, /NOT confirmed/);
+  assert.doesNotMatch(mail.data.message.text, /NOT confirmed/);
 });
 
 test('Firestore REST values round-trip', () => {

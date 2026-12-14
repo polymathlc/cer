@@ -204,7 +204,13 @@ async function route(r) {
     const headers = { 'content-type': 'application/json', 'access-control-allow-origin': request.headers().origin || '*',
       'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'Content-Type' };
     if (request.method() === 'OPTIONS') return r.fulfill({ status: 204, headers, body: '' });
-    resetService.calls.push(JSON.parse(request.postData() || 'null'));
+    const call = JSON.parse(request.postData() || 'null');
+    resetService.calls.push(call);
+    if (call && call.action === 'verify-send') {
+      // v1.2.0: the link comes from admin@polymathlc.com.sg. The stand-in checks the ID token is a real one.
+      const user = userFromToken(call.idToken);
+      return r.fulfill({ status: user ? 200 : 401, headers, body: JSON.stringify(user ? { ok: true, sent: true, email: user.email } : { ok: false, error: 'invalid-id-token' }) });
+    }
     return r.fulfill({ status: 202, headers, body: JSON.stringify({ accepted: true, kind: 'email' }) });
   }
   if (url.hostname === 'identitytoolkit.googleapis.com' || url.hostname === 'securetoken.googleapis.com') return r.fulfill(identityAnswer(request));
@@ -443,6 +449,40 @@ await step('a page that opts out gets no email button (but still the verificatio
   await page.waitForTimeout(1500);
   assert.equal(await page.locator('polymath-email-button').count(), 0);
   assert.equal(await page.evaluate(() => !!(window.PolymathEmailSignIn && window.PolymathEmailSignIn.version)), true, 'the script is there for PolymathEmailSignIn.open()');
+  await context.close();
+});
+
+/* ───────────── 9: the Yahoo parent (v1.2.0, 14 Dec 2026) ───────────── */
+await step('with the centre service up, the confirmation link comes from it (not Firebase); "Continue without confirming" opens the enrolment form, and stays chosen', async () => {
+  resetService = { up: true, calls: [] };
+  const yahoo = { name: 'Mrs Lee', email: 'lee.parent@yahoo.example', password: 'Polymath2026!' };
+  const firebaseBefore = outboxOf('VERIFY_EMAIL').length;
+  const { page, context } = await newPage({ width: 390, height: 844 }, { deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.goto(APPS + '/compat-app/');
+  await page.locator('polymath-email-button button').first().click();
+  await dlg(page).getByRole('tab', { name: 'Create account' }).click();
+  await fill(page, 'name', yahoo.name);
+  await fill(page, 'email', yahoo.email);
+  await fill(page, 'password', yahoo.password);
+  await fill(page, 'confirm', yahoo.password);
+  await dlg(page).getByRole('button', { name: 'Create account', exact: true }).click();
+  await waitText(gate(page), 'Confirm your email address');
+  await waitText(gate(page), 'admin@polymathlc.com.sg');
+  await page.waitForTimeout(1500);
+  const sends = resetService.calls.filter(c => c && c.action === 'verify-send');
+  assert.equal(sends.length, 1, 'one link, through the centre service: ' + JSON.stringify(resetService.calls.map(c => c && c.action)));
+  assert.equal(outboxOf('VERIFY_EMAIL').length, firebaseBefore, 'Firebase sent nothing');
+  await gate(page).getByRole('button', { name: 'Send the email again' }).click();
+  await waitText(gate(page), 'Sent again');
+  assert.equal(resetService.calls.filter(c => c && c.action === 'verify-send').length, 2);
+  assert.equal(outboxOf('VERIFY_EMAIL').length, firebaseBefore, 'still nothing from Firebase');
+  await shot(page, 'phone-10-confirm-from-admin');
+  await gate(page).getByRole('button', { name: 'Continue without confirming' }).click();
+  await waitText(gate(page), 'Please confirm your enrolment', 20000);
+  await shot(page, 'phone-11-continued-without-confirming');
+  await page.reload();
+  await waitText(gate(page), 'Please confirm your enrolment', 20000);
+  resetService = { up: false, calls: [] };
   await context.close();
 });
 

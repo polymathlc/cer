@@ -47,12 +47,13 @@ function createRepository(db, Timestamp) {
       const snap = await tokens.doc(hash).get();
       return snap.exists ? snap.data() : null;
     },
-    async useToken(hash, now) {
+    async useToken(hash, now, kind) {
       const ref = tokens.doc(hash);
       return db.runTransaction(async tx => {
         const snap = await tx.get(ref);
         if (!snap.exists) return { ok: false, error: 'link-invalid' };
         const row = snap.data();
+        if ((row.kind || 'reset') !== kind) return { ok: false, error: 'link-invalid' };
         if (row.usedAt) return { ok: false, error: 'link-used' };
         if (Number(row.expiresAt) <= now) return { ok: false, error: 'link-expired' };
         tx.update(ref, { usedAt: now });
@@ -86,7 +87,7 @@ function createRepository(db, Timestamp) {
 function toUser(record) {
   if (!record) return null;
   return {
-    uid: record.uid, email: record.email || '', disabled: !!record.disabled, displayName: record.displayName || '',
+    uid: record.uid, email: record.email || '', disabled: !!record.disabled, displayName: record.displayName || '', emailVerified: !!record.emailVerified,
     providers: (record.providerData || []).map(p => p.providerId)
   };
 }
@@ -103,6 +104,13 @@ function createAuthAdapter(auth) {
     async createUser(email) {
       try { return toUser(await auth.createUser({ email, emailVerified: false })); }
       catch (error) { if (error && error.code === 'auth/email-already-exists') return toUser(await auth.getUserByEmail(email)); throw error; }
+    },
+    async verifyIdToken(idToken) {
+      const decoded = await auth.verifyIdToken(idToken, true);
+      return { uid: decoded.uid, email: decoded.email || '' };
+    },
+    async setVerified(uid) {
+      await auth.updateUser(uid, { emailVerified: true });
     },
     async setPassword(uid, password, verify) {
       await auth.updateUser(uid, verify ? { password, emailVerified: true } : { password });

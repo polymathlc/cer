@@ -45,3 +45,23 @@ Browser side: `student/password-reset.js` (the `Forgot password?` panel on /stud
 `student-account.js`), `student/reset-password.html`, and `student/email-sign-in.js` (the
 "Sign in with email" dialog in every app, which falls back to Firebase's own email only when
 this service cannot be reached).
+
+## Confirm your email (v1.1.0, 14 Dec 2026)
+
+A parent on Yahoo never received Firebase's own "Confirm your email" message (sent from the
+shared `noreply@mathgen--app.firebaseapp.com`, which Yahoo and Outlook often drop). The same
+service now sends that link from admin@polymathlc.com.sg:
+
+| action           | body          | answer |
+|------------------|---------------|--------|
+| `verify-send`    | `{ idToken }` | `{ ok, sent, email }` or `{ ok, sent:false, already:true }`; 401 for a bad sign-in |
+| `verify-confirm` | `{ token }`   | `{ ok, email }` or `410 { ok:false, error }` |
+
+The link opens `polymathlc.com.sg/student/confirm-email.html#t=…`, lasts 24 hours, works once
+and can never set a password (and a reset link can never confirm an address). The access gate
+and the email dialog use it first and fall back to Firebase's email. A parent whose email never
+comes can tap **Continue without confirming**: the enrolment form opens, and the centre's
+request email says the address was not confirmed.
+
+After each deploy, `tools/mail-health.mjs` prints the domain's SPF/DMARC/DKIM/MX records, the
+Trigger Email extension's mail server (host only) and the last 3 days of delivery results.

@@ -26,7 +26,7 @@ const gateCore = load(GATE_SOURCE, 'access-gate.js').PolymathAccess.core;
 const pw = (extra = {}) => ({ uid: 'u1', email: 'parent@example.com', emailVerified: false, isAnonymous: false, providerData: [{ providerId: 'password' }], ...extra });
 
 test('version and exports', () => {
-  assert.equal(E.version, '1.1.0');
+  assert.equal(E.version, '1.2.0');
   for (const name of ['isEmail', 'needsVerification', 'passwordProblem', 'validate', 'friendlyError', 'returnUrl', 'sdkVersionsFrom', 'looksLikeGoogleSignIn', 'maySendAgain'])
     assert.equal(typeof core[name], 'function', name);
 });
@@ -59,7 +59,12 @@ test('the gate asks to confirm only BEFORE the first request: nobody who already
 });
 
 test('the gate puts "Confirm your email" before the enrolment form, blocks the app on it, and loads the email dialog', () => {
-  assert.ok(GATE_SOURCE.includes("if (status === 'none' && mustVerifyFirst(user, record)) { setPhase('verify'); return startVerify(mine); }"));
+  assert.ok(GATE_SOURCE.includes("if (status === 'none' && mustVerifyFirst(user, record) && !skippedThisVisit[user.uid] && !verifySkipped(user.uid)) { setPhase('verify'); return startVerify(mine); }"));
+  // v1.2.0 (14 Dec 2026): a parent whose confirmation email never comes can carry on, and the centre is told.
+  assert.ok(GATE_SOURCE.includes('data-action="skip-verify">Continue without confirming</button>'));
+  assert.ok(SOURCE.includes('data-action="skip-verify">Continue without confirming</button>'));
+  assert.ok(GATE_SOURCE.includes("'polymath-verify-skip-v1:'") && SOURCE.includes("'polymath-verify-skip-v1:'"), 'one remembered skip for both');
+  assert.ok(GATE_SOURCE.includes("action: 'verify-send'") && SOURCE.includes("action: 'verify-send'"), 'both send the link through the centre service first');
   assert.ok(GATE_SOURCE.indexOf("mustVerifyFirst(user, record)") < GATE_SOURCE.indexOf("if (status === 'none') { if (!draft)"));
   assert.match(GATE_SOURCE, /var BLOCKING = \{[^}]*verify: true[^}]*\}/);
   assert.ok(GATE_SOURCE.includes("var EMAIL_SIGN_IN = 'email-sign-in.js?v=" + E.version + "'"), 'the gate loads this version');
@@ -156,7 +161,7 @@ test('every customer app gets the button through the gate, and pages with their 
   assert.ok(read('math.html').includes(OFF), 'the Math page has its own email form');
   assert.ok(read('math.html').includes("PolymathEmailSignIn.open('reset'"), 'and gets "Forgot your password?"');
   for (const file of ['maps/index.html', 'math-worksheet.html', 'science-worksheet.html', 'pdf-annotator.html'])
-    assert.ok(/<script defer src="(\.\.\/)?student\/email-sign-in\.js\?v=1\.1\.0"><\/script>/.test(read(file)), file + ' loads it directly (no gate there)');
+    assert.ok(/<script defer src="(\.\.\/)?student\/email-sign-in\.js\?v=1\.2\.0"><\/script>/.test(read(file)), file + ' loads it directly (no gate there)');
   for (const file of ['student/index.html', 'online/index.html', 'mindmap/index.html', 'homework/index.html', 'notebook/index.html', 'mistakes.html'])
     assert.ok(read(file).includes('access-gate.js?v=1.3.0'), file + ' carries the gate (which brings the button)');
 });
