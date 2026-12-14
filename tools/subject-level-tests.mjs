@@ -104,7 +104,7 @@ const section = [
   // the harness sailed past the S1 bucket that did not exist.
   cut('// EVERY rung gets a bucket', '\nfunction currentTopics()', 'real topics by level')
     .replace('function currentTopicsByLevel()', 'function realTopicsByLevel()'),
-  cut('function _rapidApplyLevel(q, level)', '\nfunction openRapidAdd()', 'level snap'),
+  cut('function _rapidApplyLevel(q, level)', '\n// ✨ RAPID ADD PLUS — the pad', 'level snap'),
   cut('function _aiBuildQuestionPrompt(isPdf, imageCount, levelHint, opts)', '\n// The lettered-parts rules', 'build prompt'),
   FIXTURE
 ].join('\n');
