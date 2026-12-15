@@ -337,6 +337,7 @@ await check('the student sits the test with options, typing and the pen', async 
   await page.click('#fin-yes');
   await page.waitForSelector('#report', { timeout: 30000 });
   await page.waitForTimeout(1300);
+  assert.equal(await page.locator('.scan-cover').count(), 0, 'screen tests keep their own layout');
   const reportText = await page.textContent('#report');
   assert.match(reportText, /Summary of marks by topic/);
   assert.match(reportText, /Learning objectives/);
@@ -554,6 +555,7 @@ await check('the test prints as an A4 worksheet with the cover, and is marked fr
   assert.equal(done.mode, 'paper');
   assert.equal(Object.keys(store.scans.get(raw)).length, studentPages);
   assert.ok(Object.values(done.results).every(r => r.by === 'scan'));
+  assert.equal(await page.locator('#report > .scan-cover:first-child').count(), 1);
   assert.match(await page.textContent('#report'), /Done on paper/);
   assert.match(await page.textContent('#scan-card'), /Marked from the scan/);
   const firstPageButton = page.locator('[data-scan-page]').first();
@@ -619,6 +621,22 @@ await check('📷 any scanned work: the cover gives the name and level, then mar
   assert.equal(store.images.size, 1);
   const q6 = store.tests.get(t.code).questions.find(q => q.label === 'Q5');
   assert.ok(q6.view.blocks.some(b => b.t === 'image' && b.crop));
+  const cover = page.locator('#report > .scan-cover:first-child');
+  assert.equal(await cover.count(), 1);
+  assert.equal(await cover.locator('h1').innerText(), 'Ethan Koh');
+  assert.match(await cover.innerText(), /5 of 6/);
+  assert.equal(await cover.locator('h3').count(), 2);
+  await page.click('#scan-mistakes');
+  assert.match(await page.textContent('#scan-bank'), /Q3, Q4\(a\), Q5/);
+  await page.click('#scan-email');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'mail-to');
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('.code-big').isVisible(), false);
+  assert.equal(await page.locator('#mail-to').isVisible(), false);
+  assert.equal(await cover.evaluate(el => getComputedStyle(el).breakAfter), 'page');
+  if (SHOTS) await page.pdf({ path: join(SHOTS, '24-scan-admin.pdf'), preferCSSPageSize: true, printBackground: true });
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, '24-scan-any-report-desktop');
   const n6 = store.tests.get(t.code).questions.indexOf(q6) + 1;
   await page.click('[data-crop="' + n6 + '"]');
@@ -652,6 +670,47 @@ await check('📷 any scanned work: the cover gives the name and level, then mar
   await phone.waitForSelector('#report');
   await phone.waitForTimeout(1300);
   await shot(phone, '25-scan-any-parent-phone');
+  assert.equal(await phone.locator('.scan-cover h1').innerText(), 'Ethan Koh Jun Wei');
+  assert.equal(await phone.locator('#mail-to').count(), 0);
+  assert.ok(await phone.locator('.scan-cover').evaluate(el => el.scrollWidth <= el.clientWidth));
+  // Stress the print layout with two complete columns of long technique notes.
+  await phone.evaluate(() => {
+    const report = structuredClone(window.PolymathTest._state.report);
+    report.subject = 'science';
+    report.subjectName = 'Science';
+    const mcq = report.questions[0], open = report.questions[1];
+    const rows = ['Heat', 'Light', 'Forces', 'Electrical System'].map((topic, i) => ({
+      ...mcq, topic, result: { ...mcq.result, score: i < 2 ? 2 : 0, outOf: 2, verdict: i < 2 ? 'correct' : 'wrong' }
+    }));
+    for (const [i, skill] of ['comparison', 'specificity', 'evidence'].entries()) {
+      for (const type of ['strength', 'improve']) {
+        rows.push({ ...open, result: { ...open.result, score: 1, outOf: 2, verdict: 'partial',
+          concept: 'You explained that feathers trap air. Add that air is a poor conductor of heat, so the bird loses heat to its surroundings more slowly.',
+          techniques: [{ type, skill, note: 'Use the temperature readings of both samples to show which material transferred heat to the water faster.' }] } });
+      }
+    }
+    report.questions = rows.map((q, i) => ({ ...q, n: i + 1, label: 'Q' + (i + 1) }));
+    report.numbers = { ...report.numbers, got: 10, total: 20, pct: 50 };
+    document.getElementById('app').innerHTML = window.PolymathTest._reportHtml(report);
+  });
+  const first = phone.locator('.scan-cover');
+  assert.equal(await first.locator('h3').count(), 4);
+  assert.match(await first.innerText(), /MCQ/);
+  assert.match(await first.innerText(), /OEQ/);
+  assert.match(await first.innerText(), /Quoting evidence/);
+  assert.match(await first.innerText(), /Concepts to revisit/);
+  assert.match(await first.innerText(), /air is a poor conductor of heat/);
+  assert.equal(await first.locator('.scan-concepts li').count(), 3);
+  assert.equal(await phone.locator('.scan-concept-detail').count(), 6);
+  assert.ok(await first.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await phone.setViewportSize({ width: 673, height: 1016 });
+  await phone.emulateMedia({ media: 'print' });
+  assert.ok(await first.evaluate(el => el.offsetHeight < 1016), 'cover fits the printable A4 height');
+  await phone.addStyleTag({ content: '#report > :not(.scan-cover) { display: none !important }' });
+  const pdf = await phone.pdf({ preferCSSPageSize: true, printBackground: true,
+    ...(SHOTS ? { path: join(SHOTS, '25-science-cover.pdf') } : {}) });
+  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length, 1, 'one A4 cover');
+
   await phone.context().close();
 });
 
@@ -756,6 +815,9 @@ await check('👥 the student signs in and sees tests, progress and the mistake 
   assert.equal(await page.locator('.stu-test').count(), 2);
   assert.match(await page.textContent('#stu-body'), /See the report/);
   await shot(page, '33-student-my-tests');
+  await page.goto(BASE + '?s=' + master.id + '&practice=1');
+  await page.waitForSelector('#mb-list');
+  assert.match(await page.textContent('#stu-body'), /My mistake bank/);
   await page.click('[data-stab="progress"]');
   await page.waitForSelector('.score-chart');
   await page.waitForTimeout(1500);

@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.6.0';
+  const TEST_PAGE_VERSION = 'v1.7.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -637,7 +637,37 @@
   function verdictIcon(v) {
     return '<span class="verdict ' + esc(v || 'unmarked') + '" aria-label="' + esc(v || 'not marked') + '">' + ({ correct: '✓', partial: '½', wrong: '✗', blank: '–' }[v] || '?') + '</span>';
   }
-  function reportHtml(rep, { admin = false } = {}) {
+  function scanSection(section) {
+    const columns = section.columns.map(c => '<div><h3>' + esc(c.heading) + '</h3>' + (c.rows.length
+      ? '<ul>' + c.rows.map(row => '<li><div>' + esc(row.title) + ' <span>· ' + esc(row.ref) + '</span></div>' + esc(row.note) + '</li>').join('') + '</ul>'
+      : '<p>' + esc(c.empty) + '</p>') + '</div>');
+    return '<section class="scan-section"><div class="scan-section-head"><h2>' + esc(section.title) + '</h2><span>'
+      + esc(section.summary) + '</span></div><div class="scan-columns">' + columns.join('') + '</div></section>';
+  }
+  function scanCoverHtml(rep, admin) {
+    const nums = rep.numbers;
+    const { done, count, pending, notes, sections, concepts } = window.polymathScanReview(rep.subject, rep.questions);
+    const name = rep.student.name.trim();
+    const score = nums.total ? fmtMark(nums.got) + ' / ' + fmtMark(nums.total) + ' <small>· ' + pctText(nums.pct) + '</small>' : 'Pending';
+    return '<article class="card scan-cover" aria-label="Scanned work report">'
+      + '<div class="scan-brand">Polymath Learning Centre <span>Scan report</span></div>'
+      + '<div class="scan-who"><div><div class="scan-caption">Student name</div><h1>' + esc(name || 'Name not recorded') + '</h1></div>'
+      + '<span>' + esc([rep.levelName, rep.subjectName].filter(Boolean).join(' ')) + '</span></div>'
+      + (admin && !name ? '<button class="btn small primary" id="scan-add-name">Add student name</button>' : '')
+      + '<dl class="scan-stats"><div><dt>Date</dt><dd>' + esc(fmtDate(rep.dateMs) || 'Not recorded') + '</dd></div>'
+      + '<div><dt>Score' + (pending && nums.total ? ' so far' : '') + '</dt><dd>' + score + '</dd></div>'
+      + '<div><dt>Questions done</dt><dd>' + done + ' of ' + count + '</dd></div></dl>'
+      + (notes.length ? '<p class="scan-flags">' + esc(notes) + '</p>' : '')
+      + sections.map(scanSection).join('')
+      + (concepts.length ? '<section class="scan-section scan-concepts"><div class="scan-section-head"><h2>Concepts to revisit</h2>'
+        + (concepts.length > 3 ? '<span>3 of ' + concepts.length + ' shown · See each question for the rest</span>' : '') + '</div><ul>'
+        + concepts.slice(0, 3).map(c => '<li><span>' + esc(c.ref) + ' · ' + c.kind + '</span> ' + esc(c.note) + '</li>').join('')
+        + '</ul></section>' : '')
+      + '<footer>Question references follow the paper labels where available. Each separately marked part counts as one question.</footer></article>';
+  }
+
+  function reportHtml(rep, { admin = false, controls = '' } = {}) {
+    const scanned = rep.mode === 'scan' || rep.mode === 'paper';
     const nums = rep.numbers;
     const name = rep.student.name;
     const totalRow = '<tr class="total"><td>Total</td><td class="num">' + nums.marked + '</td><td class="num">' + fmtMark(nums.got) + ' / ' + fmtMark(nums.total) + '</td><td class="num">' + (nums.pct === null ? '–' : nums.pct + '%') + '</td><td>' + bandChip(nums.band) + '</td></tr>';
@@ -653,12 +683,14 @@
         + (q.los.length ? '<div class="small muted">🎯 ' + q.los.map(o => esc(o.text)).join(' · ') + '</div>' : '')
         + '<div class="qr-answers"><div><small>' + esc(name.split(' ')[0]) + '\'s answer</small>' + esc(answerText(q)) + '</div><div><small>Answer</small>' + esc(rightText(q)) + '</div></div>'
         + (r && r.feedback ? '<p class="small" style="margin-top:8px">💬 ' + esc(r.feedback) + '</p>' : '')
-        + (admin && r && r.mistake ? '<p class="small muted">For the teacher: ' + esc(r.mistake) + '</p>' : '')
+        + (scanned && r?.concept ? '<div class="scan-concept-detail"><div>Concept to revisit</div>' + esc(r.concept) + '</div>' : '')
+        + (admin && r && r.mistake ? '<p class="small muted no-print">For the teacher: ' + esc(r.mistake) + '</p>' : '')
         + '<details><summary>See the question</summary><div class="q-body">' + blocksHtml(q.view) + (q.kind === 'mcq' ? '<ol class="small" style="padding-left:20px">' + q.view.options.map(o => '<li>' + esc(o.text) + '</li>').join('') + '</ol>' : '') + '</div></details>'
-        + (admin ? adminQuestionTools(q) : '')
+        + (admin ? adminQuestionTools(q, scanned && rep.subject === 'science') : '')
         + '</div>';
     }).join('');
-    return '<div class="fade-in" id="report">'
+    return '<div class="fade-in' + (scanned ? ' scan-report' : '') + '" id="report">'
+      + (scanned ? scanCoverHtml(rep, admin) : '') + controls
       + '<div class="card"><div class="report-head">' + ringHtml(nums.pct, nums.band)
       + '<div class="grow"><div class="small muted">Diagnostic test report</div><h1 style="margin-bottom:4px">' + esc(name) + '</h1>'
       + '<div class="row small"><span class="chip">' + esc(rep.levelName + ' ' + rep.subjectName) + '</span><span class="chip">' + esc(fmtDate(rep.dateMs)) + '</span>'
@@ -772,7 +804,7 @@
       try {
         openAdminTest(await adminCall('get', { code }));
         const card = $('scan-card');
-        if (card) { card.scrollIntoView({ block: 'start' }); card.classList.add('flash'); }
+        if (card && !$('scan-print')) { card.scrollIntoView({ block: 'start' }); card.classList.add('flash'); }
         history.replaceState(null, '', location.pathname + '#admin');
         return;
       } catch (error) { toast(errorText(error), true); }
@@ -930,9 +962,11 @@
     app.className = 'wide';
     const showCode = t.show;
     const saved = rep.questions.filter(q => q.saved).length;
-    let top = '<div class="row no-print" style="margin-bottom:var(--space-md)"><button class="btn ghost small" id="back">← All tests</button><span class="grow"></span>'
-      + '<button class="btn ghost small" id="refresh">↻ Refresh</button></div>'
-      + '<div class="card"><div class="row" style="align-items:flex-start"><div class="grow"><div class="small muted">Test code</div><div class="code-big">' + esc(showCode) + '</div>'
+    const scanned = t.status === 'done' && (rep.mode === 'scan' || rep.mode === 'paper');
+    const nav = '<div class="row no-print" style="margin-bottom:var(--space-md)"><button class="btn ghost small" id="back">← All tests</button><span class="grow"></span>'
+      + (scanned ? '<button class="btn primary small" id="scan-email">Email parent</button><button class="btn small" id="scan-mistakes">Mistake bank</button><button class="btn small" id="scan-print">Print report</button>' : '')
+      + '<button class="btn ghost small" id="refresh">↻ Refresh</button></div>';
+    let top = '<div class="card"><div class="row" style="align-items:flex-start"><div class="grow"><div class="small muted">Test code</div><div class="code-big">' + esc(showCode) + '</div>'
       + '<div><b>' + esc(t.student.name) + '</b> · ' + esc(t.level + ' ' + (t.subject === 'math' ? 'Maths' : 'Science')) + ' · ' + plural(t.count, 'question') + (t.minutes ? ' · ' + t.minutes + ' min' : ' · no time limit') + '</div>'
       + '<div class="small muted">Made ' + esc(fmtMoment(t.createdAtMs)) + (t.startedAtMs ? ' · started ' + esc(fmtMoment(t.startedAtMs)) : '') + (t.submittedAtMs ? ' · handed in ' + esc(fmtMoment(t.submittedAtMs)) : '') + '</div></div>'
       + statusChip(t.status) + '</div>'
@@ -943,7 +977,7 @@
       + (t.status !== 'cancelled' && t.mode !== 'scan' ? '<button class="btn small" id="print-paper">🖨 Print as a worksheet</button>' : '')
       + (t.reportLink && t.status === 'done' ? '<button class="btn ghost small" id="copy-report">📋 Copy the parent\'s report link</button>' : '')
       + '</div>'
-      + studentLinkHtml(t)
+      + (scanned ? '' : studentLinkHtml(t))
       + (t.status === 'ready' ? '<p class="small muted" style="margin-top:10px">The student goes to <b>polymathlc.com.sg/test</b> and types <b>' + esc(showCode) + '</b>, or does it on paper: 🖨 print it as a worksheet, then scan it below to mark it. '
         + 'You can change the questions below until they press Start: 🔁 swap one at random, 📚 choose from the bank, move or remove.</p>' : '')
       + (t.status === 'started' ? '<p class="small" style="margin-top:10px">⏳ In progress: ' + saved + ' of ' + t.count + ' answered so far. <button class="btn small ghost" id="mark-now">Hand in &amp; mark now</button></p>' : '')
@@ -952,13 +986,30 @@
     const scanCard = t.mode === 'scan' ? (t.status !== 'done' ? scanAnyCardHtml(t) : '')
       : t.status !== 'cancelled' && (t.status !== 'done' || t.mode === 'paper') ? scanCardHtml(t) : '';
     if (t.status === 'done') {
-      top += adminReportTools(t);
-      app.innerHTML = top + scanCard + reportHtml(rep, { admin: true });
+      top += adminReportTools(t, scanned);
+      if (scanned) {
+        const controls = '<div class="no-print">' + scanActions(t, rep) + top + scanCard + '</div>';
+        app.innerHTML = nav + reportHtml(rep, { admin: true, controls });
+        $('scan-email').addEventListener('click', () => {
+          $('parent-report').scrollIntoView({ block: 'center' });
+          $('mail-to').focus({ preventScroll: true });
+        });
+        $('scan-mistakes').addEventListener('click', () => {
+          $('scan-bank').scrollIntoView({ block: 'center' });
+          $('scan-bank').focus({ preventScroll: true });
+        });
+        $('bank-create')?.addEventListener('click', e => createScanStudent(t, e.currentTarget));
+        $('bank-link')?.addEventListener('click', () => copy(PAGE_URL + '?s=' + encodeURIComponent(t.studentId) + '&practice=1', 'Practice link copied. The student signs in with their PIN.'));
+        $('scan-print').addEventListener('click', () => rep.student.name.trim() ? window.print() : openStudentEditor(t));
+        $('scan-add-name')?.addEventListener('click', () => openStudentEditor(t));
+      } else {
+        app.innerHTML = nav + top + scanCard + reportHtml(rep, { admin: true });
+      }
       animateReport();
       wireAdminReport(t);
     } else {
       const editable = t.status === 'ready' && t.mode !== 'scan';
-      app.innerHTML = top + scanCard + '<section class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">The questions</h2>'
+      app.innerHTML = nav + top + scanCard + '<section class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">The questions</h2>'
         + '<span class="small muted">' + plural(rep.questions.length, 'question') + ' · ' + plural(totalMarks, 'mark') + '</span></div>'
         + rep.questions.map(q => adminQuestionPreview(q, t, rep.questions.length)).join('')
         + (editable && rep.questions.length < (t.maxQuestions || 40) ? '<div class="center" style="margin-top:10px"><button class="btn ghost" type="button" id="add-q">＋ Add a question from the ' + esc(bankName(t.subject)) + ' bank</button></div>' : '')
@@ -1034,7 +1085,7 @@
       + '<div class="q-body" style="font-size:15px;margin-top:8px">' + blocksHtml(q.view) + (q.kind === 'mcq' ? '<ol class="small" style="padding-left:20px">' + q.view.options.map(o => '<li>' + esc(o.text) + '</li>').join('') + '</ol>' : '') + '</div>'
       + keyHtml(q) + '</div>';
   }
-  function adminQuestionTools(q) {
+  function adminQuestionTools(q, scienceScan) {
     const r = q.result || {};
     return '<div class="mark-edit admin-tools" data-q="' + q.n + '">'
       + ((q.answer.inks || []).length ? '<button class="btn ghost small" data-ink="' + q.n + '">✏️ See the handwriting</button>' : '')
@@ -1042,25 +1093,84 @@
       + (q.crop ? '<button class="btn ghost small" data-crop="' + q.n + '">✂️ ' + (q.crop.url ? 'Change the picture' : 'Cut out a picture') + '</button>' : '')
       + '<label class="small">Mark <input type="number" min="0" max="' + q.marks + '" step="0.5" value="' + (typeof r.score === 'number' ? r.score : '') + '" data-score="' + q.n + '"> / ' + q.marks + '</label>'
       + '<input type="text" maxlength="300" placeholder="Feedback (optional)" value="' + esc(r.feedback || '') + '" data-feedback="' + q.n + '">'
+      + (scienceScan ? '<label class="small" style="flex-basis:100%">Concept to revisit · visible to the family'
+        + '<input type="text" maxlength="160" placeholder="What science idea was missing or incorrect?" value="' + esc(r.concept || '') + '" data-concept="' + q.n + '"></label>' : '')
       + '<button class="btn small" data-set="' + q.n + '">Save mark</button>'
       + '<button class="btn ghost small" data-remark="' + q.n + '" title="Ask the marker again">↻ Re-mark</button>'
       + (r.by ? '<span class="small muted">' + ({ ai: 'Marked by Chung GPT', scan: 'Marked by Chung GPT from the scan', key: 'Marked by the answer key', teacher: 'Marked by the teacher', none: 'Not marked' }[r.by] || '') + '</span>' : '')
       + '</div><div class="ink-shots" id="ink-' + q.n + '"></div>' + keyHtml(q);
   }
-  function adminReportTools(t) {
+  function parentEmailCard(t) {
+    const owner = findStudent(t.studentId);
+    const email = t.parentEmail || owner?.parentEmail || '';
+    return '<section class="card" id="parent-report"><h2>Email parent</h2>'
+      + '<p class="small">Send ' + esc(t.student.name || 'the student') + '’s results and a private link to the full report.'
+      + (t.studentId && !t.practice && (t.mode === 'scan' || t.mode === 'paper') ? ' If there are mistakes, the email includes a practice link. The PIN stays private.' : '') + '</p>'
+      + '<label class="field"><span>Parent’s email</span><input type="email" required maxlength="254" id="mail-to" value="' + esc(email) + '"></label>'
+      + '<button class="btn primary" id="mail-go">Email the report</button>'
+      + (t.emailedAtMs ? '<p class="small muted" style="margin-top:6px">Last queued ' + esc(fmtMoment(t.emailedAtMs))
+        + (t.emailedTo ? ' for ' + esc(t.emailedTo) : '') + '</p>' : '') + '</section>';
+  }
+  function scanActions(t, rep) {
+    const missed = rep.questions.filter(q => Number.isFinite(q.result?.score) && q.result.score < q.result.outOf);
+    const owner = findStudent(t.studentId);
+    const who = owner?.name || t.student.name || 'the student';
+    const status = t.practice ? 'Practice updates the original mistakes without adding a second copy.'
+      : !t.studentId ? 'Choose a student below or create a login. The bank follows the selected student record.'
+      : missed.length ? plural(missed.length, 'question') + ' saved for ' + who + '.'
+      : 'No marked questions need another attempt.';
+    return '<div class="two-col admin-tools scan-actions">' + parentEmailCard(t)
+      + '<section class="card" id="scan-bank" tabindex="-1"><h2>Mistake bank</h2><p>' + esc(status) + '</p>'
+      + (t.scanEngines?.length ? '<p class="small muted">Rapid Add Plus · ' + esc(t.scanEngines.join(', ')) + '</p>' : '')
+      + (!t.practice && missed.length ? '<p class="small">Incorrect, partial and blank answers · '
+        + missed.map(q => esc(q.label || 'Q' + q.n)).join(', ') + '</p>' : '')
+      + studentLinkHtml(t)
+      + (t.studentId ? '<button class="btn small" id="bank-link">Copy practice link</button>'
+        : '<button class="btn small" id="bank-create">Create student login and link scan</button>')
+      + '</section></div>';
+  }
+  async function createScanStudent(t, button) {
+    if (!t.student.name || !t.level) {
+      toast('Enter the student’s name and level first.');
+      openStudentEditor(t);
+      return;
+    }
+    const email = $('mail-to').value.trim();
+    if (email && !$('mail-to').reportValidity()) return;
+    if (!confirm('Create a new login for ' + t.student.name + ' (' + t.level + ') and link this scan? If this student already has a login, select it from Student record instead.')) return;
+    button.disabled = true;
+    let made;
+    try {
+      made = await adminCall('studentCreate', { name: t.student.name, level: t.level, subjects: [t.subject],
+        parentEmail: email, school: t.school || '', group: 'Master Class' });
+      syncStudent(made.student);
+      studentRows = null;
+      const linked = await adminCall('studentLink', { code: t.code, id: made.student.id });
+      if (state.adminTest?.test.code === t.code && button.isConnected) openAdminTest(linked);
+    } catch (error) {
+      button.disabled = false;
+      if (made && button.isConnected) {
+        $('t-student').innerHTML = studentOptions('');
+        toast('Login created. Select it under Student record to retry linking.', true);
+      } else toast(errorText(error), true);
+    } finally {
+      if (made) showPinCard(made.student, made.pin, made.loginUrl, true);
+    }
+  }
+
+  function adminReportTools(t, scanned) {
     const A = state.admin;
     const bookings = '<option value="">Choose a booking…</option>' + (A ? A.bookings : []).map(b => '<option value="' + esc(b.code) + '"' + (t.bookingCode === b.code ? ' selected' : '') + '>'
       + esc(b.child + ' · ' + b.level + ' ' + b.subject + (b.date ? ' · ' + b.date : '')) + '</option>').join('');
     return '<div class="two-col admin-tools no-print">'
-      + '<section class="card"><h2>📧 Send to the parent</h2><label class="field"><span>Parent\'s email</span><input type="email" id="mail-to" value="' + esc(t.parentEmail) + '"></label>'
-      + '<button class="btn primary" id="mail-go">Email the report</button>' + (t.emailedAtMs ? '<p class="small muted" style="margin-top:6px">Last emailed ' + esc(fmtMoment(t.emailedAtMs)) + '</p>' : '') + '</section>'
+      + (scanned ? '' : parentEmailCard(t))
       + '<section class="card"><h2>🩺 /diagnostic booking</h2><p class="small muted">Puts these topic marks into the booking\'s 📝 Results on /diagnostic/#admin, where you add the study plan and class and send it as before.</p>'
       + '<label class="field"><select id="diag-booking">' + bookings + '</select></label><button class="btn" id="diag-go">Fill /diagnostic results</button>'
       + (t.diagnosticAtMs ? '<p class="small muted" style="margin-top:6px">Filled ' + esc(fmtMoment(t.diagnosticAtMs)) + '</p>' : '') + '</section>'
       + '<section class="card"><h2>✍️ Teacher\'s note</h2><label class="field"><textarea id="note-in" maxlength="1200" placeholder="Shown on the report and in the email">' + esc(t.note || '') + '</textarea></label>'
       + '<label class="check"><input type="checkbox" id="note-show"' + (t.showReport ? ' checked' : '') + '><span>The student sees the report on their screen</span></label><button class="btn" id="note-go">Save note</button></section>'
       + (state.adminTest && state.adminTest.report && state.adminTest.report.questions.some(q => q.src === 'scan' && !q.rebuilt && q.crop)
-        ? '<section class="card"><h2>⚡ Rapid add</h2><p class="small muted">These questions were read off the scan as words only. Rapid add in ' + (t.subject === 'math' ? '/math' : '/cer') + ' rebuilds each one exactly as the app makes questions (picture, options, answer), into its vetting list. The marks and the scan stay.</p>'
+        ? '<section class="card"><h2>Optional bank export</h2><p class="small muted">Students can practise linked mistakes directly. To edit a separate copy, Rapid add in ' + (t.subject === 'math' ? '/math' : '/cer') + ' rebuilds each one exactly as the app makes questions (picture, options, answer), into its vetting list. The marks and the scan stay.</p>'
           + '<button class="btn primary" id="rapid-all">⚡ Rebuild ' + plural(state.adminTest.report.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop).length, 'question') + ' with Rapid add</button></section>' : '')
       + '<section class="card"><h2>⚙️ More</h2><div class="row"><button class="btn ghost small" id="remark-all">↻ Mark again what is not marked</button>'
       + '<button class="btn ghost small" id="reopen">↩ Let the student carry on</button><button class="btn danger small" id="delete">🗑 Delete test</button></div></section>'
@@ -1073,7 +1183,12 @@
       try { const data = await adminCall(action, Object.assign({ code: t.code }, body), opts); if (data.test) openAdminTest(data); toast(okText); return data; }
       catch (error) { toast(errorText(error), true); button.disabled = false; button.innerHTML = label; return null; }
     };
-    $('mail-go').addEventListener('click', e => run(e.currentTarget, 'email', { to: $('mail-to').value.trim() }, 'Report emailed.'));
+    $('mail-go').addEventListener('click', e => {
+      if (!t.student.name.trim()) { openStudentEditor(t); return; }
+      if (!$('mail-to').reportValidity()) return;
+      const to = $('mail-to').value.trim();
+      run(e.currentTarget, 'email', { to }, 'Report queued to be emailed to ' + to + '.');
+    });
     $('diag-go').addEventListener('click', e => {
       const code = $('diag-booking').value;
       if (!code) { toast('Choose the booking first.', true); return; }
@@ -1122,7 +1237,9 @@
     app.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => {
       const n = b.getAttribute('data-set');
       const score = Number(app.querySelector('[data-score="' + n + '"]').value);
-      run(b, 'setMark', { n: Number(n), score, feedback: app.querySelector('[data-feedback="' + n + '"]').value.trim() }, 'Mark saved.');
+      const concept = app.querySelector('[data-concept="' + n + '"]');
+      run(b, 'setMark', { n: Number(n), score, feedback: app.querySelector('[data-feedback="' + n + '"]').value.trim(),
+        concept: concept?.value.trim() }, 'Mark saved.');
     }));
     app.querySelectorAll('[data-remark]').forEach(b => b.addEventListener('click', () => run(b, 'remark', { n: Number(b.getAttribute('data-remark')) }, 'Marked again.', { timeoutMs: 120000 })));
     app.querySelectorAll('button[data-ink]').forEach(b => b.addEventListener('click', async () => {
@@ -1915,10 +2032,10 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     $('admin-body').innerHTML = '<div class="two-col" style="align-items:start">'
       + '<section class="card" id="any-form"><h2>📷 Scan any work</h2>'
       + '<p class="small muted" style="margin-bottom:var(--space-md)">A school paper, a worksheet, an exercise book: Maths or Science, P1 to P6. Scan the cover too. '
-      + 'Chung GPT reads the name and level off the cover, finds every question, works it out, marks the working and writes the report by topic and learning objective.</p>'
+      + 'Rapid Add Plus reads the questions and diagrams. Choose a student to save incorrect, partial and blank answers to their mistake bank automatically. You can also link the scan after marking.</p>'
       + '<div class="field"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Subject</span><div class="seg" id="any-subject">'
       + [['auto', '✨ Read from the scan'], ['math', '➗ Maths'], ['science', '🔬 Science']].map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (scanForm.subject === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>'
-      + ((A.students || []).length ? '<label class="field" style="margin-top:var(--space-md)"><span>👥 Master Class student (optional)</span><select id="any-student">' + studentOptions(scanForm.studentId, { none: 'Not one of my students' }) + '</select></label>' : '')
+      + ((A.students || []).length ? '<label class="field" style="margin-top:var(--space-md)"><span>Student mistake bank (optional)</span><select id="any-student">' + studentOptions(scanForm.studentId, { none: 'Link after scanning' }) + '</select></label>' : '')
       + '<div class="grid2" style="margin-top:var(--space-md)"><label class="field"><span>Student\'s name</span><input id="any-name" type="text" maxlength="60" value="' + esc(scanForm.name) + '" placeholder="Blank: read from the cover"></label>'
       + '<label class="field"><span>Level</span><select id="any-level"><option value="">✨ Read from the scan</option>' + ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'].map(l => '<option' + (scanForm.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>'
       + '<label class="field"><span>/diagnostic booking (optional)</span><select id="any-booking">' + bookingOptions + '</select></label>'
@@ -1941,8 +2058,9 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       read();
       const b = A.bookings.find(x => x.code === scanForm.bookingCode);
       if (b) {
-        scanForm.name = scanForm.name || b.child || '';
-        scanForm.parentEmail = scanForm.parentEmail || b.email || '';
+        scanForm.studentId = '';
+        scanForm.name = b.child || '';
+        scanForm.parentEmail = b.email || '';
         scanForm.subject = /sci/i.test(b.subject) ? 'science' : 'math';
       }
       drawScanAny();
@@ -1951,9 +2069,10 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     if (anyStudent) anyStudent.addEventListener('change', () => {
       read();
       scanForm.studentId = anyStudent.value;
+      scanForm.bookingCode = ''; scanForm.name = ''; scanForm.level = ''; scanForm.parentEmail = ''; scanForm.subject = 'auto';
       const s = findStudent(scanForm.studentId);
       if (s) {
-        scanForm.name = s.name; scanForm.level = s.level || ''; scanForm.parentEmail = s.parentEmail || scanForm.parentEmail;
+        scanForm.name = s.name; scanForm.level = s.level || ''; scanForm.parentEmail = s.parentEmail || '';
         if (s.subjects && s.subjects.length === 1) scanForm.subject = s.subjects[0];
       }
       drawScanAny();
@@ -2011,7 +2130,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       const boxesByPage = new Map();
       for (let i = 0; i < images.length; i++) {
         const p = start + i;
-        anyStatus('Chung GPT is reading page ' + (i + 1) + ' of ' + images.length + '…', 20 + 25 * (i / images.length));
+        anyStatus('Rapid Add Plus is reading page ' + (i + 1) + ' of ' + images.length + '…', 20 + 25 * (i / images.length));
         caption(p, '<span class="small">reading…</span>');
         try {
           info = await adminCall('scanRead', { code: t.code, page: p }, { timeoutMs: 180000 });
@@ -2086,7 +2205,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     bg.innerHTML = '<form class="modal" id="stu-form"><h2>✏️ Student details</h2>'
       + (t.auto && (t.auto.name === false || t.auto.level === false) ? '' : '<p class="small muted" style="margin-bottom:10px">Filled in from the scan. Correct anything Chung GPT misread.</p>')
       + '<label class="field"><span>Name</span><input id="stu-name" type="text" maxlength="60" required value="' + esc(t.student.name) + '"></label>'
-      + '<div class="grid2"><label class="field"><span>Level</span><select id="stu-level">' + (t.mode === 'scan' ? ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'] : (state.admin.levels[t.subject] || [])).map(l => '<option' + (t.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
+      + '<div class="grid2"><label class="field"><span>Level</span><select id="stu-level">' + (t.level ? '' : '<option value="">Not recorded</option>') + (t.mode === 'scan' ? ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'] : (state.admin.levels[t.subject] || [])).map(l => '<option' + (t.level === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
       + '<label class="field"><span>Class</span><input id="stu-class" type="text" maxlength="30" value="' + esc(t.className || '') + '"></label></div>'
       + '<label class="field"><span>School</span><input id="stu-school" type="text" maxlength="80" value="' + esc(t.school || '') + '"></label>'
       + '<div class="row"><button class="btn ghost" type="button" id="stu-cancel">Cancel</button><span class="grow"></span><button class="btn primary" type="submit">Save</button></div></form>';
@@ -2640,8 +2759,9 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
         const data = await api('login', { id, pin: pin.value });
         student.me = { id: data.id, session: data.session, name: data.student.name };
         keepStudent(student.me);
-        if (history.replaceState) history.replaceState(null, '', location.pathname + '?me');
-        studentDashboard('tests');
+        const practice = new URLSearchParams(location.search).get('practice') === '1';
+        if (history.replaceState) history.replaceState(null, '', location.pathname + (practice ? '?me&practice=1' : '?me'));
+        studentDashboard(practice ? 'mistakes' : 'tests');
       } catch (error) {
         go.disabled = false; go.textContent = 'Sign in';
         pin.value = '';
@@ -2770,7 +2890,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const words = (m.view.blocks || []).filter(b => b.t === 'text').map(b => b.text).join(' ').replace(/\s+/g, ' ').trim();
     return '<article class="card mistake ' + esc(m.status) + '" id="mk-' + esc(m.key) + '">'
       + '<div class="row" style="align-items:center"><span class="mk-status ' + esc(m.status) + '">' + info.icon + ' ' + info.label + '</span>'
-      + '<span class="chip">' + esc(m.topic) + '</span><span class="small muted grow">' + esc((SUBJECT_WORD[m.subject] || '') + ' ' + (m.level || '') + ' · ' + fmtDate(m.dateMs) + ' · Q' + m.n) + '</span>'
+      + '<span class="chip">' + esc(m.topic) + '</span><span class="small muted grow">' + esc((SUBJECT_WORD[m.subject] || '') + ' ' + (m.level || '') + ' · ' + fmtDate(m.dateMs) + ' · ' + (m.label || 'Q' + m.n)) + '</span>'
       + '<span class="small muted">' + (m.tries ? plural(m.tries, 'try', 'tries').replace('trys', 'tries') : 'not tried yet') + '</span></div>'
       + '<p class="mk-snippet">' + esc(words.length > 220 ? words.slice(0, 217) + '…' : words || '(a question with a picture)') + '</p>'
       + '<div class="small"><span class="mk-first">First time: ' + fmtMark(m.first.score) + ' / ' + fmtMark(m.first.outOf) + '</span>'
@@ -4062,11 +4182,12 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     if (params.get('r')) return parentReport(params.get('r'));
     if (params.get('c')) return openCode(params.get('c'));
     const me = savedStudent();
+    const landing = params.get('practice') === '1' ? 'mistakes' : 'tests';
     if (params.has('s')) {
       const id = String(params.get('s') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-      return me && me.id === id ? studentDashboard('tests') : studentSignIn('', id);
+      return me && me.id === id ? studentDashboard(landing) : studentSignIn('', id);
     }
-    if (params.has('me')) return me ? studentDashboard('tests') : studentSignIn();
+    if (params.has('me')) return me ? studentDashboard(landing) : studentSignIn();
     if (me) return studentDashboard('tests');
     return home();
   }
