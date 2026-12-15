@@ -547,6 +547,10 @@ for (const width of [1280, 390]) {
     /2 videos · 2:00/.test(await page.textContent('.st-sub')) &&
     (await page.getAttribute('.st-btn-play', 'href')) === 'watch.html?ws=revision&day=2025-12-29&c=term');
   await page.screenshot({ path: path.join(shots, '04p-phone-older-week.png'), fullPage: true });
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  check('phone: families can scroll the release note clear of Tutorial', await page.evaluate(() =>
+    document.querySelector('.site-footer span:last-child').getBoundingClientRect().bottom <=
+    document.querySelector('.pt-floating').getBoundingClientRect().top));
   await page.locator('#st-tab-worksheets').tap();
   await page.locator('#st-tab-videos').tap();
   check('phone: returning to Videos starts with All weeks including the undated lesson',

@@ -521,6 +521,14 @@ await step('the Science-only family\'s My Polymath: the Math tile is locked and 
       await page.screenshot({ path: path.join(shots, 'student-approved-' + width + '.png'), fullPage: true, animations: 'disabled' });
     }
   }
+  assert.ok(await page.evaluate(() => {
+    const text = document.createRange();
+    text.selectNodeContents(document.querySelector('.site-footer'));
+    scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    const badge = document.querySelector('.version-badge').getBoundingClientRect();
+    const tutorial = document.querySelector('.pt-floating').getBoundingClientRect();
+    return text.getBoundingClientRect().bottom <= badge.top && badge.bottom <= tutorial.top;
+  }), 'the phone footer, version and Tutorial are all readable at the end of the page');
   await page.click('.app-tile[data-app="math"]', { force: true });   // aria-disabled: Playwright would wait for it forever
   await page.waitForSelector('.locked-note');
   assert.match(await page.textContent('.locked-note'), /Math is not one of your Polymath subjects/);
