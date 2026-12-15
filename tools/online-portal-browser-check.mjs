@@ -481,17 +481,24 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 870 });
     // Wait for the resize and the following layout, including sticky offsets.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    check('student: tabs and lesson dates stay legible and accessible at ' + width, await page.evaluate(() => {
+    const layout = await page.evaluate(() => {
       const labels = [...document.querySelectorAll('.st-tab-label')];
       const dates = [...document.querySelectorAll('.video-week, .video-day')];
-      return document.documentElement.scrollWidth <= innerWidth + 1 && labels.length === 5 &&
-        labels.every(el => el.scrollWidth <= el.parentElement.clientWidth + 2) &&
-        [...document.querySelectorAll('.st-jump')].every(el => el.getBoundingClientRect().right <= innerWidth + 1) &&
-        dates.length >= 5 && dates.every(el => {
-          const b = el.getBoundingClientRect();
-          return b.left >= 0 && b.right <= innerWidth + 1 && b.height >= 44;
-        });
-    }));
+      const outside = (el) => {
+        const b = el.getBoundingClientRect();
+        return b.left < 0 || b.right > innerWidth + 1;
+      };
+      return {
+        pageWidth: document.documentElement.scrollWidth,
+        tabs: labels.length, dates: dates.length,
+        clipped: labels.filter(el => el.scrollWidth > el.parentElement.clientWidth + 2).map(el => el.textContent),
+        offscreen: [...document.querySelectorAll('#signOutBtn, #liveBtn, .st-jump')].filter(outside).map(el => el.id || el.className),
+        smallDates: dates.filter(el => outside(el) || el.getBoundingClientRect().height < 44).map(el => el.textContent)
+      };
+    });
+    check('student: tabs and lesson dates stay legible and accessible at ' + width + ' ' + JSON.stringify(layout),
+      layout.pageWidth <= width + 1 && layout.tabs === 5 && layout.dates >= 5 &&
+      !layout.clipped.length && !layout.offscreen.length && !layout.smallDates.length);
   }
   await page.click('#st-tab-timeline');
   await page.waitForSelector('.tl-item.is-current');

@@ -258,6 +258,8 @@ body polymath-email-button::part(button) { font-family: var(--font-family); font
   .pl-online-page .day-class { font-size: .9rem; }
 }
 @media (max-width: 370px) {
+  /* Give the long labels extra space with wider system fonts as well. */
+  .pl-online-page .st-tabs { margin-inline: -8px; grid-template-columns: 1.26fr 1.1fr .84fr 1fr 1fr; }
   .pl-online-page .st-tab { font-size: .63rem; }
   .pl-online-page .st-acts .st-btn { font-size: .82rem; }
   .pl-online-page .st-acts .st-btn .pl-icon { width: 1em; }
@@ -265,6 +267,9 @@ body polymath-email-button::part(button) { font-family: var(--font-family); font
   .pl-online-page .polymath-header:has(#liveBtn:not([hidden])) .polymath-logo { width: 60px; }
   .pl-online-page .header-actions { gap: 3px; }
   .pl-online-page .header-actions .btn-live { padding-inline: 9px; font-size: .8rem; }
+  .pl-online-page .header-actions:has(#liveBtn:not([hidden])) .user-chip { padding: 0; border-color: transparent; box-shadow: none; }
+  .pl-online-page .header-actions #signOutBtn { padding-inline: 7px; min-height: 36px; }
+  .pl-online-page .header-actions .install-btn { width: 38px; height: 38px; padding: 0; }
   .pl-online-page .day-band { grid-template-columns: auto 1fr auto; gap: 8px; }
   .pl-online-page .day-badge { grid-column: 1 / 3; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 8px; }
   .pl-online-page .day-subject-medal { width: 30px; height: 30px; }
