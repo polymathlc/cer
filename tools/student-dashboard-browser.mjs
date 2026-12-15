@@ -133,7 +133,7 @@ const same = (actual, expected, message) => { assert.equal(actual, expected, mes
   const { context, page, errors } = await open();
   await page.goto(SITE + '/student/');
   await page.waitForSelector('.tile-grid .app-tile');
-  same(await page.textContent('#versionBadge'), 'v1.15.0', 'the dashboard is the new version');
+  same(await page.textContent('#versionBadge'), 'v1.16.0', 'the dashboard is the new version');
   await shot(page, 'dashboard-computer');
   await (await import('./tour-check.mjs')).tourCheck(page, { id: 'student', label: 'student', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
 
@@ -154,7 +154,7 @@ const same = (actual, expected, message) => { assert.equal(actual, expected, mes
   const top = await page.$eval('.app-tile[data-app="online"]', el => el.getBoundingClientRect().top);
   const firstPortal = await page.$eval('.app-tile[data-app="science"]', el => el.getBoundingClientRect().top);
   ok(top < firstPortal, 'Worksheets sits above every other app');
-  same(await page.textContent('#sectionWorksheets'), '📚 Worksheets, answer keys and lesson recordings', 'the top group says what is in it');
+  same(await page.textContent('#sectionWorksheets'), 'Worksheets, answer keys and lesson recordings', 'the top group says what is in it');
 
   for (const tile of tiles.filter(tile => !tile.locked)) {
     const expectedRepo = new URL(tile.href).pathname.split('/')[1];

@@ -46,7 +46,7 @@ const SITE = 'https://polymathlc.com.sg';
 const APPS = 'https://polymathlc.github.io';
 const FIRESTORE = 'https://firestore.googleapis.com/v1/projects/mathgen--app/databases/(default)/documents';
 const ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg'];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 /* ───────────── the stand-in database (shared by REST and the fake SDK) ───────────── */
 const db = { studentAccess: new Map(), mail: new Map(), onlineMembers: new Map(), protectedRules: false,
@@ -226,7 +226,7 @@ async function route(r) {
     if (op === 'delete') store.delete(body.id);
     return r.fulfill(json(200, {}));
   }
-  if (url.origin === SITE && url.pathname.startsWith('/student/')) return r.fulfill(fileAnswer(path.join(repoRoot, url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname)));
+  if (url.origin === SITE && (url.pathname.startsWith('/student/') || url.pathname.startsWith('/assets/branding/'))) return r.fulfill(fileAnswer(path.join(repoRoot, url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname)));
   if (url.origin === APPS && url.pathname.startsWith('/cer/student/')) return r.fulfill(fileAnswer(path.join(repoRoot, url.pathname.slice(4))));
   if (url.origin === APPS) {
     const name = url.pathname.split('/')[1];
@@ -501,6 +501,26 @@ await step('the Science-only family\'s My Polymath: the Math tile is locked and 
   assert.ok(await page.getAttribute('.app-tile[data-app="english"]', 'href'), 'English keeps its address');
   assert.match(await page.textContent('#subjectsNote'), /approved for Science/);
   assert.match(await page.textContent('#accountCard'), /Approved · Science/);
+  await page.evaluate(() => Promise.all([...document.querySelectorAll('.polymath-logo, .tile-icon')].map(img => img.decode())));
+  assert.equal(await page.locator('.tile-icon').count(), 12);
+  assert.ok(await page.locator('.tile-icon').evaluateAll(icons => icons.every(img => img.naturalWidth && img.currentSrc.endsWith('.svg'))), 'every dashboard illustration loads locally');
+  assert.match(await page.locator('body').evaluate(b => getComputedStyle(b).fontFamily), /system-ui/);
+  for (const width of [320, 521, 641, 768, 820, 1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+      document.querySelector('.brand-name').getBoundingClientRect().right <= document.querySelector('.header-actions').getBoundingClientRect().left &&
+      [...document.querySelectorAll('#zoomButton, #liveButton')].every(el => el.getBoundingClientRect().right <= innerWidth)),
+      'both ways into class fit at ' + width);
+    assert.ok(await page.locator('.app-tile').evaluateAll(tiles => tiles.every(tile =>
+      tile.scrollHeight <= tile.clientHeight + 1 && tile.scrollWidth <= tile.clientWidth + 1)),
+      'the app names, descriptions and subject lock fit at ' + width);
+    if (shots && (width === 390 || width === 1280)) {
+      const tip = page.locator('.pt-hint-close');
+      if (await tip.isVisible()) await tip.click();
+      await page.screenshot({ path: path.join(shots, 'student-approved-' + width + '.png'), fullPage: true, animations: 'disabled' });
+    }
+  }
   await page.click('.app-tile[data-app="math"]', { force: true });   // aria-disabled: Playwright would wait for it forever
   await page.waitForSelector('.locked-note');
   assert.match(await page.textContent('.locked-note'), /Math is not one of your Polymath subjects/);

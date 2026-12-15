@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.29.0';  // v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the 📚 section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.30.0';  // Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -56,6 +56,7 @@
     members: [],
     docs: {},                  // worksheet id → pdfAnnotator data
     videoMarks: {},            // 🤖 recording id → onlineVideoMarks data (null: none yet)
+    videoWeeks: Object.create(null), // current Videos view only, per class
     docsLoading: {},
     recordings: {},            // worksheet id → its recorded lessons, newest first
     adminTab: 'overview',
@@ -330,6 +331,7 @@
   auth.onAuthStateChanged(function (user) {
     stopListening();
     state.user = user && !user.isAnonymous ? user : null;
+    state.videoWeeks = Object.create(null);
     state.isAdmin = !!(state.user && isAdminEmail(state.user.email));
     state.member = null;
     state.accessError = '';
@@ -571,12 +573,18 @@
   // Live updates re-draw the page; whatever the admin is typing in survives it.
   function render() {
     var active = document.activeElement;
+    var weekFocus = active && active.closest && active.closest('.video-weeks') ? active.id : '';
+    var openWeeks = Array.from(document.querySelectorAll('.video-older[open]')).map(function (node) { return node.id; });
     // Only what someone is typing is carried across a re-render. A file
     // picker's value can never be set back (the browser throws), and doing so
     // used to stop an upload at "waiting" before its first file was read.
     var keep = active && active.id && $('app').contains(active) && Core.keepsTyping(active.tagName, active.type)
       ? { id: active.id, value: active.value, start: active.selectionStart, end: active.selectionEnd } : null;
     renderInner();
+    // Lesson marks can arrive while a student is browsing an older week.
+    // Keep that drawer and its keyboard focus in place during live updates.
+    openWeeks.forEach(function (id) { if ($(id)) $(id).open = true; });
+    if (weekFocus && $(weekFocus)) $(weekFocus).focus({ preventScroll: true });
     if (keep && $(keep.id)) {
       var again = $(keep.id);
       try {
@@ -606,16 +614,16 @@
     var inv = state.invitePreview;
     var banner = '';
     if (state.inviteId) {
-      if (inv && inv.missing) banner = '<div class="invite-banner"><span>⚠️</span><div>This invitation link is no longer valid. Ask the centre to send you a new one.</div></div>';
-      else if (inv && inv.level) banner = '<div class="invite-banner"><span>✉️</span><div><b>You have been invited' + (inv.name ? ', ' + h(inv.name) : '') + '.</b> Sign in with Google to join ' + h(inv.level) + ' ' + h((inv.subjects || []).map(function (s) { return Core.subjectLabel(s); }).join(' & ')) + '. Use any Google account. It does not have to be ' + h(inv.email || 'the invited address') + '.</div></div>';
-      else banner = '<div class="invite-banner"><span>✉️</span><div><b>Your invitation is waiting.</b> Sign in with Google to join. Any Google account works.</div></div>';
+      if (inv && inv.missing) banner = '<div class="invite-banner"><span><span class="pl-icon pl-alert" aria-hidden="true"></span></span><div>This invitation link is no longer valid. Ask the centre to send you a new one.</div></div>';
+      else if (inv && inv.level) banner = '<div class="invite-banner"><span><span class="pl-icon pl-mail" aria-hidden="true"></span></span><div><b>You have been invited' + (inv.name ? ', ' + h(inv.name) : '') + '.</b> Sign in with Google to join ' + h(inv.level) + ' ' + h((inv.subjects || []).map(function (s) { return Core.subjectLabel(s); }).join(' & ')) + '. Use any Google account. It does not have to be ' + h(inv.email || 'the invited address') + '.</div></div>';
+      else banner = '<div class="invite-banner"><span><span class="pl-icon pl-mail" aria-hidden="true"></span></span><div><b>Your invitation is waiting.</b> Sign in with Google to join. Any Google account works.</div></div>';
     }
     return '' +
       '<section class="hero reveal">' +
         '<div>' +
           '<div class="eyebrow">Polymath Learning Centre</div>' +
-          '<h1 style="margin-top:12px">Every worksheet, <em>right when your class needs it.</em></h1>' +
-          '<p>Your class\'s worksheets and answer keys in one place. New worksheets appear on their own as lessons go, ready to view, download or print.</p>' +
+          '<h1 style="margin-top:12px">Your worksheets <em>and lesson videos</em></h1>' +
+          '<p>Sign in to view or print a worksheet, check an answer key or catch up on a lesson. New worksheets appear as your class progresses.</p>' +
           banner +
           '<div class="actions">' +
             '<button class="btn btn-dark btn-google" type="button" data-action="sign-in">' +
@@ -636,17 +644,17 @@
   /* ---- No access ---- */
   function noAccessHtml() {
     var map = {
-      'invite-missing': ['🔗', 'That invitation link has expired', 'Ask the centre to send you a new invitation, then open the link in this browser.'],
-      'invite-revoked': ['✋', 'This invitation was withdrawn', 'Please contact the centre if you think this is a mistake.'],
-      'invite-used': ['👥', 'This invitation is already in use', 'Someone has already joined with this link on another Google account. Sign in with that account, or ask the centre for a new invitation.'],
-      'revoked': ['✋', 'Your access has ended', 'This account no longer has access to Polymath Online. Please contact the centre if you think this is a mistake.'],
-      'student-pending': ['⏳', 'Waiting for approval', 'Your worksheets open here as soon as the centre approves your account at My Polymath (polymathlc.com.sg/student). It usually takes one working day.'],
-      'student-revoked': ['✋', 'Your access is paused', 'This account cannot open the Polymath apps at the moment. Open My Polymath (polymathlc.com.sg/student) to update your details, or WhatsApp us on +65 9645 0588.'],
-      'no-invite': ['✉️', 'You have not been invited yet', 'Polymath Online is for students and parents at the centre. If you have an invitation email, open its link. Otherwise ask the centre to invite ' + (state.user ? state.user.email : 'you') + '.'],
-      'error': ['⚠️', 'We could not open your classes', 'Check your connection and try again.']
+      'invite-missing': ['link', 'That invitation link has expired', 'Ask the centre to send you a new invitation, then open the link in this browser.'],
+      'invite-revoked': ['lock', 'This invitation was withdrawn', 'Please contact the centre if you think this is a mistake.'],
+      'invite-used': ['people', 'This invitation is already in use', 'Someone has already joined with this link on another Google account. Sign in with that account, or ask the centre for a new invitation.'],
+      'revoked': ['lock', 'Your access has ended', 'This account no longer has access to Polymath Online. Please contact the centre if you think this is a mistake.'],
+      'student-pending': ['time', 'Waiting for approval', 'Your worksheets open here as soon as the centre approves your account at My Polymath (polymathlc.com.sg/student). It usually takes one working day.'],
+      'student-revoked': ['lock', 'Your access is paused', 'This account cannot open the Polymath apps at the moment. Open My Polymath (polymathlc.com.sg/student) to update your details, or WhatsApp us on +65 9645 0588.'],
+      'no-invite': ['mail', 'You have not been invited yet', 'Polymath Online is for students and parents at the centre. If you have an invitation email, open its link. Otherwise ask the centre to invite ' + (state.user ? state.user.email : 'you') + '.'],
+      'error': ['alert', 'We could not open your classes', 'Check your connection and try again.']
     };
     var m = map[state.accessError] || map['no-invite'];
-    return '<div class="card state-card reveal"><div class="state-icon">' + m[0] + '</div><h2>' + h(m[1]) + '</h2><p>' + h(m[2]) + '</p>' +
+    return '<div class="card state-card reveal"><div class="state-icon">' + portalIcon(m[0]) + '</div><h2>' + h(m[1]) + '</h2><p>' + h(m[2]) + '</p>' +
       '<div class="actions"><button class="btn" type="button" data-action="reload">Try again</button><button class="btn btn-ghost" type="button" data-action="sign-out">Use another account</button></div></div>';
   }
 
@@ -654,7 +662,7 @@
   // 🔴 v1.28.0: how to join the lesson, first thing on the student view.
   function joinCardHtml() {
     return '<div class="join-card" id="joinCard"><div class="join-words"><b>Joining your lesson?</b> Tap the red <b>Live lesson</b> button. ' +
-      'Your worksheet and questions come up on your screen. If it does not work, use <b>Zoom</b>: it is the same lesson.</div>' +
+      'Your worksheet and questions will open with the lesson. If you can’t join, use <b>Zoom</b> for the same lesson.</div>' +
       '<div class="join-acts"><a class="btn-live" href="' + h(Core.LIVE_LESSON_URL) + '" target="_blank" rel="noopener" aria-label="Join your live lesson"><span class="live-dot" aria-hidden="true"></span><span>Live lesson</span></a>' +
       '<a class="btn-zoom" href="' + h(Core.CLASS_ZOOM_URL) + '" target="_blank" rel="noopener" aria-label="Backup: join the class on Zoom"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z" fill="currentColor"/></svg><span class="zoom-words">Zoom <span class="zoom-backup">(backup)</span></span></a></div></div>';
   }
@@ -679,18 +687,18 @@
     var html = '<div class="reveal">' +
       '<section class="welcome">' +
         '<div><div class="eyebrow">' + (preview ? 'Student view preview' : parent ? 'Parent view' : 'Your worksheets') + '</div>' +
-        '<h1 class="page-title" style="margin-top:8px">' + (preview ? 'What a ' + h(member.level) + ' student sees' : 'Hello' + (first ? ', ' + h(first) : '') + ' 👋') + '</h1>' +
-        '<p class="page-subtitle">' + (parent ? 'Your child\'s worksheets and answer keys, released as the class goes.' : 'New worksheets appear here on their own as your class goes.') + '</p>' +
+        '<h1 class="page-title" style="margin-top:8px">' + (preview ? 'What a ' + h(member.level) + ' student sees' : 'Hello' + (first ? ', ' + h(first) : '')) + '</h1>' +
+        '<p class="page-subtitle">' + (parent ? 'Your child\'s worksheets and answer keys, released as the class goes.' : 'New worksheets appear here as your class progresses.') + '</p>' +
         '<div class="chips">' + chips + '</div></div>' +
       '</section>' + joinCardHtml();
     if (!pairs.length && !preview) {
       var asked = (state.studentLevels || []).join(', ');
-      html += '<div class="card section empty"><div class="big">📚</div><h3>No online worksheets for your level yet</h3><p>Polymath Online has worksheets for Primary 3 to Primary 6' +
+      html += '<div class="card section empty"><div class="big"><span class="pl-icon pl-books" aria-hidden="true"></span></div><h3>No online worksheets for your level yet</h3><p>Polymath Online has worksheets for Primary 3 to Primary 6' +
         (asked ? ' (your account is approved for ' + h(asked) + ')' : '') + '. If this is not right, please WhatsApp the centre on +65 9645 0588.</p></div>';
       return html + '</div>';
     }
     if (!courses.length) {
-      html += '<div class="card section empty"><div class="big">📚</div><h3>No classes yet</h3><p>Your ' + h(levelWords) + ' worksheets will appear here as soon as the centre sets up your class.</p></div>';
+      html += '<div class="card section empty"><div class="big"><span class="pl-icon pl-books" aria-hidden="true"></span></div><h3>No classes yet</h3><p>Your ' + h(levelWords) + ' worksheets will appear here as soon as the centre sets up your class.</p></div>';
       return html + '</div>';
     }
     // 🗂 v1.12.0: three plain tabs (and the full timeline as a fourth), so a
@@ -768,6 +776,10 @@
      Big, plain buttons that fit a phone: Worksheets (where a student lands),
      Answer keys, Videos, and the full Timeline. The choice lives in the
      address (#answers), so a reload or a shared link keeps it. */
+  // Call only with fixed control names or a known student tab key.
+  function portalIcon(name) {
+    return '<span class="pl-icon pl-' + name + '" aria-hidden="true"></span>';
+  }
   function studentTabsHtml(courses) {
     var counts = { worksheets: 0, answers: 0, videos: 0, summary: 0, timeline: '' };
     var recIds = [];
@@ -787,7 +799,7 @@
         var on = state.studentTab === t[0];
         var count = counts[t[0]];
         return '<button class="st-tab" role="tab" type="button" id="st-tab-' + t[0] + '" data-action="student-tab" data-tab="' + t[0] + '" aria-selected="' + on + '" aria-controls="studentPanel">' +
-          '<span class="st-tab-icon" aria-hidden="true">' + t[2] + '</span>' +
+          '<span class="st-tab-icon" aria-hidden="true">' + portalIcon(t[0]) + '</span>' +
           '<span class="st-tab-label">' + h(t[1]) + '</span>' +
           (count !== '' && count > 0 ? '<span class="st-tab-count">' + count + '</span>' : '') +
         '</button>';
@@ -798,6 +810,7 @@
     tab = Core.studentTab(tab);
     if (tab === state.studentTab) return;
     state.studentTab = tab;
+    state.videoWeeks = Object.create(null);
     // 🤖 Videos the AI had not read yet are asked again on a tab change: it may have since.
     Object.keys(state.videoMarks).forEach(function (id) { if (state.videoMarks[id] === null) delete videoMarksAsked[id]; });
     try { history.replaceState(null, '', location.pathname + location.search + (tab === 'worksheets' ? '' : '#' + tab)); } catch (e) {}
@@ -944,9 +957,9 @@
     var pickable = courses.filter(function (c) { return Core.myClassSubject(c) && c.id; });
     if (pickable.length < 2) return '';
     if (myClassView.mine) {
-      return '<p class="my-class-hint is-set"><span aria-hidden="true">⭐</span> Your class' + (myClassView.mine > 1 ? 'es are' : ' is') + ' at the top. The other classes are below, in grey, if you need them.</p>';
+      return '<p class="my-class-hint is-set"><span class="pl-icon pl-star" aria-hidden="true"></span> Your class' + (myClassView.mine > 1 ? 'es are' : ' is') + ' at the top. The other classes are below, in grey, if you need them.</p>';
     }
-    return '<p class="my-class-hint"><span aria-hidden="true">☑️</span> Tick <b>My class?</b> on your own class to put it at the top. One maths class and one science class.</p>';
+    return '<p class="my-class-hint"><span class="pl-icon pl-check" aria-hidden="true"></span> Tick <b>My class?</b> on your own class to put it at the top. One maths class and one science class.</p>';
   }
   function otherClassesHeadHtml(i) {
     if (!myClassView.mine || !myClassView.others || i !== myClassView.mine) return '';
@@ -1023,7 +1036,7 @@
     window.addEventListener('orientationchange', function () { setTimeout(measureDayBandTop, 250); });
   }
   function stEmpty(icon, title, text) {
-    return '<div class="st-empty"><div class="st-empty-icon" aria-hidden="true">' + icon + '</div><b>' + h(title) + '</b><p>' + h(text) + '</p></div>';
+    return '<div class="st-empty"><div class="st-empty-icon" aria-hidden="true">' + portalIcon(icon) + '</div><b>' + h(title) + '</b><p>' + h(text) + '</p></div>';
   }
   function stPages(it) {
     return it.pages ? it.pages + (it.pages === 1 ? ' page' : ' pages') : '';
@@ -1038,7 +1051,7 @@
     var locked = Core.lockedCount(course);
     var html = '<section class="card st-card' + myCardClass(course) + '" aria-label="Worksheets · ' + h(Core.courseTitle(course)) + '">' + stClassHead(course);
     if (!items.length) {
-      html += stEmpty('📄', 'No worksheets yet', 'Your worksheets appear here as soon as your class starts. Nothing to do.');
+      html += stEmpty('worksheets', 'No worksheets yet', 'Your worksheets appear here as soon as your class starts. Nothing to do.');
       return html + '</section>';
     }
     if (groups.now.length) {
@@ -1050,7 +1063,7 @@
         '<ol class="st-rows">' + groups.earlier.map(worksheetRowHtml).join('') + '</ol>';
     }
     if (locked > 0) {
-      html += '<p class="st-foot">🔒 ' + locked + ' more worksheet' + (locked === 1 ? '' : 's') + ' will appear here later in the term.</p>';
+      html += '<p class="st-foot"><span class="pl-icon pl-lock" aria-hidden="true"></span> ' + locked + ' more worksheet' + (locked === 1 ? '' : 's') + ' will appear here later in the term.</p>';
     }
     return html + '</section>';
   }
@@ -1066,9 +1079,9 @@
       '<div class="st-main"><div class="st-name">' + h(it.name) + '</div>' +
         '<div class="st-sub">' + tag + '<span>' + h(sub.join(' · ')) + '</span></div></div>' +
       '<div class="st-acts">' +
-        '<button class="btn st-btn st-btn-main" type="button" data-action="download" data-id="' + h(it.id) + '" aria-label="Download ' + h(it.name) + '"><span aria-hidden="true">⬇</span> Download</button>' +
-        '<button class="btn st-btn" type="button" data-action="print" data-id="' + h(it.id) + '" aria-label="Print ' + h(it.name) + '"><span aria-hidden="true">🖨</span> Print</button>' +
-        '<button class="btn st-btn st-btn-quiet" type="button" data-action="view" data-id="' + h(it.id) + '" aria-label="Open ' + h(it.name) + '"><span aria-hidden="true">👁</span> Open</button>' +
+        '<button class="btn st-btn st-btn-main" type="button" data-action="download" data-id="' + h(it.id) + '" aria-label="Download ' + h(it.name) + '"><span class="pl-icon pl-download" aria-hidden="true"></span> Download</button>' +
+        '<button class="btn st-btn" type="button" data-action="print" data-id="' + h(it.id) + '" aria-label="Print ' + h(it.name) + '"><span class="pl-icon pl-print" aria-hidden="true"></span> Print</button>' +
+        '<button class="btn st-btn st-btn-quiet" type="button" data-action="view" data-id="' + h(it.id) + '" aria-label="Open ' + h(it.name) + '"><span class="pl-icon pl-open" aria-hidden="true"></span> Open</button>' +
       '</div></li>';
   }
 
@@ -1079,7 +1092,7 @@
     var rows = Core.answerKeyRows(course, items);
     var html = '<section class="card st-card' + myCardClass(course) + '" aria-label="Answer keys · ' + h(Core.courseTitle(course)) + '">' + stClassHead(course);
     if (!rows.length) {
-      html += stEmpty('🔑', 'No answer keys yet', 'Each answer key appears here after its lesson.');
+      html += stEmpty('answers', 'No answer keys yet', 'Each answer key appears here after its lesson.');
       return html + '</section>';
     }
     html += '<ol class="st-rows">' + rows.map(function (row) {
@@ -1095,7 +1108,7 @@
         '<div class="st-main"><div class="st-name">' + h(row.name) + '</div>' +
           '<div class="st-sub">' + (row.current ? '<span class="st-tag st-tag-now">This lesson</span>' : '') + '<span>' + h(sub) + '</span>' + sharedNoteHtml(row.shared, 'answer key') + '</div>' + earlier + '</div>' +
         '<div class="st-acts">' +
-          (k ? '<a class="btn st-btn st-btn-main" href="' + h(k.url) + '" target="_blank" rel="noopener" aria-label="Open the answer key for ' + h(row.name) + '"><span aria-hidden="true">🔑</span> Open answer key</a>'
+          (k ? '<a class="btn st-btn st-btn-main" href="' + h(k.url) + '" target="_blank" rel="noopener" aria-label="Open the answer key for ' + h(row.name) + '"><span class="pl-icon pl-answers" aria-hidden="true"></span> Open answer key</a>'
              : '') +
         '</div></li>';
     }).join('') + '</ol>';
@@ -1142,7 +1155,7 @@
         }).join('') + '</span></div>';
     };
     var more = lessons.slice(1);
-    return '<div class="st-jumps" aria-label="Jump to a question in the video"><div class="st-jumps-head">🤖 Jump to a question</div>' + one(lessons[0]) +
+    return '<div class="st-jumps" aria-label="Jump to a question in the video"><div class="st-jumps-head"><span class="pl-icon pl-jump" aria-hidden="true"></span> Jump to a question</div>' + one(lessons[0]) +
       (more.length ? '<details class="st-jumps-more"><summary>' + more.length + ' earlier ' + (more.length === 1 ? 'lesson' : 'lessons') + '</summary>' + more.map(one).join('') + '</details>' : '') +
       '</div>';
   }
@@ -1158,7 +1171,7 @@
     var html = '<section class="card st-card' + myCardClass(course) + '" aria-label="Summary · ' + h(Core.courseTitle(course)) + '">' + stClassHead(course);
     if (!rows.length) {
       var waiting = Core.videoRows(course, items).some(function (r) { return (r.recordings || []).some(function (x) { return !(x.id in state.videoMarks); }); });
-      html += stEmpty('📝', waiting ? 'Reading the summaries…' : 'No lesson summaries yet', 'After each lesson, the AI listens to the video and writes a summary here. Tap any time in it to watch that part.');
+      html += stEmpty('summary', waiting ? 'Reading the summaries…' : 'No lesson summaries yet', 'After each lesson, the AI listens to the video and writes a summary here. Tap any time in it to watch that part.');
       return html + '</section>';
     }
     html += '<ol class="st-rows sum-rows">' + rows.map(function (row) {
@@ -1167,7 +1180,7 @@
         var link = function (seconds) { return Core.watchLink(row.id, { rec: l.rec, t: seconds, course: course && course.id, src: src || '', from: 'summary' }); };
         var body = (l.overview ? '<p class="sum-overview">' + h(l.overview) + '</p>' : '') +
           (l.points.length ? '<ol class="sum-points">' + l.points.map(function (p) {
-            return '<li><a class="sum-time" href="' + h(link(p.seconds)) + '" aria-label="' + h('Watch from ' + Core.formatDuration(p.seconds)) + '"><span aria-hidden="true">▶</span> ' + h(Core.formatDuration(p.seconds)) + '</a>' +
+            return '<li><a class="sum-time" href="' + h(link(p.seconds)) + '" aria-label="' + h('Watch from ' + Core.formatDuration(p.seconds)) + '"><span class="pl-icon pl-play" aria-hidden="true"></span> ' + h(Core.formatDuration(p.seconds)) + '</a>' +
               (p.q ? '<span class="sum-q">Q' + p.q + '</span>' : '') + '<span class="sum-text">' + h(p.text) + '</span></li>';
           }).join('') + '</ol>' : '') +
           (l.takeaways.length ? '<div class="sum-take"><b>Remember</b><ul>' + l.takeaways.map(function (t) { return '<li>' + h(t) + '</li>'; }).join('') + '</ul></div>' : '');
@@ -1177,13 +1190,35 @@
       return '<li class="st-row sum-row' + (row.current ? ' is-now' : '') + '">' +
         '<span class="st-num" aria-hidden="true">' + (row.seq + 1) + '</span>' +
         '<div class="st-main"><div class="st-name">' + h(row.name) + '</div>' +
-          '<div class="st-sub">' + (row.current ? '<span class="st-tag st-tag-now">This lesson</span>' : '') + '<span>🤖 Summary by AI from the lesson video</span>' + sharedNoteHtml(row.shared, 'lesson videos') + '</div>' +
+          '<div class="st-sub">' + (row.current ? '<span class="st-tag st-tag-now">This lesson</span>' : '') + '<span>Summary by AI from the lesson video</span>' + sharedNoteHtml(row.shared, 'lesson videos') + '</div>' +
           row.lessons.map(function (l, i) { return lessonHtml(l, i === 0); }).join('') +
         '</div></li>';
     }).join('') + '</ol>';
     return html + '</section>';
   }
 
+  // The usual list is the default. Longer terms keep the latest dates and
+  // the selected week visible, with all older weeks a single disclosure away.
+  function weekButtons(course, view) {
+    if (view.weeks.length < 2) return '';
+    function choice(week) {
+      return '<button type="button" class="video-week" data-action="video-week" data-id="' + h(course.id) +
+        '" id="video-week-' + h(course.id) + '-' + (week.key || 'all') + '" data-week="' + week.key +
+        '" aria-pressed="' + (view.key === week.key) + '">' + h(week.label) + '</button>';
+    }
+    var top = view.weeks.slice(0, 3), more = view.weeks.slice(3);
+    var picked = more.findIndex(function (week) { return week.key === view.key; });
+    if (picked >= 0) {
+      var current = more.splice(picked, 1)[0];
+      more.unshift(top.pop());
+      top.push(current);
+    }
+    return '<div class="video-weeks" role="group" aria-label="Video weeks for ' + h(Core.courseTitle(course)) + '">' +
+      choice({ key: '', label: 'All weeks' }) + top.map(choice).join('') +
+      (more.length ? '<details class="video-older" id="video-older-' + h(course.id) + '">' +
+        '<summary id="video-more-' + h(course.id) + '">More weeks</summary><div>' + more.map(choice).join('') + '</div></details>' : '') +
+      '</div>';
+  }
   /* ▶ Videos: one row per worksheet with recorded lessons. Watch plays every
      lesson on it in order on the video page (watch.html), never Ans Key;
      the class-day links start from that day. */
@@ -1192,15 +1227,19 @@
     var rows = Core.videoRows(course, items);
     var html = '<section class="card st-card' + myCardClass(course) + '" aria-label="Videos · ' + h(Core.courseTitle(course)) + '">' + stClassHead(course);
     if (!rows.length) {
-      html += stEmpty('▶', 'No lesson videos yet', 'The videos of each lesson appear here after the class.');
+      html += stEmpty('videos', 'No lesson videos yet', 'The videos of each lesson appear here after the class.');
       return html + '</section>';
     }
     ensureVideoMarks(rows.reduce(function (all, r) { return all.concat((r.recordings || []).map(function (x) { return x.id; })); }, []));
-    html += '<ol class="st-rows">' + rows.map(function (row) {
+    var view = Core.videoWeekView(rows, state.videoWeeks[course.id]);
+    html += weekButtons(course, view);
+    html += '<ol class="st-rows video-rows">' + view.rows.map(function (row) {
       var sub = row.count + (row.count === 1 ? ' video' : ' videos') + (row.seconds ? ' · ' + Core.formatDuration(row.seconds) : '');
-      var days = row.days.length > 1
-        ? '<div class="st-more"><span>Start from:</span>' + row.days.map(function (d) {
-            return '<a href="' + h(watchHref(row.id, course, d.key, row.shared && row.shared.ws)) + '" data-tooltip="Play from the ' + h(d.label) + ' lesson">' + h(d.label) + '</a>';
+      var days = row.days.length
+        ? '<div class="st-more video-days"><span>Start from</span>' + row.days.map(function (d) {
+            return '<a class="video-day" href="' + h(watchHref(row.id, course, d.key, row.shared && row.shared.ws)) +
+              '" aria-label="Watch ' + h(row.name) + ' from ' + h(d.label) + '" data-tooltip="Play from the ' + h(d.label) + ' lesson">' +
+              '<span class="pl-icon pl-timeline" aria-hidden="true"></span><time datetime="' + h(d.key) + '">' + h(d.label) + '</time></a>';
           }).join('') + '</div>'
         : '';
       return '<li class="st-row' + (row.current ? ' is-now' : '') + '">' +
@@ -1208,7 +1247,7 @@
         '<div class="st-main"><div class="st-name">' + h(row.name) + '</div>' +
           '<div class="st-sub">' + (row.current ? '<span class="st-tag st-tag-now">This lesson</span>' : '') + '<span>' + h(sub) + '</span>' + sharedNoteHtml(row.shared, 'lesson videos') + '</div>' + days + videoJumpsHtml(row, course) + '</div>' +
         '<div class="st-acts">' +
-          '<a class="btn st-btn st-btn-play" href="' + h(watchHref(row.id, course, '', row.shared && row.shared.ws)) + '" aria-label="Watch the videos of ' + h(row.name) + '"><span aria-hidden="true">▶</span> Watch</a>' +
+          '<a class="btn st-btn st-btn-play" href="' + h(watchHref(row.id, course, row.startDay || '', row.shared && row.shared.ws)) + '" aria-label="Watch the videos of ' + h(row.name) + (row.startDay ? ' from ' + h(row.days[row.days.length - 1].label) : '') + '"><span class="pl-icon pl-play" aria-hidden="true"></span> Watch</a>' +
         '</div></li>';
     }).join('') + '</ol>';
     return html + '</section>';
@@ -1266,7 +1305,7 @@
       html += '<div class="empty" style="border-top:1px solid var(--border-subtle)"><p>No worksheets have been released yet. They appear here as your lessons begin.</p></div>';
     }
     if (locked > 0) {
-      html += '<div class="locked-row"><div class="lock-icon" aria-hidden="true">🔒</div><div><b style="color:var(--text-secondary)">' + locked + ' more worksheet' + (locked === 1 ? '' : 's') + '</b> unlock as the class goes. Nothing to do, they appear here on their own.</div></div>';
+      html += '<div class="locked-row"><div class="lock-icon" aria-hidden="true"><span class="pl-icon pl-lock" aria-hidden="true"></span></div><div><b style="color:var(--text-secondary)">' + locked + ' more worksheet' + (locked === 1 ? '' : 's') + '</b> unlock as the class goes. Nothing to do, they appear here on their own.</div></div>';
     }
     return html + '</article>';
   }
@@ -1298,7 +1337,7 @@
       // never the Ans Key app.
       var videoCount = recs.length;
       var videoBtn = videoCount
-        ? '<a class="btn btn-sm btn-video" href="' + h(watchHref(it.id, course, '', sharedSrc(it))) + '" data-action="video" data-id="' + h(it.id) + '" data-tooltip="Every lesson on this worksheet, one after another, with each question marked">▶ ' + (videoCount === 1 ? 'Video' : videoCount + ' videos') + '</a>'
+        ? '<a class="btn btn-sm btn-video" href="' + h(watchHref(it.id, course, '', sharedSrc(it))) + '" data-action="video" data-id="' + h(it.id) + '" data-tooltip="Every lesson on this worksheet, one after another, with each question marked"><span class="pl-icon pl-play" aria-hidden="true"></span> ' + (videoCount === 1 ? 'Video' : videoCount + ' videos') + '</a>'
         : '';
       // 📅 Every class day, newest first: that day's lesson videos beside the
       // answer key exactly as it stood after that lesson (a PDF Ans Key filed
@@ -1306,14 +1345,14 @@
       var dayRow = function (d, i) {
         var v = d.video, k = d.answerKey;
         return '<li class="tl-cday' + (i === 0 ? ' is-latest' : '') + '">' +
-          '<span class="tl-cday-date"><b>' + h(d.label) + '</b>' + (i === 0 ? '<span class="tl-cday-new">Latest</span>' : '') + '</span>' +
+          '<span class="tl-cday-date">' + (v ? '<a class="video-day" href="' + h(watchHref(it.id, course, d.key, sharedSrc(it))) + '" aria-label="Play the ' + h(d.label) + ' lesson"><b>' + h(d.label) + '</b></a>' : '<b>' + h(d.label) + '</b>') + (i === 0 ? '<span class="tl-cday-new">Latest</span>' : '') + '</span>' +
           '<span class="tl-cday-acts">' +
             (v ? '<a class="tl-day" href="' + h(watchHref(it.id, course, d.key, sharedSrc(it))) + '" data-action="video-day" data-id="' + h(it.id) + '" data-day="' + h(d.key) + '" data-tooltip="Play from the ' + h(d.label) + ' lesson">' +
-                '<span class="tl-day-play" aria-hidden="true">▶</span><span><b>' + (v.count === 1 ? 'Video' : v.count + ' videos') + '</b>' +
+                '<span class="tl-day-play" aria-hidden="true"><span class="pl-icon pl-play" aria-hidden="true"></span></span><span><b>' + (v.count === 1 ? 'Video' : v.count + ' videos') + '</b>' +
                 (v.seconds ? '<small>' + h(Core.formatDuration(v.seconds)) + '</small>' : '') + '</span></a>'
               : '<span class="tl-cday-none">No video</span>') +
             (k ? '<a class="tl-key" href="' + h(k.url) + '" target="_blank" rel="noopener" data-tooltip="The answer key after the ' + h(d.label) + ' lesson, with the QR code to its videos">' +
-                '<span class="tl-key-icon" aria-hidden="true">📄</span><span><b>Answer key</b><small>PDF' + (k.pages ? ' · ' + k.pages + (k.pages === 1 ? ' page' : ' pages') : '') + '</small></span></a>'
+                '<span class="tl-key-icon" aria-hidden="true"><span class="pl-icon pl-worksheets" aria-hidden="true"></span></span><span><b>Answer key</b><small>PDF' + (k.pages ? ' · ' + k.pages + (k.pages === 1 ? ' page' : ' pages') : '') + '</small></span></a>'
               : '<span class="tl-cday-none">Answer key after the lesson</span>') +
             (admin ? archiveButtonHtml(course, 'day', it.id, d.key, true, 'Hide the ' + d.label + ' videos and answer key of ' + it.name + ' from students. Nothing is deleted.') : '') +
           '</span></li>';
@@ -1368,7 +1407,7 @@
      for the teacher. The rules are in portal-core.js (`archiveUpdate`,
      `releasedWorksheets`, `timelineItems`). */
   function archiveButtonHtml(course, kind, id, day, archive, tip) {
-    var label = archive ? (kind === 'day' ? '🗄 Archive day' : '🗄 Archive') : '↩ Restore';
+    var label = archive ? portalIcon('archive') + (kind === 'day' ? ' Archive day' : ' Archive') : '↩ Restore';
     return '<button class="btn btn-xs ' + (archive ? 'btn-archive' : 'btn-restore') + '" type="button" data-action="' + (archive ? 'archive-item' : 'restore-item') + '"' +
       ' data-course="' + h(course.id) + '" data-kind="' + kind + '" data-id="' + h(id) + '"' + (day ? ' data-day="' + h(day) + '"' : '') +
       ' data-tooltip="' + h(tip || '') + '" aria-label="' + h((archive ? 'Archive ' : 'Restore ') + (kind === 'day' ? 'class day ' + day : 'worksheet')) + '">' + label + '</button>';
@@ -1378,7 +1417,7 @@
   function archivedListHtml(course, folded) {
     var a = Core.archivedItems(course, state.docs);
     if (!a.count) {
-      return folded ? '' : '<div class="card empty archived-empty"><p>Nothing archived in this class. Use 🗄 Archive on a worksheet here, or on a worksheet or class day in 👁 Preview as a student (Timeline tab), to hide it from students without deleting it.</p></div>';
+      return folded ? '' : '<div class="card empty archived-empty"><p>Nothing archived in this class. Use Archive on a worksheet here, or on a worksheet or class day in Preview as a student (Timeline tab), to hide it from students without deleting it.</p></div>';
     }
     var rows = a.worksheets.map(function (w) {
       return '<li class="arch-row"><span class="arch-kind">Worksheet</span>' +
@@ -1391,7 +1430,7 @@
     }));
     var list = '<ol class="arch-list">' + rows.join('') + '</ol>';
     if (folded) {
-      return '<details class="arch-fold"><summary>🗄 Archived · ' + a.count + ' hidden from students <span class="muted">(only you see this)</span></summary>' + list + '</details>';
+      return '<details class="arch-fold"><summary><span class="pl-icon pl-archive" aria-hidden="true"></span> Archived · ' + a.count + ' hidden from students <span class="muted">(only you see this)</span></summary>' + list + '</details>';
     }
     return '<div class="card arch-card">' + list + '</div>';
   }
@@ -1439,7 +1478,7 @@
      puts the class back exactly as it was. Rules: portal-core.js. */
   function shareChipHtml(row) {
     if (!row) return '';
-    if (row.kept) return '<span class="chip chip-share-own" data-tooltip="Uses its own answer key and videos, even though the class shares another class\'s">✋ Own key</span>';
+    if (row.kept) return '<span class="chip chip-share-own" data-tooltip="Uses its own answer key and videos, even though the class shares another class\'s"><span class="pl-icon pl-lock" aria-hidden="true"></span> Own key</span>';
     if (!row.source) return '';
     var what = row.uses === 'shared' ? '🔗 ' + (row.pinned ? 'Set to ' : 'Shared from ') + row.source.courseTitle : '🔗 Own first · ' + row.source.courseTitle + ' if missing';
     return '<span class="chip chip-share' + (row.uses === 'shared' ? ' is-on' : '') + '" data-tooltip="' + h(row.uses === 'shared'
@@ -1453,7 +1492,7 @@
     var mode = Core.shareMode(course);
     var rows = Core.shareRows(course, state.courses, state.docs, state.recordings);
     var pins = rows.filter(function (r) { return r.pinned || r.kept; }).length;
-    var html = '<div class="section" id="shareSection"><div class="section-head"><div><h2 class="section-heading">🔗 Shared answer keys and videos' +
+    var html = '<div class="section" id="shareSection"><div class="section-head"><div><h2 class="section-heading"><span class="pl-icon pl-link" aria-hidden="true"></span> Shared answer keys and videos' +
       (source || pins ? ' <span class="count-pill">On</span>' : '') + '</h2>' +
       '<div class="section-note">For classes doing the same worksheets: this class can use another class\'s answer key PDFs and lesson videos. ' +
       'Students only see them after their own class has finished that worksheet. Nothing is copied or deleted, and Stop sharing puts everything back.</div></div></div>';
@@ -1494,9 +1533,9 @@
       html += '<details class="share-fold"' + (source || pins ? ' open' : '') + '><summary>Per worksheet' + (pins ? ' · ' + pins + ' set by hand' : '') + '</summary><ol class="share-list">' +
         rows.map(function (r) {
           var what;
-          if (r.kept) what = '<span class="share-uses">✋ Its own answer key and videos</span>';
+          if (r.kept) what = '<span class="share-uses"><span class="pl-icon pl-lock" aria-hidden="true"></span> Its own answer key and videos</span>';
           else if (!r.source) what = '<span class="share-uses muted">' + (source ? 'No match in ' + h(Core.courseTitle(source)) + ' · its own' : 'Its own') + '</span>';
-          else what = '<span class="share-uses' + (r.uses === 'shared' ? ' is-on' : '') + '">' + (r.uses === 'shared' ? '🔗 ' : '') + h(r.source.courseTitle) + ' · ' + h(r.source.name) + '</span>' +
+          else what = '<span class="share-uses' + (r.uses === 'shared' ? ' is-on' : '') + '">' + (r.uses === 'shared' ? portalIcon('link') + ' ' : '') + h(r.source.courseTitle) + ' · ' + h(r.source.name) + '</span>' +
             '<small class="muted">' + r.sourceVideos + ' video' + (r.sourceVideos === 1 ? '' : 's') + ', ' + r.sourceKeys + ' key PDF' + (r.sourceKeys === 1 ? '' : 's') + ' there · ' +
             r.ownVideos + ' video' + (r.ownVideos === 1 ? '' : 's') + ', ' + r.ownKeys + ' key PDF' + (r.ownKeys === 1 ? '' : 's') + ' here' +
             (r.uses === 'shared' ? (r.open ? ' · students see it' : ' · students see it after this class finishes it') : '') + '</small>';
@@ -1598,9 +1637,9 @@
         return '<label class="pick-row lib-row' + (ui.ws === id ? ' is-picked' : '') + '"><input type="radio" name="sharePick" data-ws="' + h(id) + '"' + (ui.ws === id ? ' checked' : '') + '>' +
           '<div class="lib-text"><div class="lib-name">' + (i + 1) + '. ' + h(docName(id)) + (id === guess ? ' <span class="lib-badge ok">Same worksheet</span>' : '') + '</div>' +
           '<div class="lib-badges">' + (recs ? '<span class="lib-badge video">▶ ' + recs + (recs === 1 ? ' video' : ' videos') + '</span>' : '<span class="lib-badge">No videos</span>') +
-          (keys ? '<span class="lib-badge">📄 ' + keys + ' key PDF' + (keys === 1 ? '' : 's') + '</span>' : '<span class="lib-badge">No key PDF</span>') + '</div></div></label>';
+          (keys ? '<span class="lib-badge"><span class="pl-icon pl-worksheets" aria-hidden="true"></span> ' + keys + ' key PDF' + (keys === 1 ? '' : 's') + '</span>' : '<span class="lib-badge">No key PDF</span>') + '</div></div></label>';
       }).join('') : '';
-      return '<div class="modal-head"><div><div class="eyebrow">🔗 Answer key and videos · worksheet ' + (seq + 1) + '</div><h2>' + h(docName(targetId)) + '</h2>' +
+      return '<div class="modal-head"><div><div class="eyebrow"><span class="pl-icon pl-link" aria-hidden="true"></span> Answer key and videos · worksheet ' + (seq + 1) + '</div><h2>' + h(docName(targetId)) + '</h2>' +
         '<div class="small muted" style="margin-top:4px">Choose the class and the worksheet whose answer key PDFs and lesson videos this one uses, instead of its own. Students see them after their class has finished this worksheet.</div></div>' +
         '<button class="btn btn-ghost btn-icon" type="button" data-modal-close aria-label="Close">✕</button></div>' +
         '<div class="lib-tools"><select id="sharePickClass" class="share-select" aria-label="Class">' + choices.map(function (x) {
@@ -1702,7 +1741,7 @@
   // "From the Monday 7:00pm class" under a row a class shares from another.
   function sharedNoteHtml(shared, what) {
     if (!shared) return '';
-    return '<span class="st-shared" data-tooltip="' + h('The ' + what + ' from ' + shared.courseTitle + ', which does the same worksheet') + '">🔗 From ' + h(shared.courseTitle) + '</span>';
+    return '<span class="st-shared" data-tooltip="' + h('The ' + what + ' from ' + shared.courseTitle + ', which does the same worksheet') + '"><span class="pl-icon pl-link" aria-hidden="true"></span> From ' + h(shared.courseTitle) + '</span>';
   }
 
   function afterStudentRender(member) {
@@ -1749,7 +1788,7 @@
     var subjects = Core.levelSubjects(p.level).map(function (s) {
       return '<button type="button" class="choice" data-action="preview-subject" data-subject="' + s + '" aria-pressed="' + (p.subjects.indexOf(s) >= 0) + '">' + h(Core.subjectLabel(s, true)) + '</button>';
     }).join('');
-    return '<div class="preview-bar"><b>👁 Preview</b><span>Showing exactly what a student with this level and subjects sees.</span>' +
+    return '<div class="preview-bar"><b><span class="pl-icon pl-open" aria-hidden="true"></span> Preview</b><span>Showing exactly what a student with this level and subjects sees.</span>' +
       '<select id="previewLevel" class="btn btn-sm" aria-label="Level">' + levels + '</select><div class="choice-row">' + subjects + '</div><span class="spacer"></span>' +
       '<button type="button" class="btn btn-sm" data-action="preview-exit">Back to admin</button></div>';
   }
@@ -1762,7 +1801,7 @@
     var html = '<div class="reveal"><section class="welcome"><div><div class="eyebrow">Admin</div>' +
       '<h1 class="page-title" style="margin-top:8px">Polymath Online</h1>' +
       '<p class="page-subtitle">Upload each class\'s worksheets once. The Ans Key app releases them as you teach.</p></div>' +
-      '<div class="row"><button class="btn" type="button" data-action="preview-start">👁 Preview student view</button></div></section>' +
+      '<div class="row"><button class="btn" type="button" data-action="preview-start"><span class="pl-icon pl-open" aria-hidden="true"></span> Preview student view</button></div></section>' +
       '<nav class="tabs" role="tablist" aria-label="Admin sections">' +
       tabs.map(function (t) {
         return '<button class="tab" role="tab" type="button" data-action="tab" data-tab="' + t[0] + '" aria-selected="' + (state.adminTab === t[0]) + '">' + t[1] + (t[2] !== '' ? '<span class="count">' + h(t[2]) + '</span>' : '') + '</button>';
@@ -1793,7 +1832,7 @@
   }
   function statHtml(value, label) { return '<div class="card stat"><div class="value">' + h(value) + '</div><div class="label">' + h(label) + '</div></div>'; }
   function emptyClassesHtml() {
-    return '<div class="card empty"><div class="big">🗂</div><h3>No classes yet</h3><p>Create a class, then upload its whole list of worksheets in teaching order.</p>' +
+    return '<div class="card empty"><div class="big"><span class="pl-icon pl-folder" aria-hidden="true"></span></div><h3>No classes yet</h3><p>Create a class, then upload its whole list of worksheets in teaching order.</p>' +
       '<div class="row" style="justify-content:center;margin-top:16px"><button class="btn btn-primary" type="button" data-action="new-course">+ New class</button></div></div>';
   }
   // 🗂 v1.21.0: each card carries its day's colour on its left edge and a
@@ -1858,7 +1897,7 @@
   function classToolsHtml(courses, view, filter, shown) {
     var facets = Core.adminClassFacets(courses);
     var views = Core.ADMIN_CLASS_VIEWS.map(function (v) {
-      var icon = v[0] === 'level' ? '🎓' : v[0] === 'subject' ? '📚' : '🗓';
+      var icon = portalIcon(v[0] === 'level' ? 'level' : v[0] === 'subject' ? 'books' : 'timeline');
       return '<button class="tab" type="button" role="tab" data-action="class-view" data-view="' + v[0] + '" aria-selected="' + (view === v[0]) + '" data-tooltip="' + h(v[2]) + '">' +
         '<span aria-hidden="true">' + icon + '</span> ' + h(v[1]) + '</button>';
     }).join('');
@@ -1984,14 +2023,14 @@
           '<div class="small muted" style="margin-top:8px">' + (cur >= 0 ? 'Always at least ' + Core.RELEASE_AHEAD + ' ahead of where the class is. Raise it to release more.' : '0 hides them all until the class starts.') + '</div></div>' +
         '<div class="card control"><div class="label">Students see</div><div class="big">' + Core.releasedWorksheets(course).length + ' <span class="small muted">of ' + total + '</span></div>' +
           '<div class="small muted" style="margin-top:10px">' + countSeeing(course) + '</div>' +
-          (Core.archivedCount(course) ? '<div class="small muted" style="margin-top:6px">🗄 ' + Core.archivedCount(course) + ' archived item' + (Core.archivedCount(course) === 1 ? '' : 's') + ' hidden from students (see Archived below).</div>' : '') +
-          '<button class="btn btn-xs" type="button" data-action="preview-course" style="margin-top:10px">👁 Preview as a student</button></div>' +
+          (Core.archivedCount(course) ? '<div class="small muted" style="margin-top:6px"><span class="pl-icon pl-archive" aria-hidden="true"></span> ' + Core.archivedCount(course) + ' archived item' + (Core.archivedCount(course) === 1 ? '' : 's') + ' hidden from students (see Archived below).</div>' : '') +
+          '<button class="btn btn-xs" type="button" data-action="preview-course" style="margin-top:10px"><span class="pl-icon pl-open" aria-hidden="true"></span> Preview as a student</button></div>' +
       '</div>';
     html += '<div class="section"><div class="section-head"><div><h2 class="section-heading">Add worksheets</h2>' +
       '<div class="section-note">Upload the full list once. Files are added in name order (Worksheet 2 before Worksheet 10), after any already here.</div></div>' +
-      '<button class="btn btn-browse" type="button" data-action="browse-anskey" data-tooltip="Pick worksheets from the Ans Key app as previous or future worksheets, with their answer keys and videos">📂 Browse Ans Key app</button></div>' +
+      '<button class="btn btn-browse" type="button" data-action="browse-anskey" data-tooltip="Pick worksheets from the Ans Key app as previous or future worksheets, with their answer keys and videos"><span class="pl-icon pl-folder" aria-hidden="true"></span> Browse Ans Key app</button></div>' +
       '<label class="dropzone" id="dropzone" for="fileInput"><input id="fileInput" type="file" accept="application/pdf,.pdf" multiple class="visually-hidden">' +
-        '<div style="font-size:1.6rem">📄</div><div style="margin-top:6px"><b>Drop PDFs here</b>, as many as you like, or click to choose files</div>' +
+        '<div style="font-size:1.6rem"><span class="pl-icon pl-worksheets" aria-hidden="true"></span></div><div style="margin-top:6px"><b>Drop PDFs here</b>, as many as you like, or click to choose files</div>' +
         '<div class="small muted" style="margin-top:4px">Select several at once with Shift or Ctrl (⌘ on a Mac). Each one becomes a worksheet in Ans Key, ready for you to write its answer key.</div>' +
         uploadsHtml() + '</label>' + setUploadStripHtml(course) + '</div>';
     html += '<div class="section"><div class="section-head"><div><h2 class="section-heading">Teaching order</h2><div class="section-note">Rename in place, reorder with the arrows, or open one in Ans Key.</div></div></div>';
@@ -2011,8 +2050,8 @@
           '<div><input class="name-edit" id="name-' + h(id) + '" type="text" value="' + h(docName(id)) + '" data-action-change="rename" data-id="' + h(id) + '" aria-label="Name of worksheet ' + (i + 1) + '">' +
             '<div class="ws-sub" style="padding-left:8px">' + (pagesLabel(id) ? h(pagesLabel(id)) : '') + '</div></div>' +
           '<div class="seq-status">' + status +
-            (archived ? '<span class="chip chip-archived" data-tooltip="Hidden from students. Ans Key and the class position are unchanged.">🗄 Archived</span>' : '') +
-            (!archived && dayCount ? '<span class="chip chip-archived" data-tooltip="Class days whose videos and answer key are hidden from students">🗄 ' + dayCount + ' day' + (dayCount === 1 ? '' : 's') + ' archived</span>' : '') +
+            (archived ? '<span class="chip chip-archived" data-tooltip="Hidden from students. Ans Key and the class position are unchanged."><span class="pl-icon pl-archive" aria-hidden="true"></span> Archived</span>' : '') +
+            (!archived && dayCount ? '<span class="chip chip-archived" data-tooltip="Class days whose videos and answer key are hidden from students"><span class="pl-icon pl-archive" aria-hidden="true"></span> ' + dayCount + ' day' + (dayCount === 1 ? '' : 's') + ' archived</span>' : '') +
             shareChipHtml(shareById[id]) + '</div>' +
           '<div class="seq-tools">' +
             '<button class="btn btn-xs" type="button" data-action="move" data-index="' + i + '" data-delta="-1" aria-label="Move up"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
@@ -2034,7 +2073,7 @@
     html += shareSectionHtml(course);
     // 🗄 v1.13.0: everything archived in this class, each with Restore.
     var arch = Core.archivedItems(course, state.docs);
-    html += '<div class="section" id="archivedSection"><div class="section-head"><div><h2 class="section-heading">🗄 Archived' + (arch.count ? ' <span class="count-pill">' + arch.count + '</span>' : '') + '</h2>' +
+    html += '<div class="section" id="archivedSection"><div class="section-head"><div><h2 class="section-heading"><span class="pl-icon pl-archive" aria-hidden="true"></span> Archived' + (arch.count ? ' <span class="count-pill">' + arch.count + '</span>' : '') + '</h2>' +
       '<div class="section-note">Hidden from students on every tab, the video page and Ans Key. Nothing is deleted, and the class position and releases are unchanged. Restore puts it back as it was.</div></div></div>' +
       archivedListHtml(course, false) + '</div>';
     return html + '</div>';
@@ -2719,15 +2758,15 @@
         '<label class="dropzone replace-drop" id="replaceDrop" for="replaceInput" style="margin-top:14px">' +
           '<input id="replaceInput" type="file" accept="application/pdf,.pdf" class="visually-hidden">' +
           (job.file
-            ? '<div style="font-size:1.4rem">📄</div><div style="margin-top:4px"><b>' + h(job.file.name) + '</b></div>' +
+            ? '<div style="font-size:1.4rem"><span class="pl-icon pl-worksheets" aria-hidden="true"></span></div><div style="margin-top:4px"><b>' + h(job.file.name) + '</b></div>' +
               '<div class="small muted" style="margin-top:2px">' + h([job.file.size < 102400 ? Math.max(1, Math.round(job.file.size / 1024)) + ' KB' : (job.file.size / 1048576).toFixed(1) + ' MB',
                 job.counting ? 'counting pages…' : (job.pages ? job.pages + (job.pages === 1 ? ' page' : ' pages') : '')].filter(Boolean).join(' · ')) +
               ' · <u>choose another</u></div>'
-            : '<div style="font-size:1.4rem">📄</div><div style="margin-top:4px"><b>Drop the corrected PDF here</b>, or click to choose it</div>' +
+            : '<div style="font-size:1.4rem"><span class="pl-icon pl-worksheets" aria-hidden="true"></span></div><div style="margin-top:4px"><b>Drop the corrected PDF here</b>, or click to choose it</div>' +
               '<div class="small muted" style="margin-top:2px">Now: ' + h(pagesLabel(id) || 'page count unknown') + '</div>') +
         '</label>';
       var note = job.file && !job.counting ? Core.pageChangeNote(d.pageCount, job.pages) : '';
-      if (note) html += '<div class="replace-warn" role="note">⚠ ' + h(note) + '</div>';
+      if (note) html += '<div class="replace-warn" role="note"><span class="pl-icon pl-alert" aria-hidden="true"></span> ' + h(note) + '</div>';
       if (job.copies === null) html += '<p class="small muted" style="margin-top:12px">Looking for copies of this worksheet in other classes…</p>';
       else if (job.copiesError) html += '<p class="small muted" style="margin-top:12px">' + h(job.copiesError) + '</p>';
       else if (job.copies.length) {
@@ -2901,13 +2940,13 @@
     var sibs = Core.setSiblings(course, state.courses);
     if (!sibs.length) {
       if (!Core.setKey(course)) return '';
-      return '<div class="set-strip is-alone"><span class="set-strip-icon" aria-hidden="true">📚</span><div class="small muted">This is the only ' + h(Core.setLabel(course)) +
+      return '<div class="set-strip is-alone"><span class="set-strip-icon" aria-hidden="true"><span class="pl-icon pl-books" aria-hidden="true"></span></span><div class="small muted">This is the only ' + h(Core.setLabel(course)) +
         ' class. When you add another ' + h(Core.setLabel(course)) + ' class, every PDF uploaded here goes to both, so one upload covers every day.</div></div>';
     }
     var off = setOffFor(course);
     var on = sibs.filter(function (c) { return off.indexOf(c.id) < 0; });
     return '<div class="set-strip" role="group" aria-label="Other ' + h(Core.setLabel(course)) + ' classes that get these files">' +
-      '<span class="set-strip-icon" aria-hidden="true">📚</span><div class="set-strip-main"><div class="set-strip-head"><b>One upload for every ' + h(Core.setLabel(course)) + ' class</b>' +
+      '<span class="set-strip-icon" aria-hidden="true"><span class="pl-icon pl-books" aria-hidden="true"></span></span><div class="set-strip-main"><div class="set-strip-head"><b>One upload for every ' + h(Core.setLabel(course)) + ' class</b>' +
       '<span class="small muted">' + (on.length ? 'Each PDF also goes to:' : 'Ticked classes get each PDF too. None is ticked, so files go to this class only.') + '</span></div>' +
       '<div class="set-chips">' + sibs.map(function (c) {
         var isOn = off.indexOf(c.id) < 0;
@@ -2925,7 +2964,7 @@
     if (!Core.setKey(course)) return '';
     var ov = Core.setOverview(course, state.courses, state.docs);
     var label = h(ov.label);
-    var html = '<div class="section" id="setSection"><div class="section-head"><div><h2 class="section-heading">📚 The ' + label + ' set' +
+    var html = '<div class="section" id="setSection"><div class="section-head"><div><h2 class="section-heading"><span class="pl-icon pl-books" aria-hidden="true"></span> The ' + label + ' set' +
       (ov.siblings.length ? ' <span class="count-pill">' + (ov.siblings.length + 1) + ' classes</span>' : '') + '</h2>' +
       '<div class="section-note">Every ' + label + ' class teaches the same worksheets. Upload once and each class gets a worksheet of its own, so its progress, answer keys, lesson videos and summaries stay its own. ' +
       'Replace on a worksheet offers to replace every class\'s copy at once.</div></div></div><div class="card set-card">';
@@ -2955,7 +2994,7 @@
         '<button class="btn btn-xs btn-ghost" type="button" data-action="open-course" data-id="' + h(c.id) + '">Open</button></div></li>';
     }).join('') + '</ol>';
     if (ov.missingTotal > 0 && ov.siblings.filter(function (r) { return r.missing.length; }).length > 1) {
-      html += '<div class="row set-all"><button class="btn btn-sm btn-primary" type="button" data-action="set-copy-all" data-tooltip="Every class of the set gets the worksheets of this class it is missing, each in the same place in its teaching order">📚 Copy to every ' + label + ' class</button></div>';
+      html += '<div class="row set-all"><button class="btn btn-sm btn-primary" type="button" data-action="set-copy-all" data-tooltip="Every class of the set gets the worksheets of this class it is missing, each in the same place in its teaching order"><span class="pl-icon pl-books" aria-hidden="true"></span> Copy to every ' + label + ' class</button></div>';
     }
     return html + '</div></div>';
   }
@@ -3155,7 +3194,7 @@
         var msg = added.length + ' worksheet' + (added.length === 1 ? '' : 's') + ' added to the class';
         if (reached.length) msg += ' and to ' + (reached.length === 1 ? Core.courseTitle(reached[0]) : reached.length + ' other ' + Core.setLabel(course) + ' classes');
         msg += '.' + (failed ? ' ' + failed + ' could not be uploaded.' : '');
-        if (copyFailed.length) msg += ' ' + copyFailed.length + ' cop' + (copyFailed.length === 1 ? 'y' : 'ies') + ' for the other classes failed (' + copyFailed[0] + '); 📚 below can copy them again.';
+        if (copyFailed.length) msg += ' ' + copyFailed.length + ' cop' + (copyFailed.length === 1 ? 'y' : 'ies') + ' for the other classes failed (' + copyFailed[0] + '); the worksheet set below can copy them again.';
         toast(msg, failed || copyFailed.length ? { error: true, ms: 9000 } : (reached.length ? { ms: 6000 } : undefined));
       } catch (err) { fail('The files uploaded, but the class list could not be updated', err); }
     } else if (failed) toast('The upload failed. Check the connection and try again.', { error: true });
@@ -3196,11 +3235,11 @@
   }
   function libraryBadges(info) {
     var out = '';
-    out += info.answers ? '<span class="lib-badge ok" title="Written on in Ans Key">✍ Answer key</span>' : '<span class="lib-badge" title="Nothing written on it yet">No answers yet</span>';
+    out += info.answers ? '<span class="lib-badge ok" title="Written on in Ans Key"><span class="pl-icon pl-summary" aria-hidden="true"></span> Answer key</span>' : '<span class="lib-badge" title="Nothing written on it yet">No answers yet</span>';
     if (info.videos) out += '<span class="lib-badge video">▶ ' + info.videos + (info.videos === 1 ? ' video' : ' videos') + '</span>';
-    if (info.keys) out += '<span class="lib-badge">📄 ' + info.keys + ' key PDF' + (info.keys === 1 ? '' : 's') + '</span>';
+    if (info.keys) out += '<span class="lib-badge"><span class="pl-icon pl-worksheets" aria-hidden="true"></span> ' + info.keys + ' key PDF' + (info.keys === 1 ? '' : 's') + '</span>';
     if (info.inClass) out += '<span class="lib-badge class" title="Already in ' + h(libraryClassName(info.inClass)) + '; a copy is added here">In ' + h(libraryClassName(info.inClass)) + '</span>';
-    if (info.hidden) out += '<span class="lib-badge">🔒 Hidden in Ans Key</span>';
+    if (info.hidden) out += '<span class="lib-badge"><span class="pl-icon pl-lock" aria-hidden="true"></span> Hidden in Ans Key</span>';
     return out;
   }
   function libraryMeta(d) {
@@ -3229,7 +3268,7 @@
       return 'Before worksheet ' + (at + 1) + ' (the current worksheet), done and released to students. The class stays on the same worksheet.';
     }
     var modal = openModal(function () {
-      var head = '<div class="modal-head"><div><div class="eyebrow">📂 Browse Ans Key app</div><h2>' + h(Core.courseTitle(course)) + '</h2>' +
+      var head = '<div class="modal-head"><div><div class="eyebrow"><span class="pl-icon pl-folder" aria-hidden="true"></span> Browse Ans Key app</div><h2>' + h(Core.courseTitle(course)) + '</h2>' +
         '<div class="small muted" style="margin-top:4px">Pick worksheets from Ans Key, choose whether the class has had them or has them to come, and what comes with them.</div></div>' +
         (ui.phase === 'adding' ? '' : '<button class="btn btn-ghost btn-icon" type="button" data-modal-close aria-label="Close">✕</button>') + '</div>';
       if (ui.phase === 'adding') {
@@ -3411,7 +3450,7 @@
     var targetName = docName(targetId);
     var seq = Core.courseIds(course).indexOf(targetId);
     var modal = openModal(function () {
-      var head = '<div class="modal-head"><div><div class="eyebrow">📂 From Ans Key · worksheet ' + (seq + 1) + '</div><h2>' + h(targetName) + '</h2>' +
+      var head = '<div class="modal-head"><div><div class="eyebrow"><span class="pl-icon pl-folder" aria-hidden="true"></span> From Ans Key · worksheet ' + (seq + 1) + '</div><h2>' + h(targetName) + '</h2>' +
         '<div class="small muted" style="margin-top:4px">Choose the Ans Key worksheet whose answer key and video recordings this one should use.</div></div>' +
         (ui.phase === 'saving' ? '' : '<button class="btn btn-ghost btn-icon" type="button" data-modal-close aria-label="Close">✕</button>') + '</div>';
       if (ui.phase === 'saving') return head + '<div class="loader" style="padding:30px 0"><div class="spinner"></div><div>Copying across…</div></div>';
@@ -3547,7 +3586,7 @@
   // 🗂 A typed or shared #answers / #videos / #timeline picks that tab.
   window.addEventListener('hashchange', function () {
     var tab = Core.studentTab(location.hash);
-    if (tab !== state.studentTab) { state.studentTab = tab; render(); }
+    if (tab !== state.studentTab) { state.studentTab = tab; state.videoWeeks = Object.create(null); render(); }
   });
   // ← → move between the student tabs, as a tab list should.
   document.addEventListener('keydown', function (e) {
@@ -3580,6 +3619,19 @@
       // 🎬 'video' / 'video-day' are links to watch.html: the browser follows them.
       case 'tab': state.adminTab = el.dataset.tab; state.courseId = null; render(); break;
       case 'student-tab': setStudentTab(el.dataset.tab); break;
+      case 'video-week':
+        state.videoWeeks[id] = el.dataset.week;
+        if ($('video-older-' + id)) $('video-older-' + id).open = false;
+        render();
+        // New markup can be shorter when an older week is selected.
+        var picked = $(el.id);
+        if (picked) {
+          picked.focus({ preventScroll: true });
+          var tabs = document.querySelector('.st-tabs'), band = picked.closest('.st-card').querySelector('.day-band');
+          var top = (tabs ? tabs.getBoundingClientRect().bottom : 0) + (band ? band.offsetHeight : 0);
+          if (picked.getBoundingClientRect().top < top) window.scrollBy(0, picked.getBoundingClientRect().top - top - 12);
+        }
+        break;
       case 'my-class': toggleMyClass(id); break;
       case 'subject-filter': setSubjectFilter(el.dataset.subject); break;
       case 'class-view': setAdminClassView(el.dataset.view); break;

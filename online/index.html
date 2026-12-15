@@ -1320,11 +1320,13 @@
     .reveal > * { animation: none !important; }
   }
 </style>
+<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.0.0">
+<link rel="stylesheet" href="../assets/branding/learning.css?v=1.0.0">
 </head>
-<body>
+<body class="pl-online-page">
 <header class="polymath-header">
   <a class="brand" href="./" aria-label="Polymath Online home">
-    <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre">
+    <img class="polymath-logo" src="../assets/branding/polymath-logo-email.png" alt="Polymath Learning Centre">
     <span class="brand-text"><span class="brand-name">Polymath Online</span><span class="brand-sub">Worksheets &amp; answer keys</span></span>
   </a>
   <div class="header-actions">
@@ -1337,7 +1339,7 @@
     <a class="btn-zoom" id="zoomBtn" href="#" target="_blank" rel="noopener" hidden aria-label="Backup: join the class on Zoom" title="Backup: join the class on Zoom if Live lesson does not work">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z" fill="currentColor"/></svg><span class="zoom-words">Zoom <span class="zoom-backup">(backup)</span></span>
     </a>
-    <button class="btn btn-ghost btn-sm install-btn" type="button" data-pwa-install data-pwa-hidden data-tooltip="Install Worksheets as an app — its own icon, no app store needed" title="Install Polymath Worksheets as an app on this computer, phone or tablet — its own icon and window, no app store needed"><span aria-hidden="true">📲</span><span class="install-label">Install app</span></button>
+    <button class="btn btn-ghost btn-sm install-btn" type="button" data-pwa-install data-pwa-hidden data-tooltip="Install Worksheets as an app — its own icon, no app store needed" title="Install Polymath Worksheets as an app on this computer, phone or tablet — its own icon and window, no app store needed"><span class="pl-icon pl-install" aria-hidden="true"></span><span class="install-label">Install app</span></button>
     <button class="btn btn-ghost btn-icon" id="printBtn" type="button" aria-label="Print this page" data-tooltip="Print this page">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
     </button>
@@ -1366,8 +1368,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="lesson-clock.js?v=1.29.0"></script>
-<script src="portal-core.js?v=1.29.0"></script>
-<script src="portal.js?v=1.29.0"></script>
+<script src="portal-core.js?v=1.30.0"></script>
+<script src="portal.js?v=1.30.0"></script>
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Worksheets" data-app-key="online" data-app-icon="assets/app-icons/icon-192.png" data-accent="#00695C" data-sw="sw.js" data-floating="auto"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
@@ -1391,8 +1393,8 @@
       function onCourse() { return !!document.querySelector('[data-action="close-course"]'); }
       function tabOn(tab) { return function () { return !onCourse() && !!document.querySelector('[data-action="tab"][data-tab="' + tab + '"][aria-selected="true"]'); }; }
       return [
-        { title: 'Polymath Online, admin side 🛠', text: 'Here you set up each class: its worksheets, where the class is, and who can see it. Let me show you round.', when: function () { return !onCourse(); } },
-        { title: 'One class 🗂', text: 'This is one class. Let me show you its buttons.', when: onCourse },
+        { title: 'Polymath Online, admin side', text: 'Here you set up each class: its worksheets, where the class is, and who can see it. Let me show you round.', when: function () { return !onCourse(); } },
+        { title: 'One class', text: 'This is one class. Let me show you its buttons.', when: onCourse },
         { target: '.stats', when: tabOn('overview'), title: 'At a glance', text: 'How many classes, worksheets released, students and parents, and invitations still waiting.' },
         { target: parentOf('[data-action="class-view"]'), title: 'See the classes your way', text: '**By level**, **By subject** or as a **Timetable**. The page remembers your choice.' },
         { target: parentOf('[data-action="class-filter"]'), title: 'Filter', text: 'Show only one level or one subject.' },
@@ -1415,9 +1417,9 @@
       ];
     })(),
     steps: [
-      { title: 'Welcome to Worksheets! 📚', text: 'Here you find your class **worksheets**, **answer keys** and **lesson videos**. Let me show you where everything is.' },
+      { title: 'Welcome to Worksheets!', text: 'Here you find your class **worksheets**, **answer keys** and **lesson videos**. Let me show you where everything is.' },
       { target: '.hero .actions', signIn: true, title: 'Sign in', text: 'Tap **Continue with Google** (or sign in with email). Use the account you use for your other Polymath apps.' },
-      { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you your worksheets, answer keys and videos.' },
+      { afterSignIn: true, title: 'You are in!', text: 'Now let me show you your worksheets, answer keys and videos.' },
       { target: '.subject-filter', title: 'Maths or Science?', text: 'Tap **Maths** or **Science** to see only that subject. Tap it again to see everything.' },
       { target: '.st-tabs', title: 'Five tabs', text: '**Worksheets**, **Answer keys**, **Videos**, **Summary** and **Timeline**. Tap a tab to switch what you see.' },
       { target: '#st-tab-worksheets', tap: true, when: function () { return !document.querySelector('#st-tab-worksheets[aria-selected="true"]'); },
@@ -1432,7 +1434,7 @@
         title: 'Open an answer key', text: 'Tap this button to see the answers your teacher went through in class.' },
       { target: '#st-tab-videos', tap: true, title: 'Lesson videos', text: 'Missed a lesson, or want to watch it again? The recordings are in **Videos**. Tap it.', tapText: 'Tap the glowing Videos tab.' },
       { target: '#studentPanel .st-btn-play', when: function () { return !!document.querySelector('#st-tab-videos[aria-selected="true"]'); },
-        title: 'Watch the lesson', text: 'Tap **Play** to watch the lesson recording.' },
+        title: 'Watch the lesson', text: 'Tap **Watch** to start. To find a particular lesson, choose a week if shown, then tap the date. **More weeks** shows older recordings.' },
       { target: '#st-tab-summary', title: 'Lesson summary', text: 'The **Summary** tab has a short summary of every lesson. Tap a time in it to watch that part of the video.' },
       { target: '#st-tab-worksheets', tap: true, when: function () { return !document.querySelector('#st-tab-worksheets[aria-selected="true"]'); },
         title: 'Back to worksheets', text: 'Tap **Worksheets** to go back to your worksheets.', tapText: 'Tap the glowing Worksheets tab.' },

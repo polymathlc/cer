@@ -1119,6 +1119,60 @@ test('clock: a class day\'s answer key and videos reach students at the end of t
   assert.equal(Clock.recordingOpen(mon3, sg('2026-11-16T18:10:00'), sg('2026-11-16T18:11:00')), true, 'recorded after the lesson: out at once');
 });
 
+test('video weeks: Monday through Sunday across months, leap days and New Year', () => {
+  assert.deepEqual(Core.videoWeek('2026-11-02'), { key: '2026-11-02', end: '2026-11-08', label: '2–8 Nov 2026' });
+  assert.deepEqual(Core.videoWeek('2026-11-08'), Core.videoWeek('2026-11-02'));
+  assert.deepEqual(Core.videoWeek('2024-02-29'), { key: '2024-02-26', end: '2024-03-03', label: '26 Feb–3 Mar 2024' });
+  assert.deepEqual(Core.videoWeek('2027-01-01'), { key: '2026-12-28', end: '2027-01-03', label: '28 Dec 2026–3 Jan 2027' });
+  for (const bad of ['', '2026-02-29', '2026-11-31', '2026-13-01', '9 Nov', null]) assert.equal(Core.videoWeek(bad), null);
+});
+
+test('video weeks: only released, visible lessons create week choices, even at the release boundary', () => {
+  const c = course({ day: 'Monday', slot: 2, currentIndex: 0, releasedThrough: 3,
+    archivedWorksheets: ['b'], archivedDays: ['a|2026-11-02'] });
+  const at = sg('2026-11-16T20:40:00');
+  const videos = {
+    a: [{ id: 'not-yet', at }, { id: 'previous', at: dayMs('2026-11-09') }, { id: 'hidden', at: dayMs('2026-11-02') }],
+    b: [{ id: 'archived', at: dayMs('2026-10-26') }],
+    e: [{ id: 'locked', at: dayMs('2026-10-19') }]
+  };
+  const view = (now) => Core.videoWeekView(Core.videoRows(c, Core.timelineItems(c, {}, videos, { now })), '2026-11-09');
+  const release = sg('2026-11-16T21:00:00');
+  assert.deepEqual(view(release - 1).weeks.map(w => w.key), ['2026-11-09']);
+  assert.equal(view(release - 1).key, '', 'one week needs no filter');
+  assert.deepEqual(view(release).weeks.map(w => w.key), ['2026-11-16', '2026-11-09']);
+  assert.deepEqual(view(release).rows[0].recordings.map(r => r.id), ['previous']);
+});
+
+test('video weeks: keep original recording order, count every part, and restore undated lessons with All', () => {
+  const c = course({ currentIndex: 0 });
+  const rec = (id, key, duration) => ({ id, at: key ? dayMs(key) : 0, duration });
+  const videos = {
+    a: [rec('next', '2026-11-09', 30), rec('sun', '2026-11-08', 60),
+      rec('part2', '2026-11-02', 25), rec('part1', '2026-11-02', 95), rec('legacy', '', 42)],
+    b: [rec('later', '2026-11-10', 20)], c: [rec('undated', '', 9)]
+  };
+  const rows = Core.videoRows(c, Core.timelineItems(c, {}, videos));
+  const original = plainList(rows);
+  const picked = Core.videoWeekView(rows, '2026-11-02');
+  assert.deepEqual(picked.weeks.map(w => w.key), ['2026-11-09', '2026-11-02']);
+  assert.deepEqual(picked.rows.map(r => r.id), ['a']);
+  const [row] = picked.rows;
+  assert.deepEqual(row.recordings.map(r => r.id), ['sun', 'part2', 'part1']);
+  assert.deepEqual(row.days.map(d => d.key), ['2026-11-08', '2026-11-02']);
+  assert.equal(row.startDay, '2026-11-02');
+  assert.equal(row.count, 3);
+  assert.equal(row.seconds, 180);
+  assert.equal(row.current, true);
+  for (const key of ['', '2026-10-26']) {
+    const all = Core.videoWeekView(rows, key);
+    assert.equal(all.key, '', 'a stale week also falls back to All');
+    assert.deepEqual(all.rows, original);
+    assert.equal(all.rows[0].count, 5);
+    assert.equal(all.rows[0].seconds, 252);
+  }
+});
+
 test('clock: Polymath Online uses it for the timeline, and the trial service has the same file', () => {
   const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
   const k = course({ day: 'Monday', slot: 0, worksheetIds: ids, currentIndex: 1, progressAt: sg('2026-11-09T15:30:00'), doneDocs: allDone(ids) });

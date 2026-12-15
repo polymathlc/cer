@@ -19,8 +19,8 @@ const browser = await chromium.launch(process.env.PLAYWRIGHT_BROWSER_CHANNEL ? {
 let checks = 0;
 function check(name, condition) { assert.ok(condition, name); checks++; console.log('✓ ' + name); }
 
-async function open({ user, docs, query = '', width = 1280 }) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+async function open({ user, docs, query = '', width = 1280, hasTouch = false }) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', hasTouch });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -242,6 +242,8 @@ let studentDb = null;
   const dayHrefs = await page.$$eval('.tl-item.is-current .tl-day', (els) => els.map((e) => e.getAttribute('href')));
   check('student: a lesson day opens the video page at that day',
     dayHrefs.length === 2 && dayHrefs[0].includes('&day=' + wantDays[0]) && dayHrefs[1].includes('&day=' + wantDays[1]) && dayHrefs.every((u) => u.startsWith('watch.html?ws=')), JSON.stringify(dayHrefs));
+  const dateLinks = await page.locator('.tl-item.is-current .tl-cday-date a.video-day').evaluateAll(els => els.map(a => a.getAttribute('href')));
+  check('timeline: selecting the date plays the same lesson as its video button', dateLinks.join('|') === dayHrefs.join('|'));
   // Ans Key's filed video page (the printed QR code's) no longer decides what ▶ opens.
   const VP_HASH = 'vp1-812-9a3b4c5d', VP_TOKEN = '7e1d0a3c-1b2c-4d5e-8f90-000000000001';
   await page.evaluate(([p, at, hash, token]) => {
@@ -328,6 +330,25 @@ let studentDb = null;
   check('videos tab: each class day can be started from', vRows[0].days === 2);
   check('day band: the Videos tab shows the same day band', JSON.stringify(await bandOf()) === JSON.stringify(wsBand));
   await page.screenshot({ path: path.join(shots, '04j-tab-videos.png'), fullPage: true });
+  // Sunday and Monday straddle a week boundary on the same worksheet.
+  const allWeeks = page.getByRole('button', { name: 'All weeks' });
+  const week = key => page.locator('.video-week[data-week="' + key + '"]');
+  const dayLinks = () => page.locator('.video-days a.video-day').evaluateAll(els => els.map(a => a.getAttribute('href')));
+  check('videos: All weeks starts with the same day links as the timeline',
+    await allWeeks.getAttribute('aria-pressed') === 'true' && (await dayLinks()).join('|') === dayHrefs.join('|'));
+  await week('2026-10-05').press('Enter');
+  check('videos: keyboard picks Sunday’s week, keeps focus, and shows that lesson alone',
+    await week('2026-10-05').evaluate(b => b === document.activeElement && b.getAttribute('aria-pressed') === 'true') &&
+    /1 video · 41:00/.test(await page.textContent('.st-sub')) && (await dayLinks()).join() === dayHrefs[1] &&
+    await page.getAttribute('.st-btn-play', 'href') === dayHrefs[1] && await page.locator('.st-jump').count() === 0);
+  await week('2026-10-12').press('Space');
+  check('videos: Monday’s two parts and both question links come back together',
+    /2 videos · 13:04/.test(await page.textContent('.st-sub')) && (await dayLinks()).join() === dayHrefs[0] &&
+    await page.getAttribute('.st-btn-play', 'href') === dayHrefs[0] && await page.locator('.st-jump').count() === 2);
+  await allWeeks.click();
+  check('videos: All weeks restores the original Watch link, day links and question timestamps',
+    await page.getAttribute('.st-btn-play', 'href') === vRows[0].watch && (await dayLinks()).join('|') === dayHrefs.join('|') &&
+    (await page.locator('.st-jump').evaluateAll(els => els.map(a => a.getAttribute('href')))).join('|') === jumps.map(j => j.href).join('|'));
   // 📝 v1.27.0: the Summary tab.
   await page.click('#st-tab-summary');
   await page.waitForFunction(() => document.querySelector('#st-tab-summary[aria-selected="true"]') && document.querySelector('.sum-lesson'));
@@ -429,7 +450,7 @@ for (const width of [1280, 390]) {
     const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null;  const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, h: b.height, href: e.getAttribute('href'), bg: getComputedStyle(e).backgroundColor }; };
     return { live: box('#liveBtn'), zoom: box('#zoomBtn'), cardLive: box('.join-card .btn-live'), cardZoom: box('.join-card .btn-zoom'), words: (document.querySelector('.join-card') || {}).textContent || '' };
   });
-  check('student phone: a red Live lesson button in the header, on screen', join.live && join.live.href === 'https://polymathlc.com.sg/live/' && join.live.bg === 'rgb(217, 58, 48)' && join.live.l >= 0 && join.live.r <= 390, JSON.stringify(join.live));
+  check('student phone: a red Live lesson button in the header, on screen', join.live && join.live.href === 'https://polymathlc.com.sg/live/' && join.live.bg === 'rgb(188, 57, 54)' && join.live.l >= 0 && join.live.r <= 390, JSON.stringify(join.live));
   check('student phone: Zoom (backup) is in the join card, so the header keeps the logo', /^https:\/\/us02web\.zoom\.us\/j\//.test(join.cardZoom.href) && join.cardZoom.r <= 390 &&
     await page.evaluate(() => getComputedStyle(document.getElementById('zoomBtn')).display === 'none' && document.querySelector('.polymath-logo').getBoundingClientRect().width >= 60));
   check('student phone: the top of the page says how to join, with both buttons big enough to tap', /Joining your lesson\?/.test(join.words) && join.cardLive && join.cardLive.h >= 44 && join.cardZoom && join.cardLive.href === join.live.href && join.cardZoom.href === join.zoom.href);
@@ -456,6 +477,29 @@ for (const width of [1280, 390]) {
   await page.waitForSelector('#st-tab-videos[aria-selected="true"]');
   check('student phone: videos fit with no sideways scroll', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
   await page.screenshot({ path: path.join(shots, '04m-phone-videos.png'), fullPage: true });
+  for (const width of [320, 360, 430, 768, 1024, 390]) {
+    await page.setViewportSize({ width, height: 870 });
+    // Wait for the resize and the following layout, including sticky offsets.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const layout = await page.evaluate(() => {
+      const labels = [...document.querySelectorAll('.st-tab-label')];
+      const dates = [...document.querySelectorAll('.video-week, .video-day')];
+      const outside = (el) => {
+        const b = el.getBoundingClientRect();
+        return b.left < 0 || b.right > innerWidth + 1;
+      };
+      return {
+        pageWidth: document.documentElement.scrollWidth,
+        tabs: labels.length, dates: dates.length,
+        clipped: labels.filter(el => el.scrollWidth > el.parentElement.clientWidth + 2).map(el => el.textContent),
+        offscreen: [...document.querySelectorAll('#signOutBtn, #liveBtn, .st-jump')].filter(outside).map(el => el.id || el.className),
+        smallDates: dates.filter(el => outside(el) || el.getBoundingClientRect().height < 44).map(el => el.textContent)
+      };
+    });
+    check('student: tabs and lesson dates stay legible and accessible at ' + width + ' ' + JSON.stringify(layout),
+      layout.pageWidth <= width + 1 && layout.tabs === 5 && layout.dates >= 5 &&
+      !layout.clipped.length && !layout.offscreen.length && !layout.smallDates.length);
+  }
   await page.click('#st-tab-timeline');
   await page.waitForSelector('.tl-item.is-current');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
@@ -464,6 +508,51 @@ for (const width of [1280, 390]) {
   const keyBox = await page.locator('.tl-item .tl-key >> nth=0').boundingBox();
   check('student phone: the day\'s answer key fits on the screen', keyBox && keyBox.x >= 0 && keyBox.x + keyBox.width <= 390);
   check('student phone: no script errors', errors.length === 0);
+  await context.close();
+}
+
+/* ---- A long term on a phone, including an undated recording ---- */
+{
+  const user = { uid: 'term', email: 'term@example.com' };
+  const days = ['2025-12-29', '2026-01-04', '2026-01-05', '2026-01-12', '2026-01-19', '2026-01-26', ''];
+  const annotations = days.map((day, i) => ({ id: 'term-' + i, type: 'video', url: 'https://a/' + i + '.webm',
+    ts: day ? new Date(day + 'T12:00:00').getTime() : 0, lessonRecording: { version: 1, duration: 60000 } }));
+  const docs = {
+    'onlineMembers/term': { ...user, level: 'P6', subjects: ['science'], role: 'student' },
+    'onlineCourses/term': { level: 'P6', subject: 'science', day: 'Monday', slot: 2, worksheetIds: ['revision'], currentIndex: 0, releasedThrough: 0 },
+    'pdfAnnotator/revision': { name: 'Revision', storagePath: 'pdf-annotator/revision.pdf', annotations: JSON.stringify(annotations) }
+  };
+  const { page, context, errors } = await open({ user, docs, query: '#videos', width: 360, hasTouch: true });
+  const old = page.locator('.video-week[data-week="2025-12-29"]');
+  const all = page.getByRole('button', { name: 'All weeks' });
+  await page.waitForSelector('.video-weeks');
+  check('phone: older weeks start folded while All retains every recording',
+    await old.isHidden() && await page.locator('.video-week').count() === 6 && /7 videos/.test(await page.textContent('.st-sub')));
+  await page.locator('.video-older summary').tap();
+  await old.focus();
+  await page.evaluate(() => window.PolymathOnline.render());
+  check('a live refresh keeps the older weeks open and the same date focused',
+    await old.isVisible() && await old.evaluate(e => document.activeElement === e));
+  check('phone: every week and day fits when older weeks are open', await old.isVisible() &&
+    await page.locator('.video-week, .video-day').evaluateAll(els => els.every(e => {
+      const b = e.getBoundingClientRect();
+      return b.left >= 0 && b.right <= innerWidth + 1 && b.height >= 44;
+    })) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await old.tap();
+  check('choosing an older week closes just that picker and keeps the choice visible',
+    await page.locator('.video-older').evaluate(d => !d.open) && await old.isVisible());
+  const visibleDates = await page.locator('.video-day time').evaluateAll(els => els.map(e => e.dateTime));
+  check('phone: the selected older week stays visible and Watch starts on its earliest day',
+    await old.isVisible() && await old.getAttribute('aria-pressed') === 'true' && visibleDates.join() === '2026-01-04,2025-12-29' &&
+    /2 videos · 2:00/.test(await page.textContent('.st-sub')) &&
+    (await page.getAttribute('.st-btn-play', 'href')) === 'watch.html?ws=revision&day=2025-12-29&c=term');
+  await page.screenshot({ path: path.join(shots, '04p-phone-older-week.png'), fullPage: true });
+  await page.locator('#st-tab-worksheets').tap();
+  await page.locator('#st-tab-videos').tap();
+  check('phone: returning to Videos starts with All weeks including the undated lesson',
+    await all.getAttribute('aria-pressed') === 'true' && /7 videos/.test(await page.textContent('.st-sub')) &&
+    await page.locator('.video-days .video-day').count() === 6 && !(await page.getAttribute('.st-btn-play', 'href')).includes('day='));
+  check('phone: no errors changing weeks', errors.length === 0);
   await context.close();
 }
 
@@ -842,6 +931,9 @@ for (const width of [1280, 390]) {
   await stu.page.waitForFunction(() => document.querySelector('#st-tab-videos[aria-selected="true"]'));
   const v3 = await stu.page.$$eval('.st-row', (els) => els.map((e) => ({ name: e.querySelector('.st-name').textContent, sub: e.querySelector('.st-sub').textContent })).find((r) => r.name === 'Worksheet 3'));
   check('archive (student): Videos tab counts only the videos still shown', v3 && /2 videos/.test(v3.sub), JSON.stringify(v3));
+  check('archive (student): the remaining day is linked directly with no empty week choices',
+    await stu.page.locator('.video-week').count() === 0 && await stu.page.locator('.video-day').count() === 1 &&
+    !(await stu.page.getAttribute('.video-day', 'href')).includes(oldDay));
   check('archive (student): no script errors', stu.errors.length === 0 || (console.log(stu.errors), false));
   await stu.context.close();
 
@@ -945,6 +1037,17 @@ for (const width of [1280, 390]) {
   const satCard = stu.page.locator('.st-card', { has: stu.page.locator('.day-band', { hasText: /SATURDAY/ }) });
   check('share (student): Saturday has them too', (await satCard.locator('.st-row').count()) === 2);
   await stu.page.screenshot({ path: path.join(shots, '32-share-student-videos.png'), fullPage: true });
+  await tueCard().locator('.video-week[data-week="2026-11-09"]').click();
+  const sharedLinks = await tueCard().locator('.video-day, .st-btn-play').evaluateAll(els => els.map(a => new URL(a.href).searchParams).map(p => [p.get('ws'), p.get('c'), p.get('src'), p.get('day')].join('/')));
+  check('share (student): filtered dates and Watch keep Tuesday’s worksheet, Monday’s source and the correct day',
+    sharedLinks.length === 4 && sharedLinks.filter(x => x === 't1/tue/m1/2026-11-09').length === 2 &&
+    sharedLinks.filter(x => x === 't2/tue/m2/2026-11-14').length === 2);
+  check('share (student): picking a week in Tuesday leaves Saturday on All weeks',
+    await satCard.locator('.video-week[data-week=""]').getAttribute('aria-pressed') === 'true' && await satCard.locator('.video-day').count() === 4);
+  await stu.page.click('#st-tab-timeline');
+  const sharedDate = stu.page.locator('.tl-cday-date .video-day[href*="ws=t1&"][href*="day=2026-11-09"]');
+  check('share (student): the timeline date also keeps the source and class',
+    await sharedDate.getAttribute('href') === 'watch.html?ws=t1&day=2026-11-09&c=tue&src=m1');
   await stu.page.click('#st-tab-answers');
   await stu.page.waitForFunction(() => document.querySelector('#st-tab-answers[aria-selected="true"]'));
   check('share (student): Monday\'s answer key PDF shows for Tuesday', (await tueCard().locator('a.st-btn-main').count()) === 1);
@@ -978,7 +1081,7 @@ for (const width of [1280, 390]) {
   await s.page.waitForFunction(() => document.querySelectorAll('.st-card .my-class-box').length === 4, null, { timeout: 8000 });
   check('computer: the header has the red Live lesson and a labelled Zoom (backup) button', await s.page.evaluate(() => {
     const live = document.getElementById('liveBtn'), zoom = document.getElementById('zoomBtn');
-    return !live.hidden && getComputedStyle(live).backgroundColor === 'rgb(217, 58, 48)' && !zoom.hidden && getComputedStyle(zoom).display !== 'none' && /Zoom \(backup\)/.test(zoom.textContent) && /Live lesson/.test(live.textContent);
+    return !live.hidden && getComputedStyle(live).backgroundColor === 'rgb(188, 57, 54)' && !zoom.hidden && getComputedStyle(zoom).display !== 'none' && /Zoom \(backup\)/.test(zoom.textContent) && /Live lesson/.test(live.textContent);
   }));
   await s.page.screenshot({ path: path.join(shots, '07a-computer-join.png') });
   check('my class: every maths and science band has a tick box', (await s.page.locator('.day-band .my-class-box').count()) === 4);
@@ -997,10 +1100,10 @@ for (const width of [1280, 390]) {
   // first read could land between two renders; it failed that way on main on 10 Dec 2026).
   const greyBands = await s.page.waitForFunction(() => {
     const bands = [...document.querySelectorAll('.is-other-class .day-band')].map((el) => getComputedStyle(el).backgroundColor);
-    return bands.length === 3 && bands.every((c) => c === 'rgb(140, 146, 156)') && bands;
+    return bands.length === 3 && bands.every((c) => c === 'rgb(98, 109, 123)') && bands;
   }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(async () => s.page.$$eval('.is-other-class .day-band', (els) => els.map((el) => el.className + ' ' + getComputedStyle(el).backgroundColor)));
-  if (!(greyBands.length === 3 && greyBands.every((c) => c === 'rgb(140, 146, 156)'))) console.log('grey bands:', JSON.stringify(greyBands));
-  check('my class: other classes have a grey band', greyBands.length === 3 && greyBands.every((c) => c === 'rgb(140, 146, 156)'));
+  if (!(greyBands.length === 3 && greyBands.every((c) => c === 'rgb(98, 109, 123)'))) console.log('grey bands:', JSON.stringify(greyBands));
+  check('my class: other classes have a grey band', greyBands.length === 3 && greyBands.every((c) => c === 'rgb(98, 109, 123)'));
 
   await s.page.click('[data-action="my-class"][data-id="ssat"]');
   await s.page.waitForFunction(() => document.querySelector('#studentPanel [data-action="my-class"]').dataset.id === 'ssat');
