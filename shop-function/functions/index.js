@@ -25,6 +25,7 @@ const { createDailyQuestionStore } = require('./daily-question-store');
 const { createChungGpt } = require('./daily-question-ai');
 const { createPsleService } = require('./psle');
 const { createPsleStore } = require('./psle-store');
+const { createScanReader } = require('./diagnostic-rapid');
 const { createDiagnosticTestService } = require('./diagnostic-test');
 const { createDiagnosticTestStore } = require('./diagnostic-test-store');
 // The centre's OpenAI key, the existing Firebase secret the homework helper and the
@@ -99,6 +100,7 @@ const psle = createPsleService({
 // way Study Buddy does, and the report goes by topic and learning objective (see
 // diagnostic-test.js).
 const diagnosticTests = createDiagnosticTestService({
+  scanReader: createScanReader({ apiKey: () => openaiKey.value(), geminiKey: () => geminiKey.value() }),
   store: createDiagnosticTestStore(getFirestore(), Timestamp, { uidForEmail: async email => (await getAuth().getUserByEmail(email)).uid,
     bucket: getStorage().bucket('mathgen--app.firebasestorage.app') }),
   http: createHttp(report), hashIp: hash, verifyIdToken: token => getAuth().verifyIdToken(token), report,

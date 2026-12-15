@@ -4,6 +4,10 @@
     "codebase": "polymath-shop",
     "runtime": "nodejs22",
     "ignore": ["node_modules", ".git", "*-debug.log", "test", ".env*", ".secret*"],
-    "predeploy": ["npm --prefix \"$RESOURCE_DIR\" test"]
+    "predeploy": [
+      "cp \"$RESOURCE_DIR/../../rapid-import/functions/ai-routing.js\" \"$RESOURCE_DIR/rapid-ai-routing.mjs\"",
+      "cp \"$RESOURCE_DIR/../../test/scan-review.js\" \"$RESOURCE_DIR/scan-review.js\"",
+      "npm --prefix \"$RESOURCE_DIR\" test"
+    ]
   }]
 }

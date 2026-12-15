@@ -519,6 +519,89 @@
   .rapid-note { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: #FFF8E1; border: 1.5px solid #FFE082; border-radius: 12px; padding: 10px 14px; margin-top: 10px; font-size: 14px; }
   .rapid-line { background: var(--bg); border-radius: 10px; padding: 8px 12px; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   @media print { .rapid-chip, .rapid-note, .rapid-line { display: none !important; } }
+  .scan-actions > section { min-width: 0; overflow-wrap: anywhere; }
+  .scan-actions .student-link { margin: 12px 0; }
+  .scan-actions .student-link select { max-width: 100%; }
+  .scan-actions .btn { white-space: normal; height: auto; }
+  .scan-actions > section:focus { outline: 3px solid var(--deep); }
+  /* Printed scan reports start with one independent A4 page. */
+  .scan-cover { border: 1px solid #d7e4e4; line-height: 1.4; overflow-wrap: anywhere; color: #17343b; }
+  .scan-brand, .scan-who, .scan-section-head { display: flex; justify-content: space-between; gap: 8px 16px; align-items: center; flex-wrap: wrap; }
+  .scan-brand { border-bottom: 2px solid var(--deep); padding-bottom: 12px; color: var(--deep); font-weight: 750; }
+  .scan-brand span, .scan-caption, .scan-stats dt { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 700; }
+  .scan-who { margin: 20px 0 16px; }
+  .scan-who h1 { margin: 3px 0 0; }
+  .scan-who > span { color: var(--subject-ink); background: var(--subject); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
+  .scan-caption, .scan-stats dt { color: #426168; }
+  .scan-stats { display: grid; grid-template-columns: 1.2fr 1fr 1fr; padding: 15px 0; background: #eaf5f5; border-radius: 12px; }
+  .scan-stats > div { padding: 0 16px; }
+  .scan-stats > div + div { border-left: 1px solid #b7d5d5; }
+  .scan-stats dd { margin-top: 3px; font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .scan-stats small { color: var(--deep); font-size: .85em; white-space: nowrap; }
+  .scan-flags { color: #80460a; margin-top: 8px; font-size: 14px; }
+  .scan-section { margin-top: 24px; }
+  .scan-section-head { margin-bottom: 10px; }
+  .scan-section h2 { font-size: 19px; margin: 0; }
+  .scan-section-head > span { font-size: 14px; font-weight: 650; color: #426168; }
+  .scan-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 15px; }
+  .scan-columns > div { background: #f1f8f5; border-top: 3px solid #25835c; padding: 12px 16px 16px; border-radius: 5px 5px 10px 10px; }
+  .scan-columns > div + div { background: #fff7ee; border-color: #ca7620; }
+  .scan-columns h3 { color: #116144; font-size: 16px; }
+  .scan-columns > div + div h3 { color: #8c4608; }
+  .scan-columns ul { list-style: none; }
+  .scan-columns li + li { margin-top: 10px; }
+  .scan-columns li div { font-weight: 700; }
+  .scan-columns li span { color: #486369; font-weight: 600; }
+  .scan-concepts ul { list-style: none; }
+  .scan-concepts li, .scan-concept-detail { font-size: 15px; background: #f0f6fa; border-left: 3px solid #3d7192; padding: 9px 12px; }
+  .scan-concepts li + li, .scan-concept-detail { margin-top: 6px; }
+  .scan-concepts li span, .scan-concept-detail > div { color: #255575; font-weight: 700; margin-right: 6px; }
+  .scan-cover footer { font-size: 13px; color: #486369; border-top: 1px solid #d7e4e4; margin-top: 22px; padding-top: 12px; }
+  @media screen and (max-width: 680px) {
+    .scan-cover { padding: 16px; }
+    .scan-brand { font-size: 14px; }
+    .scan-who h1 { font-size: 25px; }
+    .scan-who > span { padding: 4px 8px; font-size: 14px; }
+    .scan-stats { grid-template-columns: 1fr 1fr; row-gap: 10px; }
+    .scan-stats > div { padding: 0 10px; }
+    .scan-stats > div:first-child { grid-column: span 2; }
+    .scan-stats > div:nth-child(2) { border: none; }
+    .scan-stats dd { font-size: 17px; }
+    .scan-stats dt { letter-spacing: .03em; font-size: 11px; }
+    .scan-columns { grid-template-columns: 1fr; gap: 8px; }
+    .scan-section h2 { font-size: 17px; }
+    .scan-section-head { gap: 4px; }
+  }
+  @media print {
+    body:has(.scan-cover) .polymath-header, .scan-report .qr .key, .scan-report .ink-shots { display: none; }
+    #report.scan-report > * { animation: none; }
+    .scan-report .scan-cover {
+      page-break-after: always; break-after: page; break-inside: avoid;
+      border: 0; padding: 0; margin: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    }
+    .scan-brand { padding-bottom: 3mm; }
+    .scan-who { margin: 5mm 0; }
+    .scan-who h1 { font-size: 21pt; }
+    .scan-stats { padding: 3mm 0; }
+    .scan-stats dd { font-size: 13pt; }
+    .scan-section { margin-top: 6mm; }
+    .scan-section-head { margin-bottom: 2mm; }
+    .scan-section h2 { font-size: 13pt; }
+    .scan-section-head > span, .scan-flags { font-size: 10pt; }
+    .scan-columns { font-size: 10.5pt; line-height: 1.32; gap: 3mm; }
+    .scan-columns > div { padding: 3mm; }
+    .scan-columns h3 { font-size: 11.5pt; }
+    .scan-columns li + li { margin-top: 2mm; }
+    .scan-cover footer { margin-top: 5mm; padding-top: 3mm; font-size: 9pt; }
+    .scan-cover:has(.scan-concepts) .scan-who { margin: 3mm 0; }
+    .scan-cover:has(.scan-concepts) .scan-section { margin-top: 4mm; }
+    .scan-cover:has(.scan-concepts) .scan-columns { font-size: 9.5pt; line-height: 1.25; }
+    .scan-cover:has(.scan-concepts) .scan-columns > div { padding: 2mm; }
+    .scan-concepts li { font-size: 10pt; line-height: 1.25; padding: 1.5mm 2mm; }
+    .scan-concepts li + li { margin-top: 1mm; }
+    .scan-concepts + footer { margin-top: 3mm; padding-top: 2mm; }
+    .scan-report table.marks td.num { white-space: normal; }
+  }
 </style>
 </head>
 <body>
@@ -538,6 +621,7 @@
 <script src="../worksheet-cover.js?v=test-1.1.0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
-<script src="test-app.js?v=1.4.0"></script>
+<script src="scan-review.js?v=1.7.0"></script>
+<script src="test-app.js?v=1.7.0"></script>
 </body>
 </html>

@@ -167,10 +167,10 @@ function fakeAi({ failOn = null } = {}) {
   };
 }
 
-function harness({ store = fakeStore(), ai = fakeAi() } = {}) {
+function harness({ store = fakeStore(), ai = fakeAi(), scanReader } = {}) {
   let clock = NOW, seq = 0, keys = 0;
   const logs = [];
-  const service = D.createDiagnosticTestService({ store, http: createHttp(c => logs.push(c)), hashIp: hash, ai, verifyIdToken,
+  const service = D.createDiagnosticTestService({ store, http: createHttp(c => logs.push(c)), hashIp: hash, ai, scanReader, verifyIdToken,
     now: () => clock, random: max => (seq++ * 7 + 3) % max, randomKey: () => ('r' + (keys++)).padEnd(22, 'K'), report: c => logs.push(c) });
   const response = () => ({ headers: {}, statusCode: 200,
     set(k, v) { this.headers[k.toLowerCase()] = v; return this; }, status(c) { this.statusCode = c; return this; },
@@ -1220,4 +1220,148 @@ test('⚡ scanned questions rebuilt by Rapid add take the app look; marks and th
   const pick = D.pickRebuilt([{ where: 'vetting', id: 'a', data: { fromTest: { n: 3, at: 5 } } }, { where: 'vetting', id: 'b', data: { fromTest: { n: 3, at: 9 } } }, { where: 'vetting', id: 'c', data: { fromTest: { n: 'x' } } }]);
   assert.deepEqual([...pick.keys()], [3]);
   assert.equal(pick.get(3).id, 'b', 'the newest');
+});
+
+const { createScanReader, scanReview } = require('../diagnostic-rapid');
+test('Rapid Add Plus reads a Science scan once, emails a private review and files only this student’s mistakes', async () => {
+  const questions = [
+    { label: 'Q1', topic: 'Heat', text: 'Which conducts heat better?', options: ['Steel', 'Wood'], choice: 1 },
+    { label: 'Q2', topic: 'Light', text: 'Which is opaque?', options: ['Glass', 'Wood'], choice: 1 },
+    { label: '3(a)', topic: 'Heat', text: 'Compare A (42 °C) with B (25 °C). Quote readings.', answer: 'A was hotter.' },
+    { label: '3(b)', topic: 'Heat', text: 'Name the material.' },
+    { label: 'Q4', topic: 'Light', text: 'Explain the shape of the shadow.' }
+  ];
+  const reads = [];
+  const scanReader = createScanReader({ apiKey: () => 'stub', fetchImpl: async (_, opts) => {
+    const body = JSON.parse(opts.body);
+    reads.push(body);
+    const data = { kind: 'questions', subject: 'science', questions };
+    return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(data) } }] }) };
+  } });
+  const ai = fakeAi();
+  const ask = ai.ask;
+  ai.ask = async (prompt, options) => {
+    if (options.system !== D.SCAN_ANY_SYSTEM) return ask(prompt, options);
+    const label = /question (\S+) on scanned/.exec(prompt)[1];
+    const techniques = [
+      { skill: 'comparison', type: 'strength', note: 'You correctly identified A as hotter than B.' },
+      { skill: 'evidence', type: 'improve', note: 'Quote 42 °C for A and 25 °C for B.' },
+      { skill: 'evidence', type: 'improve', note: 'duplicate' },
+      { skill: 'invented', type: 'strength', note: 'invalid' },
+      { skill: 'specificity', type: 'improve', note: 'Specify that it was the water in A.' }
+    ];
+    const answers = {
+      Q1: { score: 2, choice: 1, answer: 'Option 1' },
+      Q2: { score: 0, choice: 1, answer: 'Option 2', concept: 'Wood is opaque because it does not allow light to pass through.' },
+      '3(a)': { score: 1, read: 'A was hotter.', answer: 'A at 42 °C was hotter than B at 25 °C.' },
+      '3(b)': { score: 0, verdict: 'blank' }, Q4: { found: false }
+    };
+    return { mistake: 'staff-only', techniques, concept: label === '3(a)' ? '' : 'unsupported', ...answers[label] };
+  };
+  const h = harness({ scanReader, ai });
+  async function pupil(name) {
+    const { student, pin } = (await h.admin({ action: 'studentCreate', name, level: 'P5', parentEmail: 'mum@example.test' })).body;
+    const login = await h.call({ action: 'login', id: student.id, pin });
+    return { id: student.id, session: login.body.session };
+  }
+  const mei = await pupil('Mei Tan'), ben = await pupil('Ben Lee');
+  const { code } = (await h.admin({ action: 'scanNew', subject: 'auto', studentId: mei.id })).body.test;
+  await h.admin({ action: 'scanPage', code, page: 1, image: 'UEFHRTE=' });
+  const read = await h.admin({ action: 'scanRead', code, page: 1 });
+  assert.equal(read.body.test.count, 5);
+  assert.equal(reads.length, 1);
+  assert.equal(reads[0].model, 'gpt-6.3-astra');
+  assert.equal(reads[0].reasoning_effort, 'medium');
+  assert.match(reads[0].messages[0].content[1].image_url.url, /UEFHRTE=/);
+  assert.equal((await h.admin({ action: 'scanMark', code, ns: [1, 2, 3, 4, 5] })).statusCode, 200);
+  const { report, test: t } = (await h.admin({ action: 'scanFinish', code })).body;
+  assert.deepEqual(t.scanEngines, ['gpt-6.3-astra']);
+  assert.equal(report.student.name, 'Mei Tan');
+  assert.equal(report.numbers.got, 3);
+  assert.equal(report.numbers.total, 8);
+  assert.equal(report.questions[0].result.techniques, undefined);
+  assert.deepEqual(report.questions[2].result.techniques.map(x => x.skill), ['comparison', 'evidence', 'specificity']);
+  assert.deepEqual(report.questions[3].result.techniques, []);
+  assert.deepEqual(report.questions[4].result.techniques, []);
+  const cover = scanReview('science', report.questions);
+  assert.deepEqual([cover.done, cover.pending, cover.count], [3, 1, 5]);
+  assert.match(cover.sections[0].summary, /2 of 2 done · 2 \/ 4/);
+  assert.match(cover.sections[1].summary, /1 of 3 done · 1 \/ 4/);
+  assert.equal(cover.sections[1].columns[0].rows[0].ref, 'Q3(a)');
+  assert.deepEqual(cover.concepts.map(c => c.ref), ['Q2']);
+  assert.ok(!JSON.stringify(cover).includes('staff-only'));
+  assert.equal((await h.admin({ action: 'email', code, to: 'bad' })).statusCode, 400);
+  const emailed = await h.admin({ action: 'email', code, to: 'mum@example.test' });
+  assert.equal(emailed.body.test.emailedTo, 'mum@example.test');
+  const mail = [...h.store.mail.values()].find(m => m.to.includes('mum@example.test')).message;
+  for (const version of [mail.html, mail.text]) {
+    for (const word of ['Mei Tan', '3 of 5', 'MCQ', 'OEQ', 'Comparing', 'Quoting evidence', 'Being specific', '42 °C', 'practice=1', '?r=']) assert.ok(version.includes(word), word);
+    assert.match(version, /Concepts to revisit/);
+    assert.match(version, /Q2 · MCQ — Wood is opaque/);
+    assert.doesNotMatch(version, /staff-only|duplicate|invented|unsupported/);
+  }
+  const home = async auth => (await h.call({ action: 'home', ...auth })).body;
+  assert.deepEqual((await home(mei)).mistakes.map(m => m.n), [2, 3, 4]);
+  assert.equal((await home(ben)).mistakes.length, 0);
+  const key = D.mistakeKey(code, 2);
+  assert.equal((await h.call({ action: 'redo', ...ben, key, choice: 2 })).statusCode, 404);
+  assert.equal((await h.call({ action: 'redo', ...mei, key, choice: 2 })).body.status, 'fixed');
+  const again = await h.admin({ action: 'scanFinish', code });
+  assert.equal(again.statusCode, 200);
+  assert.equal((await home(mei)).mistakes.length, 3);
+  const fixed = await h.admin({ action: 'setMark', code, n: 3, score: 2, feedback: 'Both readings were correct.' });
+  assert.equal(fixed.body.report.questions[2].result.techniques, undefined);
+  assert.deepEqual((await home(mei)).mistakes.map(m => m.n).sort(), [2, 4]);
+  const edit = await h.admin({ action: 'setMark', code, n: 2, score: 0, concept: 'Clear glass lets light pass through it.' });
+  assert.equal(edit.body.report.questions[1].result.concept, 'Clear glass lets light pass through it.');
+  const upgrade = await h.admin({ action: 'setMark', code, n: 2, score: 2, concept: 'old explanation' });
+  assert.equal(scanReview('science', upgrade.body.report.questions).concepts.length, 0);
+  assert.match(upgrade.body.report.summary, /6 out of 8/);
+  assert.equal(reads.length, 1);
+});
+
+test('Rapid Add Plus reports the actual backup engine after an incomplete page', async () => {
+  const read = createScanReader({ apiKey: () => 'stub', geminiKey: () => 'stub', fetchImpl: async url => {
+    if (url.includes('openai.com')) return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: '{}' } }] }) };
+    return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"kind":"cover","questions":[]}' }] } }] }) };
+  } });
+  const result = await read('test prompt', 'QUJD');
+  assert.equal(result.rapidPlus.engine, 'gemini');
+  assert.notEqual(result.rapidPlus.model, result.rapidPlus.asked);
+});
+
+test('scanned worksheet and upload ask for technique evidence only on Science OEQs', () => {
+  const item = D.scanItem({ label: 'Q5', kind: 'open', text: 'Compare A and B.', topic: 'Heat', marks: 2 }, 1, 0, 'science', 'P5');
+  for (const prompt of [D.scanPrompt(item, 1, 'science', [], 1), D.scanAnyPrompt(item, 'science', [])]) {
+    assert.match(prompt, /comparison\|specificity\|evidence\|reasoning\|focus/);
+    assert.match(prompt, /feathers trap air/);
+    assert.match(prompt, /uneven expansion/);
+  }
+  assert.doesNotMatch(D.scanAnyPrompt(item, 'math', []), /"techniques"|"concept"/);
+  const mcq = { ...item, kind: 'mcq', view: { ...item.view, options: ['A', 'B'] } };
+  assert.doesNotMatch(D.scanPrompt(mcq, 1, 'science', [], 1), /"techniques"/);
+  assert.match(D.scanPrompt(mcq, 1, 'science', [], 1), /"concept"/);
+  const pending = scanReview('science', [{ ...item, result: { score: null, verdict: 'unmarked' } }]);
+  assert.equal(pending.done, 0);
+  assert.match(pending.sections[0].summary, /Not assessed/);
+  assert.match(pending.sections[1].summary, /Pending/);
+  const old = scanReview('science', [{ ...item, result: { score: 1, outOf: 2, verdict: 'partial' } }]);
+  assert.match(old.sections[1].columns[1].rows[0].title, /Practise comparing/);
+});
+
+test('Science reports retain each missing link and exclude blanks, correct answers, Maths and staff notes', () => {
+  const questions = [
+    { label: '29(a)', kind: 'open', topic: 'Heat', result: { score: 1, outOf: 2, verdict: 'partial',
+      read: 'Feathers trap air.', concept: 'You missed why trapped air helps. Air is a poor conductor of heat, so less heat escapes.', mistake: 'private' } },
+    { label: '30', kind: 'open', topic: 'Heat', result: { score: 0, outOf: 2, verdict: 'wrong',
+      concept: 'Uneven expansion makes the heated strip bend towards the metal that expands less.' } },
+    ...['correct', 'blank', 'unmarked'].map(verdict => ({ kind: 'open', topic: 'Heat', result: {
+      score: verdict === 'correct' ? 2 : verdict === 'blank' ? 0 : null, outOf: 2, verdict, concept: 'unsupported' } }))
+  ];
+  const review = scanReview('science', questions);
+  assert.deepEqual(review.concepts.map(c => c.ref), ['Q30', 'Q29(a)']);
+  assert.match(review.concepts[0].note, /Uneven expansion/);
+  assert.match(review.concepts[1].note, /Air is a poor conductor of heat/);
+  assert.doesNotMatch(JSON.stringify(review), /private|unsupported/);
+  assert.deepEqual(scanReview('math', questions).concepts, []);
 });
