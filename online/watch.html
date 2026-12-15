@@ -292,8 +292,10 @@
     .spinner, .wait-ring { animation-duration: 2s; }
   }
 </style>
+<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.0.0">
+<link rel="stylesheet" href="../assets/branding/learning.css?v=1.0.0">
 </head>
-<body>
+<body class="pl-watch-page">
 <header class="top">
   <a class="back" id="backLink" href="./" aria-label="Back to Polymath Online">← <span class="back-word">Polymath Online</span></a>
   <div class="head-text">
@@ -310,7 +312,7 @@
 
 <section id="scrSignIn" class="center" hidden>
   <div class="card">
-    <div class="big" aria-hidden="true">🎬</div>
+    <div class="big" aria-hidden="true"><span class="pl-icon pl-videos" aria-hidden="true"></span></div>
     <h2>Sign in to watch</h2>
     <p>Use the same Google account as Polymath Online.</p>
     <button class="btn btn-primary" type="button" id="signInBtn">Sign in with Google</button>
@@ -319,7 +321,7 @@
 
 <section id="scrMessage" class="center" hidden>
   <div class="card">
-    <div class="big" id="msgIcon" aria-hidden="true">🎬</div>
+    <div class="big" id="msgIcon" aria-hidden="true"><span class="pl-icon pl-videos" aria-hidden="true"></span></div>
     <h2 id="msgTitle"></h2>
     <p id="msgText"></p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
@@ -344,16 +346,16 @@
         <span class="page-label" id="pageLabel"></span>
         <video id="media" playsinline preload="metadata"></video>
         <span class="now-mark" id="nowMark" hidden></span>
-        <span class="voice-badge" id="voiceBadge" hidden>🎙 Voice lesson</span>
+        <span class="voice-badge" id="voiceBadge" hidden><span class="pl-icon pl-mic" aria-hidden="true"></span> Voice lesson</span>
         <button type="button" class="follow-btn" id="followBtn" hidden>↺ Follow the teacher</button>
         <div class="wait-ring" aria-hidden="true"></div>
-        <button type="button" class="big-play" id="bigPlay" aria-label="Play">▶</button>
+        <button type="button" class="big-play" id="bigPlay" aria-label="Play"><span class="pl-icon pl-play" aria-hidden="true"></span></button>
         <div class="up-next" id="upNext" hidden role="dialog" aria-label="Up next">
           <p class="up-kicker">Up next</p>
           <p class="up-title" id="upTitle"></p>
           <div class="up-count" id="upCount" aria-live="polite">4</div>
           <div class="up-btns">
-            <button type="button" class="btn btn-primary" id="upNow">▶ Play now</button>
+            <button type="button" class="btn btn-primary" id="upNow"><span class="pl-icon pl-play" aria-hidden="true"></span> Play now</button>
             <button type="button" class="btn" id="upStay">Stay here</button>
           </div>
         </div>
@@ -370,11 +372,11 @@
         <div class="page-row" id="pageRow" aria-label="Pages in this lesson"></div>
         <div class="bar-legend"><span class="lg-q">Question</span><span class="lg-p">Page</span></div>
         <div class="ctl-row">
-          <button type="button" class="ctl-btn" id="prevBtn" aria-label="Previous lesson" title="Previous lesson">⏮</button>
+          <button type="button" class="ctl-btn" id="prevBtn" aria-label="Previous lesson" title="Previous lesson"><span class="pl-icon pl-prev" aria-hidden="true"></span></button>
           <button type="button" class="ctl-btn hide-phone" id="backBtn" aria-label="Back 10 seconds" title="Back 10 seconds">↺ 10</button>
-          <button type="button" class="ctl-btn play" id="playBtn" aria-label="Play">▶</button>
+          <button type="button" class="ctl-btn play" id="playBtn" aria-label="Play"><span class="pl-icon pl-play" aria-hidden="true"></span></button>
           <button type="button" class="ctl-btn hide-phone" id="fwdBtn" aria-label="Forward 10 seconds" title="Forward 10 seconds">10 ↻</button>
-          <button type="button" class="ctl-btn" id="nextBtn" aria-label="Next lesson" title="Next lesson">⏭</button>
+          <button type="button" class="ctl-btn" id="nextBtn" aria-label="Next lesson" title="Next lesson"><span class="pl-icon pl-next" aria-hidden="true"></span></button>
           <span class="time" id="time">0:00 / 0:00</span>
           <span class="spacer"></span>
           <select class="ctl-btn" id="speed" aria-label="Playback speed" title="Speed">
@@ -386,8 +388,8 @@
             <option value="2">2×</option>
           </select>
           <button type="button" class="ctl-btn" id="ccBtn" aria-pressed="true" title="Captions" hidden>CC</button>
-          <button type="button" class="ctl-btn" id="swapBtn" title="Swap the camera and the worksheet" aria-label="Swap the camera and the worksheet" hidden>⇄</button>
-          <button type="button" class="ctl-btn" id="fullBtn" title="Full screen" aria-label="Full screen">⛶</button>
+          <button type="button" class="ctl-btn" id="swapBtn" title="Swap the camera and the worksheet" aria-label="Swap the camera and the worksheet" hidden><span class="pl-icon pl-swap" aria-hidden="true"></span></button>
+          <button type="button" class="ctl-btn" id="fullBtn" title="Full screen" aria-label="Full screen"><span class="pl-icon pl-full" aria-hidden="true"></span></button>
         </div>
         <p class="mark-note" id="markNote"></p>
       </div>
@@ -398,7 +400,7 @@
       <p id="nowNote"></p>
     </div>
     <section class="sum-box" id="sumBox" aria-label="Lesson summary" hidden>
-      <div class="sum-head"><h3>📝 Lesson summary</h3><span>by AI · tap a time to watch that part</span></div>
+      <div class="sum-head"><h3><span class="pl-icon pl-summary" aria-hidden="true"></span> Lesson summary</h3><span>by AI · tap a time to watch that part</span></div>
       <p class="sum-overview" id="sumOverview"></p>
       <ol class="sum-points" id="sumPoints"></ol>
       <div class="sum-take" id="sumTake" hidden></div>
@@ -427,8 +429,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="lesson-clock.js?v=1.27.0"></script>
-<script src="portal-core.js?v=1.27.0"></script>
+<script src="portal-core.js?v=1.30.0"></script>
 <script src="watch-core.js?v=1.6.0"></script>
-<script src="watch.js?v=1.6.0"></script>
+<script src="watch.js?v=1.7.0"></script>
 </body>
 </html>

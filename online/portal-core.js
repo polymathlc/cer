@@ -1491,6 +1491,48 @@
     });
   }
 
+  // Week boundaries come from the exact calendar keys used by the lesson
+  // player. Use UTC calendar arithmetic so a clock change cannot shift a date.
+  function videoWeek(key) {
+    if (!VP_DAY_RE.test(key)) return null;
+    var d = new Date(key + 'T00:00:00Z');
+    if (!isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== key) return null;
+    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+    var end = new Date(d.getTime() + 6 * 86400000);
+    var crossesYear = d.getUTCFullYear() !== end.getUTCFullYear();
+    var label = String(d.getUTCDate()) + (d.getUTCMonth() === end.getUTCMonth() ? '' : ' ' + MONTHS[d.getUTCMonth()]) +
+      (crossesYear ? ' ' + d.getUTCFullYear() : '') + '–' + end.getUTCDate() + ' ' + MONTHS[end.getUTCMonth()] + ' ' + end.getUTCFullYear();
+    return { key: d.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10), label: label };
+  }
+  // Start with released, unarchived videoRows. Never query all recordings
+  // to build the filter. "All weeks" also keeps legacy undated recordings.
+  function videoWeekView(rows, selected) {
+    var byWeek = Object.create(null);
+    rows.forEach(function (row) {
+      row.days.forEach(function (day) {
+        var week = videoWeek(day.key);
+        if (week) byWeek[week.key] = week;
+      });
+    });
+    var weeks = Object.keys(byWeek).sort().reverse().map(function (k) { return byWeek[k]; });
+    var chosen = byWeek[selected];
+    if (!chosen || weeks.length < 2) return { weeks: weeks, key: '', rows: rows };
+    var shown = [];
+    rows.forEach(function (row) {
+      var days = row.days.filter(function (day) { return day.key >= chosen.key && day.key <= chosen.end; });
+      if (!days.length) return;
+      var ids = new Set();
+      days.forEach(function (day) { day.ids.forEach(function (id) { ids.add(id); }); });
+      var recordings = row.recordings.filter(function (rec) { return ids.has(rec.id); });
+      shown.push(Object.assign({}, row, {
+        days: days, recordings: recordings, count: recordings.length,
+        seconds: recordings.reduce(function (n, rec) { return n + rec.duration; }, 0),
+        startDay: days[days.length - 1].key
+      }));
+    });
+    return { weeks: weeks, key: chosen.key, rows: shown };
+  }
+
   /* ---- 🤖 The AI's question timestamps (portal v1.26.0) ----
      The hourly "Polymath Online video timestamps" run
      (tools/online-video-marks.mjs) watches every lesson video, listens to the
@@ -2240,6 +2282,7 @@
     archivedDaysOf: archivedDaysOf, isDayArchived: isDayArchived, archivedCount: archivedCount, archiveUpdate: archiveUpdate,
     visibleRecordings: visibleRecordings, visibleAnswerKeys: visibleAnswerKeys, archivedItems: archivedItems,
     STUDENT_TABS: STUDENT_TABS, studentTab: studentTab, worksheetRows: worksheetRows, answerKeyRows: answerKeyRows, videoRows: videoRows,
+    videoWeek: videoWeek, videoWeekView: videoWeekView,
     aiJumpsOf: aiJumpsOf, videoJumps: videoJumps, summaryOf: summaryOf, summaryRows: summaryRows,
     lessonRecordings: lessonRecordings, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
     SENDER_EMAIL: SENDER_EMAIL, SENDER_NAME: SENDER_NAME, portalMail: portalMail,

@@ -85,8 +85,8 @@ const student = { uid: 'stu', email: 'mei@example.com', displayName: 'Mei Lim' }
 const stranger = { uid: 'nobody', email: 'nobody@example.com', displayName: 'Nobody' };
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-async function open({ user, query, width = 1280, height = 900 }) {
-  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+async function open({ user, query, width = 1280, height = 900, seed = docs, hasTouch = false }) {
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', hasTouch });
   const page = await context.newPage();
   const errors = [];
   const fetched = [];
@@ -111,7 +111,7 @@ async function open({ user, query, width = 1280, height = 900 }) {
     return r.fulfill({ contentType: 'audio/wav', body: media, headers: { 'access-control-allow-origin': '*', 'accept-ranges': 'bytes' } });
   });
   await page.route(/evil\.example/, (r) => { fetched.push(r.request().url()); r.abort(); });
-  await page.addInitScript(({ user, docs }) => { window.__initialUser = user; window.__initialDocs = docs; }, { user, docs });
+  await page.addInitScript(({ user, docs }) => { window.__initialUser = user; window.__initialDocs = docs; }, { user, docs: seed });
   await page.goto(pageUrl + query);
   return { page, context, errors, fetched };
 }
@@ -136,6 +136,10 @@ async function open({ user, query, width = 1280, height = 900 }) {
   check('student: every lesson is listed, oldest first, foreign files left out', lessons.length === 3, JSON.stringify(lessons));
   const days = await page.$$eval('#lessonList .day-head', (els) => els.map((e) => e.textContent));
   check('student: the lessons are grouped by class day in the order they were taught', /Mon 2 Nov/.test(days[0]) && /Mon 9 Nov/.test(days[1]), JSON.stringify(days));
+  const dayButtons = page.locator('#lessonList button.lesson-day');
+  const currentDay = page.locator('#lessonList .lesson-day[aria-current="date"]');
+  check('student: each date points to its first part, with only the playing day marked',
+    (await dayButtons.evaluateAll(els => els.map(b => b.dataset.i))).join() === '0,1' && await currentDay.getAttribute('data-i') === '0');
   check('student: it starts on the first lesson taught', await page.evaluate(() => window.__watch.state.index === 0 && window.__watch.state.lessons[0].id === 'rec-one'));
   await page.waitForFunction(() => document.querySelectorAll('#qRow .qmark').length === 3, null, { timeout: 8000 });
   const chips = await page.$$eval('#qRow .qmark', (els) => els.map((e) => e.textContent));
@@ -221,6 +225,7 @@ async function open({ user, query, width = 1280, height = 900 }) {
   await page.screenshot({ path: path.join(shots, '11c-watch-summary.png'), fullPage: true });
   check('student: the last lesson has no Next', await page.locator('#nextBtn').isDisabled());
   check('student: the address names the lesson, to share or come back to', /rec=rec-three/.test(await page.evaluate(() => location.search)));
+  check('student: part two still highlights the same date', await currentDay.getAttribute('data-i') === '1');
   // Keys: Space pauses, [ ] move between questions.
   await page.click('#prevBtn');
   await page.waitForFunction(() => window.__watch.state.index === 1, null, { timeout: 5000 });
@@ -229,6 +234,15 @@ async function open({ user, query, width = 1280, height = 900 }) {
   await page.keyboard.press(']');
   await page.waitForFunction(() => Math.abs(document.getElementById('media').currentTime - 2) < 1.2, null, { timeout: 5000 });
   check('student: ] jumps to the next question', true);
+  await dayButtons.first().press('Space');
+  await page.waitForSelector('.lesson-day[data-i="0"][aria-current="date"]');
+  check('student: Space on a day plays that date and keeps keyboard focus on it',
+    await currentDay.evaluate(b => b === document.activeElement) && /rec=rec-one/.test(page.url()) &&
+    (await page.locator('#qRow .qmark').allTextContents()).join() === 'Q1,Q2,Q3');
+  await dayButtons.last().press('Enter');
+  await page.waitForSelector('.lesson-day[data-i="1"][aria-current="date"]');
+  check('student: Enter on the next date starts its first part with the right questions',
+    /rec=rec-two/.test(page.url()) && (await page.locator('#qRow .qmark').allTextContents()).join() === 'Q4,Q5');
   check('student: no foreign file was ever fetched', !fetched.some((u) => /evil\.example/.test(u)));
   check('student: no script errors', errors.length === 0, errors.join(' | '));
   await page.screenshot({ path: path.join(shots, '12-watch-camera-lesson.png') });
@@ -245,6 +259,33 @@ async function open({ user, query, width = 1280, height = 900 }) {
   await page.waitForFunction(() => window.__watch && window.__watch.state.index === 1, null, { timeout: 8000 });
   await page.waitForFunction(() => document.getElementById('media').currentTime >= 11, null, { timeout: 8000 });
   check('return visit: it picks up the lesson and the moment this device left off', true);
+  await page.goto(pageUrl + '?ws=ws-b&day=2026-11-02');
+  await page.waitForSelector('.lesson-day[aria-current="date"]');
+  check('return visit: a day link takes precedence over saved progress', /rec=rec-one/.test(page.url()));
+  await context.close();
+}
+
+/* ---- A shared date observes the receiving class's archive ---- */
+{
+  const shared = {
+    ...docs,
+    'onlineCourses/k6': { ...docs['onlineCourses/k6'], shareFrom: 'source', archivedDays: ['ws-a|2026-11-02'] },
+    'onlineCourses/source': { ...docs['onlineCourses/k6'], worksheetIds: ['from'], currentIndex: 0, releasedThrough: 0 },
+    'pdfAnnotator/from': { ...docs['pdfAnnotator/ws-b'], annotations: JSON.stringify(ann.concat({
+      id: 'legacy', type: 'video', url: file('lesson-legacy.webm'), lessonRecording: { version: 1, video: true, duration: 30000 }
+    })) }
+  };
+  const { page, context, errors, fetched } = await open({ user: student, seed: shared, query: '?ws=ws-a&day=2026-11-09&c=k6&src=from' });
+  await page.waitForSelector('#scrPlayer:not([hidden])');
+  check('shared date: visible parts and undated recordings stay, the archived date is absent',
+    (await page.evaluate(() => window.__watch.state.lessons.map(l => l.id))).join() === 'rec-two,rec-three,legacy' &&
+    (await page.locator('.lesson-day').count()) === 2 && /rec=rec-two/.test(page.url()));
+  await page.getByRole('button', { name: /Undated/ }).click();
+  const params = new URL(page.url()).searchParams;
+  check('shared date: undated recordings play without losing the class or shared worksheet',
+    params.get('rec') === 'legacy' && params.get('c') === 'k6' && params.get('ws') === 'ws-a' && params.get('src') === 'from');
+  check('shared date: no archived media or marks fetched and no script errors',
+    !fetched.some(u => u.includes('lesson-one')) && !errors.length, errors.join(' | '));
   await context.close();
 }
 
@@ -276,7 +317,7 @@ async function open({ user, query, width = 1280, height = 900 }) {
 
 /* ---- A phone ---- */
 {
-  const { page, context, errors } = await open({ user: student, query: '?ws=ws-b&day=' + (() => { const d = new Date(mon9); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(), width: 390, height: 844 });
+  const { page, context, errors } = await open({ user: student, query: '?ws=ws-b&day=2026-11-09', width: 390, height: 844, hasTouch: true });
   await page.waitForSelector('#scrPlayer:not([hidden])', { timeout: 10000 });
   check('phone: a class day link starts at that day\'s first lesson', await page.evaluate(() => window.__watch.state.index === 1));
   await page.waitForFunction(() => document.querySelectorAll('#qRow .qmark').length === 2, null, { timeout: 8000 });
@@ -284,6 +325,13 @@ async function open({ user, query, width = 1280, height = 900 }) {
   check('phone: nothing scrolls sideways', overflow <= 0, String(overflow));
   check('phone: the controls fit', await page.evaluate(() => { const r = document.querySelector('.ctl-row').getBoundingClientRect(); return r.right <= window.innerWidth + 1; }));
   await page.screenshot({ path: path.join(shots, '13-watch-phone.png'), fullPage: true });
+  await page.locator('.lesson-day').first().tap();
+  await page.waitForFunction(() => {
+    const stage = document.querySelector('#stage').getBoundingClientRect();
+    return stage.top >= -1 && stage.top < innerHeight / 2 && document.querySelectorAll('#qRow .qmark').length === 3;
+  }, null, { timeout: 5000 });
+  check('phone: tapping another date brings its player and questions back into view',
+    /rec=rec-one/.test(page.url()) && await page.getAttribute('.lesson-day[aria-current="date"]', 'data-i') === '0');
   check('phone: no script errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.6.0';  // v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
+  var APP_VERSION = 'v1.7.0';  // Tap a lesson date to start at its first part. v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
   var W = window.PolymathWatchCore;
   var Core = window.PolymathOnlineCore;
 
@@ -81,9 +81,13 @@
   function setScreen(name) {
     ['scrLoading', 'scrSignIn', 'scrMessage', 'scrPlayer'].forEach(function (id) { show(id, id === name); });
   }
+  // Names are fixed in the UI. Never insert a worksheet name or a lesson's text as markup.
+  function symbol(name) {
+    return '<span aria-hidden="true" class="pl-icon pl-' + name + '"></span>';
+  }
   function message(icon, title, text, opts) {
     opts = opts || {};
-    $('msgIcon').textContent = icon;
+    $('msgIcon').innerHTML = symbol(icon);
     $('msgTitle').textContent = title;
     $('msgText').textContent = text;
     show('msgRetry', !!opts.retry);
@@ -106,7 +110,7 @@
   $('msgRetry').addEventListener('click', function () { location.reload(); });
 
   if (!query.ws) {
-    message('🎬', 'No worksheet chosen', 'Open a worksheet\'s Video button in Polymath Online to watch its lessons here.');
+    message('videos', 'No worksheet chosen', 'Open a worksheet\'s Video button in Polymath Online to watch its lessons here.');
   } else {
     auth.onAuthStateChanged(function (user) {
       state.user = user && !user.isAnonymous ? user : null;
@@ -115,7 +119,7 @@
       setScreen('scrLoading');
       start(state.user).catch(function (err) {
         console.error(err);
-        message('⚠️', 'The videos could not be opened', 'Check your connection and try again. (' + ((err && err.message) || err) + ')', { retry: true });
+        message('alert', 'The videos could not be opened', 'Check your connection and try again. (' + ((err && err.message) || err) + ')', { retry: true });
       });
     });
   }
@@ -154,19 +158,19 @@
     var admin = isAdminEmail(user.email);
     var courses = await classesFor(user, admin);
     if (!courses) {
-      message('🔒', 'Your account is not in a class yet',
+      message('lock', 'Your account is not in a class yet',
         'Open Polymath Online and join your class first. Once you are in, the videos play here.');
       return;
     }
     var found = W.releasedTo(courses, query.ws);
     if (!admin && !found.length) {
-      message('🔒', 'This worksheet has not reached your class yet',
+      message('lock', 'This worksheet has not reached your class yet',
         'Its videos appear here once your class has the worksheet in Polymath Online.');
       return;
     }
     state.found = found.filter(function (f) { return f.course.id === query.course; })[0] || found[0] || null;
     var snap = await db.collection(WORKSHEETS).doc(query.ws).get();
-    if (!snap.exists) { message('🗂', 'Worksheet not found', 'It may have been removed. Go back to Polymath Online and try another one.'); return; }
+    if (!snap.exists) { message('worksheets', 'Worksheet not found', 'It may have been removed. Go back to Polymath Online and try another one.'); return; }
     state.doc = snap.data() || {};
     // 🔗 v1.3.0 (portal v1.17.0): a class can use another class's lesson
     // videos for the same worksheet. The link names that worksheet (`src`);
@@ -179,14 +183,14 @@
       sharedFrom = Core.shareAllows(state.found.course, query.ws, query.src, all || courses);
     }
     if (query.src && !sharedFrom) {
-      message('🔒', 'These videos are not shared with your class',
+      message('lock', 'These videos are not shared with your class',
         'Go back to Polymath Online and open the videos from your class\'s Videos tab.');
       return;
     }
     var annotations;
     if (sharedFrom) {
       var srcSnap = await db.collection(WORKSHEETS).doc(query.src).get();
-      if (!srcSnap.exists) { message('🗂', 'Videos not found', 'The class they were shared from may have removed them.'); return; }
+      if (!srcSnap.exists) { message('worksheets', 'Videos not found', 'The class they were shared from may have removed them.'); return; }
       annotations = await readAnnotations(srcSnap.data() || {});
       state.sharedFrom = sharedFrom;
     } else annotations = await readAnnotations(state.doc);
@@ -203,7 +207,7 @@
     state.lessons = W.lessonsOf(annotations, openFor ? W.archivedDaysIn(openFor, query.ws) : [], isOpen);
     renderHead();
     if (!state.lessons.length) {
-      message('🎬', 'No lesson recorded yet', 'Lessons are recorded during class and appear here when the lesson is over. Come back after the lesson to watch it here.');
+      message('videos', 'No lesson recorded yet', 'Lessons are recorded during class and appear here when the lesson is over. Come back after the lesson to watch it here.');
       return;
     }
     setScreen('scrPlayer');
@@ -238,7 +242,7 @@
     var n = state.lessons.length;
     if (n) bits.push(n + (n === 1 ? ' lesson' : ' lessons') + ' · ' + W.formatTime(W.totalSeconds(state.lessons)) + ' in all');
     // 🔗 Lessons shared from another class say so.
-    if (state.sharedFrom) bits.push('🔗 recorded in ' + Core.courseTitle(state.sharedFrom));
+    if (state.sharedFrom) bits.push('Recorded in ' + Core.courseTitle(state.sharedFrom));
     $('wsSub').textContent = bits.filter(Boolean).join(' · ');
 
   }
@@ -415,7 +419,7 @@
   }
   function onPlayState() {
     var playing = media && !media.paused && !media.ended;
-    $('playBtn').textContent = playing ? '❚❚' : '▶';
+    $('playBtn').innerHTML = symbol(playing ? 'pause' : 'play');
     $('playBtn').setAttribute('aria-label', playing ? 'Pause' : 'Play');
     show('bigPlay', !playing && $('upNext').hidden);
     $('stage').classList.toggle('is-playing', playing);
@@ -649,7 +653,7 @@
     show('sumOverview', !!sum.overview);
     $('sumPoints').innerHTML = sum.points.map(function (p, i) {
       return '<li><button type="button" class="sum-pt" data-sp="' + i + '" data-t="' + p.t + '">' +
-        '<span class="sum-pt-time">▶ ' + h(W.formatTime(p.t / 1000)) + '</span>' +
+        '<span class="sum-pt-time"><span aria-hidden="true" class="pl-icon pl-play"></span> ' + h(W.formatTime(p.t / 1000)) + '</span>' +
         (p.q ? '<span class="sum-pt-q">Q' + p.q + '</span>' : '') +
         '<span class="sum-pt-text">' + h(p.text) + '</span></button></li>';
     }).join('');
@@ -662,7 +666,7 @@
     if (!b) return;
     seekTo(Number(b.dataset.t) / 1000);
     if (media.paused) togglePlay();
-    $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('stage').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   });
   // 📝 Opened from the Summary tab: the way back is "← Back to summary",
   // straight back to the same place in the tab when the browser can.
@@ -708,17 +712,22 @@
   function renderList() {
     var html = '';
     var lastDay = null;
+    var active = document.activeElement;
+    var focusedDay = active && active.matches('.lesson-day') ? active.dataset.i : '';
     state.lessons.forEach(function (l, i) {
-      if (l.day !== lastDay) {
+      if (i === 0 || l.day !== lastDay) {
         lastDay = l.day;
-        html += '<li class="day-head">' + h(l.dayLabel ? l.dayLabel + ' lesson' : 'Undated') + '</li>';
+        var dayTitle = l.dayLabel ? l.dayLabel + ' lesson' : 'Undated';
+        html += '<li class="day-head"><button type="button" class="lesson-day" data-i="' + i + '"' +
+          (lesson() && lesson().day === l.day ? ' aria-current="date"' : '') +
+          ' aria-label="Play ' + h(dayTitle) + ' from the start">' + symbol('timeline') + h(dayTitle) + symbol('play') + '</button></li>';
       }
       var cur = i === state.index;
       var marks = state.marks[l.id];
-      var kind = l.kind === 'screen' ? '🖥 Recording' : l.kind === 'camera' ? '🎥 Video + writing' : '🎙 Voice + writing';
+      var kind = l.kind === 'screen' ? 'Recording' : l.kind === 'camera' ? 'Video + writing' : 'Voice + writing';
       html += '<li class="lesson' + (cur ? ' is-current' : '') + (i < state.index ? ' is-done' : '') + '">' +
         '<button type="button" class="lesson-btn" data-i="' + i + '">' +
-          '<span class="lesson-num">' + (cur ? '▶' : i + 1) + '</span>' +
+          '<span class="lesson-num">' + (cur ? symbol('play') : i + 1) + '</span>' +
           '<span class="lesson-text"><b>' + h(l.title || (l.dayParts > 1 ? 'Part ' + l.dayPart + ' of ' + l.dayParts : 'Lesson ' + (i + 1))) + '</b>' +
             '<small>' + h([l.at ? W.formatClock(l.at) : '', W.formatTime((state.knownMs[i] || l.durationMs) / 1000), kind].filter(Boolean).join(' · ')) + '</small></span>' +
         '</button>';
@@ -739,11 +748,15 @@
       var aiNote = ai && marks ? W.aiStatusText(ai, admin) : '';
       if (aiNote && (admin || !marks.questions.length)) {
         html += '<div class="ai-note">' + h(aiNote) +
-          (admin ? ' <button type="button" class="ai-redo" data-redo="' + h(l.id) + '">' + (ai.status === 'done' || ai.status === 'failed' || ai.status === 'skipped' ? '↻ Read again' : '⏩ Read it first') + '</button>' : '') + '</div>';
+          (admin ? ' <button type="button" class="ai-redo" data-redo="' + h(l.id) + '">' + (ai.status === 'done' || ai.status === 'failed' || ai.status === 'skipped' ? '↻ Read again' : 'Read it first') + '</button>' : '') + '</div>';
       }
       html += '</li>';
     });
     $('lessonList').innerHTML = html;
+    if (focusedDay !== '') {
+      var focus = $('lessonList').querySelector('.lesson-day[data-i="' + Number(focusedDay) + '"]');
+      if (focus) focus.focus({ preventScroll: true });
+    }
     $('listCount').textContent = state.lessons.length + (state.lessons.length === 1 ? ' lesson' : ' lessons');
     lastChapter = -2;
     renderNow();
@@ -751,9 +764,10 @@
   $('lessonList').addEventListener('click', function (e) {
     var redo = e.target.closest('[data-redo]');
     if (redo) { askAiAgain(redo.dataset.redo, redo); return; }
-    var chap = e.target.closest('.chap');
+    // Day headers jump to the first part using the same path as a chapter.
+    var chap = e.target.closest('.chap, .lesson-day');
     if (chap) {
-      var i = Number(chap.dataset.i), t = Number(chap.dataset.t) / 1000;
+      var i = Number(chap.dataset.i), t = Number(chap.dataset.t || 0) / 1000;
       if (i === state.index) { seekTo(t); if (media.paused) togglePlay(); }
       else load(i, { at: t, play: true });
       if (window.innerWidth < 900) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -985,6 +999,7 @@
   }
   function onKey(e) {
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.key === ' ' && e.target && e.target.tagName === 'BUTTON') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var k = e.key;
     if (k === ' ' || k === 'k' || k === 'K') { togglePlay(); e.preventDefault(); }

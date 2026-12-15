@@ -390,9 +390,9 @@ test('the greeting reads Singapore time, and the version is on the page', () => 
   };
   vm.runInNewContext(script[1], sandbox);
   const api = sandbox.window.MyPolymath;
-  assert.equal(api.version, 'v1.15.0');
-  assert.equal(elements.versionBadge.textContent, 'v1.15.0', 'the badge shows the version');
-  assert.ok(page.includes('id="versionBadge" aria-hidden="true">v1.15.0<'), 'the badge is right before script runs too');
+  assert.equal(api.version, 'v1.16.0');
+  assert.equal(elements.versionBadge.textContent, 'v1.16.0', 'the badge shows the version');
+  assert.ok(page.includes('id="versionBadge" aria-hidden="true">v1.16.0<'), 'the badge is right before script runs too');
   assert.equal(api.singaporeHour(new Date(Date.UTC(2026, 9, 25, 0, 0))), 8, '00:00 UTC is 8 am in Singapore');
   assert.equal(api.greetingFor(8), 'Good morning');
   assert.equal(api.greetingFor(14), 'Good afternoon');
@@ -406,7 +406,7 @@ test('the dashboard is an installable app of its own, and says how to install th
   assert.equal(manifest.scope, './');
   const controls = page.match(/<button[^>]*data-pwa-install[^>]*>/g) || [];
   assert.ok(controls.length >= 2, 'an Install button in the header and in the help card');
-  assert.ok(/Every app has its own <b>📲 Install app<\/b> button/.test(page), 'the help card says every app has its own');
+  assert.ok(/Every app has its own <b>Install app<\/b> button/.test(page), 'the help card says every app has its own');
 });
 
 // ───────────── 📲 the install icon is the Polymath logo (My Polymath v1.3.0) ─────────────
@@ -716,7 +716,7 @@ test('v1.7.0: three groups — Worksheets on top for parents, then learning port
   const sections = [...page.matchAll(/<section class="app-section[^"]*" aria-labelledby="(\w+)">\s*<h2 class="section-title" id="\1">([\s\S]*?)<\/h2>[\s\S]*?<ul class="tile-grid[^"]*"(?: id="tileGrid")? data-section="(\w+)">([\s\S]*?)<\/ul>/g)]
     .map(m => ({ title: m[2].replace(/<[^>]+>/g, '').trim(), key: m[3], apps: [...m[4].matchAll(/data-app="([^"]+)"/g)].map(a => a[1]) }));
   assert.deepEqual(sections.map(x => x.key), ['worksheets', 'portals', 'self']);
-  assert.equal(sections[0].title, '📚 Worksheets, answer keys and lesson recordings');
+  assert.equal(sections[0].title, 'Worksheets, answer keys and lesson recordings');
   assert.equal(sections[1].title, 'Learning portals');
   assert.equal(sections[2].title, 'Self learning apps');
   for (const section of sections) {

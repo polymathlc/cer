@@ -207,12 +207,14 @@
   .backup { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #eef4ff; color: #0b5cff; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; }
   .is-hidden { display: none !important; }
 </style>
+<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.0.0">
+<link rel="stylesheet" href="../assets/branding/learning.css?v=1.0.0">
 </head>
-<body>
+<body class="pl-live-page">
 
 <header class="top">
   <a class="brand" href="https://polymathlc.com.sg/student/" aria-label="My Polymath">
-    <img src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre" onerror="this.style.display='none'">
+    <img src="../assets/branding/polymath-logo-email.png" alt="Polymath Learning Centre" onerror="this.style.display='none'">
     <span class="brand-words"><span class="brand-name">Live lesson</span><span class="brand-sub">Polymath Learning Centre</span></span>
   </a>
   <span class="status" id="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="statusWords">Checking…</span></span>
@@ -220,7 +222,7 @@
 
 <main>
   <section class="hero" aria-labelledby="title">
-    <div class="eyebrow">🔴 Polymath Live</div>
+    <div class="eyebrow"><span class="pl-icon pl-live" aria-hidden="true"></span> Polymath Live</div>
     <h1 id="title">Join your live lesson</h1>
     <p class="lead" id="lead">See and hear your teacher, follow the worksheet, and answer the questions that pop up on your screen — all in one window, on a phone, tablet or computer.</p>
     <p class="who" id="who" aria-live="polite"></p>
@@ -230,8 +232,8 @@
       <span class="dot" aria-hidden="true"></span><span>Join live lesson</span>
     </a>
     <div class="alt" id="altRow">
-      <a class="chip" id="pinButton" href="https://polymathlc.github.io/anskey/?live&amp;pin" rel="noopener">🔢 I have a PIN</a>
-      <a class="chip" href="https://polymathlc.com.sg/student/">🏠 My Polymath (Zoom backup is there)</a>
+      <a class="chip" id="pinButton" href="https://polymathlc.github.io/anskey/?live&amp;pin" rel="noopener"><span class="pl-icon pl-pin" aria-hidden="true"></span> I have a PIN</a>
+      <a class="chip" href="https://polymathlc.com.sg/student/"><span class="pl-icon pl-home" aria-hidden="true"></span> My Polymath (Zoom backup is there)</a>
     </div>
     <p class="hint" id="hint">You can join up to an hour early and wait inside: the lesson starts by itself when your teacher arrives.</p>
   </section>
@@ -251,10 +253,10 @@
   <h2>What Live keeps track of</h2>
   <p class="section-lead">Only things the lesson can measure. Your teacher checks the report before it is sent.</p>
   <div class="grid">
-    <div class="card"><span class="ico" aria-hidden="true">🕒</span><div><b>Attendance</b><p>When you joined and how long you stayed in the lesson.</p></div></div>
-    <div class="card"><span class="ico" aria-hidden="true">✍️</span><div><b>Answers</b><p>Every question you answered, and which ones your teacher marked right.</p></div></div>
-    <div class="card"><span class="ico" aria-hidden="true">⏱</span><div><b>Answer speed</b><p>How long you took from a question popping up to sending your answer.</p></div></div>
-    <div class="card"><span class="ico" aria-hidden="true">👀</span><div><b>Focus</b><p>How much of the lesson you kept the lesson screen open, instead of other apps or tabs.</p></div></div>
+    <div class="card"><span class="ico" aria-hidden="true"><span class="pl-icon pl-time" aria-hidden="true"></span></span><div><b>Attendance</b><p>When you joined and how long you stayed in the lesson.</p></div></div>
+    <div class="card"><span class="ico" aria-hidden="true"><span class="pl-icon pl-summary" aria-hidden="true"></span></span><div><b>Answers</b><p>Every question you answered, and which ones your teacher marked right.</p></div></div>
+    <div class="card"><span class="ico" aria-hidden="true"><span class="pl-icon pl-timer" aria-hidden="true"></span></span><div><b>Answer speed</b><p>How long you took from a question popping up to sending your answer.</p></div></div>
+    <div class="card"><span class="ico" aria-hidden="true"><span class="pl-icon pl-open" aria-hidden="true"></span></span><div><b>Focus</b><p>How much of the lesson you kept the lesson screen open, instead of other apps or tabs.</p></div></div>
   </div>
 
   <h2>Before you join</h2>
@@ -287,14 +289,14 @@
 
 <footer>
   <span>Polymath Learning Centre · <a href="https://wa.me/6596450588">WhatsApp +65 9645 0588</a></span><br>
-  <span class="version" id="version">v1.4.0</span>
+  <span class="version" id="version">v1.5.0</span>
 </footer>
 
 <script>
 (function () {
   'use strict';
 
-  var VERSION = 'v1.4.0';  // v1.4.0: students can always join an hour early and wait in the live class's waiting room (no teacher needed). v1.3.0: Live lesson is the main way in, Zoom is the backup (wording). v1.2.0: the yellow Tutorial button (../student/tour.js)
+  var VERSION = 'v1.5.0';  // Match My Polymath typography and icons. v1.4.0: students can always join an hour early and wait in the live class's waiting room (no teacher needed). v1.3.0: Live lesson is the main way in, Zoom is the backup (wording). v1.2.0: the yellow Tutorial button (../student/tour.js)
   // Ans Key's own address: the students' sign-in lives on this origin.
   var ANSKEY_LIVE = 'https://polymathlc.github.io/anskey/?live';
   // The public mirror the live class writes ({open, slot, startedAt, letIn}). It decides nothing.
@@ -474,7 +476,7 @@
     var count = document.getElementById('countdown');
     var eyebrow = document.querySelector('.eyebrow');
     var alt = document.getElementById('altRow');
-    eyebrow.textContent = '🔴 Your trial lesson';
+    eyebrow.textContent = 'Your trial lesson';
     title.textContent = 'Your live trial lesson';
     lead.textContent = 'Checking your lesson…';
     document.getElementById('compareLead').innerHTML = 'Both get you into the same lesson with the same teacher. <b>Use the live lesson link first</b>: it also keeps track of how you do, so your parent gets a progress report after class. Zoom is the backup.';
@@ -500,8 +502,8 @@
     function backups(l) {
       clear(alt);
       var zoom = safeZoom(l && l.zoomUrl);
-      if (zoom) alt.appendChild(chip('🎥 Join on Zoom', zoom, 'zoom', 'backup'));
-      else { var note = document.createElement('span'); note.className = 'chip zoom'; note.textContent = '🎥 Zoom link (backup): in your booking email'; alt.appendChild(note); }
+      if (zoom) alt.appendChild(chip('Join on Zoom', zoom, 'zoom', 'backup'));
+      else { var note = document.createElement('span'); note.className = 'chip zoom'; note.textContent = 'Your booking email has the Zoom backup link'; alt.appendChild(note); }
       alt.appendChild(chip('💬 WhatsApp us', 'https://wa.me/6596450588', ''));
     }
     function paint() {
@@ -579,7 +581,7 @@
     id: 'live',
     name: 'Live lesson',
     steps: [
-      { title: 'Join your live lesson 🔴', text: 'This page takes you into your online lesson. Let me show you the buttons.' },
+      { title: 'Join your live lesson', text: 'This page takes you into your online lesson. Let me show you the buttons.' },
       { target: '#status', title: 'Is the lesson open?', text: 'This tells you if the lesson is **open now**. If you are early, just wait: the page lets you in by itself.' },
       { target: '#trialBox', title: 'Your trial lesson', text: 'Your trial lesson details are here.' },
       { target: '#joinButton', title: 'Join the lesson', text: 'At lesson time, tap **Join live lesson**. Then find your name and tap **Join**.' },

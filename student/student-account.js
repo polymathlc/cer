@@ -48,7 +48,7 @@
 (function () {
   'use strict';
 
-  var VERSION = 'v1.12.0';
+  var VERSION = 'v1.12.1';
   // 🔑 Forgot password (v1.12.0, Zhi Kai 14 Dec 2026): a "Forgot password?" button on the sign-in card.
   // Any family (an account the centre made, a centre username, an email account or a Google account)
   // types a username or email and admin@polymathlc.com.sg emails a one-time link to choose their own
@@ -544,7 +544,7 @@
       var pill = document.createElement('span');
       pill.className = 'tile-lock';
       pill.setAttribute('data-subject-lock', '');
-      pill.innerHTML = '<span aria-hidden="true">🔒</span> Not in your subjects';
+      pill.innerHTML = '<span class="pl-icon pl-lock" aria-hidden="true"></span> Not in your subjects';
       words.insertBefore(pill, words.firstChild);
     }
     Array.prototype.forEach.call(tile.querySelectorAll('.tile-go, .tile-badge'), function (el) { el.setAttribute('data-was-hidden', el.hidden ? '1' : ''); el.hidden = true; });
@@ -1157,7 +1157,7 @@
       (admin.loaded ? classControls(base) + classGrid(base) : '') +
       (!admin.loaded && !admin.error ? '<p class="muted">Loading requests…</p>' : '') +
       (admin.loaded && shown.length ? '<p class="muted result-line" id="adminResultLine">Showing ' + shown.length + ' famil' + (shown.length === 1 ? 'y' : 'ies') + ' · ' + shownKids + ' child' + (shownKids === 1 ? '' : 'ren') + '</p>' : '') +
-      (admin.loaded && !shown.length ? '<div class="admin-empty">' + (admin.filter === 'pending' && !admin.query && !classFiltered() ? 'Nobody is waiting for approval. 🎉' : 'No accounts match these filters.') + '</div>' : '') +
+      (admin.loaded && !shown.length ? '<div class="admin-empty">' + (admin.filter === 'pending' && !admin.query && !classFiltered() ? 'Nobody is waiting for approval.' : 'No accounts match these filters.') + '</div>' : '') +
       '<div id="adminList">' + listHtml(shown) + '</div>' +
       staffHtml(admin.staffRecords) +
       '<p class="muted admin-foot">Each child\'s subjects decide the apps: Math only opens Math, Science only opens Science and Science PSLE, Both opens all three. English, Chinese, Study Buddy, Answer Keys and Rewards open for every approved family, and the Worksheets portal shows each child\'s own level (P3 to P6) and subjects. Change them with Edit; every app follows. Staff accounts (the three admins, teachers Elsie and Abigail, and employee Keertana) are never asked and are listed apart, never as students. Anyone else who signs in to a Polymath app is asked once and waits here.</p>';

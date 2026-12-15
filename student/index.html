@@ -681,12 +681,14 @@
     .reveal { animation: none; }
   }
 </style>
+<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.0.0">
+<link rel="stylesheet" href="../assets/branding/learning.css?v=1.0.0">
 </head>
-<body>
+<body class="pl-student-page">
 
 <header class="polymath-header">
   <a class="brand" href="./" aria-label="My Polymath — home">
-    <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre" onerror="this.style.display='none'">
+    <img class="polymath-logo" src="../assets/branding/polymath-logo-email.png" alt="Polymath Learning Centre" onerror="this.style.display='none'">
     <span class="brand-words">
       <span class="brand-name">My Polymath</span>
       <span class="brand-sub">Student dashboard</span>
@@ -707,7 +709,7 @@
       <span class="count-badge" hidden>0</span><span>Approve students</span>
     </a>
     <button type="button" class="button button-accent" data-pwa-install data-pwa-hidden title="Install My Polymath as an app on this computer, phone or tablet — its own icon and window, no app store needed">
-      <span aria-hidden="true">📲</span><span>Install app</span>
+      <span class="pl-icon pl-install" aria-hidden="true"></span><span>Install app</span>
     </button>
     <button type="button" class="button button-icon" id="printButton" aria-label="Print a list of your apps" title="Print a list of your apps and their addresses">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
@@ -719,9 +721,9 @@
   <section class="greeting reveal" aria-labelledby="pageTitle">
     <div class="greeting-eyebrow" id="greetingLine">Welcome back</div>
     <h1 class="page-title" id="pageTitle">Your Polymath apps</h1>
-    <p class="page-subtitle">Tap a tile to open it. You only need to sign in once — every app knows you.</p>
+    <p class="page-subtitle">Sign in once, then tap an app to open it.</p>
     <!-- 🔴 v1.11.0, reworded in v1.14.0: shown with the Live lesson and Zoom buttons -->
-    <p class="join-note" id="joinNote" hidden><span aria-hidden="true">🔴</span><span><b>Joining your lesson?</b> Tap the red <b>Live lesson</b> button at the top. It is the main way to attend class: the worksheet and questions are on your screen, and your parent gets a progress report after class. If Live lesson does not work, the small <b>Zoom (backup)</b> button next to it takes you into the same lesson. <a href="https://polymathlc.com.sg/live/" target="_blank" rel="noopener">More about Live lesson</a></span></p>
+    <p class="join-note" id="joinNote" hidden><span class="pl-icon pl-live" aria-hidden="true"></span><span><b>Joining your lesson?</b> Tap the red <b>Live lesson</b> button at the top. It is the main way to attend class. You’ll see the worksheet and questions, and your parent will get a progress report. If Live lesson does not work, the small <b>Zoom (backup)</b> button next to it takes you into the same lesson. <a href="https://polymathlc.com.sg/live/" target="_blank" rel="noopener">More about Live lesson</a></span></p>
     <div class="account-card" id="accountCard" hidden aria-live="polite"></div>
   </section>
 
@@ -732,8 +734,8 @@
     <!-- 🗂 Three groups (v1.7.0, Zhi Kai, 14 Nov 2026): Worksheets on top so parents find them at once;
          then the learning portals; then the apps a student uses on their own. -->
     <section class="app-section is-top" aria-labelledby="sectionWorksheets">
-      <h2 class="section-title" id="sectionWorksheets"><span aria-hidden="true">📚</span> Worksheets, answer keys and lesson recordings</h2>
-      <p class="section-hint">Start here for your class worksheets.</p>
+      <h2 class="section-title" id="sectionWorksheets"><span class="pl-icon pl-books" aria-hidden="true"></span>Worksheets, answer keys and lesson recordings</h2>
+      <p class="section-hint">Start here for class.</p>
       <ul class="tile-grid tile-grid-top" data-section="worksheets">
       <li style="--order:0">
         <!-- 📚 Worksheets first (v1.7.0): parents look here for the class worksheets, answer keys and
@@ -743,13 +745,13 @@
              puts online/ at the domain root) — the address the class invitations send students to, so it
              stays absolute and on that domain, unlike the other tiles. -->
         <a class="app-tile is-featured" data-app="online" href="https://polymathlc.com.sg/online/" style="--tile-wash:#B2DFDB;--tile-ink:#00695C">
-          <img class="tile-icon" src="assets/apps/online.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/online.png" srcset="assets/apps/online.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
             <span class="tile-name">Worksheets</span>
             <span class="tile-blurb">Worksheets, answer keys and lesson videos</span>
-            <span class="tile-more">Your class worksheets appear here as each lesson goes, with the answer keys and the recording of the lesson.</span>
+            <span class="tile-more">Open this week’s worksheet or catch up on an earlier lesson.</span>
             <span class="print-address">polymathlc.com.sg/online</span>
           </span>
         </a>
@@ -762,7 +764,7 @@
       <ul class="tile-grid" id="tileGrid" data-section="portals">
       <li style="--order:1">
         <a class="app-tile" data-app="science" data-subject="science" href="https://polymathlc.github.io/cer/" style="--tile-wash:#BBDEFB;--tile-ink:#1565C0">
-          <img class="tile-icon" src="assets/apps/science.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/science.png" srcset="assets/apps/science.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -774,7 +776,7 @@
       </li>
       <li style="--order:2">
         <a class="app-tile" data-app="psle" data-subject="science" href="https://polymathlc.github.io/cer/#psle" style="--tile-wash:#C5CAE9;--tile-ink:#283593">
-          <img class="tile-icon" src="assets/apps/psle.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/psle.png" srcset="assets/apps/psle.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -786,7 +788,7 @@
       </li>
       <li style="--order:3">
         <a class="app-tile" data-app="math" data-subject="math" href="https://polymathlc.github.io/math/" style="--tile-wash:#C8E6C9;--tile-ink:#2E7D32">
-          <img class="tile-icon" src="assets/apps/math.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/math.png" srcset="assets/apps/math.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -798,7 +800,7 @@
       </li>
       <li style="--order:4">
         <a class="app-tile" data-app="english" href="https://polymathlc.github.io/english/" style="--tile-wash:#F8BBD0;--tile-ink:#AD1457">
-          <img class="tile-icon" src="assets/apps/english.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/english.png" srcset="assets/apps/english.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -810,7 +812,7 @@
       </li>
       <li style="--order:5">
         <a class="app-tile" data-app="chinese" href="https://polymathlc.github.io/chinese/" style="--tile-wash:#FFCDD2;--tile-ink:#C62828">
-          <img class="tile-icon" src="assets/apps/chinese.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/chinese.png" srcset="assets/apps/chinese.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -831,7 +833,7 @@
              this repo. "Stuck on a question?" — snap a photo, get hints step by step, never the answer. Same access
              gate with no data-subject (every approved account); the server (homework-function/) refuses others. -->
         <a class="app-tile" data-app="homework" href="https://polymathlc.com.sg/homework/" style="--tile-wash:#B2DFDB;--tile-ink:#00695C">
-          <img class="tile-icon" src="assets/apps/homework.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/homework.png" srcset="assets/apps/homework.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -843,7 +845,7 @@
       </li>
       <li style="--order:6">
         <a class="app-tile" data-app="tutor" href="https://polymathlc.github.io/tutor/" style="--tile-wash:#D1C4E9;--tile-ink:#5E35B1">
-          <img class="tile-icon" src="assets/apps/tutor.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/tutor.png" srcset="assets/apps/tutor.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -855,7 +857,7 @@
       </li>
       <li style="--order:7">
         <a class="app-tile" data-app="anskey" href="https://polymathlc.github.io/anskey/" style="--tile-wash:#FFE0B2;--tile-ink:#E65100">
-          <img class="tile-icon" src="assets/apps/anskey.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/anskey.png" srcset="assets/apps/anskey.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -870,7 +872,7 @@
              from notebook/ in this repo. Every worksheet (Study Buddy) and live-lesson question the child got wrong,
              with a redo quiz every Monday. Same access gate, no data-subject: open to every approved account. -->
         <a class="app-tile" data-app="notebook" href="https://polymathlc.com.sg/notebook/" style="--tile-wash:#FFE0BE;--tile-ink:#C2410C">
-          <img class="tile-icon" src="assets/apps/notebook.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/notebook.png" srcset="assets/apps/notebook.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -885,7 +887,7 @@
              repo, so like Worksheets it links to the website itself. It loads the same access gate with no
              data-subject, so it opens for every approved account, like Study Buddy, Chinese and English. -->
         <a class="app-tile" data-app="mindmap" href="https://polymathlc.com.sg/mindmap/" style="--tile-wash:#E1BEE7;--tile-ink:#7B1FA2">
-          <img class="tile-icon" src="assets/apps/mindmap.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/mindmap.png" srcset="assets/apps/mindmap.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -897,7 +899,7 @@
       </li>
       <li style="--order:10">
         <a class="app-tile" data-app="rewards" href="https://polymathlc.github.io/rewards/" style="--tile-wash:#FFF59D;--tile-ink:#B26A00">
-          <img class="tile-icon" src="assets/apps/rewards.png" alt="" width="84" height="84">
+          <img class="tile-icon" src="assets/apps/rewards.png" srcset="assets/apps/rewards.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
@@ -912,12 +914,12 @@
   </nav>
 
   <section class="help-card reveal" aria-labelledby="installHelpTitle" style="animation-delay: 0.8s" data-apps-view>
-    <div class="help-card-icon" aria-hidden="true">📲</div>
+    <div class="help-card-icon" aria-hidden="true"><span class="pl-icon pl-install" aria-hidden="true"></span></div>
     <div>
       <h2 id="installHelpTitle">Put your apps on your phone, tablet or computer</h2>
-      <p>Every app has its own <b>📲 Install app</b> button, so each one can sit on your home screen with its own icon. Or install this dashboard once and reach them all from here. No app store needed, and it works on Android, iPhone, iPad, Windows, Mac and Chromebook.</p>
+      <p>Every app has its own <b>Install app</b> button, so each one can sit on your home screen with its own icon. Or install this dashboard once and reach them all from here. No app store needed, and it works on Android, iPhone, iPad, Windows, Mac and Chromebook.</p>
       <button type="button" class="button button-accent" data-pwa-install data-pwa-hidden>
-        <span aria-hidden="true">📲</span><span>Install My Polymath</span>
+        <span class="pl-icon pl-install" aria-hidden="true"></span><span>Install My Polymath</span>
       </button>
     </div>
   </section>
@@ -927,14 +929,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.15.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.16.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.15.0';  // v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.16.0';  // System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
@@ -1008,7 +1010,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="password-reset.js?v=1.1.0"></script>
-<script src="student-account.js?v=1.12.0"></script>
+<script src="student-account.js?v=1.12.1"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
@@ -1026,7 +1028,7 @@
       function parentOf(selector) { return function () { var el = document.querySelector(selector); return el && el.parentElement; }; }
       function summary(words) { return function () { return Array.prototype.filter.call(document.querySelectorAll('#adminView summary'), function (s) { return s.textContent.indexOf(words) === 0; })[0]; }; }
       return [
-        { title: 'Approving students 🛂', text: 'Here you let students and parents into the Polymath apps, and choose what each one can open. Let me show you the buttons.' },
+        { title: 'Approving students', text: 'Here you let students and parents into the Polymath apps, and choose what each one can open. Let me show you the buttons.' },
         { target: parentOf('[data-admin="filter"]'), title: 'Who is waiting', text: '**Waiting** lists the new sign-ups to approve. **Approved**, **Paused** and **All** show the others.' },
         { target: '#adminSearch', title: 'Find a family', text: 'Type a parent\'s or child\'s name, or an email, to find them.' },
         { target: parentOf('[data-admin="level"]'), title: 'By level', text: 'Tap a level to list only those students.' },
@@ -1042,10 +1044,10 @@
       ];
     })(),
     steps: [
-      { title: 'Welcome to My Polymath! 👋', text: 'This is the home page for **all** your Polymath apps. This quick tour shows you what each button does. Tap **Next** to start.' },
+      { title: 'Welcome to My Polymath!', text: 'This is the home page for **all** your Polymath apps. This quick tour shows you what each button does. Tap **Next** to start.' },
       { target: '#accountCard .signin-actions', signIn: true, title: 'First, sign in', text: 'Tap **Sign in with Google**, or **Username & password** if the centre gave you one. You only sign in **once**: every Polymath app then knows you.' },
       { target: '#accountCard .signin-form', signIn: true, title: 'Type your username and password', text: 'Type the username and password from the centre, then tap **Sign in**.', tapText: 'Tap the glowing box to type.' },
-      { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you your apps.' },
+      { afterSignIn: true, title: 'You are in!', text: 'Now let me show you your apps.' },
       { target: '#accountCard .account-who', title: 'You are signed in', text: 'This shows which account is signed in. Check that it is the right child (or parent).' },
       { target: '#liveButton', title: 'Join your lesson', text: 'At lesson time, tap the red **Live lesson** button. This is the main way to attend class: the worksheet is on your screen and your parent gets a progress report after class.' },
       { target: '#zoomButton', title: 'Zoom (backup)', text: 'If Live lesson does not work, tap the small **Zoom** button next to it. It is the same lesson.' },
