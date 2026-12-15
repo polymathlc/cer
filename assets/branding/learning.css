@@ -64,6 +64,11 @@ body .join-card .join-words, body .join-note { line-height: 1.55; }
 body .reveal { animation: none; opacity: 1; transform: none; }
 body .pt-button.pt-floating { color: #503a11; background: #f4e3b5; border: 1px solid #d6bb77; box-shadow: var(--shadow-md); font-family: var(--font-family); font-weight: 600; }
 body .pt-button.pt-floating .pt-button-icon { color: #fff; background: #695021; }
+/* Allow the final line to scroll past Tutorial and the dashboard version. */
+@media screen {
+  body .site-footer { padding-bottom: calc(4rem + max(14px, env(safe-area-inset-bottom))); }
+  .pl-student-page .site-footer { padding-bottom: calc(5.5rem + max(14px, env(safe-area-inset-bottom))); }
+}
 @media (min-width: 641px) and (max-width: 1320px) {
   .pl-student-page .pt-button.pt-floating { font-size: 14px; padding: 8px 13px; gap: 6px; }
 }
@@ -312,6 +317,7 @@ body polymath-email-button::part(button) { font-family: var(--font-family); font
 @media (max-width: 640px) {
   .video-weeks, .video-older > div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   /* The full-width Tutorial pill would sit on top of the date links. */
+  .pl-student-page .version-badge { bottom: calc(58px + max(14px, env(safe-area-inset-bottom))); }
   body:has(#studentPanel) .pt-button.pt-floating, .pl-student-page .pt-button.pt-floating {
     flex-direction: column;
     left: max(8px, env(safe-area-inset-left));
