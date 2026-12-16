@@ -812,7 +812,8 @@ await check('☁️ an interrupted upload keeps the saved pages, and the cloud f
   for (let i = 0; i < 200 && !['done', 'failed'].includes((store.jobs.get(code) || {}).state); i++) await new Promise(r => setTimeout(r, 50));
   assert.equal(store.jobs.get(code).state, 'done', 'finished with no browser open: ' + JSON.stringify(store.jobs.get(code)));
   assert.equal(store.tests.get(code).status, 'done');
-  assert.equal(store.tests.get(code).student.name, 'Ava Lim');
+  // The stand-in reader gives every cover the same name.
+  assert.equal(store.tests.get(code).student.name, 'Ethan Koh', 'the cover was read in the cloud too');
 
   // Opening it again shows the finished report.
   page = await newPage({ width: 1280, height: 900 });
@@ -820,7 +821,7 @@ await check('☁️ an interrupted upload keeps the saved pages, and the cloud f
   await page.waitForSelector('#g-in');
   await page.click('#g-in');
   await page.waitForSelector('#report');
-  assert.match(await page.textContent('#report'), /Ava Lim/);
+  assert.match(await page.textContent('#report'), /Ethan Koh/);
   await page.context().close();
 });
 
