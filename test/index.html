@@ -161,6 +161,12 @@
   .q-body .q-text { white-space: pre-wrap; margin-bottom: var(--space-sm); }
   .q-body .q-part { font-weight: 800; margin-right: 4px; }
   .q-body img.q-img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line-soft); background: #fff; }
+  /* 🎨 v1.10.0: a cut picture with its redrawn copy: Redrawn first, Original one press away. */
+  .pic-pair { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+  .pic-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--line-soft); }
+  .pic-tab { border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.82rem; padding: 4px 12px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+  .pic-tab.on { background: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .pic-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
   .q-table { border-collapse: collapse; margin: var(--space-sm) 0; font-size: 15px; max-width: 100%; overflow-x: auto; display: block; }
   .q-table td { border: 1px solid #cfcfcf; padding: 6px 10px; }
   .q-table tr:first-child td { background: var(--bg); font-weight: 700; }
@@ -653,6 +659,7 @@
 <script src="../worksheet-cover.js?v=test-1.1.0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
+<script src="page-fix.js?v=1.10.0"></script>
 <script src="scan-review.js?v=1.10.0"></script>
 <script src="test-app.js?v=1.10.0"></script>
 </body>

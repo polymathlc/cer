@@ -176,7 +176,11 @@
       } else if (b.t === 'image') {
         const key = imgIndex < 4 ? 'img' + imgIndex : '';
         imgIndex++;
-        parts.push('<div class="q-figure"><img class="q-img" src="' + esc(b.url) + '" alt="Picture for this question"' + (key ? ' data-ink="' + key + '"' : '') + ' loading="eager"></div>');
+        // 🎨 A cut picture with a redrawn copy (v1.10.0): Redrawn first, Original one press away.
+        if (b.redrawn) {
+          parts.push('<div class="q-figure pic-pair" data-show="redrawn"><img class="q-img" src="' + esc(b.redrawn) + '" data-redrawn="' + esc(b.redrawn) + '" data-original="' + esc(b.url) + '" alt="Picture for this question (redrawn)"' + (key ? ' data-ink="' + key + '"' : '') + ' loading="eager">'
+            + '<div class="pic-tabs no-print" role="group" aria-label="Which picture"><button type="button" class="pic-tab on" data-pic="redrawn" aria-pressed="true">✏️ Redrawn</button><button type="button" class="pic-tab" data-pic="original" aria-pressed="false">📷 Original</button></div></div>');
+        } else parts.push('<div class="q-figure"><img class="q-img" src="' + esc(b.url) + '" alt="Picture for this question"' + (key ? ' data-ink="' + key + '"' : '') + ' loading="eager"></div>');
       } else if (b.t === 'table') {
         parts.push('<table class="q-table">' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>');
       } else if (b.t === 'answer') {
@@ -1542,7 +1546,7 @@
     const boxes = q.view.boxes || [];
     for (const b of q.view.blocks || []) {
       if (b.t === 'text') parts.push('<p class="pq-text">' + (b.part ? '<b class="pq-part">(' + esc(String(b.part).replace(/[()]/g, '')) + ')</b> ' : '') + esc(b.text) + '</p>');
-      else if (b.t === 'image') { imgIndex++; parts.push('<div class="pq-fig"><img src="' + esc(b.url) + '" alt=""></div>'); }
+      else if (b.t === 'image') { imgIndex++; parts.push('<div class="pq-fig"><img src="' + esc(b.redrawn || b.url) + '" alt=""></div>'); }
       else if (b.t === 'table') parts.push('<table class="pq-table">' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>');
       else if (b.t === 'answer') {
         const box = boxes[usedBoxes++];
@@ -1812,8 +1816,21 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('image')); i.src = url; });
-      return canvasJpeg(fitCanvas(img, img.naturalWidth, img.naturalHeight));
+      return canvasJpeg(straighten(fitCanvas(img, img.naturalWidth, img.naturalHeight)));
     } finally { URL.revokeObjectURL(url); }
+  }
+  // 📐 A slanted photo flattened and levelled before it is saved (page-fix.js): the table
+  // round the sheet cut away, the perspective taken out, the lines of print made level.
+  const pageFixLog = [];
+  function straighten(canvas) {
+    const F = window.PolymathPageFix;
+    if (!F || window.__polymathPageFixOff) return canvas;
+    try {
+      const r = F.fixCanvas(canvas, { maxSide: SCAN_MAX_SIDE });
+      pageFixLog.push({ flattened: r.flattened, turned: r.turned, w: r.canvas.width, h: r.canvas.height });
+      window.__polymathPageFix = pageFixLog;
+      return r.canvas;
+    } catch (e) { return canvas; }
   }
   async function pdfPageCount(file) {
     const lib = await loadPdfJs();
@@ -1836,7 +1853,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport }).promise;
-      if (onPage) await onPage(canvasJpeg(c)); else out.push(canvasJpeg(c));
+      const fixed = straighten(c);
+      if (onPage) await onPage(canvasJpeg(fixed)); else out.push(canvasJpeg(fixed));
     }
     return out;
   }
@@ -2506,7 +2524,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     return r;
   }
   // The cut picture as a JPEG data URL (white frame round it), or '' when it cannot be cut.
-  async function cutBox(pageSrc, box, { grow = true, margin = 0.012 } = {}) {
+  async function cutBox(pageSrc, box, { grow = true, margin = 0.012, info = null } = {}) {
     if (!Array.isArray(box) || box.length !== 4) return '';
     const img = await loadImg(pageSrc);
     const W = img.naturalWidth, H = img.naturalHeight;
@@ -2525,10 +2543,130 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const o = out.getContext('2d');
     o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
     o.drawImage(full, r.x, r.y, r.w, r.h, pad, pad, Math.round(r.w * scale), Math.round(r.h * scale));
+    if (info) Object.assign(info, { r, scale, pad, W, H, w: out.width, h: out.height });
     return out.toDataURL('image/jpeg', 0.86);
   }
-  async function uploadCrop(code, id, dataUrl, box) {
-    return adminCall('scanCrop', { code, id, image: dataUrl ? dataUrl.replace(/^data:image\/jpeg;base64,/, '') : '', box: box || null }, { timeoutMs: 60000 });
+  async function uploadCrop(code, id, dataUrl, box, cut) {
+    const body = { code, id, image: dataUrl ? dataUrl.replace(/^data:image\/jpeg;base64,/, '') : '', box: box || null };
+    if (cut) body.cut = cut;
+    return adminCall('scanCrop', body, { timeoutMs: 60000 });
+  }
+  // ── ✂️ The diagram alone (/test v1.10.0) ──
+  // Zhi Kai, 16 Dec 2026: "In the current Diagnostic Test question 3, the image contains
+  // the question number and duplicated wording ("John placed a pack...") as well as the
+  // sausage diagram. The image should contain only the sausage diagram and its labels".
+  // The reader's box is a first cut. A second, close look at that cut (scanFigure) finds
+  // the drawing with its own labels, and the picture is cut again there: the question
+  // number and the question's sentences stay out, because they are typed beside it.
+  // The teacher's own ✂️ box is never cut again ('manual').
+  const NOTE_TEXT = '[There is a diagram on the scanned page.]';
+  function wordingOf(view) {
+    return ((view && view.blocks) || []).filter(b => b.t === 'text').map(b => String(b.text || '').replace(NOTE_TEXT, '').trim()).filter(Boolean).join(' ').slice(0, 600);
+  }
+  async function cutInside(dataUrl, inner, padFrac = 0.015) {
+    const img = await loadImg(dataUrl);
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const y0 = Math.max(0, inner[0] / 1000 - padFrac), x0 = Math.max(0, inner[1] / 1000 - padFrac);
+    const y1 = Math.min(1, inner[2] / 1000 + padFrac), x1 = Math.min(1, inner[3] / 1000 + padFrac);
+    const sx = Math.round(x0 * W), sy = Math.round(y0 * H), sw = Math.max(1, Math.round((x1 - x0) * W)), sh = Math.max(1, Math.round((y1 - y0) * H));
+    const pad = 14;
+    const c = document.createElement('canvas');
+    c.width = sw + 2 * pad; c.height = sh + 2 * pad;
+    const o = c.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, c.width, c.height);
+    o.drawImage(img, sx, sy, sw, sh, pad, pad, sw, sh);
+    return { dataUrl: c.toDataURL('image/jpeg', 0.88), part: [y0, x0, y1, x1] };
+  }
+  // → { dataUrl, box, tight } : the picture to keep, its box on the page, and whether the
+  // second look took anything off. Any failure keeps the first cut.
+  async function cleanCut(code, id, pageSrc, box) {
+    const info = {};
+    const first = await cutBox(pageSrc, box, { info });
+    if (!first || window.__polymathTightCutOff) return { dataUrl: first, box, tight: false };
+    let found = null;
+    try { found = (await adminCall('scanFigure', { code, id, image: first.replace(/^data:image\/jpeg;base64,/, '') }, { timeoutMs: 70000 })).box; }
+    catch (error) { if (error && (error.code === 'ai-limit' || error.code === 'too-many-scans')) throw error; found = null; }
+    if (!Array.isArray(found) || found.length !== 4) return { dataUrl: first, box, tight: false };
+    const area = ((found[2] - found[0]) * (found[3] - found[1])) / 1e6;
+    if (!(area > 0.02 && area < 0.92)) return { dataUrl: first, box, tight: false };
+    const inner = await cutInside(first, found);
+    // Where that sits on the page, for the teacher's ✂️ editor next time.
+    const { r, scale, pad, W, H, w, h } = info;
+    const px = f => (f * w - pad) / scale, py = f => (f * h - pad) / scale;
+    const pageBox = [
+      Math.round(1000 * Math.max(0, r.y + py(inner.part[0])) / H), Math.round(1000 * Math.max(0, r.x + px(inner.part[1])) / W),
+      Math.round(1000 * Math.min(H, r.y + py(inner.part[2])) / H), Math.round(1000 * Math.min(W, r.x + px(inner.part[3])) / W)];
+    return { dataUrl: inner.dataUrl, box: pageBox, tight: true };
+  }
+  // ── 🎨 Every cut picture redrawn as a 2D worksheet diagram (/test v1.10.0) ──
+  // Zhi Kai, 16 Dec 2026: "whenever a question image is cropped, automatically process it
+  // using the /cer system … Use AI to generate a 2D diagram suitable for the worksheet. In
+  // the student practice view, provide two buttons for each cropped image to toggle
+  // between the original and processed versions."
+  // The Science app in the hidden frame (the same one Rapid add uses, signed in with the
+  // admin's account) redraws it: Nano Banana 3 first, ChatGPT Images behind it. The
+  // redrawn picture is saved beside the original (scanRedrawn); students see Redrawn,
+  // with an Original button.
+  const redrawQ = { jobs: [], keys: new Set(), busy: false, told: false, done: 0, onDone: null };
+  window.__polymathRedraw = redrawQ;
+  function redrawPicture(code, id, dataUrl, of, wording, onDone) {
+    if (window.__polymathRedrawOff || !dataUrl || !of) return;
+    const key = code + ':' + id + ':' + of;
+    if (redrawQ.keys.has(key)) return;
+    redrawQ.keys.add(key);
+    redrawQ.jobs.push({ code, id, dataUrl, of, wording });
+    if (onDone) redrawQ.onDone = onDone;
+    runRedraws();
+  }
+  function askFrameToRedraw(el, job) {
+    return new Promise((resolve, reject) => {
+      const stop = setTimeout(() => { window.removeEventListener('message', onMsg); reject(Object.assign(new Error('redraw-timeout'), { code: 'redraw-timeout' })); }, window.__polymathRedrawWaitMs || 240000);
+      function onMsg(e) {
+        if (e.source !== el.contentWindow || e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-redraw-done' || e.data.id !== job.id) return;
+        clearTimeout(stop); window.removeEventListener('message', onMsg);
+        if (typeof e.data.dataUrl === 'string' && /^data:image\/(png|jpeg);base64,/.test(e.data.dataUrl)) resolve(e.data.dataUrl);
+        else reject(Object.assign(new Error(String(e.data.error || 'redraw-failed')), { code: 'redraw-failed', said: String(e.data.error || '') }));
+      }
+      window.addEventListener('message', onMsg);
+      el.contentWindow.postMessage({ type: 'polymath-test-redraw', id: job.id, dataUrl: job.dataUrl, wording: job.wording || '' }, location.origin);
+    });
+  }
+  async function toJpeg(dataUrl, maxSide = 1400) {
+    const img = await loadImg(dataUrl);
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const o = c.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, c.width, c.height);
+    o.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.88);
+  }
+  async function runRedraws() {
+    if (redrawQ.busy) return;
+    redrawQ.busy = true;
+    const codes = new Set();
+    try {
+      while (redrawQ.jobs.length) {
+        const job = redrawQ.jobs.shift();
+        try {
+          const el = await rapidFrameReady();
+          const drawn = await toJpeg(await askFrameToRedraw(el, job));
+          await adminCall('scanRedrawn', { code: job.code, id: job.id, image: drawn.replace(/^data:image\/jpeg;base64,/, ''), of: job.of }, { timeoutMs: 60000 });
+          redrawQ.done++; codes.add(job.code);
+        } catch (error) {
+          // A picture cut again since stays as it is; anything else is said once.
+          if (error && error.code === 'picture-changed') continue;
+          if (!redrawQ.told) { redrawQ.told = true; toast('🎨 A picture could not be redrawn: ' + (error && error.said ? error.said : errorText(error)) + ' The original picture stays.', true); }
+          if (error && (error.code === 'rapid-frame-not-ready' || error.code === 'ai-limit')) { redrawQ.jobs.length = 0; break; }
+        }
+      }
+    } finally { redrawQ.busy = false; }
+    if (codes.size) {
+      toast('🎨 ' + plural(redrawQ.done, 'picture') + ' redrawn as worksheet diagrams. Students see Redrawn, with an Original button.');
+      redrawQ.done = 0;
+      const cb = redrawQ.onDone;
+      if (cb) { try { cb([...codes]); } catch (e) { /* the next refresh shows it */ } }
+    }
   }
   // After reading: every question with a diagram gets its picture cut from its page.
   async function cropPages(code, boxesByPage, imageOf, status) {
@@ -2541,9 +2679,12 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       status('✂️ Cutting out picture ' + (done + 1) + ' of ' + jobs.length + ' (Q' + (job.b.label || job.b.n) + ')…', done / Math.max(1, jobs.length));
       try {
         const src = imageOf(job.page);
-        const cut = src ? await cutBox(src, job.box) : '';
-        if (cut) await uploadCrop(code, job.b.id, cut, job.box);
-      } catch (error) { if (error && (error.code === 'too-many-scans')) break; /* a picture that will not cut stays as text */ }
+        const cut = src ? await cleanCut(code, job.b.id, src, job.box) : null;
+        if (cut && cut.dataUrl) {
+          const saved = await uploadCrop(code, job.b.id, cut.dataUrl, cut.box, cut.tight ? 'tight' : '');
+          redrawPicture(code, job.b.id, cut.dataUrl, saved && saved.url, wordingOf({ blocks: (job.b.text ? [{ t: 'text', text: job.b.text }] : []) }), redrawRefresh);
+        }
+      } catch (error) { if (error && (error.code === 'too-many-scans' || error.code === 'ai-limit')) break; /* a picture that will not cut stays as text */ }
       done++;
     }
     return jobs.length;
@@ -2612,7 +2753,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const fig = $('crop-fig'); if (fig) fig.addEventListener('click', () => { b = q.crop.figure.slice(); draw(); });
     const done = async (dataUrl, okText) => {
       try {
-        await uploadCrop(t.code, q.id, dataUrl, dataUrl ? b.map(Math.round) : null);
+        const saved = await uploadCrop(t.code, q.id, dataUrl, dataUrl ? b.map(Math.round) : null, dataUrl ? 'manual' : '');
+        if (dataUrl) redrawPicture(t.code, q.id, dataUrl, saved && saved.url, wordingOf(q.view), redrawRefresh);
         close();
         openAdminTest(await adminCall('get', { code: t.code }));
         toast(okText);
@@ -3448,28 +3590,76 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const t = data && data.test, rep = data && data.report;
     if (!t || t.mode !== 'scan' || !rep || picturesRepaired.has(t.code)) return 0;
     picturesRepaired.add(t.code);
-    const NOTE = '[There is a diagram on the scanned page.]';
-    const need = rep.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop && !q.crop.url && (q.crop.figure || q.crop.box)
-      && !((q.view && q.view.blocks) || []).some(b => b.t === 'image' && b.url)
-      && ((q.view && q.view.blocks) || []).some(b => b.t === 'text' && String(b.text || '').endsWith(NOTE)));
-    let fixed = 0;
-    for (const q of need) {
+    const NOTE = NOTE_TEXT;
+    const blocksOf = q => (q.view && q.view.blocks) || [];
+    const scanQs = rep.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop);
+    // 🖼 Missing: the reader saw a diagram, the question still says so, and no picture was cut.
+    const missing = q => !q.crop.url && (q.crop.figure || q.crop.box) && !blocksOf(q).some(b => b.t === 'image' && b.url)
+      && blocksOf(q).some(b => b.t === 'text' && String(b.text || '').endsWith(NOTE));
+    // ✂️ Cut before v1.10.0 (no second look yet): cut again round the diagram alone.
+    // A teacher's ✂️ box from before then (not the reader's own box) is theirs: left alone.
+    const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 4 && a.every((v, i) => Math.abs(v - b[i]) <= 2);
+    const loose = q => q.crop.url && !q.crop.cut && (q.crop.figure || q.crop.box)
+      && (!q.crop.box2 || same(q.crop.box2, q.crop.figure) || same(q.crop.box2, q.crop.box));
+    let fixed = 0, tightened = 0;
+    const fresh = new Map();
+    for (const q of scanQs) {
+      if (!missing(q) && !loose(q)) continue;
       try {
         const src = await scanPageUrl(t.code, q.crop.page);
-        const box = q.crop.figure || q.crop.box;
-        const cut = src ? await cutBox(src, box) : '';
-        if (cut) { await uploadCrop(t.code, q.id, cut, box); fixed++; }
-      } catch (error) { if (error && error.code === 'too-many-scans') break; }
+        const box = q.crop.figure || q.crop.box2 || q.crop.box;
+        const cut = src ? await cleanCut(t.code, q.id, src, box) : null;
+        if (!cut || !cut.dataUrl) continue;
+        // An old picture with nothing to take off stays exactly as it is, marked as looked at.
+        if (!missing(q) && !cut.tight) { await uploadCrop(t.code, q.id, cut.dataUrl, cut.box, 'checked'); continue; }
+        const saved = await uploadCrop(t.code, q.id, cut.dataUrl, cut.box, cut.tight ? 'tight' : 'checked');
+        if (missing(q)) fixed++; else tightened++;
+        if (saved && saved.url) fresh.set(q.id, { url: saved.url, dataUrl: cut.dataUrl });
+      } catch (error) { if (error && (error.code === 'too-many-scans' || error.code === 'ai-limit')) break; }
     }
-    if (fixed) {
-      toast('🖼 ' + plural(fixed, 'missing picture') + ' cut out of the scan.');
-      if (state.adminTest && state.adminTest.test.code === t.code) {
-        try { openAdminTest(await adminCall('get', { code: t.code })); } catch (e) { /* the next refresh shows it */ }
+    // 🎨 Every picture with no redrawn copy yet goes to the Science app to be redrawn.
+    if (!window.__polymathRedrawOff) {
+      for (const q of scanQs) {
+        const f = fresh.get(q.id);
+        const url = f ? f.url : q.crop.url;
+        if (!url || (!f && q.crop.redrawn)) continue;
+        try {
+          let dataUrl = f && f.dataUrl;
+          if (!dataUrl) {
+            const box = q.crop.box2 || q.crop.figure || q.crop.box;
+            const src = await scanPageUrl(t.code, q.crop.page);
+            dataUrl = src && box ? await cutBox(src, box, { grow: false, margin: 0 }) : '';
+          }
+          if (dataUrl) redrawPicture(t.code, q.id, dataUrl, url, wordingOf(q.view), redrawRefresh);
+        } catch (error) { /* this one stays as it is */ }
       }
     }
-    return fixed;
+    if (fixed || tightened) {
+      toast('🖼 ' + [fixed ? plural(fixed, 'missing picture') + ' cut out of the scan' : '', tightened ? plural(tightened, 'picture') + ' cut down to the diagram alone' : ''].filter(Boolean).join(', ') + '.');
+      await redrawRefresh([t.code]);
+    }
+    return fixed + tightened;
+  }
+  // After a picture is saved or redrawn, the open test shows it.
+  async function redrawRefresh(codes) {
+    if (state.adminTest && (codes || []).includes(state.adminTest.test.code)) {
+      try { openAdminTest(await adminCall('get', { code: state.adminTest.test.code })); } catch (e) { /* the next refresh shows it */ }
+    }
   }
   window.__polymathMistakeBank = { open: openMistakeBankAdmin, repairPictures };
+  // ✏️ Redrawn / 📷 Original on a picture: swap the one picture, wherever it is drawn.
+  document.addEventListener('click', e => {
+    const btn = e.target && e.target.closest ? e.target.closest('.pic-pair [data-pic]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    const pair = btn.closest('.pic-pair'), img = pair.querySelector('img.q-img');
+    const want = btn.getAttribute('data-pic') === 'original' ? 'original' : 'redrawn';
+    if (!img || pair.getAttribute('data-show') === want) return;
+    pair.setAttribute('data-show', want);
+    img.src = img.getAttribute(want === 'original' ? 'data-original' : 'data-redrawn');
+    img.alt = 'Picture for this question (' + (want === 'original' ? 'original scan' : 'redrawn') + ')';
+    pair.querySelectorAll('[data-pic]').forEach(b => { const on = b.getAttribute('data-pic') === want; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  });
   // ═══════════════════════════════════════════════════════════
   // 📋 Question record: every question a student has done (v1.5.0)
   // ═══════════════════════════════════════════════════════════
@@ -4239,7 +4429,7 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
         const cls = !r.marked ? '' : r.score >= r.outOf ? 'good' : r.score > 0 ? 'mid' : 'bad';
         const view = q.view || r.view || { blocks: [] };
         const blocks = (view.blocks || []).map(b => b.t === 'text' ? '<p class="qt">' + (b.part ? '<b>' + esc(b.part) + '</b> ' : '') + esc(b.text) + '</p>'
-          : b.t === 'image' ? '<div class="fig"><img src="' + esc(b.url) + '" alt=""></div>'
+          : b.t === 'image' ? '<div class="fig"><img src="' + esc(b.redrawn || b.url) + '" alt=""></div>'
           : b.t === 'table' ? '<table class="qt">' + b.rows.map(row => '<tr>' + row.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>' : '').join('');
         const key = (q.answerKey || r.answerKey || {});
         const chose = q.answer ? q.answer.choice : null;

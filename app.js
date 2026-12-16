@@ -18180,8 +18180,15 @@ const _BW_ENHANCE_PROMPT = SCAN_SOURCE_PROMPT + ' ' +
 const TEST_REDRAW_WORDING_CHARS = 600;
 function _bwRedrawPromptForTest(wording) {
   const w = String(wording || '').replace(/\s+/g, ' ').trim().slice(0, TEST_REDRAW_WORDING_CHARS);
-  return _BW_ENHANCE_PROMPT + ' ONE EXCEPTION: this picture was cut out of a scanned question, and the cut may have caught words of the QUESTION\'S OWN SENTENCES at its edges — a line end such as "as shown." or "A shown." in a corner, or part of the line above or below the drawing. Leave those stray sentence fragments OUT and leave white paper where they were. Keep every label, letter, number, unit, key and caption that belongs to the diagram itself. Black and white only, no colour.'
+  return _BW_ENHANCE_PROMPT + ' ONE EXCEPTION: this picture was cut out of a scanned question, and the cut may have caught words of the QUESTION\'S OWN SENTENCES at its edges — a line end such as "as shown." or "A shown." in a corner, or part of the line above or below the drawing. Leave those stray sentence fragments OUT and leave white paper where they were. The same goes for the QUESTION NUMBER (such as "3", "Q3" or "3." at the top left) and any whole line of the question\'s sentences above or below the drawing: leave them out. Keep every label, letter, number, unit, key and caption that belongs to the diagram itself. Black and white only, no colour.'
     + (w ? ' The question\'s wording, which is typed beside the picture and must NOT be printed in it, is: "' + w.replace(/"/g, "'") + '"' : '');
+}
+// 🎨 /test v1.10.0: EVERY picture cut out of a scanned question is redrawn as a flat
+// 2D worksheet diagram (not only mistakes), and /test shows Original and Redrawn
+// side by side. A photo may be slanted, shadowed or soft, so this one may tidy the
+// line-work into a clean printed figure, but never moves or changes what it shows.
+function _worksheetDiagramPromptForTest(wording) {
+  return _bwRedrawPromptForTest(wording) + ' DRAW IT AS A WORKSHEET DIAGRAM: a flat, front-on 2D line drawing in crisp black ink on plain white, as printed in a primary-school worksheet. If the picture is a slightly slanted, shadowed, blurred or grey phone photo, draw the same figure square-on, evenly lit and sharp. Shapes, proportions, positions, counts, arrows, scales and every label stay exactly as they are; nothing is invented, solved, coloured or filled in.';
 }
 // The picture options a /test mistake redraw uses: Gemini's best model first
 // (Nano Banana 3), ChatGPT Images behind it.
@@ -22116,6 +22123,34 @@ function rapidFromTestAllowed(origin) {
       }
     }, 1500);
     setTimeout(() => clearInterval(timer), 30 * 60000);
+  });
+  // 🎨 /test v1.10.0: { type: 'polymath-test-redraw', id, dataUrl, wording } → one picture
+  // redrawn as a 2D worksheet diagram (Nano Banana 3, then ChatGPT Images), answered with
+  // 'polymath-test-redraw-done' { id, dataUrl } or { id, error }. One at a time.
+  let drawing = Promise.resolve();
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!rapidFromTestAllowed(e.origin) || !d || d.type !== 'polymath-test-redraw') return;
+    const id = typeof d.id === 'string' ? d.id.slice(0, 80) : '';
+    const answer = msg => { try { e.source.postMessage(Object.assign({ type: 'polymath-test-redraw-done', id }, msg), e.origin); } catch (err) { /* /test was closed */ } };
+    if (!id || typeof d.dataUrl !== 'string' || !/^data:image\/(jpeg|png);base64,/.test(d.dataUrl) || d.dataUrl.length > 12e6) { answer({ error: 'not-a-picture' }); return; }
+    drawing = drawing.then(async () => {
+      if (!(await wait(signedIn, embedded ? 45000 : 120000))) { answer({ error: 'Sign in to the Science app with your admin account to redraw pictures.' }); return; }
+      const m = /^data:(image\/(?:jpeg|png));base64,(.*)$/.exec(d.dataUrl);
+      const media = [{ mimeType: m[1], data: m[2] }];
+      const prompt = _worksheetDiagramPromptForTest(typeof d.wording === 'string' ? d.wording : '');
+      const faithful = async out => { if (typeof _rapidRedrawFaithful !== 'function') return true; try { return await _rapidRedrawFaithful(d.dataUrl, out); } catch (err) { return true; } };
+      let out = '', engine = 'gemini';
+      try { out = await generateCleanEnhancedImage(prompt, media, TEST_REDRAW_IMAGE); } catch (err) { out = ''; }
+      // A redraw that failed, or moved the drawing about, gets one more try on ChatGPT Images.
+      if (!out || !(await faithful(out))) {
+        let again = '';
+        try { again = await generateCleanEnhancedImage(prompt, media, { prefer: 'openai' }); } catch (err) { again = ''; }
+        if (again && (await faithful(again))) { out = again; engine = 'openai'; }
+        else { answer({ error: out || again ? 'The redraw did not match the picture, so the original stays.' : 'The picture could not be redrawn just now.' }); return; }
+      }
+      answer({ dataUrl: out, engine });
+    }).catch(err => answer({ error: (err && err.message) || 'redraw-failed' }));
   });
   // Say "ready" until /test answers (it may still be loading the pictures); a frame keeps saying it, once a few seconds, so /test knows it is still here.
   const ping = () => { if (host) { try { host.postMessage({ type: 'polymath-test-rapid-ready', embedded }, '*'); } catch (e) { /* closed */ } } };

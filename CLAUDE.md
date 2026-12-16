@@ -2,6 +2,29 @@
 
 Guidance for Claude when working in this repo.
 
+## 📐✂️🎨 /test straightens photos, cuts the diagram alone and redraws every cut picture (/test v1.10.0)
+Owner (2026-12-16): "incorporate automatic cropping and deskew/perspective correction … The image should contain only the
+sausage diagram and its labels, not the question number or surrounding question text" and "whenever a question image is
+cropped, automatically process it using the /cer system … provide two buttons for each cropped image to toggle between the
+original and processed versions."
+- **Straighten (`test/page-fix.js`, `PolymathPageFix`, no AI):** Otsu → the largest light sheet that stands out from what is
+  round it → four corners → homography flatten; then a projection-profile tilt search (±12°) levels the print. `straighten()`
+  in test-app.js runs it on every photo and PDF page before saving (`window.__polymathPageFix` log, `__polymathPageFixOff`).
+  Tests: `tools/test-page-fix-tests.mjs` (in test-site.yml).
+- **Diagram alone:** PAGE_SYSTEM's figure box now leaves out the question number and sentences. `cleanCut()` cuts the box, asks
+  `scanFigure` (FIGURE_SYSTEM, one small vision call) where the drawing is inside the cut, and cuts again there. `scanCrop`
+  takes `cut`: `tight` / `checked` (looked at, nothing taken off) / `manual` (the teacher's ✂️ box, never cut again) / ''
+  (before v1.10.0). `repairPictures` (when a finished scan test opens) fills missing pictures and re-cuts every '' crop whose
+  box is still the reader's own.
+- **Redraw:** `redrawPicture()` queues each cut picture (one at a time) to the hidden /cer frame as `polymath-test-redraw`
+  `{id, dataUrl, wording}`. app.js `rapidFromTest` answers `polymath-test-redraw-done` `{id, dataUrl}` or `{id, error}`, made by
+  `_worksheetDiagramPromptForTest` (the wording-aware B&W prompt + "flat 2D worksheet diagram") with Nano Banana 3, then
+  ChatGPT Images if the first failed or was not faithful (`_rapidRedrawFaithful`). `scanRedrawn {code,id,image,of}` saves it
+  beside the original (`crops[id].redrawn`, image block `redrawn`); a new cut clears it; `of` must be the current url.
+- **Buttons:** `blocksHtml` draws a block with `redrawn` as `.pic-pair` with ✏️ Redrawn (default) and 📷 Original
+  (`[data-pic]`, one delegated click handler); print sheets use the redrawn picture; the buttons are `no-print`.
+- Needs the admin signed in to /cer in the same browser (as Rapid add). Harness: `__polymathRedrawOff` true by default.
+
 ## ☁️ /test scans are saved page by page, then read and marked in the cloud (/test v1.10.0)
 Owner (2026-12-16): "prioritize uploading and saving the worksheet first, then ensure the remaining processing can run in
 the cloud so it continues if the browser closes … Upload the images one by one. If something interrupts the upload, the

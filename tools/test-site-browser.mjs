@@ -160,6 +160,8 @@ const ai = {
         { label: 'Q4(b)', text: 'What fraction of the pupils are boys?', marks: 1, answer: '4/9', topic: 'Ratio' },
         { label: 'Q5', text: 'Find the area of the shaded triangle. [Triangle with base 10 cm and height 6 cm in a rectangle]', marks: 2, answer: '', topic: 'Area and Volume', hasFigure: true, box: [430, 60, 900, 960], figure: [520, 200, 860, 800] }] };
     }
+    // ✂️ The second, close look at a cut picture: the drawing sits in its middle.
+    if (options.system === D.FIGURE_SYSTEM) return { found: true, box: [120, 80, 900, 920] };
     if (options.system === D.SCAN_ANY_SYSTEM) {
       const marks = Number(/Marks available: (\d+)/.exec(prompt)[1]);
       const list = (prompt.split('SYLLABUS LIST (id — objective):\n')[1] || '').split('\n')[0].split(' — ')[0];
@@ -271,7 +273,8 @@ async function newPage(viewport) {
   await page.route(FUNCTIONS + '**', answerFunction);
   await page.route('https://www.gstatic.com/**', route => route.fulfill({ contentType: 'text/javascript', body: route.request().url().includes('app-compat') ? FAKE_FIREBASE : '' }));
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/**', route => route.fulfill({ contentType: 'text/javascript', body: FAKE_QR }));
-  await page.addInitScript(() => { window.__polymathNoPrint = true; window.__polymathCloudEveryMs = 250; });
+  // 🎨 Pictures are redrawn by the Science app in a frame: off, except in the check for it.
+  await page.addInitScript(() => { window.__polymathNoPrint = true; window.__polymathCloudEveryMs = 250; window.__polymathRedrawOff = true; });
   await page.route(PICS + '**', route => { const p = PICTURES.find(x => route.request().url().endsWith(x.name)); return route.fulfill({ contentType: 'image/svg+xml', body: p ? p.svg : '' }); });
   await page.route('https://dl.dropboxusercontent.com/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="#056C76"/><text x="32" y="42" font-size="30" fill="#fff" text-anchor="middle" font-family="Arial">P</text></svg>' }));
   return page;
@@ -818,6 +821,95 @@ await check('☁️ an interrupted upload keeps the saved pages, and the cloud f
   await page.click('#g-in');
   await page.waitForSelector('#report');
   assert.match(await page.textContent('#report'), /Ava Lim/);
+  await page.context().close();
+});
+
+await check('🎨 every cut picture is redrawn as a worksheet diagram, with Redrawn and Original buttons; 📐 a slanted photo comes out flat', async () => {
+  // Zhi Kai, 16 Dec 2026: "whenever a question image is cropped, automatically process it
+  // using the /cer system … In the student practice view, provide two buttons for each
+  // cropped image to toggle between the original and processed versions."
+  const t = [...store.tests.values()].find(x => x.mode === 'scan' && x.crops && Object.values(x.crops).some(c => c.cut === 'manual'));
+  assert.ok(t, 'a scanned test with a picture the teacher cut');
+  const id = Object.keys(t.crops).find(k => t.crops[k].cut === 'manual');
+  assert.ok(!t.crops[id].redrawn, 'not redrawn yet');
+  const asked = [];
+  let page = await newPage({ width: 1280, height: 900 });
+  await page.addInitScript(() => {
+    window.__polymathRedrawOff = false;
+    window.__polymathRapidFrameUrl = location.origin + '/rapid-frame-stub.html#rapid-from-test';
+  });
+  await page.context().exposeFunction('__redrawAsked', (item) => { asked.push(item); });
+  const origin = new URL(BASE).origin;
+  await page.route(origin + '/rapid-frame-stub.html', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>cer</title><body>Rapid add<script>
+    addEventListener('message', async e => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-redraw') return;
+      const d = e.data;
+      top.postMessage({ type: 'redraw-seen', id: d.id, wording: d.wording, jpeg: /^data:image\\/jpeg;base64,/.test(d.dataUrl), size: d.dataUrl.length }, location.origin);
+      const c = document.createElement('canvas'); c.width = 400; c.height = 300;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 300); x.strokeStyle = '#000'; x.lineWidth = 3;
+      x.beginPath(); x.moveTo(40, 260); x.lineTo(360, 260); x.lineTo(200, 40); x.closePath(); x.stroke();
+      e.source.postMessage({ type: 'polymath-test-redraw-done', id: d.id, dataUrl: c.toDataURL('image/png'), engine: 'gemini' }, e.origin);
+    });
+    setInterval(() => parent.postMessage({ type: 'polymath-test-rapid-ready', embedded: true }, '*'), 300);
+  <\/script>` }));
+  await page.addInitScript(() => { addEventListener('message', e => { if (e.data && e.data.type === 'redraw-seen') window.__redrawAsked(e.data); }); });
+  await page.goto(BASE + '#scan=' + t.code);
+  await page.waitForSelector('#g-in');
+  await page.click('#g-in');
+  await page.waitForSelector('#report');
+  await page.waitForSelector('#report .pic-pair', { timeout: 30000 });
+  assert.equal(asked.length, 1, 'one picture, asked once: ' + JSON.stringify(asked));
+  assert.ok(asked[0].jpeg && asked[0].size > 1000, 'the cut picture went to the Science app');
+  assert.ok(!/There is a diagram/.test(asked[0].wording) && asked[0].wording.length > 5, 'with the question wording to leave out: ' + asked[0].wording);
+  const saved = store.tests.get(t.code).crops[id];
+  assert.ok(saved.redrawn && saved.redrawn !== saved.url, 'the redrawn picture is kept beside the original');
+  assert.equal(saved.cut, 'manual', 'the teacher\'s own box was not cut again');
+  const img = page.locator('#report .pic-pair img.q-img').first();
+  assert.equal(await img.getAttribute('src'), saved.redrawn, 'Redrawn is shown first');
+  await page.locator('#report .pic-pair [data-pic="original"]').first().click();
+  assert.equal(await img.getAttribute('src'), saved.url, '📷 Original shows the scan');
+  assert.equal(await page.locator('#report .pic-pair [data-pic="original"]').first().getAttribute('aria-pressed'), 'true');
+  await shot(page, '25c-picture-original', false);
+  await page.locator('#report .pic-pair [data-pic="redrawn"]').first().click();
+  assert.equal(await img.getAttribute('src'), saved.redrawn);
+  await shot(page, '25d-picture-redrawn', false);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('#report .pic-tabs').first().isVisible(), false, 'the buttons do not print');
+  await page.context().close();
+  // The student's own view has the same two buttons.
+  page = await newPage({ width: 390, height: 844 });
+  await page.goto(BASE + '?r=' + t.code + '.' + t.reportKey);
+  await page.waitForSelector('#report .pic-pair');
+  const simg = page.locator('#report .pic-pair img.q-img').first();
+  assert.equal(await simg.getAttribute('src'), saved.redrawn);
+  await page.locator('#report .pic-pair [data-pic="original"]').first().click();
+  assert.equal(await simg.getAttribute('src'), saved.url);
+  await shot(page, '25e-picture-buttons-phone', false);
+  await page.context().close();
+
+  // 📐 A phone photo of a sheet lying slanted on a table is flattened and levelled before it goes up.
+  const maker = await browser.newPage({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 1 });
+  await maker.setContent('<html><body style="margin:0;background:#7a5230;height:1200px;overflow:hidden">'
+    + '<div style="position:absolute;left:130px;top:120px;width:640px;height:900px;background:#fbfbf8;padding:50px;box-sizing:border-box;font:22px Arial;transform:perspective(1400px) rotateX(8deg) rotate(9deg)">'
+    + '<p>1. John placed a pack of sausages on the scale.</p>'.repeat(3) + '<div style="border:3px solid #000;height:220px;margin:20px 0"></div>' + '<p>2. What is the mass of one sausage?</p>'.repeat(4) + '</div></body></html>');
+  const slanted = await maker.screenshot({ type: 'jpeg', quality: 85 });
+  await maker.close();
+  page = await newPage({ width: 1280, height: 900 });
+  await page.route(FUNCTIONS + '**', route => {
+    let body = null; try { body = JSON.parse(route.request().postData() || 'null'); } catch (e) { body = null; }
+    if (body && body.action === 'scanPage') return route.abort();
+    return route.fallback();
+  });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.waitForSelector('[data-tab="scan"]');
+  await page.click('[data-tab="scan"]');
+  await page.waitForSelector('#any-files', { state: 'attached' });
+  await page.setInputFiles('#any-files', [{ name: 'slanted.jpg', mimeType: 'image/jpeg', buffer: slanted }]);
+  await page.waitForFunction(() => (window.__polymathPageFix || []).length >= 1, null, { timeout: 20000 });
+  const fix = await page.evaluate(() => window.__polymathPageFix[0]);
+  assert.ok(fix.flattened, 'the table round the sheet is cut away: ' + JSON.stringify(fix));
+  assert.ok(fix.h > fix.w * 1.2, 'the sheet comes out upright, about A4: ' + JSON.stringify(fix));
   await page.context().close();
 });
 
