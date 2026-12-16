@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.7.0';  // Tap a lesson date to start at its first part. v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
+  var APP_VERSION = 'v1.7.1';  // ⏳ a live class video waiting for ✓ Approve in Polymath Online is not played to students. v1.7.0: Tap a lesson date to start at its first part. v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
   var W = window.PolymathWatchCore;
   var Core = window.PolymathOnlineCore;
 
@@ -187,13 +187,17 @@
         'Go back to Polymath Online and open the videos from your class\'s Videos tab.');
       return;
     }
-    var annotations;
+    var annotations, approvedIn = state.doc;
     if (sharedFrom) {
       var srcSnap = await db.collection(WORKSHEETS).doc(query.src).get();
       if (!srcSnap.exists) { message('worksheets', 'Videos not found', 'The class they were shared from may have removed them.'); return; }
-      annotations = await readAnnotations(srcSnap.data() || {});
+      approvedIn = srcSnap.data() || {};
+      annotations = await readAnnotations(approvedIn);
       state.sharedFrom = sharedFrom;
     } else annotations = await readAnnotations(state.doc);
+    // ⏳ v1.31.0: a live class video of 30 min to 1 h reaches students only
+    // after ✓ Approve in Polymath Online. Admins see it at once.
+    var approved = admin ? null : (approvedIn && approvedIn.liveClassApproved && typeof approvedIn.liveClassApproved === 'object' ? approvedIn.liveClassApproved : {});
     // 🗄 v1.13.0: a student never gets the lessons of a class day the admin
     // archived in the class this is watched from. Admins see every lesson.
     // ⏰ v1.15.0: and a lesson's videos only once the lesson is over (5pm for
@@ -204,7 +208,7 @@
       var seq = state.found.seq;
       isOpen = function (at) { return Core.sharedOpen(openFor, seq) && Core.recordingOpen(sharedFrom, at); };
     } else if (openFor) isOpen = function (at) { return Core.recordingOpen(openFor, at); };
-    state.lessons = W.lessonsOf(annotations, openFor ? W.archivedDaysIn(openFor, query.ws) : [], isOpen);
+    state.lessons = W.lessonsOf(annotations, openFor ? W.archivedDaysIn(openFor, query.ws) : [], isOpen, approved);
     renderHead();
     if (!state.lessons.length) {
       message('videos', 'No lesson recorded yet', 'Lessons are recorded during class and appear here when the lesson is over. Come back after the lesson to watch it here.');

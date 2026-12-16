@@ -1279,5 +1279,31 @@ for (const width of [1280, 390]) {
   await context.close();
 }
 
+/* ---- ⏳ v1.31.0: a live class video of 30 min to 1 h waits for the admin's ✓ Approve ---- */
+{
+  const video = 'https://firebasestorage.googleapis.com/v0/b/mathgen--app.firebasestorage.app/o/pdf-annotator%2Flive%2Fa.mp4?alt=media&token=t1';
+  const docs = {
+    'pdfAnnotator/wsHeld': { name: 'Fractions WS 3', annotations: JSON.stringify([{ id: 'v1', type: 'video', url: video, liveClassVideo: 'lc:job_1', liveClassHold: 'approve', ts: Date.now() - 3600000, durationMs: 45 * 60000 }]), liveClassApproved: { job_0: { at: 1, by: 'x' } } },
+    'liveClassApprovals/job_1': { v: 1, job: 'job_1', url: video, durationMs: 45 * 60000, startedAt: Date.now() - 3600000, slotLabel: 'Sat 10:00am · P6 Math', docs: ['wsHeld'], state: 'waiting' },
+    'liveClassApprovals/job_2': { v: 1, job: 'job_2', url: video, durationMs: 40 * 60000, startedAt: 1, slotLabel: 'Already done', docs: ['wsHeld'], state: 'approved' }
+  };
+  const { page, context, errors } = await open({ user: admin, docs });
+  await page.waitForSelector('#approvalsCard');
+  check('approve: the admin home lists the waiting video, not the approved one', /Sat 10:00am · P6 Math/.test(await page.textContent('#approvalsCard')) && !/Already done/.test(await page.textContent('#approvalsCard')));
+  check('approve: it says how long it is and offers a preview', /45 min/.test(await page.textContent('#approvalsCard')) && (await page.locator('#approvalsCard a[href^="https://firebasestorage"]').count()) === 1);
+  await page.locator('#approvalsCard').screenshot({ path: path.join(shots, '63-approvals.png') });
+  await page.click('[data-action="approve-recording"][data-id="job_1"]');
+  await page.waitForFunction(() => window.__fake.db['liveClassApprovals/job_1'].state === 'approved', null, { timeout: 5000 });
+  const after = await page.evaluate(() => window.__fake.db);
+  // (Firestore merges the map key by key, so earlier approvals stay; the fake merges only the top level.)
+  check('approve: the worksheet is marked approved for that video',
+    after['pdfAnnotator/wsHeld'].liveClassApproved.job_1 && after['pdfAnnotator/wsHeld'].liveClassApproved.job_1.by === 'chungzhikai@gmail.com');
+  check('approve: the annotations are not touched', after['pdfAnnotator/wsHeld'].annotations === docs['pdfAnnotator/wsHeld'].annotations);
+  await page.waitForFunction(() => !document.querySelector('#approvalsCard'), null, { timeout: 5000 });
+  check('approve: the list is gone once nothing waits', (await page.locator('#approvalsCard').count()) === 0);
+  check('approve: no script errors', errors.length === 0);
+  await context.close();
+}
+
 await browser.close();
 console.log(`Passed ${checks} Polymath Online browser checks.`);

@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## ⏳ /online: approve live class videos of 30 min to 1 h (online v1.31.0, player v1.7.1)
+
+- Zhi Kai: "If a video recording is less than half an hour, the system should not automatically upload it. If it's between half an hour and one hour, upload it but don't show it to students. I will need to click approve at the slash online system for it to be sent." Ans Key v1.256.0 decides (`live-class-filing.js` `releaseFor`): under 30 min never goes on a worksheet; 30 to 60 min goes on with `liveClassHold: 'approve'` and a request in `liveClassApprovals/{job}`; longer goes out as before.
+- **Approve** (admin home, every tab, `approvalsHtml` / `approveRecording`, listener in `startAdmin` on `state == 'waiting'`): writes `liveClassApproved.<job> = {at, by}` with `set(…, {merge: true})` on each worksheet in the request's `docs` (never the annotations: an Ans Key save must not undo it), then the request `{state: 'approved', approvedAt, approvedBy}`. Core: `approvalRow` (job = doc id, https link only, ≤ 6 docs), `waitingApprovals`, `approvalPatch`.
+- **Hidden until then**: `lessonRecordings` gives each entry `held` / `job`; `releasedRecordings(list, approvedMap(doc), isAdmin)` drops a held one for students (admins see it titled "⏳ Waiting for approval"). `readRecordings` keeps `rawRecordings` and works the shown list out again on every snapshot, because an approval does not change `annotationsStamp`. Player: `lessonsOf(…, approved)` / `heldBack` (watch.js passes the worksheet's map, the shared source's when shared; `null` for an admin).
+- `liveClassApprovals` falls under the shared catch-all like `pdfAnnotator` (the same video links are already there).
+- Run `node --test tools/online-portal-tests.mjs` and `node tools/online-portal-browser-check.mjs` (block "⏳ v1.31.0").
+
 ## 🧪 Science concept apps — polymathlc.com.sg/concepts (2026-12-13)
 
 Owner asked (2026-12-13): new Science worksheets, P5 first, then P6, then P4; every topic gets an interactive concept app

@@ -1693,3 +1693,66 @@ test('🔴 v1.28.0: Live lesson and Zoom go to the same places as the student da
     assert.match(fn, /\{ answers: false, videos: false \}/);
   });
 }
+
+/* ---------------- ⏳ Live class videos waiting for approval (portal v1.31.0) ----------------
+   Zhi Kai, 16 Dec 2026: "If a video recording is less than half an hour, the system should not
+   automatically upload it. If it's between half an hour and one hour, upload it but don't show it
+   to students. I will need to click approve at the slash online system for it to be sent." */
+test('⏳ a held live class video is left out for students until its own job is approved', () => {
+  const held = { id: 'v1', type: 'video', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/a.mp4', liveClassVideo: 'lc:job_1', liveClassHold: 'approve', ts: 2000, durationMs: 45 * 60000 };
+  const plain = { id: 'v2', type: 'video', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/b.mp4', liveClassVideo: 'lc:job_2', ts: 1000, durationMs: 90 * 60000 };
+  const list = Core.lessonRecordings(JSON.stringify([held, plain, { type: 'pen' }]));
+  assert.deepEqual(list.map((r) => [r.id, r.held, r.job]), [['v1', true, 'job_1'], ['v2', false, 'job_2']]);
+  assert.deepEqual(Core.releasedRecordings(list, {}, false).map((r) => r.id), ['v2']);
+  assert.deepEqual(Core.releasedRecordings(list, { job_2: { at: 1 } }, false).map((r) => r.id), ['v2'], 'another job\'s approval does not count');
+  assert.deepEqual(Core.releasedRecordings(list, { job_1: { at: 1, by: 'zk' } }, false).map((r) => r.id), ['v1', 'v2']);
+  const admin = Core.releasedRecordings(list, {}, true);
+  assert.deepEqual(admin.map((r) => r.id), ['v1', 'v2'], 'an admin still sees it');
+  assert.equal(admin[0].waiting, true);
+  assert.match(admin[0].title, /^⏳ Waiting for approval/);
+  assert.equal(list[0].title, 'Live class', 'the list itself is not changed');
+  assert.deepEqual(Core.approvedMap({ liveClassApproved: { job_1: { at: 1 } } }), { job_1: { at: 1 } });
+  assert.deepEqual(Core.approvedMap({ liveClassApproved: ['x'] }), {});
+  assert.deepEqual(Core.approvedMap(null), {});
+});
+
+test('⏳ the approval list is checked data, waiting ones newest first, and ✓ Approve writes one merged field', () => {
+  const row = Core.approvalRow('job_1', { job: 'job_1', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/a.mp4', durationMs: 42 * 60000,
+    slotLabel: 'Sat 10:00am · P6 Math', startedAt: 5000, docs: ['ws1', 'bad id!', 'ws2'], state: 'waiting' });
+  assert.deepEqual(row, { job: 'job_1', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/a.mp4', docs: ['ws1', 'ws2'], minutes: 42, label: 'Sat 10:00am · P6 Math', at: 5000, state: 'waiting' });
+  assert.equal(Core.approvalRow('other', { job: 'job_1' }), null, 'the document id is the job');
+  assert.equal(Core.approvalRow('bad id!', {}), null);
+  assert.equal(Core.approvalRow('job_3', { url: 'javascript:alert(1)', docs: ['ws1'] }).url, '', 'only an https link is offered');
+  const older = { ...row, job: 'job_0', at: 1000 };
+  const done = { ...row, job: 'job_9', state: 'approved', at: 9000 };
+  const empty = { ...row, job: 'job_8', docs: [], at: 8000 };
+  assert.deepEqual(Core.waitingApprovals([older, done, row, empty]).map((r) => r.job), ['job_1', 'job_0']);
+  assert.deepEqual(Core.approvalPatch('job_1', 7, 'chungzhikai@gmail.com'), { liveClassApproved: { job_1: { at: 7, by: 'chungzhikai@gmail.com' } } });
+  assert.equal(Core.approvalPatch('bad id!', 7, 'x'), null);
+});
+
+test('⏳ the player leaves a held video out for students, and an admin sees every lesson', () => {
+  const Wp = require('../online/watch-core.js');
+  const held = { id: 'v1', type: 'video', url: 'https://firebasestorage.googleapis.com/v0/b/mathgen--app.firebasestorage.app/o/pdf-annotator%2Flive%2Fa.mp4?alt=media&token=t1', liveClassVideo: 'lc:job_1', liveClassHold: 'approve', ts: 2000, durationMs: 45 * 60000 };
+  const plain = { id: 'v2', type: 'video', url: 'https://firebasestorage.googleapis.com/v0/b/mathgen--app.firebasestorage.app/o/pdf-annotator%2Flive%2Fb.mp4?alt=media&token=t2', liveClassVideo: 'lc:job_2', ts: 1000, durationMs: 90 * 60000 };
+  const anns = JSON.stringify([held, plain]);
+  assert.deepEqual(Wp.lessonsOf(anns, [], null, {}).map((l) => l.id), ['v2']);
+  assert.deepEqual(Wp.lessonsOf(anns, [], null, { job_1: { at: 1 } }).map((l) => l.id), ['v2', 'v1']);
+  assert.deepEqual(Wp.lessonsOf(anns, [], null, null).map((l) => l.id), ['v2', 'v1'], 'admins pass nothing');
+  assert.deepEqual(Wp.lessonsOf(anns).map((l) => l.id), ['v2', 'v1'], 'older callers are unchanged');
+});
+
+test('⏳ the glue: admins get the list on every tab, ✓ Approve marks each worksheet then the request', () => {
+  const portal = fs.readFileSync(new URL('../online/portal.js', import.meta.url), 'utf8');
+  const watch = fs.readFileSync(new URL('../online/watch.js', import.meta.url), 'utf8');
+  assert.match(portal, /var APPROVALS = 'liveClassApprovals';/);
+  assert.match(portal, /db\.collection\(APPROVALS\)\.where\('state', '==', 'waiting'\)\.onSnapshot/);
+  assert.match(portal, /html \+= approvalsHtml\(\);/);
+  assert.match(portal, /case 'approve-recording': approveRecording\(id, el\); break;/);
+  assert.match(portal, /db\.collection\(WORKSHEETS\)\.doc\(id\)\.set\(patch, \{ merge: true \}\)/);
+  assert.match(portal, /state: 'approved', approvedAt: at, approvedBy: by/);
+  // An approval changes no annotation, so what is shown is worked out on every update.
+  assert.match(portal, /if \(rawRecordings\[id\]\) state\.recordings\[id\] = Core\.releasedRecordings\(/);
+  assert.match(watch, /var approved = admin \? null :/);
+  assert.match(watch, /W\.lessonsOf\(annotations, openFor \? W\.archivedDaysIn\(openFor, query\.ws\) : \[\], isOpen, approved\)/);
+});

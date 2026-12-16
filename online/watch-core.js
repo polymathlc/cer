@@ -172,10 +172,19 @@
   // ⏰ v1.15.0: `isOpen(at)`, when given, leaves out a lesson that is not
   // over yet (portal-core.js `recordingOpen`, the lesson clock): a student
   // gets a lesson's videos at the end of the lesson, as with the timeline.
-  function lessonsOf(annotations, skipDays, isOpen) {
+  // ⏳ v1.31.0: `approved` (the worksheet's `liveClassApproved` map), when
+  // given, leaves out a live class video still waiting for the teacher's
+  // ✓ Approve (Ans Key's `liveClassHold`). Admins pass nothing: they see all.
+  function heldBack(a, approved) {
+    if (!approved || typeof approved !== 'object' || !a || !a.liveClassHold || !isLiveClassVideo(a)) return false;
+    var job = a.liveClassVideo.slice(3);
+    return !approved[job];
+  }
+  function lessonsOf(annotations, skipDays, isOpen, approved) {
     var list = [], seen = {};
     var skip = Array.isArray(skipDays) ? skipDays : [];
     parseAnnotations(annotations).forEach(function (a, i) {
+      if (heldBack(a, approved)) return;
       var l = lessonFrom(a);
       if (!l || seen[l.id]) return;
       if (skip.length && skip.indexOf(dayKey(l.at)) >= 0) return;
@@ -732,7 +741,7 @@
   var api = {
     VERSION: VERSION, SPEEDS: SPEEDS, PAGE_DWELL_MS: PAGE_DWELL_MS,
     formatTime: formatTime, formatDay: formatDay, formatClock: formatClock, dayKey: dayKey,
-    storageUrlOk: storageUrlOk, parseAnnotations: parseAnnotations, lessonFrom: lessonFrom, isLiveClassVideo: isLiveClassVideo, lessonsOf: lessonsOf,
+    storageUrlOk: storageUrlOk, parseAnnotations: parseAnnotations, lessonFrom: lessonFrom, isLiveClassVideo: isLiveClassVideo, heldBack: heldBack, lessonsOf: lessonsOf,
     lessonName: lessonName, totalSeconds: totalSeconds, startIndex: startIndex, nextIndex: nextIndex, prevIndex: prevIndex,
     questionNumber: questionNumber, questionMarks: questionMarks, pageMarks: pageMarks, marksOf: marksOf, emptyMarks: emptyMarks,
     aiMarksOf: aiMarksOf, aiStatusText: aiStatusText, topicAt: topicAt, aiLabel: aiLabel,
