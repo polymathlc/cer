@@ -469,8 +469,8 @@ test('box AI: the gate keeps pointless calls from being made', () => {
 
 test('box AI: every answer box gets the bar, and a result goes through the ordinary edit path', () => {
   const main = BLOCK.slice(BLOCK.indexOf('function _pkcRenderMain('), BLOCK.indexOf('// ── 🔑 keywords (v1.465.0)'));
-  assert.equal((main.match(/_pkcAiBarHtml\(id, /g) || []).length, 3, 'the paper answer, the model answer fields and the explanation');
-  assert.equal((main.match(/id="\$\{escapeHtml\(_pkcBoxDomId\(/g) || []).length, 3, 'and each of those boxes can be found again');
+  assert.equal((main.match(/_pkcAiBarHtml\(id, /g) || []).length, 2, 'the model answer fields and the explanation (the paper answer box went in v1.501.0)');
+  assert.equal((main.match(/id="\$\{escapeHtml\(_pkcBoxDomId\(/g) || []).length, 2, 'and each of those boxes can be found again');
   const ai = BLOCK.slice(BLOCK.indexOf('// ── 🤖 ✂️ ✍️ AI on each answer box'), BLOCK.indexOf('// ── editing (drafts only'));
   const write = ai.slice(ai.indexOf('function _pkcBoxWrite('), ai.indexOf('function _pkcBoxOthers('));
   assert.match(write, /pkcSetP\(id, 'ans', text\)/);
@@ -551,7 +551,23 @@ test('the app is the editor\'s own widget block, drawn by the shared sandboxed f
   assert.ok(save.includes('_widgetEnsurePublished([q])'), 'saveQuestion publishes apps');
   const main = BLOCK.slice(BLOCK.indexOf('function _pkcRenderMain('), BLOCK.indexOf('// ── 🔑 keywords (v1.465.0)'));
   assert.ok(main.indexOf('id="pkcAppLive"') > main.indexOf('buildOpenBody('), 'the app runs UNDER the question');
-  assert.ok(main.indexOf('_pkcAppEditorHtml(id)') > main.indexOf('🔑 Answer keys') && main.indexOf('_pkcAppEditorHtml(id)') < main.indexOf('🏷 Codes and filing'), 'its code sits between the keys and the codes');
+  assert.ok(main.indexOf('_pkcAppEditorHtml(id)') > main.indexOf('id="pkcVerdict"') && main.indexOf('_pkcAppEditorHtml(id)') < main.indexOf('🏷 Codes and filing'), 'its code sits between the verdict and the codes');
+});
+
+test('v1.501.0: the 🔑 Answer keys card is gone from the side bar, the data behind it is not', () => {
+  const main = BLOCK.slice(BLOCK.indexOf('function _pkcRenderMain('), BLOCK.indexOf('// ── 🔑 keywords (v1.465.0)'));
+  assert.ok(!main.includes('<h3>🔑 Answer keys</h3>'), 'no Answer keys card');
+  assert.ok(!/Official PSLE key|Not on file for this question|pkc-off|pkc-keys-where/.test(main), 'no official key row or footnote');
+  assert.ok(!main.includes('_pkcBoxDomId(PKC_PAPER_BOX)') && !main.includes('_pkcAiBarHtml(id, PKC_PAPER_BOX)'), 'no paper answer box or its AI buttons');
+  // what stays: the bank's correct option (grading), model answers, explanations, marks and the app
+  assert.match(main, /Correct option students are marked against/);
+  assert.match(main, /pkcSetCorrect\(/);
+  assert.match(main, /Explanation students see/);
+  assert.match(main, /_pkcMarksInfo\(/);
+  assert.ok(main.includes('_pkcAppEditorHtml(id)') && main.includes('_pkcAppLiveHtml(id)'), 'the app editor and the live app stay');
+  // the paper's answer is still data: checked, fixable and saved
+  assert.match(BLOCK, /fx\.kind === 'paperAnswer'\) \{ d\.paper\.ans = fx\.text;/);
+  assert.match(BLOCK, /function pkcSetP\(/);
 });
 
 test('type: the screen narrows the list itself, so Previous/Next and tick-off stay in the type', () => {

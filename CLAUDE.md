@@ -2,6 +2,20 @@
 
 Guidance for Claude when working in this repo.
 
+## 🔑 Answer key checker: the "Answer keys" side card is gone (v1.501.0)
+Owner (2026-12-16): "remove the highlighted 'Answer keys' section, including 'Official PSLE key' and 'Answer recorded on the
+paper' … This section isn't useful. Preserve the underlying question and answer data, the separate correct option used for
+grading, explanations, marks, and interactive apps."
+- `_pkcRenderMain` no longer builds `offHtml` or the side bar's `🔑 Answer keys` card (official key / marking scheme row,
+  the paper-answer textarea `#pkcBox_paper_ans` and its 🤖✂️✍️✨ bar, the "under each part" footnote). The side bar is now
+  verdict → 🧩 Interactive app → 🏷 Codes and filing → Save / tick off.
+- Nothing else changed: `pq.ans`, `PP_ANSWER_KEYS` / `PP_OEQ_KEYS`, `r.ctx.official`, the verdict's checks and its
+  `paperAnswer` fix (draft → 💾 Save → `savePaperData`), `PKC_PAPER_BOX` in the box-AI code (it still feeds the paper's answer
+  to the other boxes' prompts), the bank's correct option, model answers, explanations, marks and apps. `.pkc-off*` /
+  `.pkc-keys-where` CSS is left unused in index.html.
+- Tests: `tools/psle-key-checker-tests.mjs` (card gone, data paths kept) and the browser harness (no card, the ✍️ Complete
+  checks now run on part (b)'s model answer box, the paper's `ans` survives a save unchanged).
+
 ## 📐✂️🎨 /test straightens photos, cuts the diagram alone and redraws every cut picture (/test v1.10.0)
 Owner (2026-12-16): "incorporate automatic cropping and deskew/perspective correction … The image should contain only the
 sausage diagram and its labels, not the question number or surrounding question text" and "whenever a question image is
