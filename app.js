@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.500.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.500.0';
+import { createGameInsightsController } from './game-insights.js?v=1.501.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.501.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -4840,7 +4840,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.500.0';
+const APP_VERSION = 'v1.501.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7558,26 +7558,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.500.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.501.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.500.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.501.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.500.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.501.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.500.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.501.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.500.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.501.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -67415,7 +67415,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.500.0';
+      f.src = 'science-legends.html?v=1.501.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -68772,7 +68772,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.500.0';
+  window.location.href = 'fps.html?v=1.501.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -87148,13 +87148,7 @@ function _pkcRenderMain(rows) {
   // checker's own preview gets them; the student renderer only leaves empty
   // markers here because this call passes keyAnchors.
   const P = d.paper;
-  const off = r.ctx.official;
   const idq = `'${escapeHtml(id)}'`;
-  const offHtml = off.option
-    ? `<div class="pkc-off"><span class="pkc-off-l">Official PSLE key</span><b class="pkc-off-v">Option ${off.option}</b></div>`
-    : off.text
-      ? `<details class="pkc-off pkc-off-oeq"${pq.bk === 'B' ? ' open' : ''}><summary><span class="pkc-off-l">Official marking scheme</span>${off.ocr ? '<span class="pkc-ocr" title="Read from a scanned PDF — expect small spelling slips">scanned</span>' : ''}</summary><div class="pkc-off-t">${escapeHtml(off.text)}</div></details>`
-      : `<div class="pkc-off none"><span class="pkc-off-l">Official PSLE key</span><span>Not on file for this question</span></div>`;
   const b = d.bank;
   const keyList = [];          // [{ blockId, html }] in the draft's block order
   let sumHtml = '', extraKey = '';
@@ -87244,7 +87238,12 @@ function _pkcRenderMain(rows) {
       <button type="button" class="btn btn-primary pkc-save-btn" onclick="pkcSave(${idq})" ${_pkcDirty(id) ? '' : 'disabled'}>💾 Save</button>
       <button type="button" class="btn ${r.checked ? 'btn-outline' : 'btn-primary'}" onclick="pkcTick(${idq})">${r.checked ? '↩ Untick' : '✓ Looks right — tick off & next'}</button>
     </div>`);
-  // ── RIGHT: verdict, official key, the paper's answer, app, codes ──
+  // ── RIGHT: verdict, app, codes ──
+  // The 🔑 Answer keys card (official PSLE key, "Answer recorded on the paper"
+  // box) was taken off in v1.501.0: Zhi Kai (2026-12-16) said it isn't useful.
+  // Only the CARD went: the paper's `ans`, the official keys, the bank's
+  // correct option, model answers, explanations, marks and apps are untouched,
+  // and the verdict's checks and fixes still read and write them.
   const bs = r.ctx.bank;
   let stats = null; try { stats = bq ? questionStats(bq.id) : null; } catch (e) {}
   let tl = null; try { tl = bq ? tlStateOf(bq) : null; } catch (e) {}
@@ -87253,14 +87252,6 @@ function _pkcRenderMain(rows) {
   const bankTopicSel = cur => `<select class="form-select" onchange="pkcSetBankTopic(${idq},this.value)"><option value="">— no topic —</option>${ppPeTopicOptions(cur || '')}</select>`;
   side.innerHTML = `
     <div id="pkcVerdict">${_pkcVerdictHtml(r)}</div>
-
-    <section class="pkc-card">
-      <h3>🔑 Answer keys</h3>
-      ${offHtml}
-      ${_pkcField('Answer recorded on the paper', `<textarea class="form-input" id="${escapeHtml(_pkcBoxDomId(PKC_PAPER_BOX))}" rows="${Math.min(8, Math.max(2, Math.ceil(String(P.ans || '').length / 55)))}" placeholder="e.g. Option 3 — …" oninput="pkcSetP(${idq},'ans',this.value)">${escapeHtml(String(P.ans || ''))}</textarea>`, 'full')}
-      ${_pkcAiBarHtml(id, PKC_PAPER_BOX)}
-      ${b ? `<p class="pkc-keys-where">The bank question's model answers, marks, keywords and explanations are under each part of the question.</p>` : ''}
-    </section>
 
     ${b ? _pkcAppEditorHtml(id) : ''}
 

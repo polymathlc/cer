@@ -265,7 +265,8 @@ try {
     // LEFT is the student view; RIGHT the keys
     ok(await page.locator('#pkcMain #pkcPrev .qp-fake img').count() === 1, 'the question preview is on the left with its picture');
     const side = await page.locator('#pkcSide').innerText();
-    ok(/Official PSLE key\s*Option 3/i.test(side), 'official key shown');
+    // v1.501.0: the 🔑 Answer keys card is gone from the side bar (no official key row, no paper answer box)
+    ok(!/Official PSLE key|Answer recorded on the paper/i.test(side) && await page.locator('#pkcBox_paper_ans, #pkcAiBar_paper_ans, #pkcSide .pkc-off').count() === 0, 'the Answer keys card is gone');
     ok(/s_2023_2/.test(side) && /#2/.test(side) && /b2/.test(side), 'paper code, bank number and bank id are shown');
     ok(/Conductors of heat/.test(side), 'recurring concept shown');
     ok(/Students are marked against Option 1, the official key says Option 3/.test(side), 'the finding names both options');
@@ -287,7 +288,7 @@ try {
     await page.locator('#pkcRi_s_2023_3').click();
     ok(/Traffic light/i.test(await page.locator('#pkcVerdict').innerText()), 'standing traffic-light finding is shown');
     await page.locator('.pkc-apply', { hasText: 'Record Option 4' }).click();
-    ok((await page.locator('#pkcSide textarea').first().inputValue()) === 'Option 4', 'paper answer restamped in the box');
+    ok((await page.evaluate(() => api.state.drafts['s_2023_3'].paper.ans)) === 'Option 4', 'paper answer restamped in the draft');
     await page.locator('#pkcSide button', { hasText: 'Looks right — tick off & next' }).click();
     await page.waitForFunction(() => api.world.ppData.questions[2].keyChecked);
     ok((await page.evaluate(() => api.world.ppData.questions[2].ans)) === 'Option 4', 'paper answer saved');
@@ -296,11 +297,13 @@ try {
 
     // typing in a box updates the light, never loses the caret
     await page.locator('#pkcRi_s_2023_1').click();
-    const ta = page.locator('#pkcSide textarea').first();
-    await ta.fill('Option 1 — wood');
-    ok((await dot(page, 's_2023_1')) === '🔴', 'typing a wrong option turns it red live');
-    ok(await ta.evaluate(el => el === document.activeElement), 'the box keeps focus while typing');
-    await ta.fill('Option 2 — metal');
+    // (v1.501.0: the paper's answer has no box on screen any more; its data and checks are unchanged)
+    await page.evaluate(() => pkcSetP('s_2023_1', 'ans', 'Option 1 — wood'));
+    ok((await dot(page, 's_2023_1')) === '🔴', 'a wrong option on the paper turns it red live');
+    const ta = page.locator('#pkcBox_b1_e_content');
+    await ta.fill('Metal conducts heat.');
+    ok(await ta.evaluate(el => el === document.activeElement), 'a box keeps focus while typing');
+    await page.evaluate(() => pkcSetP('s_2023_1', 'ans', 'Option 2 — metal'));
     ok((await dot(page, 's_2023_1')) === '🟢', 'and green again');
 
     // 🔁 the app's own two-engine cross-check, on this one bank question
@@ -316,7 +319,7 @@ try {
     ok((await dot(page, 's_2023_1')) === '🔴', 'an AI "wrong" turns the light red');
     ok(/The AI's own answer: Option 3/.test(await page.locator('#pkcVerdict').innerText()), 'the AI\'s own answer is shown');
     // editing after the check makes it stale
-    await page.locator('#pkcSide textarea').first().fill('Option 2 — metal (checked)');
+    await page.evaluate(() => pkcSetP('s_2023_1', 'ans', 'Option 2 — metal (checked)'));
     ok(/changed since/.test(await page.locator('#pkcVerdict').innerText()), 'an edit after the check marks it stale');
 
     // 🤖 batch: asks first, checks every question without a fresh verdict, flags
@@ -330,7 +333,7 @@ try {
     ok((await page.locator('.pkc-filter.on').innerText()).includes('Needs a look'), 'flags found → list narrows to what needs a look');
     // OEQ: official marking scheme, per-part model answers, apply the AI's text
     await page.locator('#pkcRi_s_2023_31').click();
-    ok(/Official marking scheme/i.test(await page.locator('#pkcSide').innerText()), 'open-ended official answer shown');
+    ok(!/Official marking scheme|Answer keys/i.test(await page.locator('#pkcSide').innerText()), 'no Answer keys card on an open-ended question either');
     ok((await page.locator('#pkcPrev .pkc-inkey .pkc-part').count()) >= 2, 'model answers labelled by part');
     // 🔑 v1.482.0: each model answer sits UNDER its own part of the question, not in the side bar
     {
@@ -421,8 +424,8 @@ try {
 
     // ───────── 🤖 ✂️ ✍️ on every answer box ─────────
     {
-      const boxes = (await page.locator('#pkcPrev .pkc-inkey textarea').count()) + (await page.locator('#pkcSide .pkc-card').first().locator('textarea').count());
-      ok(boxes === 3 && (await page.locator('.pkc-aibar').count()) === boxes, 'every answer box has its own AI buttons');
+      const boxes = await page.locator('#pkcPrev .pkc-inkey textarea').count();
+      ok(boxes === 2 && (await page.locator('.pkc-aibar').count()) === boxes, 'every answer box has its own AI buttons');
       ok(JSON.stringify(await page.locator('#pkcAiBar_b31_ab_content .pkc-ai-btn').evaluateAll(els => els.map(e => e.dataset.mode))) === '["answer","shorten","complete","polish"]', 'Answer, Shorten, Complete and ✨ Polish');
       const calls = () => page.evaluate(() => S.aiCalls);
       const taB = page.locator('#pkcBox_b31_ab_content'), barB = page.locator('#pkcAiBar_b31_ab_content');
@@ -464,45 +467,40 @@ try {
       await page.waitForFunction(k => S.aiCalls === k + 1 && !document.querySelector('#pkcAiBar_b31_ab_content .pkc-ai-btn:disabled'), n);
       ok((await taB.inputValue()).endsWith('expands and gets bigger.'), 'a shortening that dropped a keyword is not used');
       ok(/dropped the keyword expands/.test(JSON.stringify(await page.evaluate(() => S.toasts.slice(-1)))), 'and the teacher is told which one');
-      // ✍️ Complete: adds, never rewrites — on the paper's own answer box
-      const taP = page.locator('#pkcBox_paper_ans'), barP = page.locator('#pkcAiBar_paper_ans');
-      await taP.fill('(a) The ball gains heat and');
-      await page.evaluate(() => { S.aiReply = p => /COMPLETE the box/.test(p) ? '(a) The ball gains heat and expands, so it cannot pass through the ring.' : 'WRONG'; });
-      await barP.locator('.pkc-ai-complete').click();
-      await page.waitForFunction(() => /cannot pass through the ring\.$/.test(document.getElementById('pkcBox_paper_ans').value));
-      ok((await taP.inputValue()) === '(a) The ball gains heat and expands, so it cannot pass through the ring.', 'the echoed opening is taken off and only the rest is added');
-      ok((await page.evaluate(() => api.state.drafts['s_2023_31'].paper.ans)).endsWith('through the ring.'), 'the paper draft took it');
+      // ✍️ Complete: adds, never rewrites — on part (b)'s model answer box (v1.501.0: the paper's box is gone)
+      await taB.fill('The ball gains heat and');
+      await page.evaluate(() => { S.aiReply = p => /COMPLETE the box/.test(p) ? 'The ball gains heat and expands, so it cannot pass through the ring.' : 'WRONG'; });
+      await barB.locator('.pkc-ai-complete').click();
+      await page.waitForFunction(() => /cannot pass through the ring\.$/.test(document.getElementById('pkcBox_b31_ab_content').value));
+      ok((await taB.inputValue()) === 'The ball gains heat and expands, so it cannot pass through the ring.', 'the echoed opening is taken off and only the rest is added');
+      ok((await page.evaluate(() => api.state.drafts['s_2023_31'].texts['b31_ab|content'])).endsWith('through the ring.'), 'the bank draft took it');
       // ✍️ Complete on rough notes: ONE polished answer built on them, a corrected concept named under the box, Undo gives the notes back
       {
         const rough = 'ball gain heat and expnads. ring stay cold so ball cannot pass';
-        await taP.fill(rough);
+        await taB.fill(rough);
         await page.evaluate(() => { S.aiReply = p => /COMPULSORY KEY CONCEPTS/.test(p) && /CURRENT TEXT:\nball gain heat and expnads/.test(p)
           ? 'The ball gains heat and expands, while the ring stays cold, so the ball cannot pass through the ring.\nNOTE FOR TEACHER: "expnads" was read as "expands".'
           : 'WRONG'; });
-        await barP.locator('.pkc-ai-complete').click();
-        await page.waitForFunction(() => document.getElementById('pkcBox_paper_ans').value.startsWith('The ball gains heat and expands, while'));
-        ok((await taP.inputValue()) === 'The ball gains heat and expands, while the ring stays cold, so the ball cannot pass through the ring.', 'the typed notes became one polished answer, not notes plus a tacked-on sentence');
-        ok(/"expnads" was read as "expands"/.test(await barP.locator('.pkc-ai-note').innerText()), 'the AI\'s note about a corrected concept shows under the box');
-        ok(!/NOTE FOR TEACHER/.test(await taP.inputValue()), 'and never goes into the key');
-        await barP.locator('.pkc-ai-undo').click();
-        ok((await taP.inputValue()) === rough && (await barP.locator('.pkc-ai-note').count()) === 0, 'Undo puts back exactly what was typed, and clears the note');
+        await barB.locator('.pkc-ai-complete').click();
+        await page.waitForFunction(() => document.getElementById('pkcBox_b31_ab_content').value.startsWith('The ball gains heat and expands, while'));
+        ok((await taB.inputValue()) === 'The ball gains heat and expands, while the ring stays cold, so the ball cannot pass through the ring.', 'the typed notes became one polished answer, not notes plus a tacked-on sentence');
+        ok(/"expnads" was read as "expands"/.test(await barB.locator('.pkc-ai-note').innerText()), 'the AI\'s note about a corrected concept shows under the box');
+        ok(!/NOTE FOR TEACHER/.test(await taB.inputValue()), 'and never goes into the key');
+        await barB.locator('.pkc-ai-undo').click();
+        ok((await taB.inputValue()) === rough && (await barB.locator('.pkc-ai-note').count()) === 0, 'Undo puts back exactly what was typed, and clears the note');
       }
       // an empty box cannot be completed, and says to use Answer
-      await taP.fill('');
+      await taB.fill('');
       n = await calls();
-      await barP.locator('.pkc-ai-complete').click();
+      await barB.locator('.pkc-ai-complete').click();
       ok((await calls()) === n && /Answer writes it from nothing/.test(JSON.stringify(await page.evaluate(() => S.toasts.slice(-1)))), 'Complete on an empty box makes no call');
-      // 🤖 Answer on the paper box of an open-ended question
-      await page.evaluate(() => { S.aiReply = p => /answer recorded on the paper for this open-ended question/.test(p) ? '(a) The ball expands.\n(b) Heat flows from the hot water to the ring.' : 'WRONG'; });
-      await barP.locator('.pkc-ai-answer').click();
-      await page.waitForFunction(() => document.getElementById('pkcBox_paper_ans').value.includes('(b) Heat flows'));
-      ok((await taP.inputValue()) === '(a) The ball expands.\n(b) Heat flows from the hot water to the ring.', 'the paper answer is written part by part');
+      const barA = page.locator('#pkcAiBar_b31_aa_content');
       // the buttons are disabled while their box is being written
       await page.evaluate(() => { S.aiReply = () => 'Heat flows from the hot water to the ring, so the ring expands.'; });
       const pending = page.evaluate(() => pkcAiField('s_2023_31', 'b31_ab|content', 'answer'));
       await page.waitForSelector('#pkcAiBar_b31_ab_content .pkc-ai-answer:disabled');
       ok((await barB.locator('.pkc-ai-btn:disabled').count()) >= 3 && /…/.test(await barB.locator('.pkc-ai-answer').innerText()), 'a busy box disables its buttons and shows which one is working');
-      ok((await barP.locator('.pkc-ai-btn:disabled').count()) === 0, 'the other boxes stay usable');
+      ok((await barA.locator('.pkc-ai-btn:disabled').count()) === 0, 'the other boxes stay usable');
       await pending;
       ok((await taB.inputValue()) === 'Heat flows from the hot water to the ring, so the ring expands.', 'and the answer lands');
       ok(/\d+ calls/.test(await page.locator('.pkc-cost').innerText()), 'every box call is on the meter');
@@ -516,20 +514,16 @@ try {
       await page.waitForFunction(() => !document.getElementById('pkcSaveBtn') || document.getElementById('pkcSaveBtn').disabled);
       const last = await page.evaluate(() => S.qsaves[S.qsaves.length - 1]);
       ok(last.id === 'b31' && last.blocks.find(b => b.id === 'b31_ab').content.startsWith('Heat flows from the hot water to the ring') && JSON.stringify(last.answerKeywords) === '{"b31_aa":{"3":true,"4":true,"_exact":true},"b31_ab":{"_exact":true}}', 'the AI\'s text is saved like any other edit and the keywords are untouched');
-      ok((await page.evaluate(() => api.world.ppData.questions[3].ans)).startsWith('(a) The ball expands.'), 'the paper answer too');
-      // an MCQ: the paper box is told the official option, the explanation box explains
+      ok((await page.evaluate(() => api.world.ppData.questions[3].ans)) === 'The ball expands', 'the paper\'s recorded answer is kept as it was');
+      // an MCQ: the explanation box explains
       await page.evaluate(() => pkcSetFilter('all'));
       await page.locator('#pkcRi_s_2023_1').click();
-      ok(await page.locator('#pkcAiBar_b1_e_content .pkc-ai-btn').count() >= 3 && await page.locator('#pkcAiBar_paper_ans .pkc-ai-btn').count() >= 3, 'the explanation and the paper answer of an MCQ have the buttons too');
+      ok(await page.locator('#pkcAiBar_b1_e_content .pkc-ai-btn').count() >= 3 && await page.locator('#pkcAiBar_paper_ans').count() === 0, 'the explanation of an MCQ has the buttons too, and there is no paper answer box');
       ok(await page.locator('.pkc-kw').count() === 0, 'an MCQ has no keyword strip');
-      await page.evaluate(() => { S.aiReply = p => /N MUST be 2/.test(p) ? 'Option 2 — metal is a good conductor of heat.' : 'WRONG'; });
-      await page.locator('#pkcAiBar_paper_ans .pkc-ai-answer').click();
-      await page.waitForFunction(() => document.getElementById('pkcBox_paper_ans').value.startsWith('Option 2 — metal is a good'));
-      ok((await page.evaluate(() => S.lastMedia)) === 1, 'Answer sends the question\'s picture');
       await page.evaluate(() => { S.aiReply = p => /WRITE: the explanation a student reads/.test(p) ? 'Metal is a good conductor of heat, so heat travels through it fastest.' : 'WRONG'; });
       await page.locator('#pkcAiBar_b1_e_content .pkc-ai-answer').click();
       await page.waitForFunction(() => document.getElementById('pkcBox_b1_e_content').value.startsWith('Metal is a good conductor'));
-      ok(true, 'the explanation box is written as an explanation');
+      ok((await page.evaluate(() => S.lastMedia)) === 1, 'the explanation box is written as an explanation, and Answer sends the question\'s picture');
       await page.locator('#pkcSaveBtn').click();
       await page.waitForFunction(() => S.qsaves.some(q => q.id === 'b1' && /travels through it fastest/.test(q.blocks.find(b => b.type === 'explanation').content)));
       await page.evaluate(() => { S.aiReply = null; });
@@ -583,8 +577,8 @@ try {
       await bar.locator('.pkc-ai-polish').click();
       await page.waitForFunction(() => /much longer|new words/.test(JSON.stringify(S.toasts.slice(-1))));
       ok((await exTa.inputValue()) === rough, 'a polish that grew the answer is refused, and the box keeps what was typed');
-      // the paper box and the model answer boxes have Polish too
-      ok((await page.locator('#pkcAiBar_paper_ans .pkc-ai-polish').count()) === 1 && (await page.locator('#pkcAiBar_b31_aa_content .pkc-ai-polish').count()) === 1, 'Polish sits on the paper answer and every model answer too');
+      // the model answer boxes have Polish too
+      ok((await page.locator('#pkcAiBar_b31_aa_content .pkc-ai-polish').count()) === 1 && (await page.locator('#pkcAiBar_paper_ans').count()) === 0, 'Polish sits on every model answer too');
       // an empty box: no call, nothing harmful
       await page.locator('.pkc-addex-btn').first().click();
       const emptyBar = page.locator('.pkc-ex-new').first().locator('.pkc-aibar');
@@ -647,7 +641,7 @@ try {
     await page.locator('#pkcMain').click({ position: { x: 5, y: 5 } });
     await page.keyboard.press('ArrowRight');
     ok((await page.locator('.pkc-ri.sel').getAttribute('id')) !== first, '→ goes to the next question');
-    await page.locator('#pkcSide textarea').first().focus();
+    await page.locator('#pkcMain .pkc-inkey textarea').first().focus();
     const sel2 = await page.locator('.pkc-ri.sel').getAttribute('id');
     await page.keyboard.press('ArrowRight');
     ok((await page.locator('.pkc-ri.sel').getAttribute('id')) === sel2, '→ inside a box moves the caret, not the question');
@@ -686,7 +680,7 @@ try {
     ok((await code.inputValue()) === APP, 'the code box holds the app\'s code');
     ok(/No QR link yet/.test(await page.locator('#pkcAppState_b1_w').innerText()), 'says the QR link is made on save');
     const sideOrder = await page.evaluate(() => [...document.querySelectorAll('#pkcSide .pkc-card h3')].map(h => h.textContent.trim().slice(0, 24)));
-    ok(sideOrder[0].includes('Answer keys') && sideOrder[1].includes('Interactive app'), 'app card comes straight after the keys: ' + sideOrder.join(' | '));
+    ok(sideOrder[0].includes('Interactive app') && !sideOrder.some(t => t.includes('Answer keys')), 'the app card comes first, with no Answer keys card: ' + sideOrder.join(' | '));
     await code.fill('<p id="v2">Version two</p>');
     ok(!(await page.locator('#pkcSaveBtn').isDisabled()), 'an edit can be saved');
     await page.waitForFunction(() => (document.querySelector('#pkcAppLive iframe')?.getAttribute('srcdoc') || '').includes('Version two'));
