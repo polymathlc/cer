@@ -826,7 +826,7 @@ test('☁️ cloud steps: a repeated event runs nothing twice, a busy step waits
   // A step another instance is running: thrown, so the trigger tries again later.
   const live = h.store.jobs.get(raw);
   live.state = 'running';
-  await assert.rejects(svc.scanStep(raw, live.seq), e => e.code === 'scan-step-busy');
+  assert.deepEqual(await svc.scanStep(raw, live.seq), { ran: false, busy: true }, 'a repeated event leaves the running step alone');
   // Ten minutes with no word: the teacher opens the test and the run is set going again.
   h.advance(11 * 60 * 1000);
   r = await h.admin({ action: 'scanJob', code });

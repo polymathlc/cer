@@ -2284,7 +2284,8 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     const code = normalCode(codeRaw);
     const job = await store.claimScanJob(code, seq, at, LIMITS.scanStepStaleMs);
     if (!job) return { ran: false };
-    if (job.busy) throw Object.assign(new Error('scan-step-busy'), { code: 'scan-step-busy' }); // retried until the step finishes or goes stale
+    // The same step is already running (a repeated event): that run writes the next one.
+    if (job.busy) return { ran: false, busy: true };
     const next = Object.assign({}, job, { state: 'queued', seq: job.seq + 1, tries: 0, error: '' });
     try {
       if (job.step === 'read') {
@@ -2331,7 +2332,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     return { ran: true, step: job.step, next: next.state === 'queued' ? next.step : next.state };
   }
   // A run whose step died (no word for scanStepStaleMs) is set going again when the
-  // teacher looks at it; its trigger also tries again by itself (index.js, retry).
+  // teacher looks at it (the trigger has no retry policy).
   async function wakeStale(code, at) {
     const job = await store.getScanJob(code);
     if (!job || !(job.state === 'queued' || job.state === 'running') || at - (Number(job.atMs) || 0) <= LIMITS.scanStepStaleMs) return job;

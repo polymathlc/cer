@@ -49,7 +49,7 @@ scanFinish from the browser, so closing it left the test at "Being read, 0 pages
 - **Cloud run:** `scanCloud` writes `trialSettings/diagnosticTests/scanJobs/{code}`; each queued write fires
   `diagnosticScanStep` (index.js, retry on), which runs ONE step via `scanStep` (read a page / cover / mark 6 / finish) and
   writes the next with `advanceScanJob` (only if `seq` still matches). `claimScanJob` stops a repeated event; a busy step
-  throws `scan-step-busy` so it comes back; a step silent for 570 s is woken by `wakeStale` (on `get`/`scanJob`). AI limit or
+  returns (the running one writes the next); no retry policy, so no `--force` deploy; a step silent for 570 s is woken by `wakeStale` (on `get`/`scanJob`). AI limit or
   unavailable stops the run with the reason; pressing ✨ again reads only the pages not read yet.
 - **Browser:** only watches (`watchCloud`, `scanJob` every 4 s). `get` returns `scansSaved` and `cloud` at the top level.
   Pictures are cut by `repairPictures` and mistakes go to Rapid add (`autoRapidMistakes`) when the finished test is opened.

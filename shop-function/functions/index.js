@@ -140,10 +140,11 @@ exports.psleAdmin = onRequest(web, psle.psleAdmin);
 exports.diagnosticTest = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey, geminiKey] }), diagnosticTests.diagnosticTest);
 exports.diagnosticTestAdmin = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey, geminiKey] }), diagnosticTests.diagnosticTestAdmin);
 // ☁️ /test scans read and marked in the cloud, one step per write of the job document,
-// so closing the browser stops nothing (diagnostic-test.js scanStep). retry: a step whose
-// run died is tried again once it is stale; a busy step throws so its event comes back.
+// so closing the browser stops nothing (diagnostic-test.js scanStep). No retry policy (the
+// deploy would need --force): a step that fails writes the job again itself, a few times,
+// and a step whose run died is woken by wakeStale when the test is next looked at.
 exports.diagnosticScanStep = onDocumentWritten({ document: 'trialSettings/diagnosticTests/scanJobs/{code}', region: 'us-central1', timeoutSeconds: 540,
-  memory: '1GiB', maxInstances: 4, retry: true, secrets: [openaiKey, geminiKey] }, async event => {
+  memory: '1GiB', maxInstances: 4, secrets: [openaiKey, geminiKey] }, async event => {
   const job = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
   if (!job || job.state !== 'queued') return;
   await diagnosticTests.scanStep(event.params.code, job.seq);
