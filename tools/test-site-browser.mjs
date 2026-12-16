@@ -1239,7 +1239,12 @@ await check('✨ Science mistakes become e-questions by themselves after marking
   const dock = await page.textContent('#rapid-dock');
   assert.match(dock, /✨ Plus · auto/);
   assert.match(dock, /read by Gemini/, 'a fallback says which AI read it');
-  assert.equal(store.tests.get(scanned.code).rebuildAsk && store.tests.get(scanned.code).rebuildAsk.ns.slice().sort((a, b) => a - b).join(), mistakes.join(), 'the server keeps what was asked');
+  // The server keeps what was asked until it comes back: here every one already has, so
+  // each mistake is now the app's question, the asked list is empty and the right one stays.
+  const after = store.tests.get(scanned.code);
+  assert.deepEqual(mistakes.filter(n => !(after.questions[n - 1] && after.questions[n - 1].rebuilt)), [], 'every mistake came back as the app\'s question');
+  assert.ok(!(after.questions[right - 1] && after.questions[right - 1].rebuilt), 'the right answer stays as it was');
+  assert.ok(!after.rebuildAsk || !(after.rebuildAsk.ns || []).length, 'nothing is left waiting');
   await shot(page, '55b-rapid-auto-plus', false);
   // Linking again sends nothing twice.
   await page.selectOption('#t-student', '');
