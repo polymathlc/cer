@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.30.0';  // Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.31.0';  // ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -22,6 +22,7 @@
   var INVITES = 'onlineInvites';
   var MEMBERS = 'onlineMembers';
   var SETTINGS = 'onlineSettings';
+  var APPROVALS = 'liveClassApprovals';   // ⏳ v1.31.0: Ans Key's live class videos of 30 min to 1 h
   var PROFILES = 'studentProfiles';
   var MAIL = 'mail';
   var MAX_PDF_BYTES = 60 * 1024 * 1024;
@@ -69,6 +70,7 @@
     previewMyClasses: {},      // the same while an admin previews (never saved)
     subjectFilter: storedSubjectFilter(),   // 🔍 v1.20.0: '' (all) | 'math' | 'science', kept on this device
     uploads: [],               // [{ name, pct, state }]
+    approvals: [],             // ⏳ v1.31.0: live class videos waiting for ✓ Approve (admin)
     teacherUid: null
   };
   var unsubscribers = [];
@@ -211,14 +213,24 @@
   }
   // A big worksheet keeps its annotations in Storage (`annotationsPath`);
   // a small one inline. Either way only the recorded lessons are kept here.
+  // ⏳ v1.31.0: the full list is kept per worksheet, and what is shown is
+  // worked out again on every update, because ✓ Approve changes only the
+  // worksheet's `liveClassApproved`, never its annotations (or their stamp).
+  var rawRecordings = {};
+  function showRecordings(id) {
+    var d = state.docs[id];
+    state.recordings[id] = Core.releasedRecordings(rawRecordings[id] || [], Core.approvedMap(d), !!state.isAdmin);
+  }
   function readRecordings(id, d) {
     if (!d) return;
     if (!d.annotationsPath) {
-      state.recordings[id] = Core.lessonRecordings(d.annotations || '[]');
+      rawRecordings[id] = Core.lessonRecordings(d.annotations || '[]');
+      state.recordings[id] = Core.releasedRecordings(rawRecordings[id], Core.approvedMap(d), !!state.isAdmin);
       annotationStamps[id] = 'inline';
       return;
     }
     var stamp = d.annotationsPath + '#' + (d.annotationsStamp || Core.editedMillis(d));
+    if (rawRecordings[id]) state.recordings[id] = Core.releasedRecordings(rawRecordings[id], Core.approvedMap(d), !!state.isAdmin);
     if (annotationStamps[id] === stamp) return;
     annotationStamps[id] = stamp;
     storage.ref(d.annotationsPath).getDownloadURL().then(function (url) {
@@ -228,7 +240,8 @@
       return resp.text();
     }).then(function (text) {
       if (annotationStamps[id] !== stamp) return;
-      state.recordings[id] = Core.lessonRecordings(text);
+      rawRecordings[id] = Core.lessonRecordings(text);
+      showRecordings(id);
       queueRender();
     }).catch(function (err) {
       console.warn('Recordings could not be read for ' + id, err);
@@ -527,6 +540,13 @@
   }
   function startAdmin() {
     listenCourses();
+    // ⏳ v1.31.0: live class videos of 30 min to 1 h, waiting for ✓ Approve.
+    unsubscribers.push(db.collection(APPROVALS).where('state', '==', 'waiting').onSnapshot(function (snap) {
+      var rows = [];
+      snap.forEach(function (doc) { var r = Core.approvalRow(doc.id, doc.data()); if (r) rows.push(r); });
+      state.approvals = Core.waitingApprovals(rows);
+      queueRender();
+    }, function (err) { console.warn('Recordings waiting for approval could not be loaded', err); }));
     unsubscribers.push(db.collection(INVITES).onSnapshot(function (snap) {
       var list = [];
       snap.forEach(function (doc) { list.push(Object.assign({ id: doc.id }, doc.data())); });
@@ -1806,10 +1826,55 @@
       tabs.map(function (t) {
         return '<button class="tab" role="tab" type="button" data-action="tab" data-tab="' + t[0] + '" aria-selected="' + (state.adminTab === t[0]) + '">' + t[1] + (t[2] !== '' ? '<span class="count">' + h(t[2]) + '</span>' : '') + '</button>';
       }).join('') + '</nav></div>';
+    html += approvalsHtml();
     if (state.adminTab === 'classes') html += classesTabHtml();
     else if (state.adminTab === 'people') html += peopleTabHtml();
     else html += overviewHtml();
     return html;
+  }
+  /* ⏳ v1.31.0 — Zhi Kai: "If it's between half an hour and one hour, upload
+     it but don't show it to students. I will need to click approve at the
+     slash online system for it to be sent." Shown on every admin tab while
+     any is waiting; gone when none is. */
+  function approvalsHtml() {
+    var list = state.approvals || [];
+    if (!list.length) return '';
+    var html = '<div class="section reveal" id="approvalsCard"><div class="section-head"><div><h2 class="section-heading">⏳ Recordings waiting for approval</h2>' +
+      '<div class="section-note">Live class videos of 30 minutes to 1 hour. Students cannot see one until you approve it. Videos under 30 minutes are never sent.</div></div></div>' +
+      '<div class="card approvals">';
+    html += list.map(function (r) {
+      var when = r.at ? Core.formatDay(r.at) + ' · ' + Core.formatClock(r.at) : '';
+      var bits = [when, r.minutes ? r.minutes + ' min' : '', r.docs.length === 1 ? '1 worksheet' : r.docs.length + ' worksheets'].filter(Boolean).join(' · ');
+      return '<div class="approval-row">' +
+        '<div class="approval-what"><div class="title">' + h(r.label) + '</div><div class="small muted">' + h(bits) + '</div></div>' +
+        '<div class="row">' +
+        (r.url ? '<a class="btn" href="' + h(r.url) + '" target="_blank" rel="noopener">▶ Preview</a>' : '') +
+        '<button class="btn btn-primary" type="button" data-action="approve-recording" data-id="' + h(r.job) + '">✓ Approve</button>' +
+        '</div></div>';
+    }).join('');
+    return html + '</div></div>';
+  }
+  // Writes `liveClassApproved.<job>` on each worksheet the video is on, then
+  // marks the request approved (so it leaves the list everywhere).
+  function approveRecording(job, button) {
+    var row = (state.approvals || []).filter(function (r) { return r.job === job; })[0];
+    if (!row) return;
+    var at = Date.now(), by = Core.normalizeEmail(state.user && state.user.email);
+    var patch = Core.approvalPatch(job, at, by);
+    if (!patch) return;
+    busy(button, true);
+    Promise.all(row.docs.map(function (id) {
+      return db.collection(WORKSHEETS).doc(id).set(patch, { merge: true });
+    })).then(function () {
+      return db.collection(APPROVALS).doc(job).set({ state: 'approved', approvedAt: at, approvedBy: by }, { merge: true });
+    }).then(function () {
+      state.approvals = state.approvals.filter(function (r) { return r.job !== job; });
+      toast('✓ ' + row.label + ': the video is now on the worksheet for students.');
+      render();
+    }).catch(function (err) {
+      busy(button, false);
+      fail('The video could not be approved', err);
+    });
   }
   function overviewHtml() {
     var courses = courseList();
@@ -3686,6 +3751,7 @@
       case 'edit-member': editMember(id); break;
       case 'remove-member': setMemberAccess(id, false); break;
       case 'restore-member': setMemberAccess(id, true); break;
+      case 'approve-recording': approveRecording(id, el); break;
       case 'preview-start': state.preview = { level: 'P5', subjects: ['math', 'science'], name: 'Student', role: 'student' }; render(); break;
       case 'preview-course': {
         var c = state.courses[state.courseId];

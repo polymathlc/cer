@@ -777,6 +777,11 @@
   .tab .count { margin-left: 6px; font-size: 0.72rem; color: var(--text-tertiary); }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-md); }
   .stat { padding: var(--space-lg); }
+  /* ⏳ v1.31.0: live class videos waiting for ✓ Approve (admin home) */
+  .approvals { padding: 0; border-left: 4px solid #f0b429; }
+  .approval-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px var(--space-lg); }
+  .approval-row + .approval-row { border-top: 1px solid var(--border, #e5e7eb); }
+  .approval-row .title { font-weight: 600; }
   .stat .value { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
   .stat .label { color: var(--text-tertiary); font-size: var(--font-size-sm); margin-top: 4px; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
@@ -1368,8 +1373,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="lesson-clock.js?v=1.29.0"></script>
-<script src="portal-core.js?v=1.30.0"></script>
-<script src="portal.js?v=1.30.0"></script>
+<script src="portal-core.js?v=1.31.0"></script>
+<script src="portal.js?v=1.31.0"></script>
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Worksheets" data-app-key="online" data-app-icon="assets/app-icons/icon-192.png" data-accent="#00695C" data-sw="sw.js" data-floating="auto"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:

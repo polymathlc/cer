@@ -1179,9 +1179,74 @@
         at: Number(a.ts) || 0,
         duration: Math.round(duration / 1000),
         video: !!rec.video,
-        page: Number(a.page) || 1
+        page: Number(a.page) || 1,
+        // ⏳ portal v1.31.0: a live class of 30 min to 1 h waits for ✓ Approve.
+        held: !!(live && a.liveClassHold),
+        job: live ? liveClassJob(a) : ''
       };
     }).filter(function (r) { return r.id; }).sort(function (p, q) { return q.at - p.at; });
+  }
+  /* ---- ⏳ Live class videos waiting for approval (portal v1.31.0) ----
+     Zhi Kai: "If it's between half an hour and one hour, upload it but don't
+     show it to students. I will need to click approve at the slash online
+     system for it to be sent." Ans Key (v1.256.0) puts such a video on the
+     class's worksheet with `liveClassHold` and files a request in
+     `liveClassApprovals/{job}`. ✓ Approve here writes
+     `liveClassApproved.<job> = {at, by}` on each worksheet the video is on
+     (a field of its own, so an Ans Key save of the annotations can never
+     undo it) and marks the request approved. Until then nobody but an admin
+     sees the video, here or in the player. */
+  var LCA_JOB_RE = /^[A-Za-z0-9_-]{1,80}$/;
+  var LCA_DOC_RE = /^[A-Za-z0-9_-]{1,128}$/;
+  function liveClassJob(a) {
+    var m = a && typeof a.liveClassVideo === 'string' ? /^lc:([A-Za-z0-9_-]{1,80})$/.exec(a.liveClassVideo) : null;
+    return m ? m[1] : '';
+  }
+  function approvedMap(doc) {
+    var m = doc && doc.liveClassApproved;
+    return m && typeof m === 'object' && !Array.isArray(m) ? m : {};
+  }
+  function isApproved(job, approved) {
+    return !!(job && approved && typeof approved === 'object' && approved[job]);
+  }
+  // The lessons a viewer may see: a held one only once approved. An admin
+  // sees it too, marked as waiting, so the teacher can find it.
+  function releasedRecordings(list, approved, admin) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (r) {
+      if (!r) return;
+      if (!r.held || isApproved(r.job, approved)) { out.push(r); return; }
+      if (admin) out.push(Object.assign({}, r, { waiting: true, title: ('⏳ Waiting for approval · ' + r.title).slice(0, 110) }));
+    });
+    return out;
+  }
+  // One `liveClassApprovals` document, checked, for the admin's list.
+  function approvalRow(id, d) {
+    d = d && typeof d === 'object' ? d : {};
+    var job = String(d.job || id || '');
+    if (!LCA_JOB_RE.test(job) || String(id || job) !== job) return null;
+    var url = typeof d.url === 'string' && /^https:\/\//.test(d.url) ? d.url : '';
+    var docs = (Array.isArray(d.docs) ? d.docs : []).map(String).filter(function (x) { return LCA_DOC_RE.test(x); }).slice(0, 6);
+    return {
+      job: job,
+      url: url,
+      docs: docs,
+      minutes: Math.round((Number(d.durationMs) || 0) / 60000),
+      label: String(d.slotLabel || 'Live class').slice(0, 80),
+      at: Number(d.startedAt) || Number(d.epoch) || Number(d.at) || 0,
+      state: d.state === 'approved' ? 'approved' : 'waiting'
+    };
+  }
+  // Waiting requests, newest class first.
+  function waitingApprovals(rows) {
+    return (Array.isArray(rows) ? rows : []).filter(function (r) { return r && r.state === 'waiting' && r.docs.length; })
+      .sort(function (p, q) { return q.at - p.at; });
+  }
+  // What ✓ Approve writes on each worksheet (merged, never replacing others).
+  function approvalPatch(job, at, by) {
+    if (!LCA_JOB_RE.test(String(job || ''))) return null;
+    var m = {}; m[job] = { at: Number(at) || 0, by: String(by || '').slice(0, 120) };
+    return { liveClassApproved: m };
   }
   // "12:04" or "1:02:09", from seconds.
   function formatDuration(seconds) {
@@ -2284,7 +2349,7 @@
     STUDENT_TABS: STUDENT_TABS, studentTab: studentTab, worksheetRows: worksheetRows, answerKeyRows: answerKeyRows, videoRows: videoRows,
     videoWeek: videoWeek, videoWeekView: videoWeekView,
     aiJumpsOf: aiJumpsOf, videoJumps: videoJumps, summaryOf: summaryOf, summaryRows: summaryRows,
-    lessonRecordings: lessonRecordings, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
+    lessonRecordings: lessonRecordings, liveClassJob: liveClassJob, approvedMap: approvedMap, isApproved: isApproved, releasedRecordings: releasedRecordings, approvalRow: approvalRow, waitingApprovals: waitingApprovals, approvalPatch: approvalPatch, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
     SENDER_EMAIL: SENDER_EMAIL, SENDER_NAME: SENDER_NAME, portalMail: portalMail,
     inviteLink: inviteLink, inviteEmail: inviteEmail, mailtoLink: mailtoLink, inviteStatusLabel: inviteStatusLabel,
     timeAgo: timeAgo, chunk: chunk, safeFileName: safeFileName,
