@@ -1752,6 +1752,8 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
       pending: t.report ? t.report.pending.length : 0, parentEmail: t.parentEmail || '', bookingCode: t.bookingCode || '',
       emailedAtMs: toMillis(t.emailedAt), emailedTo: t.emailedTo || '', diagnosticAtMs: toMillis(t.diagnosticAt), mode: t.mode === 'paper' || t.mode === 'scan' ? t.mode : 'screen', printed: !!t.paper,
       scanEngines: [...new Set((t.pages || []).filter(p => p.questions?.length && p.rapidPlus).map(p => p.rapidPlus.model))],
+      // ⚡ Questions already sent to Rapid add, so /test never sends a mistake twice by itself (v1.9.0).
+      rebuildAsked: (t.rebuildAsk && Array.isArray(t.rebuildAsk.ns) ? t.rebuildAsk.ns : []).filter(n => Number.isInteger(n)).slice(0, 200),
       auto: t.auto || null, studentId: t.studentId || '', adminMailedAtMs: toMillis(t.adminMailedAt), practice: t.practice ? { count: (t.practice.keys || []).length, applied: !!t.practice.appliedAt, fixed: Number(t.practice.fixed) || 0, mastered: Number(t.practice.mastered) || 0 } : null, school: (t.student && t.student.school) || '', className: (t.student && t.student.className) || '', pagesRead: (t.pages || []).length };
   }
   async function adminDetail(test, at) {

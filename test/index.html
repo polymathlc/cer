@@ -530,6 +530,16 @@
   .rapid-dock li.rd-in, .rapid-dock li.rd-made { color: var(--good); }
   .rapid-dock.small ul, .rapid-dock.small p, .rapid-dock.small .btn { display: none; }
   .rapid-dock p { margin: 4px 0; }
+  /* ✨ Rapid add Plus | Normal (v1.9.0): the switch on the report and in the panel, and each line's mode */
+  .rapid-mode { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .rapid-mode p { flex-basis: 100%; margin: 0; }
+  .seg.small { padding: 3px; }
+  .seg.small button { padding: 4px 10px; min-height: 32px; font-size: 13px; }
+  .rapid-mode [data-rapid-mode="plus"].on { color: #6D28D9; }
+  .rd-mode { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--line-soft); color: var(--ink-soft); }
+  .rd-mode.plus { background: #EDE9FE; color: #6D28D9; }
+  .rapid-dock li.rd-fell .rd-mode.plus { background: #FEF3C7; color: #92400E; }
+  .rapid-dock.small .rapid-mode { display: none; }
   @media print { .rapid-chip, .rapid-note, .rapid-line, .rapid-dock, .rapid-frame { display: none !important; } }
   .scan-actions > section { min-width: 0; overflow-wrap: anywhere; }
   .scan-actions .student-link { margin: 12px 0; }
@@ -633,7 +643,7 @@
 <script src="../worksheet-cover.js?v=test-1.1.0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
-<script src="scan-review.js?v=1.8.0"></script>
-<script src="test-app.js?v=1.8.0"></script>
+<script src="scan-review.js?v=1.9.0"></script>
+<script src="test-app.js?v=1.9.0"></script>
 </body>
 </html>

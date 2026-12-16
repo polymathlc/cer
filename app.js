@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.499.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.499.0';
+import { createGameInsightsController } from './game-insights.js?v=1.500.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.500.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -4828,7 +4828,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.499.0';
+const APP_VERSION = 'v1.500.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7546,26 +7546,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.499.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.500.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.499.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.500.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.499.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.500.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.499.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.500.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.499.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.500.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -22012,6 +22012,9 @@ function rapidFromTestAllowed(origin) {
     if (busy || (!embedded && batches > 0)) return;
     busy = true;
     const batch = typeof d.batch === 'string' ? d.batch.slice(0, 40) : '';
+    // ✨ /test v1.9.0: a batch may ask for Rapid add Plus (GPT-6.3 Astra for the page read).
+    // Only boolean true is Plus, exactly as the ✨ door: anything else is Normal Rapid add.
+    const plus = d.plus === true;
     const reply = msg => { try { e.source.postMessage(Object.assign({ type: 'polymath-test-rapid-status', batch }, msg), e.origin); } catch (err) { /* /test was closed */ } };
     reply({ state: 'signing-in' });
     const ready = await wait(signedIn, embedded ? 45000 : 120000);
@@ -22035,12 +22038,15 @@ function rapidFromTestAllowed(origin) {
       const source = '/test ' + code.slice(0, 3) + '-' + code.slice(3) + ' Q' + n;
       const entry = { code, n, source, state: 'reading', said: '' };
       mine.push(entry);
-      Promise.resolve(startRapidJob(file, lv, { fromTest: { code, n, at: Date.now() }, source }))
+      Promise.resolve(startRapidJob(file, lv, plus ? { fromTest: { code, n, at: Date.now() }, source, plus: true } : { fromTest: { code, n, at: Date.now() }, source }))
         .then(r => {
           const job = (typeof rapidJobs !== 'undefined' ? rapidJobs : []).find(j => j.source === source && j.status === 'error');
           if (r && r.added > 0) {
             entry.state = 'done';
-            reply({ state: 'done', code, n, added: r.added, ids: (r.questions || []).map(q => q && String(q.id || '')).filter(Boolean).slice(0, 8) });
+            // Which engine really read it: a Plus question that fell back says so, never "Astra".
+            const stamp = plus ? ((r.questions || []).map(q => q && q.rapidPlus).find(Boolean) || null) : null;
+            reply({ state: 'done', code, n, added: r.added, plus, read: stamp ? { engine: String(stamp.engine || ''), model: String(stamp.model || '') } : null,
+              ids: (r.questions || []).map(q => q && String(q.id || '')).filter(Boolean).slice(0, 8) });
           } else {
             entry.state = 'error';
             reply({ state: 'error', code, n, error: (job && job.error) || 'Rapid add found no question on this picture.' });
@@ -22049,7 +22055,7 @@ function rapidFromTestAllowed(origin) {
     }
     batches++;
     busy = false;
-    reply({ state: 'queued', count: mine.length, items: mine.map(m => ({ code: m.code, n: m.n })) });
+    reply({ state: 'queued', count: mine.length, plus, items: mine.map(m => ({ code: m.code, n: m.n })) });
     // The job card's own line ("AI is reading the question…", "Cropping the figures…"), as it changes.
     if (!mine.length) return;
     const timer = setInterval(() => {
@@ -67322,7 +67328,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.499.0';
+      f.src = 'science-legends.html?v=1.500.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -68679,7 +68685,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.499.0';
+  window.location.href = 'fps.html?v=1.500.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';

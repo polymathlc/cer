@@ -1075,8 +1075,10 @@ await check('🧩 Science: Rapid add runs inside /test (no /cer window) and the 
   const got = [], batches = [];
   let popups = 0;
   page.on('popup', () => { popups++; });
-  await page.context().exposeFunction('__rapidGotSci', (batch, items) => {
+  const plusFlags = [];
+  await page.context().exposeFunction('__rapidGotSci', (batch, items, plus) => {
     batches.push(batch);
+    plusFlags.push(plus);
     for (const it of items) {
       got.push(it);
       store.rapid.push({ bank: 'cer', where: 'vetting', id: 'sv' + it.n, key: null, data: { id: 'sv' + it.n, topic: 'Heat', fromTest: { code: it.code, n: it.n, at: Date.now() },
@@ -1095,8 +1097,8 @@ await check('🧩 Science: Rapid add runs inside /test (no /cer window) and the 
       say({ state: 'queued', count: items.length, items: items.map(i => ({ code: i.code, n: i.n })) });
       for (const i of items) say({ state: 'progress', code: i.code, n: i.n, said: 'Cropping the figures…' });
       await new Promise(r => setTimeout(r, 400));
-      await window.__rapidGotSci(batch, items);
-      for (const i of items) say({ state: 'done', code: i.code, n: i.n, added: 1, ids: ['sv' + i.n] });
+      await window.__rapidGotSci(batch, items, 'plus' in e.data ? e.data.plus : 'none');
+      for (const i of items) say({ state: 'done', code: i.code, n: i.n, added: 1, plus: e.data.plus === true, read: e.data.plus === true ? { engine: 'openai', model: 'gpt-6.3-astra' } : null, ids: ['sv' + i.n] });
     });
     setInterval(() => parent.postMessage({ type: 'polymath-test-rapid-ready', embedded: true }, '*'), 300);
   <\/script>` }));
@@ -1116,12 +1118,112 @@ await check('🧩 Science: Rapid add runs inside /test (no /cer window) and the 
   assert.equal(got.length, before, 'every scanned question was handed over');
   assert.ok(got.every(g => g.jpeg && g.size > 1000 && g.code === scanned.code), 'each as a picture cut from the scan');
   assert.equal(new Set(batches).size, 1, 'one batch');
+  assert.deepEqual(plusFlags, [true], '⚡ from /test asks for Rapid add Plus by default (v1.9.0)');
+  assert.match(await page.textContent('#rapid-dock'), /✨ Plus/);
+  assert.match(await page.textContent('#rapid-dock'), /Made by Rapid add Plus|In the test now/);
   const t = store.tests.get(scanned.code);
   assert.ok(t.questions.filter(q => q.src === 'scan').every(q => q.rebuilt && q.rebuilt.bank === 'cer' && q.kind === 'mcq'), 'the app\'s Science questions replace the scanned words');
   assert.equal((await page.textContent('#rapid-dock')).match(/In the test now/g).length, before);
   await shot(page, '55a-rapid-in-test', false);
   await page.context().close();
   // Back as it was, for the maths check that follows.
+  store.tests.set(scanned.code, Object.assign(scanned, keep));
+  for (const k of Object.keys(scanned)) if (!(k in keep)) delete scanned[k];
+  store.rapid.length = 0;
+});
+
+await check('✨ Science mistakes become e-questions by themselves after marking, with Plus; Normal still works', async () => {
+  // Zhi Kai, 16 Dec 2026: "upgrade the /test Rapid Add e-question conversion to Plus,
+  // including automatic conversion of mistakes after marking … Keep … the existing Normal
+  // workflow usable." Linking a marked Science scan to a student sends only its incorrect,
+  // partial and blank answers, as Plus, with no click on ⚡. The ✨ Plus | ⚡ Normal switch
+  // then sends the next batch as Normal Rapid add (no Plus flag at all, exactly as before).
+  const scanned = [...store.tests.values()].find(x => x.mode === 'scan' && x.status === 'done' && x.studentId === master.id);
+  assert.ok(scanned);
+  const keep = JSON.parse(JSON.stringify(scanned));
+  scanned.subject = 'science';
+  const scanNs = scanned.questions.map((q, i) => q.src === 'scan' ? i + 1 : 0).filter(Boolean);
+  assert.ok(scanNs.length >= 2);
+  // One answer right, the others wrong, partial or blank.
+  scanned.results = Object.assign({}, scanned.results);
+  scanNs.forEach((n, k) => {
+    const outOf = (scanned.results[n] && scanned.results[n].outOf) || scanned.questions[n - 1].marks || 1;
+    scanned.results[n] = Object.assign({}, scanned.results[n] || {}, { outOf, score: k === 0 ? outOf : k === 1 && outOf > 1 ? 1 : 0, verdict: k === 0 ? 'correct' : 'wrong' });
+  });
+  scanned.report = null;
+  const right = scanNs[0], mistakes = scanNs.slice(1);
+  await direct('diagnosticTestAdmin', { action: 'studentLink', code: scanned.code, id: '' });
+  const page = await newPage({ width: 1360, height: 940 });
+  await page.addInitScript(() => {
+    window.__polymathRapidPollMs = 500;
+    window.__polymathRapidFrameUrl = location.origin + '/rapid-frame-stub.html#rapid-from-test';
+    try { localStorage.removeItem('polymath-test-rapid-mode'); localStorage.removeItem('polymath-test-rapid-auto'); } catch (e) { /* fresh */ }
+  });
+  const sent = [];
+  await page.context().exposeFunction('__rapidAuto', (batch, items, plus) => {
+    sent.push({ batch, plus, ns: items.map(i => i.n) });
+    for (const it of items) store.rapid.push({ bank: 'cer', where: 'vetting', id: 'av' + it.n, key: null, data: { id: 'av' + it.n, topic: 'Heat', fromTest: { code: it.code, n: it.n, at: Date.now() },
+      blocks: [{ type: 'text', content: 'Made from a mistake by Rapid add: which material is the best conductor of heat?' }, { type: 'image', url: PICS + 'spoon.png' },
+        { type: 'mcq', options: [{ id: 'a', text: 'Wood' }, { id: 'b', text: 'Steel' }, { id: 'c', text: 'Plastic' }, { id: 'd', text: 'Rubber' }], correctId: 'b' }] } });
+  });
+  const origin = new URL(BASE).origin;
+  await page.route(origin + '/rapid-frame-stub.html', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>cer</title><body>Rapid add<script>
+    addEventListener('message', async e => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-rapid') return;
+      const batch = e.data.batch, plus = 'plus' in e.data ? e.data.plus : 'none', say = m => e.source.postMessage(Object.assign({ type: 'polymath-test-rapid-status', batch }, m), e.origin);
+      say({ state: 'signing-in' });
+      const items = e.data.items.map(i => ({ code: i.code, n: i.n }));
+      say({ state: 'queued', count: items.length, plus: plus === true, items });
+      await new Promise(r => setTimeout(r, 300));
+      await window.__rapidAuto(batch, items, plus);
+      // The first Plus question "fell back" to Gemini: /test must say so, never "Astra".
+      items.forEach((i, k) => say({ state: 'done', code: i.code, n: i.n, added: 1, plus: plus === true,
+        read: plus === true ? (k === 0 ? { engine: 'gemini', model: 'gemini-4-hydrogen' } : { engine: 'openai', model: 'gpt-6.3-astra' }) : null, ids: ['av' + i.n] }));
+    });
+    setInterval(() => parent.postMessage({ type: 'polymath-test-rapid-ready', embedded: true }, '*'), 300);
+  <\/script>` }));
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="tests"]');
+  await page.click('[data-code="' + scanned.code + '"]');
+  await page.waitForSelector('#t-student');
+  // The ✨ Plus | ⚡ Normal switch is on the report, Plus on.
+  assert.equal(await page.getAttribute('.rapid-mode [data-rapid-mode="plus"]', 'aria-pressed'), 'true');
+  assert.equal(sent.length, 0, 'opening a test sends nothing by itself');
+  await page.selectOption('#t-student', master.id);
+  await page.waitForSelector('#rapid-dock');
+  await page.waitForFunction(() => /All done/.test(document.querySelector('#rapid-dock')?.textContent || ''), null, { timeout: 30000 });
+  assert.equal(sent.length, 1, 'one automatic batch');
+  assert.equal(sent[0].plus, true, 'sent as Rapid add Plus');
+  assert.deepEqual(sent[0].ns.sort((a, b) => a - b), mistakes, 'only the incorrect, partial and blank answers');
+  assert.ok(!sent[0].ns.includes(right), 'the right answer is not sent');
+  const dock = await page.textContent('#rapid-dock');
+  assert.match(dock, /✨ Plus · auto/);
+  assert.match(dock, /read by Gemini/, 'a fallback says which AI read it');
+  assert.equal(store.tests.get(scanned.code).rebuildAsk && store.tests.get(scanned.code).rebuildAsk.ns.slice().sort((a, b) => a - b).join(), mistakes.join(), 'the server keeps what was asked');
+  await shot(page, '55b-rapid-auto-plus', false);
+  // Linking again sends nothing twice.
+  await page.selectOption('#t-student', '');
+  await page.waitForTimeout(600);
+  await page.selectOption('#t-student', master.id);
+  await page.waitForTimeout(1500);
+  assert.equal(sent.length, 1, 'a mistake already sent is never sent again');
+  // ⚡ Normal: the right answer, rebuilt by hand, with no Plus flag (the Normal workflow as it was).
+  await page.click('.rapid-mode [data-rapid-mode="normal"]');
+  assert.equal(await page.evaluate(() => localStorage.getItem('polymath-test-rapid-mode')), 'normal');
+  await page.waitForSelector('#rapid-all');
+  await page.click('#rapid-all');
+  await page.waitForFunction(() => document.querySelectorAll('#rapid-dock li').length >= 1 && /All done/.test(document.querySelector('#rapid-dock')?.textContent || ''), null, { timeout: 30000 });
+  await page.waitForTimeout(800);
+  assert.equal(sent.length, 2, 'the hand-pressed batch went too');
+  assert.equal(sent[1].plus, 'none', 'Normal sends no Plus flag at all');
+  assert.deepEqual(sent[1].ns, [right]);
+  assert.match(await page.textContent('#rapid-dock'), /Normal/);
+  // Automatic off: nothing goes by itself.
+  await page.evaluate(() => localStorage.setItem('polymath-test-rapid-auto', '0'));
+  const off = await page.evaluate(() => window.__polymathRapidTest.rapidAutoOn());
+  assert.equal(off, false);
+  await page.context().close();
   store.tests.set(scanned.code, Object.assign(scanned, keep));
   for (const k of Object.keys(scanned)) if (!(k in keep)) delete scanned[k];
   store.rapid.length = 0;

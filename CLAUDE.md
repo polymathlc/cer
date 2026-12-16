@@ -2,6 +2,27 @@
 
 Guidance for Claude when working in this repo.
 
+## ✨ /test Rapid add uses Plus, and Science mistakes become e-questions by themselves (v1.500.0, /test v1.9.0)
+Owner (2026-12-16): "Please upgrade the /test Rapid Add e-question conversion to Plus, including automatic conversion of
+mistakes after marking … Keep normal checking and the existing Normal workflow usable … report the results and per-question
+cost before merging or deploying." /cer's own ⚡ and ✨ buttons are untouched.
+- **Frame hand-off:** a `polymath-test-rapid` batch may carry `plus: true` (only boolean true). `rapidFromTest` then calls
+  `startRapidJob(file, lv, { fromTest, source, plus: true })`, the same Plus read as /cer's ✨ door; a batch without it is Normal
+  exactly as before. `done` replies carry `plus` and `read: {engine, model}` from `q.rapidPlus`, so /test says "read by Gemini"
+  when Astra fell back and never calls a fallback Astra.
+- **/test side:** `rapidPlusOn()` / `setRapidMode()` (localStorage `polymath-test-rapid-mode`, default Plus) behind the
+  `✨ Plus | ⚡ Normal` switch (`rapidModeHtml`, on the report's rebuild card and in the ⚡ panel). The mode is taken when a
+  batch is sent. Each panel line shows its mode (`.rd-mode`, amber when it fell back).
+- **Automatic:** `autoRapidMistakes(data)` runs after `scanFinish` (both marking paths) and after `studentLink`. Only a done,
+  student-linked, non-practice Science test; only `src:'scan'` questions with a crop, not rebuilt, `score < outOf`, and not in
+  `test.rebuildAsked` (new field in `adminSummary`, from `rebuildAsk.ns`) or this page's `rapidAutoSent`. Never opens /math
+  (a window needs a click): Maths gets a toast to press ⚡. Turned off by the scan form's "Make e-questions after marking"
+  box (`polymath-test-rapid-auto` = '0'). Marking, the report and the mistake bank are unchanged.
+- **Cost:** Plus changes only the page read (Astra $8/$40 per 1M). A question's read is ~3-4k tokens in and ~2-4k out, so
+  about US$0.10-0.20 on Astra (up to ~$0.50 if it uses the whole 12,288 budget), against ~$0.03-0.05 on Sol. On fallback
+  Gemini reads it (~$0.03). Checks after the read cost the same in both modes.
+- Browser check: "✨ Science mistakes become e-questions by themselves after marking, with Plus; Normal still works".
+
 ## 🧩 Science Rapid add runs inside /test, no /cer window (v1.499.0, /test v1.8.0)
 
 - Zhi Kai (2026-12-16): "For polymathlc.com.sg/test, I do not want you to redirect to the CER Rapid Add function. I want the Rapid Add function to either sync internally with /test or build a similar system in /test that can convert students' question into e-questions. The exact same format as /cer."

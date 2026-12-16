@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.8.0';
+  const TEST_PAGE_VERSION = 'v1.9.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -1149,6 +1149,7 @@
       studentRows = null;
       const linked = await adminCall('studentLink', { code: t.code, id: made.student.id });
       if (state.adminTest?.test.code === t.code && button.isConnected) openAdminTest(linked);
+      autoRapidMistakes(linked);
     } catch (error) {
       button.disabled = false;
       if (made && button.isConnected) {
@@ -1173,6 +1174,7 @@
       + '<label class="check"><input type="checkbox" id="note-show"' + (t.showReport ? ' checked' : '') + '><span>The student sees the report on their screen</span></label><button class="btn" id="note-go">Save note</button></section>'
       + (state.adminTest && state.adminTest.report && state.adminTest.report.questions.some(q => q.src === 'scan' && !q.rebuilt && q.crop)
         ? '<section class="card"><h2>Optional bank export</h2><p class="small muted">Students can practise linked mistakes directly. To edit a separate copy, Rapid add in ' + (t.subject === 'math' ? '/math' : '/cer') + ' rebuilds each one exactly as the app makes questions (picture, options, answer), into its vetting list. The marks and the scan stay.</p>'
+          + (t.subject === 'math' ? '' : rapidModeHtml('report'))
           + '<button class="btn primary" id="rapid-all">⚡ Rebuild ' + plural(state.adminTest.report.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop).length, 'question') + ' with Rapid add</button></section>' : '')
       + '<section class="card"><h2>⚙️ More</h2><div class="row"><button class="btn ghost small" id="remark-all">↻ Mark again what is not marked</button>'
       + '<button class="btn ghost small" id="reopen">↩ Let the student carry on</button><button class="btn danger small" id="delete">🗑 Delete test</button></div></section>'
@@ -2035,6 +2037,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<section class="card" id="any-form"><h2>📷 Scan any work</h2>'
       + '<p class="small muted" style="margin-bottom:var(--space-md)">A school paper, a worksheet, an exercise book: Maths or Science, P1 to P6. Scan the cover too. '
       + 'Rapid Add Plus reads the questions and diagrams. Choose a student to save incorrect, partial and blank answers to their mistake bank automatically. You can also link the scan after marking.</p>'
+      + '<label class="check" style="margin-bottom:var(--space-md)"><input type="checkbox" id="any-auto"' + (rapidAutoOn() ? ' checked' : '') + '><span>Make e-questions after marking: Science mistakes go to Rapid add by themselves, in the /cer format</span></label>'
       + '<div class="field"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Subject</span><div class="seg" id="any-subject">'
       + [['auto', '✨ Read from the scan'], ['math', '➗ Maths'], ['science', '🔬 Science']].map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (scanForm.subject === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>'
       + ((A.students || []).length ? '<label class="field" style="margin-top:var(--space-md)"><span>Student mistake bank (optional)</span><select id="any-student">' + studentOptions(scanForm.studentId, { none: 'Link after scanning' }) + '</select></label>' : '')
@@ -2052,6 +2055,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<li data-step="4"><b>Analyse</b><span>Topic and learning objective tables, where the marks went, the patterns and a study plan.</span></li></ol>'
       + '<div id="any-pages" class="any-pages"></div><div id="any-progress" class="hidden"><div class="bar"><i id="any-bar" style="width:0%"></i></div><p class="small" id="any-status" aria-live="polite" style="margin-top:6px"></p></div></section></div>';
     const read = () => { scanForm.name = $('any-name').value.trim(); scanForm.level = $('any-level').value; scanForm.parentEmail = $('any-email').value.trim(); scanForm.bookingCode = $('any-booking').value; };
+    const autoBox = $('any-auto');
+    if (autoBox) autoBox.addEventListener('change', () => { setRapidAuto(autoBox.checked); toast(autoBox.checked ? '✨ Science mistakes become e-questions after marking.' : 'Mistakes stay in the mistake bank only. ⚡ Rebuild still makes e-questions.'); });
     document.querySelectorAll('#any-subject [data-v]').forEach(b => b.addEventListener('click', () => {
       scanForm.subject = b.getAttribute('data-v');
       document.querySelectorAll('#any-subject [data-v]').forEach(x => x.classList.toggle('on', x === b));
@@ -2164,6 +2169,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       openAdminTest(data);
       const pending = data.report.numbers.pending.length;
       toast(pending ? 'Marked. ' + plural(pending, 'question') + ' could not be read: mark ' + (pending === 1 ? 'it' : 'them') + ' by hand below.' : 'Marked and analysed. The report is ready.', !!pending);
+      autoRapidMistakes(data);
     } catch (error) {
       anyStatus(error.code === 'nothing-read' ? 'No questions were found on those pages. Try clearer photos, one page per photo.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead.' : errorText(error), 0);
       toast(error.code ? errorText(error) : 'The scan could not be read.', true);
@@ -2195,8 +2201,10 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
           await adminCall('scanMark', { code: t.code, ns }, { timeoutMs: 240000 });
         }
         anyStatus('Writing the analysis…', 94);
-        openAdminTest(await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 }));
+        const done = await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 });
+        openAdminTest(done);
         toast('Marked and analysed.');
+        autoRapidMistakes(done);
       } catch (error) { toast(errorText(error), true); mark.disabled = false; }
     });
   }
@@ -4038,21 +4046,23 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
   }
   // Maths opens the app now, inside the click, so no pop-up blocker stops it.
   // Science goes to the frame on this page.
-  function sendToRapidAdd(targets, { onDone = null } = {}) {
+  function sendToRapidAdd(targets, { onDone = null, plus = rapidPlusOn(), auto = false } = {}) {
     const list = targets.filter(t => t && t.code && t.n && t.pages && t.pages.length);
-    if (!list.length) { toast('Only questions read off a scan can go to Rapid add: the others are already the app\'s own questions.', true); return; }
+    if (!list.length) { if (!auto) toast('Only questions read off a scan can go to Rapid add: the others are already the app\'s own questions.', true); return; }
     const groups = {};
     for (const t of list) (groups[t.subject] = groups[t.subject] || []).push(t);
     for (const [subject, items] of Object.entries(groups)) {
-      if (subject === 'science') { rapidInPage(items, onDone).catch(error => toast(errorText(error), true)); continue; }
+      if (subject === 'science') { rapidInPage(items, onDone, { plus: plus === true, auto }).catch(error => toast(errorText(error), true)); continue; }
+      // A window can only be opened inside a click, so automatic conversion never opens /math.
+      if (auto) continue;
       const opener = window.__polymathRapidOpen || ((url, name) => window.open(url, name));
       const win = opener(RAPID_APPS[subject], 'polymath-rapid-' + subject);
       if (!win) { toast('The browser blocked the ' + RAPID_APP_NAME[subject] + ' window. Allow pop-ups for polymathlc.com.sg and press ⚡ again.', true); continue; }
       handOver(subject, items, win, onDone).catch(error => toast(errorText(error), true));
     }
   }
-  async function cutPictures(items, name) {
-    toast('⚡ Cutting ' + plural(items.length, 'question') + ' out of the scans for ' + name + ' Rapid add…');
+  async function cutPictures(items, name, { quiet = false } = {}) {
+    if (!quiet) toast('⚡ Cutting ' + plural(items.length, 'question') + ' out of the scans for ' + name + ' Rapid add…');
     const payload = [];
     for (const t of items) {
       try { payload.push({ code: t.code, n: t.n, level: t.level, dataUrl: await rapidPicture(t) }); }
@@ -4137,30 +4147,34 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     if (!it) return;
     if (d.state === 'progress' && it.state === 'reading') { it.said = String(d.said || '').slice(0, 140); paintRapidDock(); }
     else if (d.state === 'done') {
-      it.state = 'made'; it.said = 'Made by Rapid add, in /cer vetting. Bringing it into the test…';
+      it.state = 'made';
+      // A Plus question that Astra could not read says which backup did: never "Astra" when it was not.
+      it.fell = !!(it.plus && d.read && d.read.engine && d.read.engine !== 'openai');
+      it.said = (it.plus ? (it.fell ? 'Made by Rapid add Plus, read by ' + (d.read.engine === 'kimi' ? 'Kimi' : 'Gemini') + ' (' + RAPID_PLUS_LABEL + ' was unavailable)' : 'Made by Rapid add Plus (' + RAPID_PLUS_LABEL + ')') : 'Made by Rapid add')
+        + ', in /cer vetting. Bringing it into the test…';
       paintRapidDock();
       // The question is saved: fetch it now rather than at the next 15-second tick.
       rapidSyncNow(it.code);
     } else if (d.state === 'error') { it.state = 'error'; it.said = String(d.error || 'Rapid add could not read this one.').slice(0, 200); paintRapidDock(); }
   });
-  async function rapidInPage(items, onDone) {
-    const payload = await cutPictures(items, 'Science');
+  async function rapidInPage(items, onDone, { plus = false, auto = false } = {}) {
+    const payload = await cutPictures(items, 'Science', { quiet: auto });
     if (!payload.length) return;
-    for (const p of payload) rapidFrame.items.set(p.code + ':' + p.n, { code: p.code, n: p.n, state: 'waiting', said: 'Waiting for the Science app…', at: Date.now() });
+    for (const p of payload) rapidFrame.items.set(p.code + ':' + p.n, { code: p.code, n: p.n, state: 'waiting', plus, auto, said: 'Waiting for the Science app…', at: Date.now() });
     if (onDone) rapidFrame.onDone = onDone;
     paintRapidDock();
     const byCode = await askRebuild(payload);
     Object.keys(byCode).forEach(c => rapidWatch.codes.add(c));
     watchRebuilds(onDone);
     // One batch at a time: the app takes the next once it has queued this one.
-    rapidFrame.queue = rapidFrame.queue.then(() => sendToFrame(payload)).catch(error => {
+    rapidFrame.queue = rapidFrame.queue.then(() => sendToFrame(payload, { plus, auto })).catch(error => {
       for (const p of payload) { const it = rapidFrame.items.get(p.code + ':' + p.n); if (it && it.state !== 'made' && it.state !== 'in') { it.state = 'error'; it.said = errorText(error); } }
       paintRapidDock();
       toast(errorText(error), true);
     });
     return rapidFrame.queue;
   }
-  async function sendToFrame(payload) {
+  async function sendToFrame(payload, { plus = false, auto = false } = {}) {
     const el = await rapidFrameReady();
     const batch = 'b' + (++rapidFrame.seq) + '-' + Date.now().toString(36);
     await new Promise((resolve, reject) => {
@@ -4179,16 +4193,17 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
           for (const p of payload) {
             const it = rapidFrame.items.get(p.code + ':' + p.n);
             if (!it || it.state !== 'waiting') continue;
-            if (took.has(p.code + ':' + p.n)) { it.state = 'reading'; it.said = 'AI is reading the question…'; }
+            if (took.has(p.code + ':' + p.n)) { it.state = 'reading'; it.said = plus ? RAPID_PLUS_LABEL + ' is reading the question…' : 'AI is reading the question…'; }
             else { it.state = 'error'; it.said = 'The Science app could not take this picture.'; }
           }
           paintRapidDock();
-          toast('⚡ ' + plural(e.data.count || 0, 'question') + ' in Science Rapid add, right here. Keep this page open until they are made (a minute or two each).');
+          toast((plus ? '✨ ' : '⚡ ') + plural(e.data.count || 0, auto ? 'mistake' : 'question') + (auto ? ' going into e-questions' : '') + ' with Science Rapid add' + (plus ? ' Plus' : '') + ', right here. Keep this page open until they are made (a minute or two each).');
           resolve();
         }
       }
       window.addEventListener('message', onMsg);
-      el.contentWindow.postMessage({ type: 'polymath-test-rapid', batch, items: payload }, location.origin);
+      // ✨ Only boolean true is Plus (v1.9.0); a Normal batch sends no flag at all, as before.
+      el.contentWindow.postMessage(plus ? { type: 'polymath-test-rapid', batch, items: payload, plus: true } : { type: 'polymath-test-rapid', batch, items: payload }, location.origin);
     });
   }
   function rapidSyncNow(code) {
@@ -4218,9 +4233,11 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     }
     const open = list.filter(it => it.state === 'waiting' || it.state === 'reading' || it.state === 'made').length;
     const icon = { waiting: '⏳', reading: '🔎', made: '✅', in: '✅', error: '⚠' };
-    dock.innerHTML = '<div class="rapid-dock-head"><b>⚡ Science Rapid add</b><span class="small muted">' + (open ? plural(open, 'question') + ' in progress' : 'All done') + '</span>'
+    dock.innerHTML = '<div class="rapid-dock-head"><b>' + (list.some(it => it.plus) ? '✨' : '⚡') + ' Science Rapid add</b><span class="small muted">' + (open ? plural(open, 'question') + ' in progress' : 'All done') + '</span>'
       + '<button class="icon-btn" type="button" data-rapid-hide title="Make smaller or bigger" aria-label="Make the Rapid add panel smaller or bigger">▾</button></div>'
-      + '<ul>' + list.map(it => '<li class="rd-' + it.state + '"><span>' + icon[it.state] + '</span><span><b>' + esc(showCodeOf(it.code)) + ' Q' + it.n + '</b> ' + esc(it.said || '') + '</span></li>').join('') + '</ul>'
+      + '<ul>' + list.map(it => '<li class="rd-' + it.state + (it.fell ? ' rd-fell' : '') + '"><span>' + icon[it.state] + '</span><span><b>' + esc(showCodeOf(it.code)) + ' Q' + it.n + '</b> '
+        + '<span class="rd-mode' + (it.plus ? ' plus' : '') + '">' + (it.plus ? '✨ Plus' : 'Normal') + (it.auto ? ' · auto' : '') + '</span> ' + esc(it.said || '') + '</span></li>').join('') + '</ul>'
+      + rapidModeHtml('dock')
       + (open ? '<p class="small muted">The same Rapid add as /cer, running inside this page. Keep it open until they are made.</p>' : '')
       + (list.some(it => it.state === 'in' || it.state === 'error') ? '<button class="btn small" type="button" data-rapid-clear>Clear finished</button>' : '');
   }
@@ -4228,6 +4245,76 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
   window.addEventListener('beforeunload', e => {
     if ([...rapidFrame.items.values()].some(it => it.state === 'waiting' || it.state === 'reading')) { e.preventDefault(); e.returnValue = ''; }
   });
+
+  // ── ✨ Rapid add Plus and automatic e-questions (v1.9.0) ──
+  // Zhi Kai, 16 Dec 2026: "Please upgrade the /test Rapid Add e-question conversion to
+  // Plus, including automatic conversion of mistakes after marking … Keep normal checking
+  // and the existing Normal workflow usable."
+  //  • ⚡ Rapid add from /test asks for Rapid add Plus (GPT-6.3 Astra reads the question;
+  //    checks and picture clean-ups stay on the usual AI, exactly as /cer's ✨ button).
+  //    The ✨ Plus | Normal switch, remembered on this browser, brings Normal back.
+  //    The mode is taken when a batch is sent, so switching never changes queued work.
+  //  • Automatic: when a Science scan linked to a student is marked (or linked after
+  //    marking), its incorrect, partial and blank answers go to Rapid add by themselves,
+  //    in the mode the switch shows. Maths never opens /math by itself (a window needs a
+  //    click): its ⚡ button stays. The switch "Make e-questions after marking" turns it off.
+  //  • Marking, the report and the mistake bank are exactly as they were: this only adds
+  //    the app's own copy of each question, as ⚡ always did.
+  const RAPID_PLUS_LABEL = 'GPT-6.3 Astra';
+  const RAPID_MODE_KEY = 'polymath-test-rapid-mode';   // 'plus' (default) | 'normal'
+  const RAPID_AUTO_KEY = 'polymath-test-rapid-auto';   // '1' (default) | '0'
+  function rapidPlusOn() { try { return localStorage.getItem(RAPID_MODE_KEY) !== 'normal'; } catch (e) { return true; } }
+  function rapidAutoOn() { try { return localStorage.getItem(RAPID_AUTO_KEY) !== '0'; } catch (e) { return true; } }
+  function setRapidMode(plus) {
+    try { localStorage.setItem(RAPID_MODE_KEY, plus ? 'plus' : 'normal'); } catch (e) { /* private browsing: this page only */ }
+    document.querySelectorAll('[data-rapid-mode]').forEach(b => { const on = (b.getAttribute('data-rapid-mode') === 'plus') === !!plus; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    document.querySelectorAll('[data-rapid-mode-note]').forEach(n => { n.textContent = rapidModeNote(); });
+    toast(plus ? '✨ Rapid add Plus: ' + RAPID_PLUS_LABEL + ' reads the next questions.' : '⚡ Normal Rapid add: the usual AI reads the next questions.');
+  }
+  function setRapidAuto(on) { try { localStorage.setItem(RAPID_AUTO_KEY, on ? '1' : '0'); } catch (e) { /* this page only */ } }
+  function rapidModeNote() {
+    return rapidPlusOn() ? RAPID_PLUS_LABEL + ' reads each question (about US$0.10 to $0.20 each). If it is unavailable, Gemini reads it and the panel says so.'
+      : 'The usual AI reads each question (GPT-6.1 Sol, then Gemini, then Kimi), as /cer\'s ⚡ button does.';
+  }
+  function rapidModeHtml(where) {
+    const plus = rapidPlusOn();
+    return '<div class="rapid-mode no-print" data-where="' + esc(where) + '"><span class="small"><b>Rapid add</b></span><div class="seg small" role="group" aria-label="Rapid add mode">'
+      + '<button type="button" data-rapid-mode="plus" aria-pressed="' + plus + '" class="' + (plus ? 'on' : '') + '">✨ Plus</button>'
+      + '<button type="button" data-rapid-mode="normal" aria-pressed="' + !plus + '" class="' + (plus ? '' : 'on') + '">⚡ Normal</button></div>'
+      + (where === 'dock' ? '' : '<p class="small muted" data-rapid-mode-note>' + esc(rapidModeNote()) + '</p>') + '</div>';
+  }
+  // Questions this page has already sent by itself, so a re-open never sends them twice.
+  const rapidAutoSent = new Set();
+  // The mistakes of a marked test that are still only words off the scan.
+  function rapidMistakesOf(data) {
+    const t = data && data.test, rep = data && data.report;
+    if (!t || !rep || !Array.isArray(rep.questions)) return [];
+    const asked = new Set(t.rebuildAsked || []);
+    return rep.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop && q.result
+      && typeof q.result.score === 'number' && q.result.score < q.result.outOf && !asked.has(q.n));
+  }
+  function autoRapidMistakes(data) {
+    const t = data && data.test;
+    if (!t || !rapidAutoOn() || !t.studentId || t.status !== 'done' || t.practice) return 0;
+    const mistakes = rapidMistakesOf(data);
+    if (!mistakes.length) return 0;
+    if (t.subject === 'math') {
+      toast('➗ ' + plural(mistakes.length, 'Maths mistake') + ' saved to the mistake bank. Press ⚡ Rebuild to make /math e-questions of them.');
+      return 0;
+    }
+    const fresh = mistakes.filter(q => !rapidAutoSent.has(t.code + ':' + q.n)).slice(0, 40);
+    if (!fresh.length) return 0;
+    fresh.forEach(q => rapidAutoSent.add(t.code + ':' + q.n));
+    sendToRapidAdd(fresh.map(q => ({ code: t.code, n: q.n, subject: 'science', level: q.level || t.level || '', pages: q.crop.page ? [q.crop.page] : (q.answer.pages || []), box: q.crop.box, label: q.label })),
+      { auto: true, plus: rapidPlusOn() });
+    return fresh.length;
+  }
+  // One listener for every ✨ Plus | ⚡ Normal switch (the report's and the panel's).
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.rapid-mode [data-rapid-mode]');
+    if (b) setRapidMode(b.getAttribute('data-rapid-mode') === 'plus');
+  });
+  window.__polymathRapidTest = { rapidMistakesOf, autoRapidMistakes, rapidPlusOn, rapidAutoOn };
 
   function showCodeOf(code) { const c = String(code || '').replace(/-/g, ''); return c.length === 6 ? c.slice(0, 3) + '-' + c.slice(3) : c; }
   async function rapidTick(onDone, only) {
@@ -4319,6 +4406,7 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
         const data = await adminCall('studentLink', { code: t.code, id: sel.value });
         studentRows = null;
         openAdminTest(data);
+        if (sel.value) autoRapidMistakes(data);
         toast(sel.value ? 'Linked to ' + ((findStudent(sel.value) || {}).name || 'the student') + (t.status === 'done' ? '. The result was sent to admin@.' : '.') : 'No longer linked to a student.');
       } catch (error) { sel.disabled = false; toast(errorText(error), true); }
     });
