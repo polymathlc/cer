@@ -1,6 +1,6 @@
 import './worksheet-art.js?v=1';
-import { createGameInsightsController } from './game-insights.js?v=1.498.0';
-import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.498.0';
+import { createGameInsightsController } from './game-insights.js?v=1.499.0';
+import { createGameUsageRecorder, createGameUsageWriter } from './game-usage.js?v=1.499.0';
 import './worksheet-art-editor.js?v=1';
 import './vendor/qrcode-generator.js';
 import './question-apps.js?v=4';
@@ -4828,7 +4828,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.498.0';
+const APP_VERSION = 'v1.499.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -7546,26 +7546,26 @@ function navigateTo(page) {
   }
   if (page === 'defenders') {
     const f = document.getElementById('defendersFrame');
-    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.498.0');
+    if (f && !f.getAttribute('src')) f.setAttribute('src', 'science-defenders.html?v=1.499.0');
   }
   if (page === 'raiders') {
     const f = document.getElementById('raidersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.498.0'); f.addEventListener('load', pushRaidersAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-raiders.html?v=1.499.0'); f.addEventListener('load', pushRaidersAssets); }
     else pushRaidersAssets();
   }
   if (page === 'spire') {
     const f = document.getElementById('spireFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.498.0'); f.addEventListener('load', pushSpireAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-spire.html?v=1.499.0'); f.addEventListener('load', pushSpireAssets); }
     else pushSpireAssets();
   }
   if (page === 'legends') {
     const f = document.getElementById('legendsFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.498.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-legends.html?v=1.499.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'slayers') {
     const f = document.getElementById('slayersFrame');
-    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.498.0'); f.addEventListener('load', pushLegendsAssets); }
+    if (f && !f.getAttribute('src')) { f.setAttribute('src', 'science-slayers.html?v=1.499.0'); f.addEventListener('load', pushLegendsAssets); }
     else pushLegendsAssets();
   }
   if (page === 'hades') _hadesInit();
@@ -21970,35 +21970,61 @@ function rapidAddFiles(files, how) {
 // question; they will appear exactly as it would in CER or math app. Then I can
 // practice them with the students."
 //
-// polymathlc.com.sg/test opens this app at #rapid-from-test and, once this window
-// says it is ready, posts the pictures of scanned questions (each cut from the
+// polymathlc.com.sg/test posts the pictures of scanned questions (each cut from the
 // student's scanned page). They go through the ONE DOOR every Rapid add route uses
 // (startRapidJob), so they are read, cropped, answered, filed and checked exactly
 // like a screenshot pasted on the pad, and land in vetting like any other. Each
 // question carries `fromTest: { code, n }` so /test can find it and use it in
-// place of its scanned text. Only polymathlc.com.sg may post, and only an
-// administrator who is signed in here can add questions.
+// place of its scanned text. Only polymathlc.com.sg (or this app's own origin) may
+// post, and only an administrator who is signed in here can add questions.
+//
+// 🧩 Inside /test (v1.499.0). Zhi Kai, 16 Dec 2026: "For polymathlc.com.sg/test, I do
+// not want you to redirect to the CER Rapid Add function. I want the Rapid Add
+// function to either sync internally with /test or build a similar system in /test
+// … The exact same format as /cer." So /test no longer opens a /cer window: it
+// loads THIS app, from its own origin (polymathlc.com.sg/ is this same app, synced
+// by sync-website.yml), in a hidden frame at #rapid-from-test, and the frame runs
+// the same startRapidJob. Nothing is copied, so the two can never drift apart.
+// The frame takes any number of batches (a window used to take one), reports each
+// question as it goes (`progress`, with the job card's own line) and when it is
+// made (`done`, with the vetting ids) or could not be read (`error`), so /test can
+// show it at once instead of waiting for its next sync.
 const RAPID_FROM_TEST_ORIGINS = ['https://polymathlc.com.sg', 'https://www.polymathlc.com.sg'];
+function rapidFromTestAllowed(origin) {
+  return RAPID_FROM_TEST_ORIGINS.includes(origin) || (typeof location !== 'undefined' && origin === location.origin);
+}
 (function rapidFromTest() {
   if (typeof window === 'undefined' || !/[#&]rapid-from-test\b/.test(location.hash || '')) return;
-  let taken = false;
+  const host = window.opener || (window.parent && window.parent !== window ? window.parent : null);
+  const embedded = !window.opener && !!host;
+  let busy = false, batches = 0;
   const wait = (test, ms) => new Promise(resolve => {
     const t0 = Date.now();
     const tick = () => { let ok = false; try { ok = !!test(); } catch (e) { ok = false; } if (ok) resolve(true); else if (Date.now() - t0 > ms) resolve(false); else setTimeout(tick, 400); };
     tick();
   });
+  const signedIn = () => typeof currentUser !== 'undefined' && currentUser && currentUser.uid && (typeof _isAdmin === 'function' ? _isAdmin() : true) && !!(window.__aiReady && window.__aiReady());
   window.addEventListener('message', async e => {
     const d = e.data;
-    if (!RAPID_FROM_TEST_ORIGINS.includes(e.origin) || !d || d.type !== 'polymath-test-rapid' || taken) return;
+    if (!rapidFromTestAllowed(e.origin) || !d || d.type !== 'polymath-test-rapid') return;
     if (!Array.isArray(d.items) || !d.items.length || d.items.length > 40) return;
-    taken = true;
-    const reply = msg => { try { e.source.postMessage(Object.assign({ type: 'polymath-test-rapid-status' }, msg), e.origin); } catch (err) { /* /test was closed */ } };
+    // A window takes one batch; the frame inside /test takes one at a time, for as long as /test is open.
+    if (busy || (!embedded && batches > 0)) return;
+    busy = true;
+    const batch = typeof d.batch === 'string' ? d.batch.slice(0, 40) : '';
+    const reply = msg => { try { e.source.postMessage(Object.assign({ type: 'polymath-test-rapid-status', batch }, msg), e.origin); } catch (err) { /* /test was closed */ } };
     reply({ state: 'signing-in' });
-    const ready = await wait(() => typeof currentUser !== 'undefined' && currentUser && currentUser.uid && (typeof _isAdmin === 'function' ? _isAdmin() : true) && !!(window.__aiReady && window.__aiReady()), 120000);
-    if (!ready) { reply({ state: 'failed', error: 'Sign in here with your admin account, then press ⚡ Rapid add again on /test.' }); taken = false; return; }
+    const ready = await wait(signedIn, embedded ? 45000 : 120000);
+    if (!ready) {
+      busy = false;
+      reply({ state: 'failed', error: embedded
+        ? 'Rapid add needs your admin account signed in to the Science app on this browser. Sign in on /test with the same Google account you use in /cer, then press ⚡ again.'
+        : 'Sign in here with your admin account, then press ⚡ Rapid add again on /test.' });
+      return;
+    }
     try { openRapidAdd(); } catch (err) { /* the pad is optional: the jobs run either way */ }
     const levels = (typeof TOPIC_LEVELS !== 'undefined' ? TOPIC_LEVELS : []);
-    let queued = 0;
+    const mine = [];
     for (const it of d.items) {
       if (!it || typeof it.dataUrl !== 'string' || !/^data:image\/(jpeg|png);base64,/.test(it.dataUrl) || it.dataUrl.length > 12e6) continue;
       const code = String(it.code || '').replace(/[^A-Z0-9]/g, '').slice(0, 8), n = Math.floor(Number(it.n));
@@ -22006,16 +22032,42 @@ const RAPID_FROM_TEST_ORIGINS = ['https://polymathlc.com.sg', 'https://www.polym
       const blob = await (await fetch(it.dataUrl)).blob();
       const file = new File([blob], 'test-' + code + '-q' + n + '.jpg', { type: blob.type || 'image/jpeg' });
       const lv = levels.indexOf(String(it.level || '')) >= 0 ? String(it.level) : null;
-      startRapidJob(file, lv, { fromTest: { code, n, at: Date.now() }, source: '/test ' + code.slice(0, 3) + '-' + code.slice(3) + ' Q' + n });
-      queued++;
+      const source = '/test ' + code.slice(0, 3) + '-' + code.slice(3) + ' Q' + n;
+      const entry = { code, n, source, state: 'reading', said: '' };
+      mine.push(entry);
+      Promise.resolve(startRapidJob(file, lv, { fromTest: { code, n, at: Date.now() }, source }))
+        .then(r => {
+          const job = (typeof rapidJobs !== 'undefined' ? rapidJobs : []).find(j => j.source === source && j.status === 'error');
+          if (r && r.added > 0) {
+            entry.state = 'done';
+            reply({ state: 'done', code, n, added: r.added, ids: (r.questions || []).map(q => q && String(q.id || '')).filter(Boolean).slice(0, 8) });
+          } else {
+            entry.state = 'error';
+            reply({ state: 'error', code, n, error: (job && job.error) || 'Rapid add found no question on this picture.' });
+          }
+        }, err => { entry.state = 'error'; reply({ state: 'error', code, n, error: (err && err.message) || String(err) }); });
     }
-    reply({ state: 'queued', count: queued });
+    batches++;
+    busy = false;
+    reply({ state: 'queued', count: mine.length, items: mine.map(m => ({ code: m.code, n: m.n })) });
+    // The job card's own line ("AI is reading the question…", "Cropping the figures…"), as it changes.
+    if (!mine.length) return;
+    const timer = setInterval(() => {
+      const open = mine.filter(m => m.state === 'reading');
+      if (!open.length) { clearInterval(timer); return; }
+      for (const m of open) {
+        const job = (typeof rapidJobs !== 'undefined' ? rapidJobs : []).find(j => j.source === m.source && j.status === 'processing');
+        const said = job ? String(job.sub || job.title || '').slice(0, 140) : '';
+        if (said && said !== m.said) { m.said = said; reply({ state: 'progress', code: m.code, n: m.n, said }); }
+      }
+    }, 1500);
+    setTimeout(() => clearInterval(timer), 30 * 60000);
   });
-  // Say "ready" until /test answers (it may still be loading the pictures).
-  const ping = () => { if (!taken && window.opener) { try { window.opener.postMessage({ type: 'polymath-test-rapid-ready' }, '*'); } catch (e) { /* closed */ } } };
+  // Say "ready" until /test answers (it may still be loading the pictures); a frame keeps saying it, once a few seconds, so /test knows it is still here.
+  const ping = () => { if (host) { try { host.postMessage({ type: 'polymath-test-rapid-ready', embedded }, '*'); } catch (e) { /* closed */ } } };
   ping();
-  const timer = setInterval(() => { if (taken) clearInterval(timer); else ping(); }, 1000);
-  setTimeout(() => clearInterval(timer), 10 * 60000);
+  const timer = setInterval(() => { if (batches && !embedded) clearInterval(timer); else ping(); }, embedded ? 3000 : 1000);
+  if (!embedded) setTimeout(() => clearInterval(timer), 10 * 60000);
 })();
 
 function _rapidQueuePdf(file, level, release, key, plus) {
@@ -67270,7 +67322,7 @@ function loadLegendsThumbs(){
       f = document.createElement('iframe');
       f.id = 'legendsThumbFrame';
       f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
-      f.src = 'science-legends.html?v=1.498.0';
+      f.src = 'science-legends.html?v=1.499.0';
       document.body.appendChild(f);
     }
     let tries = 0;
@@ -68627,7 +68679,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.498.0';
+  window.location.href = 'fps.html?v=1.499.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';

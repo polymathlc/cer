@@ -2,6 +2,15 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧩 Science Rapid add runs inside /test, no /cer window (v1.499.0, /test v1.8.0)
+
+- Zhi Kai (2026-12-16): "For polymathlc.com.sg/test, I do not want you to redirect to the CER Rapid Add function. I want the Rapid Add function to either sync internally with /test or build a similar system in /test that can convert students' question into e-questions. The exact same format as /cer."
+- **Shared, not copied.** polymathlc.com.sg/ IS this app (sync-website.yml), on /test's own origin, so `test/test-app.js` loads it in a hidden frame (`#rapid-frame`, `RAPID_FRAME_URL()` = `location.origin + '/#rapid-from-test'`, `.rapid-frame` is off-screen at a real size, never `display:none`) and posts the cut-out pictures to it. The frame runs `rapidFromTest()` in app.js, which feeds the ONE DOOR `startRapidJob` with `fromTest {code, n}`: the questions are read, cropped, answered, checked and filed in vetting exactly as a pasted screenshot is. Never build a second Rapid add in /test; it would drift.
+- **The frame protocol** (same message names as the window): frame → `polymath-test-rapid-ready` (`embedded: true`, every 3 s); /test → `polymath-test-rapid` `{batch, items}`; frame → `polymath-test-rapid-status` with `batch` and `state` `signing-in` / `failed` / `queued` (`items` it took) / `progress` (`said` = the job card's own line) / `done` (`ids`) / `error`. The frame takes one batch at a time and any number of batches (a window still takes one). Origins: polymathlc.com.sg, www, or the app's own origin (`rapidFromTestAllowed`).
+- **/test side**: `sendToRapidAdd` sends Science to `rapidInPage` (Maths still opens /math at github.io: another origin and sign-in). `rapidFrame.items` keeps one row per question for the ⚡ panel (`#rapid-dock`, `paintRapidDock`): waiting → reading → made → in (or error). `done` calls `rapidSyncNow`, so rebuildSync runs at once instead of at the next 15 s tick. Leaving the page while one is still being read asks first.
+- Sign-in is shared because the frame is same-origin (same Firebase project and IndexedDB). If the frame's user is not an admin within 45 s it answers `failed` and /test says to sign in with the /cer Google account.
+- Tests: `node tools/test-site-browser.mjs` check "🧩 Science: Rapid add runs inside /test" (stand-in frame at `/rapid-frame-stub.html`, `window.__polymathRapidFrameUrl`), plus the Maths window check.
+
 ## ⏳ /online: approve live class videos of 30 min to 1 h (online v1.31.0, player v1.7.1)
 
 - Zhi Kai: "If a video recording is less than half an hour, the system should not automatically upload it. If it's between half an hour and one hour, upload it but don't show it to students. I will need to click approve at the slash online system for it to be sent." Ans Key v1.256.0 decides (`live-class-filing.js` `releaseFor`): under 30 min never goes on a worksheet; 30 to 60 min goes on with `liveClassHold: 'approve'` and a request in `liveClassApprovals/{job}`; longer goes out as before.
