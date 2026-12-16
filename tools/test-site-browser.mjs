@@ -858,7 +858,9 @@ await check('🎨 every cut picture is redrawn as a worksheet diagram, with Redr
   await page.waitForSelector('#g-in');
   await page.click('#g-in');
   await page.waitForSelector('#report');
-  await page.waitForSelector('#report .pic-pair', { timeout: 30000 });
+  await page.waitForSelector('#report .pic-pair', { state: 'attached', timeout: 30000 });
+  // The picture is under the question's "See the question".
+  await page.locator('#report details:has(.pic-pair) > summary').first().click();
   assert.equal(asked.length, 1, 'one picture, asked once: ' + JSON.stringify(asked));
   assert.ok(asked[0].jpeg && asked[0].size > 1000, 'the cut picture went to the Science app');
   assert.ok(!/There is a diagram/.test(asked[0].wording) && asked[0].wording.length > 5, 'with the question wording to leave out: ' + asked[0].wording);
@@ -880,7 +882,8 @@ await check('🎨 every cut picture is redrawn as a worksheet diagram, with Redr
   // The student's own view has the same two buttons.
   page = await newPage({ width: 390, height: 844 });
   await page.goto(BASE + '?r=' + t.code + '.' + t.reportKey);
-  await page.waitForSelector('#report .pic-pair');
+  await page.waitForSelector('#report .pic-pair', { state: 'attached' });
+  await page.locator('#report details:has(.pic-pair) > summary').first().click();
   const simg = page.locator('#report .pic-pair img.q-img').first();
   assert.equal(await simg.getAttribute('src'), saved.redrawn);
   await page.locator('#report .pic-pair [data-pic="original"]').first().click();
