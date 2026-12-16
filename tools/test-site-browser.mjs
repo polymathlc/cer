@@ -1057,6 +1057,76 @@ await check('📋 the question record: every question in a table, mistake types,
   await phone.context().close();
 });
 
+await check('🧩 Science: Rapid add runs inside /test (no /cer window) and the app\'s questions come back', async () => {
+  // Zhi Kai, 16 Dec 2026: no redirect to /cer. The Science app is loaded in a hidden frame
+  // from /test's own origin at #rapid-from-test; a stand-in speaks the same hand-off as
+  // app.js rapidFromTest() (ready → batch → signing-in → queued → progress → done).
+  const scanned = [...store.tests.values()].find(x => x.mode === 'scan' && x.status === 'done' && x.studentId === master.id);
+  assert.ok(scanned);
+  const keep = JSON.parse(JSON.stringify(scanned));
+  scanned.subject = 'science';
+  const before = D.questionRecord([scanned], {}).filter(r => r.scanned).length;
+  assert.ok(before >= 2);
+  const page = await newPage({ width: 1360, height: 940 });
+  await page.addInitScript(() => {
+    window.__polymathRapidPollMs = 500;
+    window.__polymathRapidFrameUrl = location.origin + '/rapid-frame-stub.html#rapid-from-test';
+  });
+  const got = [], batches = [];
+  let popups = 0;
+  page.on('popup', () => { popups++; });
+  await page.context().exposeFunction('__rapidGotSci', (batch, items) => {
+    batches.push(batch);
+    for (const it of items) {
+      got.push(it);
+      store.rapid.push({ bank: 'cer', where: 'vetting', id: 'sv' + it.n, key: null, data: { id: 'sv' + it.n, topic: 'Heat', fromTest: { code: it.code, n: it.n, at: Date.now() },
+        blocks: [{ type: 'text', content: 'Rebuilt in /test by Rapid add: which material is the best conductor of heat?' }, { type: 'image', url: PICS + 'spoon.png' },
+          { type: 'mcq', options: [{ id: 'a', text: 'Wood' }, { id: 'b', text: 'Steel' }, { id: 'c', text: 'Plastic' }, { id: 'd', text: 'Rubber' }], correctId: 'b' }] } });
+    }
+  });
+  const origin = new URL(BASE).origin;
+  await page.route(origin + '/rapid-frame-stub.html', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>cer</title><body>Rapid add<script>
+    if (!/rapid-from-test/.test(location.hash) || parent === window) document.body.textContent = 'wrong';
+    addEventListener('message', async e => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-rapid') return;
+      const batch = e.data.batch, say = m => e.source.postMessage(Object.assign({ type: 'polymath-test-rapid-status', batch }, m), e.origin);
+      say({ state: 'signing-in' });
+      const items = e.data.items.map(i => ({ code: i.code, n: i.n, level: i.level, jpeg: /^data:image\\/jpeg;base64,/.test(i.dataUrl), size: i.dataUrl.length }));
+      say({ state: 'queued', count: items.length, items: items.map(i => ({ code: i.code, n: i.n })) });
+      for (const i of items) say({ state: 'progress', code: i.code, n: i.n, said: 'Cropping the figures…' });
+      await new Promise(r => setTimeout(r, 400));
+      await window.__rapidGotSci(batch, items);
+      for (const i of items) say({ state: 'done', code: i.code, n: i.n, added: 1, ids: ['sv' + i.n] });
+    });
+    setInterval(() => parent.postMessage({ type: 'polymath-test-rapid-ready', embedded: true }, '*'), 300);
+  <\/script>` }));
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="students"]');
+  await page.click('[data-sid="' + master.id + '"]');
+  await page.waitForSelector('#rec-rapid-all');
+  await page.click('#rec-rapid-all');
+  await page.waitForSelector('#rapid-dock');
+  assert.match(await page.textContent('#rapid-dock'), /Science Rapid add/);
+  await page.waitForFunction(n => document.querySelectorAll('.rapid-chip.done').length >= n, before, { timeout: 30000 });
+  await page.waitForFunction(() => /All done/.test(document.querySelector('#rapid-dock')?.textContent || ''), null, { timeout: 30000 });
+  assert.equal(popups, 0, 'no /cer window opens');
+  assert.equal(await page.locator('iframe#rapid-frame').count(), 1, 'the Science app runs in a frame inside /test');
+  assert.ok((await page.getAttribute('iframe#rapid-frame', 'src')).startsWith(origin + '/'), 'from /test\'s own origin');
+  assert.equal(got.length, before, 'every scanned question was handed over');
+  assert.ok(got.every(g => g.jpeg && g.size > 1000 && g.code === scanned.code), 'each as a picture cut from the scan');
+  assert.equal(new Set(batches).size, 1, 'one batch');
+  const t = store.tests.get(scanned.code);
+  assert.ok(t.questions.filter(q => q.src === 'scan').every(q => q.rebuilt && q.rebuilt.bank === 'cer' && q.kind === 'mcq'), 'the app\'s Science questions replace the scanned words');
+  assert.equal((await page.textContent('#rapid-dock')).match(/In the test now/g).length, before);
+  await shot(page, '55a-rapid-in-test', false);
+  await page.context().close();
+  // Back as it was, for the maths check that follows.
+  store.tests.set(scanned.code, Object.assign(scanned, keep));
+  for (const k of Object.keys(scanned)) if (!(k in keep)) delete scanned[k];
+  store.rapid.length = 0;
+});
+
 await check('⚡ scanned questions go to the app\'s Rapid add and come back as the app\'s questions', async () => {
   const scanned = [...store.tests.values()].find(x => x.mode === 'scan' && x.status === 'done' && x.studentId === master.id);
   assert.ok(scanned);

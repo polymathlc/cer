@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.7.0';
+  const TEST_PAGE_VERSION = 'v1.8.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -132,7 +132,9 @@
     'storage-unavailable': 'Pictures cannot be saved right now. Please try again later.',
     'invalid-error-type': 'Choose one of the mistake types.',
     'invalid-question': 'That question is not in the test any more.',
-    'rapid-app-not-ready': 'The /cer or /math window did not answer. Sign in there with your admin account, keep it open, and press ⚡ Rapid add again.'
+    'rapid-app-not-ready': 'The /math window did not answer. Sign in there with your admin account, keep it open, and press ⚡ Rapid add again.',
+    'rapid-frame-not-ready': 'The Science app did not start inside this page. Check the connection, reload /test and press ⚡ Rapid add again.',
+    'rapid-frame-refused': 'Rapid add needs your admin account signed in to the Science app on this browser. Sign in with the same Google account you use in /cer, then press ⚡ again.'
   };
   function errorText(error) {
     const code = error && error.code;
@@ -3992,23 +3994,35 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     await printDocument((s.name || 'Question') + ' · review sheet · ' + dayKey(Date.now()), REVIEW_CSS, html);
   }
   // ═══════════════════════════════════════════════════════════
-  // ⚡ Rebuild scanned questions with the app's own Rapid add (v1.6.0)
+  // ⚡ Rebuild scanned questions with the app's own Rapid add (v1.6.0, inside /test v1.8.0)
   // ═══════════════════════════════════════════════════════════
   // Zhi Kai, 10 Dec 2026: "Questions use the rapid add technology of the /math and
   // /cer to generate a new question they will appear exactly as it would in CER or
   // math app. Then I can practice them with the students."
+  // Zhi Kai, 16 Dec 2026: "For polymathlc.com.sg/test, I do not want you to redirect to
+  // the CER Rapid Add function. I want the Rapid Add function to either sync
+  // internally with /test or build a similar system in /test … The exact same format
+  // as /cer."
   //
   // A scanned question is only the words Chung GPT read off the page. ⚡ Rapid add
-  // cuts the question out of the scanned page and opens /cer (Science) or /math
-  // (Maths) at #rapid-from-test; when the app says it is ready, the pictures are
-  // posted to it and go through its Rapid add like a pasted screenshot, into its
-  // vetting list. This page then asks the server every 15 seconds (rebuildSync) until
-  // the app's question is in; from then on the record, the question link, the review
-  // sheet, printed worksheets, practice sheets and the mistake bank show it as the
-  // app does. The marks and the scan (the original) stay as they were.
+  // cuts the question out of the scanned page and hands the picture to the app's
+  // own Rapid add (startRapidJob in /cer's app.js, the door every Rapid add route
+  // uses), into its vetting list, stamped fromTest { code, n }.
+  //  • Science never leaves this page (v1.8.0). The Science app is this same site's
+  //    home page (polymathlc.com.sg/ is /cer, synced by sync-website.yml), so it is
+  //    loaded in a hidden frame from THIS origin at #rapid-from-test: same sign-in,
+  //    same code, the same question. The ⚡ panel at the bottom right shows each
+  //    question as the app reads it, and the record shows it as soon as it is made.
+  //  • Maths still opens /math (another origin, its own sign-in) at #rapid-from-test.
+  // This page then asks the server (rebuildSync) until the app's question is in; from
+  // then on the record, the question link, the review sheet, printed worksheets,
+  // practice sheets and the mistake bank show it as the app does. The marks and the
+  // scan (the original) stay as they were.
   const RAPID_APP_ORIGIN = 'https://polymathlc.github.io';
   const RAPID_APPS = { science: RAPID_APP_ORIGIN + '/cer/#rapid-from-test', math: RAPID_APP_ORIGIN + '/math/#rapid-from-test' };
   const RAPID_APP_NAME = { science: '/cer', math: '/math' };
+  // The Science app, on this page's own origin, inside the page.
+  const RAPID_FRAME_URL = () => window.__polymathRapidFrameUrl || (location.origin + '/#rapid-from-test');
   const rapidWatch = { codes: new Set(), timer: null, until: 0, seen: new Set() };
   // A target: { code, n, subject, level, pages, box, label }.
   function rapidTargetOfRow(r) {
@@ -4022,33 +4036,42 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     if (!pic) pic = await trimWhite(src);
     return pic;
   }
-  // Opens the app (now, inside the click, so no pop-up blocker stops it), cuts the
-  // pictures, waits for the app to say it is ready and hands them over.
+  // Maths opens the app now, inside the click, so no pop-up blocker stops it.
+  // Science goes to the frame on this page.
   function sendToRapidAdd(targets, { onDone = null } = {}) {
     const list = targets.filter(t => t && t.code && t.n && t.pages && t.pages.length);
     if (!list.length) { toast('Only questions read off a scan can go to Rapid add: the others are already the app\'s own questions.', true); return; }
     const groups = {};
     for (const t of list) (groups[t.subject] = groups[t.subject] || []).push(t);
     for (const [subject, items] of Object.entries(groups)) {
+      if (subject === 'science') { rapidInPage(items, onDone).catch(error => toast(errorText(error), true)); continue; }
       const opener = window.__polymathRapidOpen || ((url, name) => window.open(url, name));
       const win = opener(RAPID_APPS[subject], 'polymath-rapid-' + subject);
       if (!win) { toast('The browser blocked the ' + RAPID_APP_NAME[subject] + ' window. Allow pop-ups for polymathlc.com.sg and press ⚡ again.', true); continue; }
       handOver(subject, items, win, onDone).catch(error => toast(errorText(error), true));
     }
   }
-  async function handOver(subject, items, win, onDone) {
-    const name = RAPID_APP_NAME[subject];
-    toast('⚡ Cutting ' + plural(items.length, 'question') + ' out of the scans for ' + name + '…');
+  async function cutPictures(items, name) {
+    toast('⚡ Cutting ' + plural(items.length, 'question') + ' out of the scans for ' + name + ' Rapid add…');
     const payload = [];
     for (const t of items) {
       try { payload.push({ code: t.code, n: t.n, level: t.level, dataUrl: await rapidPicture(t) }); }
       catch (e) { toast('Q' + t.n + ' (' + showCodeOf(t.code) + '): the scanned page could not be opened.', true); }
     }
-    if (!payload.length) return;
-    // The server keeps what was asked, so the record keeps looking even after a reload.
+    return payload;
+  }
+  // The server keeps what was asked, so the record keeps looking even after a reload.
+  async function askRebuild(payload) {
     const byCode = {};
     payload.forEach(p => { (byCode[p.code] = byCode[p.code] || []).push(p.n); });
     for (const [code, ns] of Object.entries(byCode)) await adminCall('rebuildAsk', { code, ns });
+    return byCode;
+  }
+  async function handOver(subject, items, win, onDone) {
+    const name = RAPID_APP_NAME[subject];
+    const payload = await cutPictures(items, name);
+    if (!payload.length) return;
+    const byCode = await askRebuild(payload);
     await new Promise((resolve, reject) => {
       let sent = false;
       const stop = setTimeout(() => { window.removeEventListener('message', onMsg); if (!sent) reject(Object.assign(new Error('app-not-ready'), { code: 'rapid-app-not-ready' })); else resolve(); }, sent ? 30000 : 120000);
@@ -4072,23 +4095,164 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     Object.keys(byCode).forEach(c => rapidWatch.codes.add(c));
     watchRebuilds(onDone);
   }
+
+  // ── 🧩 Science's Rapid add, inside this page (v1.8.0) ──
+  // One hidden frame for as long as the page is open; batches go to it one at a time.
+  const rapidFrame = { el: null, ready: null, live: false, queue: Promise.resolve(), items: new Map(), seq: 0, onDone: null };
+  function rapidFrameReady() {
+    if (rapidFrame.ready && rapidFrame.el && rapidFrame.el.isConnected) return rapidFrame.ready;
+    rapidFrame.live = false;
+    rapidFrame.ready = new Promise((resolve, reject) => {
+      const el = document.createElement('iframe');
+      el.id = 'rapid-frame';
+      el.title = 'Science Rapid add';
+      el.setAttribute('aria-hidden', 'true');
+      el.tabIndex = -1;
+      el.className = 'rapid-frame';
+      el.src = RAPID_FRAME_URL();
+      const fail = setTimeout(() => {
+        window.removeEventListener('message', onReady);
+        el.remove(); rapidFrame.el = null; rapidFrame.ready = null;
+        reject(Object.assign(new Error('frame-not-ready'), { code: 'rapid-frame-not-ready' }));
+      }, window.__polymathRapidFrameWaitMs || 90000);
+      function onReady(e) {
+        if (e.source !== el.contentWindow || e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-rapid-ready') return;
+        clearTimeout(fail);
+        window.removeEventListener('message', onReady);
+        rapidFrame.live = true;
+        resolve(el);
+      }
+      window.addEventListener('message', onReady);
+      rapidFrame.el = el;
+      document.body.appendChild(el);
+    });
+    return rapidFrame.ready;
+  }
+  // Everything the frame says about a question lands here, whichever batch it is in.
+  window.addEventListener('message', e => {
+    if (!rapidFrame.el || e.source !== rapidFrame.el.contentWindow || e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-rapid-status') return;
+    const d = e.data;
+    const key = String(d.code || '') + ':' + Math.floor(Number(d.n));
+    const it = rapidFrame.items.get(key);
+    if (!it) return;
+    if (d.state === 'progress' && it.state === 'reading') { it.said = String(d.said || '').slice(0, 140); paintRapidDock(); }
+    else if (d.state === 'done') {
+      it.state = 'made'; it.said = 'Made by Rapid add, in /cer vetting. Bringing it into the test…';
+      paintRapidDock();
+      // The question is saved: fetch it now rather than at the next 15-second tick.
+      rapidSyncNow(it.code);
+    } else if (d.state === 'error') { it.state = 'error'; it.said = String(d.error || 'Rapid add could not read this one.').slice(0, 200); paintRapidDock(); }
+  });
+  async function rapidInPage(items, onDone) {
+    const payload = await cutPictures(items, 'Science');
+    if (!payload.length) return;
+    for (const p of payload) rapidFrame.items.set(p.code + ':' + p.n, { code: p.code, n: p.n, state: 'waiting', said: 'Waiting for the Science app…', at: Date.now() });
+    if (onDone) rapidFrame.onDone = onDone;
+    paintRapidDock();
+    const byCode = await askRebuild(payload);
+    Object.keys(byCode).forEach(c => rapidWatch.codes.add(c));
+    watchRebuilds(onDone);
+    // One batch at a time: the app takes the next once it has queued this one.
+    rapidFrame.queue = rapidFrame.queue.then(() => sendToFrame(payload)).catch(error => {
+      for (const p of payload) { const it = rapidFrame.items.get(p.code + ':' + p.n); if (it && it.state !== 'made' && it.state !== 'in') { it.state = 'error'; it.said = errorText(error); } }
+      paintRapidDock();
+      toast(errorText(error), true);
+    });
+    return rapidFrame.queue;
+  }
+  async function sendToFrame(payload) {
+    const el = await rapidFrameReady();
+    const batch = 'b' + (++rapidFrame.seq) + '-' + Date.now().toString(36);
+    await new Promise((resolve, reject) => {
+      const stop = setTimeout(() => { window.removeEventListener('message', onMsg); reject(Object.assign(new Error('app-not-ready'), { code: 'rapid-frame-not-ready' })); }, window.__polymathRapidFrameWaitMs || 90000);
+      function onMsg(e) {
+        if (e.source !== el.contentWindow || e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-rapid-status' || e.data.batch !== batch) return;
+        if (e.data.state === 'signing-in') {
+          for (const p of payload) { const it = rapidFrame.items.get(p.code + ':' + p.n); if (it && it.state === 'waiting') it.said = 'Opening the Science app with your admin account…'; }
+          paintRapidDock();
+        } else if (e.data.state === 'failed') {
+          clearTimeout(stop); window.removeEventListener('message', onMsg);
+          reject(Object.assign(new Error(e.data.error || 'failed'), { code: 'rapid-frame-refused', said: e.data.error }));
+        } else if (e.data.state === 'queued') {
+          clearTimeout(stop); window.removeEventListener('message', onMsg);
+          const took = new Set((e.data.items || []).map(x => x.code + ':' + x.n));
+          for (const p of payload) {
+            const it = rapidFrame.items.get(p.code + ':' + p.n);
+            if (!it || it.state !== 'waiting') continue;
+            if (took.has(p.code + ':' + p.n)) { it.state = 'reading'; it.said = 'AI is reading the question…'; }
+            else { it.state = 'error'; it.said = 'The Science app could not take this picture.'; }
+          }
+          paintRapidDock();
+          toast('⚡ ' + plural(e.data.count || 0, 'question') + ' in Science Rapid add, right here. Keep this page open until they are made (a minute or two each).');
+          resolve();
+        }
+      }
+      window.addEventListener('message', onMsg);
+      el.contentWindow.postMessage({ type: 'polymath-test-rapid', batch, items: payload }, location.origin);
+    });
+  }
+  function rapidSyncNow(code) {
+    rapidWatch.codes.add(code);
+    rapidWatch.until = Math.max(rapidWatch.until, Date.now() + 20 * 60000);
+    rapidTick(rapidFrame.onDone, [code]);
+    watchRebuilds(rapidFrame.onDone);
+  }
+  // The ⚡ panel: one line per question sent to Science's Rapid add in this page.
+  function paintRapidDock() {
+    let dock = $('rapid-dock');
+    const list = [...rapidFrame.items.values()];
+    if (!list.length) { if (dock) dock.remove(); return; }
+    if (!dock) {
+      dock = document.createElement('aside');
+      dock.id = 'rapid-dock';
+      dock.className = 'rapid-dock no-print';
+      dock.setAttribute('aria-live', 'polite');
+      document.body.appendChild(dock);
+      dock.addEventListener('click', e => {
+        if (e.target.closest('[data-rapid-hide]')) { dock.classList.toggle('small'); return; }
+        if (e.target.closest('[data-rapid-clear]')) {
+          for (const [k, it] of rapidFrame.items) if (it.state === 'in' || it.state === 'error') rapidFrame.items.delete(k);
+          paintRapidDock();
+        }
+      });
+    }
+    const open = list.filter(it => it.state === 'waiting' || it.state === 'reading' || it.state === 'made').length;
+    const icon = { waiting: '⏳', reading: '🔎', made: '✅', in: '✅', error: '⚠' };
+    dock.innerHTML = '<div class="rapid-dock-head"><b>⚡ Science Rapid add</b><span class="small muted">' + (open ? plural(open, 'question') + ' in progress' : 'All done') + '</span>'
+      + '<button class="icon-btn" type="button" data-rapid-hide title="Make smaller or bigger" aria-label="Make the Rapid add panel smaller or bigger">▾</button></div>'
+      + '<ul>' + list.map(it => '<li class="rd-' + it.state + '"><span>' + icon[it.state] + '</span><span><b>' + esc(showCodeOf(it.code)) + ' Q' + it.n + '</b> ' + esc(it.said || '') + '</span></li>').join('') + '</ul>'
+      + (open ? '<p class="small muted">The same Rapid add as /cer, running inside this page. Keep it open until they are made.</p>' : '')
+      + (list.some(it => it.state === 'in' || it.state === 'error') ? '<button class="btn small" type="button" data-rapid-clear>Clear finished</button>' : '');
+  }
+  // Leaving while the app is still making questions would stop them.
+  window.addEventListener('beforeunload', e => {
+    if ([...rapidFrame.items.values()].some(it => it.state === 'waiting' || it.state === 'reading')) { e.preventDefault(); e.returnValue = ''; }
+  });
+
   function showCodeOf(code) { const c = String(code || '').replace(/-/g, ''); return c.length === 6 ? c.slice(0, 3) + '-' + c.slice(3) : c; }
+  async function rapidTick(onDone, only) {
+    for (const code of only || [...rapidWatch.codes]) {
+      try {
+        const d = await adminCall('rebuildSync', { code });
+        if (d.rebuilt && d.rebuilt.length) {
+          toast('⚡ Rebuilt by Rapid add: ' + d.rebuilt.map(n => showCodeOf(code) + ' Q' + n).join(', ') + '.');
+          for (const n of d.rebuilt) { const it = rapidFrame.items.get(code + ':' + n); if (it) { it.state = 'in'; it.said = 'In the test now, as the app makes it.'; } }
+          paintRapidDock();
+          rapidRefresh(code);
+          if (onDone) try { onDone(code, d.rebuilt); } catch (e) { /* the page moved on */ }
+        }
+        // A question the app made is in already, even if this read saw it before (another tick).
+        (d.questions || []).forEach(q => { const it = rapidFrame.items.get(code + ':' + q.n); if (it && q.rebuilt && it.state === 'made') { it.state = 'in'; it.said = 'In the test now, as the app makes it.'; paintRapidDock(); } });
+        if (!d.pending || !d.pending.length) rapidWatch.codes.delete(code);
+      } catch (e) { /* try again on the next tick */ }
+    }
+  }
   function watchRebuilds(onDone) {
     rapidWatch.until = Date.now() + 20 * 60000;
     if (rapidWatch.timer) return;
     const tick = async () => {
       if (!rapidWatch.codes.size || Date.now() > rapidWatch.until) { clearInterval(rapidWatch.timer); rapidWatch.timer = null; return; }
-      for (const code of [...rapidWatch.codes]) {
-        try {
-          const d = await adminCall('rebuildSync', { code });
-          if (d.rebuilt && d.rebuilt.length) {
-            toast('⚡ Rebuilt by Rapid add: ' + d.rebuilt.map(n => showCodeOf(code) + ' Q' + n).join(', ') + '.');
-            rapidRefresh(code);
-            if (onDone) try { onDone(code, d.rebuilt); } catch (e) { /* the page moved on */ }
-          }
-          if (!d.pending || !d.pending.length) rapidWatch.codes.delete(code);
-        } catch (e) { /* try again on the next tick */ }
-      }
+      await rapidTick(onDone);
     };
     rapidWatch.timer = setInterval(tick, window.__polymathRapidPollMs || 15000);
   }
