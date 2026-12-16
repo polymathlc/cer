@@ -534,6 +534,16 @@
   .rapid-mode { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
   .rapid-mode p { flex-basis: 100%; margin: 0; }
   .seg.small { padding: 3px; }
+  /* 📕 The mistake bank, opened (v1.9.0) */
+  button.stat-tile { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  button.stat-tile:hover { border-color: var(--line); } button.stat-tile:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .bank-modal { max-height: 90vh; overflow: auto; }
+  .bank-bar { position: sticky; top: -1px; z-index: 2; background: var(--white); padding: 10px 0; margin: 8px 0; border-bottom: 1px solid var(--line-soft); align-items: center; }
+  .bank-row { margin-bottom: var(--space-sm); }
+  .bank-row.mastered { opacity: .75; }
+  .bank-q { margin: 8px 0; } .bank-q img { max-width: 100%; max-height: 320px; }
+  .bank-options { margin: 6px 0 0 20px; } .bank-options li.right { font-weight: 700; } .bank-options img { max-height: 120px; }
+  .chip.ebadge { background: #ede9fe; color: #5b21b6; }
   .seg.small button { padding: 4px 10px; min-height: 32px; font-size: 13px; }
   .rapid-mode [data-rapid-mode="plus"].on { color: #6D28D9; }
   .rd-mode { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--line-soft); color: var(--ink-soft); }

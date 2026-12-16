@@ -48,6 +48,9 @@ export const AI_DEFAULT_PRICES = {
   // (a cached page, a saved tally) is priced as it was billed.
   'gpt-image-2.5':      { label: 'ChatGPT Images 2.5',     in: 6.25, imgIn: 10.00, out: 37.50, perImage: 0.067 },
   'gemini-image':       { label: 'Gemini image model',     in: 0.30, out: 30.00, perImage: 0.039, assumed: true },
+  // Nano Banana 3 (Firebase AI Logic, Stable Dec 2026) has no published price yet;
+  // priced like Gemini 3 Pro Image, the dearest Gemini picture, until it does.
+  'gemini-image-best':  { label: 'Gemini Nano Banana 3',   in: 2.00, out: 120.00, perImage: 0.134, assumed: true },
 };
 
 // Which table row a model id belongs to. Longest-first prefixes, so a dated
@@ -56,6 +59,7 @@ const FAMILY_RULES = [
   [/^gpt-image-2\.6/i, 'gpt-image-2.6'],
   [/^gpt-image-2\.5/i, 'gpt-image-2.5'],
   [/^gpt-image/i, 'gpt-image-2.6'],
+  [/^gemini-nano-banana-3/i, 'gemini-image-best'],
   [/^gemini-.*image/i, 'gemini-image'],
   [/^gemini-nano-banana/i, 'gemini-image'],
   [/^gpt-6\.1-sol/i, 'gpt-6.1-sol'],

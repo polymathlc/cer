@@ -1254,6 +1254,28 @@ function mistakeBank(tests, state = {}, { withAnswers = true } = {}) {
   }
   return out.sort((a, b) => MISTAKE_STATUSES.indexOf(a.status) - MISTAKE_STATUSES.indexOf(b.status) || b.dateMs - a.dateMs || a.n - b.n);
 }
+// 🖼 A scanned question that says it has a diagram and carries no picture yet: the
+// reader saw the diagram but drew no box round it, or the cut failed. The page cuts
+// the whole question out instead, so no student meets "[There is a diagram on the
+// scanned page.]" without the diagram (v1.9.0).
+const DIAGRAM_NOTE = '\n[There is a diagram on the scanned page.]';
+function needsPicture(item) {
+  if (!item || item.src !== 'scan' || item.rebuilt) return false;
+  const blocks = (item.view && item.view.blocks) || [];
+  return !blocks.some(b => b && b.t === 'image' && b.url) && blocks.some(b => b && b.t === 'text' && String(b.text || '').endsWith(DIAGRAM_NOTE));
+}
+// What a practice copy of a mistake should be now: the source question as it is today
+// (a Rapid add rebuild replaces the scan with the e-question, its redrawn diagram and its
+// answer), still carrying the mistake it practises.
+function practiceCopy(sourceItem, fromKey) {
+  return Object.assign(JSON.parse(JSON.stringify(sourceItem)), { from: fromKey });
+}
+// True when the practice copy is behind its source: the source was rebuilt since.
+function practiceBehind(copy, sourceItem) {
+  if (!copy || !sourceItem || !sourceItem.rebuilt) return false;
+  const a = copy.rebuilt || {}, b = sourceItem.rebuilt || {};
+  return !copy.rebuilt || a.id !== b.id || a.where !== b.where || a.updated !== b.updated;
+}
 function mistakeCounts(list) {
   const c = { open: 0, fixed: 0, mastered: 0, total: list.length };
   for (const m of list) c[m.status]++;
@@ -1547,7 +1569,36 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     const deadline = toMillis(test.deadline);
     return deadline ? Math.max(0, deadline - at) : null;
   }
+  // 📝 A practice sheet made before Rapid add finished: when it is opened, every
+  // question not answered yet becomes the e-question its source now is (the redrawn
+  // diagram, the options, the answer that marks it). Answered ones stay as answered.
+  async function refreshPractice(test, at, answers) {
+    if (!test.practice || (test.status !== 'ready' && test.status !== 'started')) return false;
+    const done = answers || (test.status === 'started' ? await store.getAnswers(test.code) : {});
+    const sources = new Map();
+    let changed = false;
+    const questions = test.questions.slice();
+    for (let i = 0; i < questions.length; i++) {
+      const item = questions[i];
+      const m = /^([A-Z2-9]{6})_(\d{1,2})$/.exec(String((item && item.from) || ''));
+      if (!m || done[i + 1]) continue;
+      if (!sources.has(m[1])) {
+        let src = null;
+        try { src = await store.getTest(m[1]); } catch { src = null; }
+        if (src && src.studentId === test.studentId && src.rebuildAsk && (src.rebuildAsk.ns || []).length && at - (Number(src.rebuildAsk.at) || 0) < 2 * DAY) {
+          try { await syncRebuilt(src, at); } catch { /* the next open picks it up */ }
+        }
+        sources.set(m[1], src && src.studentId === test.studentId ? src : null);
+      }
+      const src = sources.get(m[1]);
+      const sourceItem = src && (src.questions || [])[Number(m[2]) - 1];
+      if (practiceBehind(item, sourceItem)) { questions[i] = practiceCopy(sourceItem, item.from); changed = true; }
+    }
+    if (changed) { await store.updateTest(test.code, { questions }); test.questions = questions; }
+    return changed;
+  }
   async function studentView(test, at) {
+    try { await refreshPractice(test, at); } catch { /* the sheet as it was */ }
     const out = { ok: true, now: at, test: publicTest(test) };
     if (test.status === 'ready' || test.status === 'started') {
       const answers = test.status === 'started' ? await store.getAnswers(test.code) : {};
@@ -2118,7 +2169,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     Object.assign(test, fields);
     // ✂️ Where each question and its picture are on this page, for the page to cut them out.
     const boxes = fields.questions.map((item, i) => ({ item, n: i + 1 })).filter(x => x.item.scanPage === page)
-      .map(x => ({ id: x.item.id, n: x.n, label: x.item.label, box: x.item.crop.box, figure: x.item.crop.figure }));
+      .map(x => ({ id: x.item.id, n: x.n, label: x.item.label, box: x.item.crop.box, figure: x.item.crop.figure, whole: !x.item.crop.figure && needsPicture(x.item) }));
     return { ok: true, page, boxes, reading: { kind: reading.kind, questions: reading.questions.length, student: reading.student, level: reading.level, subject: reading.subject },
       test: Object.assign(adminSummary(test), { school: student.school || '', className: student.className || '' }) };
   }
@@ -2271,6 +2322,23 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     }
     if (action === 'studentCreate') return studentCreate(body, email, at);
     if (action === 'studentGet') { checkKeys(body, ['action', 'id']); return studentDetail(await studentById(body.id), at); }
+    // 📕 Every mistake of one student, opened from the mistake bank on their page
+    // (v1.9.0): the question as it is now (the e-question once Rapid add made it),
+    // where it stands, and whether Rapid add is still making it.
+    if (action === 'studentMistakes') {
+      checkKeys(body, ['action', 'id']);
+      const s = await studentById(body.id);
+      const tests = await store.listTestsByStudent(s.id);
+      await syncStudentRebuilds(tests, at);
+      const byCode = new Map(tests.map(t => [t.code, t]));
+      const list = mistakeBank(tests, s.mistakes || {}).map(m => {
+        const t = byCode.get(m.code), item = t.questions[m.n - 1] || {};
+        const asked = ((t.rebuildAsk && t.rebuildAsk.ns) || []).includes(m.n);
+        return Object.assign(m, { show: showCode(m.code), rebuilt: item.rebuilt ? { bank: item.rebuilt.bank || '', where: item.rebuilt.where || '' } : null,
+          making: !item.rebuilt && asked, noPicture: needsPicture(item), scan: item.src === 'scan' });
+      });
+      return { ok: true, now: at, student: studentCard(s), mistakes: list, counts: mistakeCounts(list), practiceMax: LIMITS.practiceMax };
+    }
     if (action === 'studentUpdate') {
       checkKeys(body, ['action', 'id', 'name', 'level', 'subjects', 'parentEmail', 'group', 'school', 'active']);
       const s = await studentById(body.id);
@@ -2391,8 +2459,18 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
   // The questions (with their pictures and answers) go into a new /test test for the
   // student: done on the screen with the pen, or printed with the cover and scanned.
   // When it is marked, each question moves its mistake on (right → fixed → mastered).
+  // ⚡ Questions sent to Rapid add in the last two days: pick up what it made, so a
+  // mistake bank or a practice sheet shows the e-question and its redrawn diagram.
+  async function syncStudentRebuilds(tests, at) {
+    for (const t of tests) {
+      if (t.rebuildAsk && (t.rebuildAsk.ns || []).length && at - (Number(t.rebuildAsk.at) || 0) < 2 * DAY) {
+        try { await syncRebuilt(t, at); } catch { /* the next look picks it up */ }
+      }
+    }
+  }
   async function makePractice(s, body, by, at) {
     const tests = await store.listTestsByStudent(s.id);
+    await syncStudentRebuilds(tests, at);
     const bank = mistakeBank(tests, s.mistakes || {});
     let chosen;
     if (Array.isArray(body.keys) && body.keys.length) {
@@ -2412,7 +2490,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     await store.countAttempts([{ id: 'dtest-practice-' + s.id + '-' + sgDayKey(at), maximum: LIMITS.practicePerDay, expiresAt: at + 2 * DAY },
       dayQuota('create', at, LIMITS.testsPerDay)], 'too-many-tests');
     const byCode = new Map(tests.map(t => [t.code, t]));
-    const questions = chosen.map(m => Object.assign(JSON.parse(JSON.stringify(byCode.get(m.code).questions[m.n - 1])), { from: m.key }));
+    const questions = chosen.map(m => practiceCopy(byCode.get(m.code).questions[m.n - 1], m.key));
     const levels = [...new Set(chosen.map(m => m.level).filter(Boolean))].sort();
     const level = levels[levels.length - 1] || s.level || 'P5';
     const key = randomKey();
@@ -2611,7 +2689,9 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
         out = await create(body, email, at);
       } else if (action === 'get') {
         checkKeys(body, ['action', 'code']);
-        out = await adminDetail(await adminTest(body.code), at);
+        const t = await adminTest(body.code);
+        try { await refreshPractice(t, at); } catch { /* the sheet as it was */ }
+        out = await adminDetail(t, at);
       } else if (action === 'ink') {
         // The pupil's handwriting for one question (kept out of 'get', which would be megabytes).
         checkKeys(body, ['action', 'code', 'n']);
@@ -2790,5 +2870,6 @@ module.exports = {
   PAGE_SYSTEM, pagePrompt, cleanPage, readLevel, matchTopic, scanItem, SCAN_ANY_SYSTEM, scanAnyPrompt, cleanScanAny, studentFromPages,
   cleanBox, ERROR_TYPES, ERROR_WORDS, errorSummary, ANALYSIS_SYSTEM, analysisPrompt, cleanAnalysis, MATH_TOPICS, SCIENCE_TOPICS,
   RECORD_ERROR_TYPES, autoFullMarks, recordOriginal, recordLink, questionRecord, recordSummary, rebuiltItem, pickRebuilt, applyRebuilt,
+  DIAGRAM_NOTE, needsPicture, practiceCopy, practiceBehind,
   createDiagnosticTestService
 };

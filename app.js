@@ -264,6 +264,12 @@ async function _geminiGenerate(request) {
 // first that returns an image wins. Change/extend the list if your Firebase
 // AI project exposes different image-capable model ids.
 const AI_IMAGE_MODELS = ["gemini-nano-banana-2.1", "gemini-3.1-flash-image"];
+// 🩺 The BEST Gemini image model (Nano Banana 3, Stable on Firebase AI Logic
+// since Dec 2026). Kept OUT of the list above so every other picture keeps its
+// order and price: only a caller that asks for it (`bestGemini`, the /test
+// mistake redraws) tries it first, and a refusal falls through to the list.
+const AI_IMAGE_BEST_MODEL = "gemini-nano-banana-3";
+let geminiImageBest = null;
 let geminiImageModels = [];
 try {
   _aiInstance = getAI(app, { backend: new GoogleAIBackend() });
@@ -276,6 +282,10 @@ try {
     model,
     generationConfig: { responseModalities: [ResponseModality.TEXT, ResponseModality.IMAGE] }
   }));
+  if (_aiInstance) geminiImageBest = getGenerativeModel(_aiInstance, {
+    model: AI_IMAGE_BEST_MODEL,
+    generationConfig: { responseModalities: [ResponseModality.TEXT, ResponseModality.IMAGE] }
+  });
 } catch (e) { console.warn("Firebase image AI init failed:", e); }
 // Gemini's image models are the FALLBACK now: the image engine is ChatGPT
 // Images 2.6 (search `THE IMAGE ENGINE`). A picture can be drawn when EITHER
@@ -1266,7 +1276,9 @@ function _imgRoutesFor(engine) {
 function imageEngineOrder(opts) {
   const o = opts || {};
   if (o.skipOpenAi) return _imgRoutesFor('gemini');
-  const first = aiImageEngineSetting();
+  // `prefer` names the engine that LEADS for this one picture (the /test
+  // mistake redraws lead with Gemini's best model); the other stays behind it.
+  const first = AI_IMAGE_ENGINES.includes(o.prefer) && _imgRoutesFor(o.prefer).length ? o.prefer : aiImageEngineSetting();
   const engines = [first].concat(AI_IMAGE_ENGINES.filter(e => e !== first));
   const have = engines.reduce((all, e) => all.concat(_imgRoutesFor(e)), []);
   return have.sort((a, b) => (aiEngineIsDown(a) ? 1 : 0) - (aiEngineIsDown(b) ? 1 : 0));
@@ -1500,7 +1512,7 @@ function imageAnnounce(info) {
 function _imgRun(route, prompt, opts) {
   if (route === 'imgServer') return openAiImageServer(prompt, opts);
   if (route === 'imgKey') return openAiGenerateImageDataUrl(prompt, opts);
-  return generateImageDataUrlGemini(prompt, _imgRefsFrom(opts));
+  return generateImageDataUrlGemini(prompt, _imgRefsFrom(opts), opts);
 }
 /* A refusal that is about THIS picture — a size the model will not take, a
    prompt its safety layer declined — says nothing about the route, so it must
@@ -14115,8 +14127,8 @@ function _paperCleanDataUrl(dataUrl) {
 // that used to call `generateEnhancedImageDataUrl` with a diagram prompt calls
 // this instead — a picture cleaned on one authoring path and not on another is
 // exactly the drift the print paths' shared helpers exist to prevent.
-async function generateCleanEnhancedImage(prompt, media) {
-  const out = await generateEnhancedImageDataUrl(prompt, media);
+async function generateCleanEnhancedImage(prompt, media, imageOpts) {
+  const out = await generateEnhancedImageDataUrl(prompt, media, imageOpts);
   const res = await _paperCleanDataUrl(out);
   return res.url;
 }
@@ -14128,11 +14140,14 @@ async function generateCleanEnhancedImage(prompt, media) {
 // Enhance button, the auto diagram's crop, the AI content-aware fill, the
 // ✨ Regenerate, the redrawn exam figure) changed engine at once and cannot
 // drift apart again.
-async function generateEnhancedImageDataUrl(prompt, media) {
+async function generateEnhancedImageDataUrl(prompt, media, imageOpts) {
   if (!imageAiReady()) throw new Error('AI image enhancement is not configured yet');
   const list = Array.isArray(media) ? media : [media];
   if (!list.length || !list[0] || !list[0].data) throw new Error('no image to enhance');
-  return await generateImageDataUrl(prompt, { media: list, purpose: 'education' });
+  // `imageOpts` may only steer WHICH engine leads (prefer, bestGemini); the
+  // pictures and the purpose are always these.
+  const steer = imageOpts ? { prefer: imageOpts.prefer, bestGemini: !!imageOpts.bestGemini } : {};
+  return await generateImageDataUrl(prompt, Object.assign(steer, { media: list, purpose: 'education' }));
 }
 
 // THE RAW GEMINI ROUTE — text only (draw something new) or text + reference
@@ -14141,7 +14156,7 @@ async function generateEnhancedImageDataUrl(prompt, media) {
 // called from anywhere else: a caller that reaches it directly is a surface
 // that quietly stayed on Gemini while every other picture moved to ChatGPT
 // Images 2.6, and tools/image-engine-tests.mjs fails on it.
-async function generateImageDataUrlGemini(prompt, refDataUrls) {
+async function generateImageDataUrlGemini(prompt, refDataUrls, opts) {
   if (!imageAiReady() || !geminiImageModels.length) throw new Error('no Gemini image model is available in this project');
   const parts = [prompt];
   const refs = Array.isArray(refDataUrls) ? refDataUrls : (refDataUrls ? [refDataUrls] : []);
@@ -14150,16 +14165,19 @@ async function generateImageDataUrlGemini(prompt, refDataUrls) {
     if (parsed) parts.push({ inlineData: { mimeType: parsed.mime, data: u.split(',')[1] || '' } });
   });
   let lastError = null;
-  for (let i = 0; i < geminiImageModels.length; i++) {
-    const model = geminiImageModels[i];
+  // `geminiImageModels` is built 1:1 from AI_IMAGE_MODELS; the best model, when
+  // this picture asked for it, goes in front with its own id.
+  const tries = geminiImageModels.map((model, i) => ({ model, id: AI_IMAGE_MODELS[i] }));
+  if (opts && opts.bestGemini && geminiImageBest) tries.unshift({ model: geminiImageBest, id: AI_IMAGE_BEST_MODEL });
+  for (let i = 0; i < tries.length; i++) {
+    const model = tries[i].model;
     try {
       const result = await model.generateContent(parts);
       const img = extractInlineImage(result);
-      if (typeof _aiMeterImage === 'function') _aiMeterImage('imgGemini', AI_IMAGE_MODELS[i] || 'gemini-image', result && result.response && result.response.usageMetadata, 'gemini');
+      if (typeof _aiMeterImage === 'function') _aiMeterImage('imgGemini', tries[i].id || 'gemini-image', result && result.response && result.response.usageMetadata, 'gemini');
       if (img) {
-        // `geminiImageModels` is built 1:1 from AI_IMAGE_MODELS, so the id
-        // that answered is the same index — that is what the badge names.
-        _imgRouteModel = AI_IMAGE_MODELS[i] || (model && model.model ? String(model.model).replace(/^models\//, '') : 'gemini image model');
+        // The id that answered is what the badge names.
+        _imgRouteModel = tries[i].id || (model && model.model ? String(model.model).replace(/^models\//, '') : 'gemini image model');
         return 'data:' + (img.mimeType || 'image/png') + ';base64,' + img.data;
       }
       const text = result?.response?.text ? result.response.text() : '';
@@ -18153,6 +18171,24 @@ function _rectangleRules() {
 // The prompt used to clean a whole screenshot into a crisp black-and-white figure.
 const _BW_ENHANCE_PROMPT = SCAN_SOURCE_PROMPT + ' ' +
   'TASK: clean up this ENTIRE image into a sharp BLACK-AND-WHITE line diagram — crisp black line-work and text on a clean white background, like a freshly printed textbook figure rather than a photocopy or scan. Keep every diagram, detail, label, shape, proportion and all text the SAME and in the same positions, with the scanning damage described above repaired. Do NOT make it photo-realistic, do NOT add shading, gradients, rendering, textures, colour or a new style, and do NOT restyle, rearrange, add or remove anything. Output only the image, same aspect ratio.';
+// 🩺 A MISTAKE SENT FROM /test (v1.500.0). The picture was cut out of a
+// student's scanned paper, and the cut can catch the end of the question's own
+// sentence at an edge — "A shown." over Q18's truck. The question already
+// carries that wording as text, so in the picture it is printed twice. The
+// redraw is told so, and handed the wording to recognise it by; every label
+// that belongs to the drawing stays. Still no colour.
+const TEST_REDRAW_WORDING_CHARS = 600;
+function _bwRedrawPromptForTest(wording) {
+  const w = String(wording || '').replace(/\s+/g, ' ').trim().slice(0, TEST_REDRAW_WORDING_CHARS);
+  return _BW_ENHANCE_PROMPT + ' ONE EXCEPTION: this picture was cut out of a scanned question, and the cut may have caught words of the QUESTION\'S OWN SENTENCES at its edges — a line end such as "as shown." or "A shown." in a corner, or part of the line above or below the drawing. Leave those stray sentence fragments OUT and leave white paper where they were. Keep every label, letter, number, unit, key and caption that belongs to the diagram itself. Black and white only, no colour.'
+    + (w ? ' The question\'s wording, which is typed beside the picture and must NOT be printed in it, is: "' + w.replace(/"/g, "'") + '"' : '');
+}
+// The picture options a /test mistake redraw uses: Gemini's best model first
+// (Nano Banana 3), ChatGPT Images behind it.
+const TEST_REDRAW_IMAGE = Object.freeze({ prefer: 'gemini', bestGemini: true });
+// What a /test job hands _fillBlocksFromAiBoxes: no cap, the wording-aware
+// prompt (built there from opts.wording), and one retry on the other engine.
+const TEST_REDRAW_JOB = Object.freeze({ maxEnhance: 99, redraw: Object.freeze({ forTest: true, image: TEST_REDRAW_IMAGE, retry: Object.freeze({ prefer: 'openai' }) }) });
 
 // =====================================================================
 // DUPLICATE SUSPICION — when a question is built from a screenshot / Rapid
@@ -20623,13 +20659,25 @@ async function _fillBlocksFromAiBoxes(imgBlocks, boxes, mimeType, b64, onStatus,
     if (enhanceThese[i]) {
       if (onEnhance) onEnhance();
       if (onStatus) onStatus(`Enhancing picture ${i + 1} (black & white)…`);
-      try { dataUrl = await generateCleanEnhancedImage(_BW_ENHANCE_PROMPT, [{ mimeType: 'image/png', data: crops[i].split(',')[1] || '' }]); }
+      // 🩺 opts.redraw (a /test mistake): its own prompt and picture options.
+      const redraw = opts && opts.redraw;
+      const prompt = redraw && redraw.forTest ? _bwRedrawPromptForTest(opts.wording) : _BW_ENHANCE_PROMPT;
+      const media = [{ mimeType: 'image/png', data: crops[i].split(',')[1] || '' }];
+      try { dataUrl = await generateCleanEnhancedImage(prompt, media, redraw && redraw.image); }
       catch (e) { console.warn('crop enhance failed — keeping the sharp crop', e); dataUrl = crops[i]; }
       // 🖼 opts.checkRedraw: a redraw that changed the picture's shape or moved
       // its ink is not the figure any more — the crop is kept instead.
       if (opts && opts.checkRedraw && dataUrl !== crops[i] && typeof _rapidRedrawFaithful === 'function') {
         let faithful = true;
         try { faithful = await _rapidRedrawFaithful(crops[i], dataUrl); } catch (e) { faithful = true; }
+        // 🩺 A /test mistake is ALWAYS redrawn: an unfaithful first try gets one
+        // more, on the other engine, before the crop is kept.
+        if (!faithful && redraw && redraw.retry) {
+          let again = '';
+          try { again = await generateCleanEnhancedImage(prompt, media, redraw.retry); } catch (e) { again = ''; }
+          if (again) { try { faithful = await _rapidRedrawFaithful(crops[i], again); } catch (e) { faithful = true; } }
+          if (again && faithful) { dataUrl = again; blk.figureRetried = true; }
+        }
         if (!faithful) { console.warn('redraw does not match the crop — keeping the original'); dataUrl = crops[i]; blk.figureKept = 'redraw-unfaithful'; }
       }
     } else if (keepOriginals) blk.figureKept = 'clean-source';
@@ -22910,7 +22958,8 @@ async function processRapidJob(jobId, file, batchLevel, opts) {
     // 🖼 Is this a CLEAN source (a crisp screenshot, a rendered PDF page)? Then
     // its figures keep their own pixels instead of an image-model redraw. Measured
     // on a small canvas while the read runs; any failure means "redraw, as before".
-    const keepCleanP = (isImg && typeof _rapidKeepOriginals === 'function')
+    // 🩺 A mistake sent from /test is ALWAYS redrawn, however clean its scan.
+    const keepCleanP = (isImg && !o.fromTest && typeof _rapidKeepOriginals === 'function')
       ? _rapidKeepOriginals(file, b64, o).catch(() => false) : Promise.resolve(false);
     // The budget scales with what a page can hold. One question fits 4096; a
     // whole sheet of them does not — and running out does not fail, it
@@ -22978,7 +23027,7 @@ async function processRapidJob(jobId, file, batchLevel, opts) {
       if (!many && imageAiReady() && !keepClean) {
         _setRapidJobState(jobId, { sub: 'Enhancing the whole image (black & white)…' });
         renderVettingList();
-        try { dataUrl = await generateCleanEnhancedImage(_BW_ENHANCE_PROMPT, [{ mimeType: file.type, data: b64 }]); }
+        try { dataUrl = await generateCleanEnhancedImage(_BW_ENHANCE_PROMPT, [{ mimeType: file.type, data: b64 }], o.fromTest ? TEST_REDRAW_IMAGE : undefined); }
         catch (imgErr) { console.warn('rapid B&W enhance failed; attaching the original screenshot', imgErr); dataUrl = original; }
       }
       try {
@@ -23039,7 +23088,10 @@ async function processRapidJob(jobId, file, batchLevel, opts) {
             .map(b => (b && (b.box_2d || b.box)) || null);
           let filled = 0;
           try {
-            filled = await _fillBlocksFromAiBoxes(imgBlocks, boxes, file.type, b64, m => { _setRapidJobState(jobId, { sub: m }); renderVettingList(); }, { decisions: decisionsRun, getSourcePageUrl: sourcePageUrl, keepOriginals: keepClean, checkRedraw: true, wording: _cropWordingOf((payload && payload.blocks) || q.blocks) });
+            // 🩺 From /test: every figure redrawn (no cap of 3), Nano Banana 3
+            // first, the stray sentence left out, one retry on ChatGPT Images.
+            const testRedraw = o.fromTest ? TEST_REDRAW_JOB : {};
+            filled = await _fillBlocksFromAiBoxes(imgBlocks, boxes, file.type, b64, m => { _setRapidJobState(jobId, { sub: m }); renderVettingList(); }, Object.assign({ decisions: decisionsRun, getSourcePageUrl: sourcePageUrl, keepOriginals: keepClean, checkRedraw: true, wording: _cropWordingOf((payload && payload.blocks) || q.blocks) }, testRedraw));
           } catch (e) { console.warn('rapid AI rectangle flow failed', e); }
           if (!filled) {
             // BACKUP — the WHOLE PAGE, prepared once above. An EMPTY picture

@@ -997,10 +997,14 @@
           $('mail-to').focus({ preventScroll: true });
         });
         $('scan-mistakes').addEventListener('click', () => {
+          // 📕 Linked to a student: every mistake they have, to practise online.
+          if (t.studentId) { openMistakeBankAdmin(t.studentId); return; }
           $('scan-bank').scrollIntoView({ block: 'center' });
           $('scan-bank').focus({ preventScroll: true });
         });
         $('bank-create')?.addEventListener('click', e => createScanStudent(t, e.currentTarget));
+        $('bank-open')?.addEventListener('click', () => openMistakeBankAdmin(t.studentId));
+        repairPictures(data);
         $('bank-link')?.addEventListener('click', () => copy(PAGE_URL + '?s=' + encodeURIComponent(t.studentId) + '&practice=1', 'Practice link copied. The student signs in with their PIN.'));
         $('scan-print').addEventListener('click', () => rep.student.name.trim() ? window.print() : openStudentEditor(t));
         $('scan-add-name')?.addEventListener('click', () => openStudentEditor(t));
@@ -1127,7 +1131,7 @@
       + (!t.practice && missed.length ? '<p class="small">Incorrect, partial and blank answers · '
         + missed.map(q => esc(q.label || 'Q' + q.n)).join(', ') + '</p>' : '')
       + studentLinkHtml(t)
-      + (t.studentId ? '<button class="btn small" id="bank-link">Copy practice link</button>'
+      + (t.studentId ? '<button class="btn primary small" id="bank-open">📕 Open the mistake bank</button> <button class="btn small" id="bank-link">Copy practice link</button>'
         : '<button class="btn small" id="bank-create">Create student login and link scan</button>')
       + '</section></div>';
   }
@@ -2438,14 +2442,16 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
   // After reading: every question with a diagram gets its picture cut from its page.
   async function cropPages(code, boxesByPage, imageOf, status) {
     const jobs = [];
-    for (const [page, list] of boxesByPage) for (const b of list) if (b.figure) jobs.push({ page, b });
+    // 🖼 A question the reader saw a diagram in but drew no box round (b.whole) is cut
+    // whole, so it never shows "[There is a diagram on the scanned page.]" without it.
+    for (const [page, list] of boxesByPage) for (const b of list) if (b.figure || (b.whole && b.box)) jobs.push({ page, b, box: b.figure || b.box });
     let done = 0;
     for (const job of jobs) {
       status('✂️ Cutting out picture ' + (done + 1) + ' of ' + jobs.length + ' (Q' + (job.b.label || job.b.n) + ')…', done / Math.max(1, jobs.length));
       try {
         const src = imageOf(job.page);
-        const cut = src ? await cutBox(src, job.b.figure) : '';
-        if (cut) await uploadCrop(code, job.b.id, cut, job.b.figure);
+        const cut = src ? await cutBox(src, job.box) : '';
+        if (cut) await uploadCrop(code, job.b.id, cut, job.box);
       } catch (error) { if (error && (error.code === 'too-many-scans')) break; /* a picture that will not cut stays as text */ }
       done++;
     }
@@ -3145,9 +3151,10 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<button class="btn danger small" id="st-delete">🗑 Delete</button></div>'
       + '<p class="small muted" style="margin-top:8px">✉️ Every marked test linked to ' + esc(s.name.split(' ')[0]) + ' is emailed to admin@polymathlc.com.sg.</p></div>'
       + progressHtml(p, { who: 'teacher', counts: c })
-      + '<section class="card"><h2>📕 Mistake bank</h2>'
-      + '<div class="stat-tiles"><div class="stat-tile needs"><b>' + c.open + '</b><span>to fix</span></div><div class="stat-tile developing"><b>' + c.fixed + '</b><span>fixed once</span></div>'
-      + '<div class="stat-tile strong"><b>' + c.mastered + '</b><span>mastered</span></div><div class="stat-tile"><b>' + c.total + '</b><span>mistakes in all</span></div></div>'
+      + '<section class="card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">📕 Mistake bank</h2>'
+      + (c.total ? '<button class="btn primary small" id="st-bank">📕 Open all ' + plural(c.total, 'mistake') + '</button>' : '') + '</div>'
+      + '<div class="stat-tiles bank-tiles" style="margin-top:var(--space-sm)">' + [['open', 'needs', c.open, 'to fix'], ['fixed', 'developing', c.fixed, 'fixed once'], ['mastered', 'strong', c.mastered, 'mastered'], ['', '', c.total, 'mistakes in all']]
+        .map(([v, cls, n, word]) => (c.total ? '<button type="button" class="stat-tile ' + cls + '" data-bank="' + v + '" title="Open these mistakes">' : '<div class="stat-tile ' + cls + '">') + '<b>' + n + '</b><span>' + word + '</span>' + (c.total ? '</button>' : '</div>')).join('') + '</div>'
       + (data.mistakeTopics.length ? '<div class="table-scroll"><table class="marks"><thead><tr><th>Topic</th><th class="num">📕 To fix</th><th class="num">🔧 Fixed</th><th class="num">🏆 Mastered</th></tr></thead><tbody>'
         + data.mistakeTopics.map(t => '<tr><td>' + esc(t.topic) + '</td><td class="num">' + (t.open || '–') + '</td><td class="num">' + (t.fixed || '–') + '</td><td class="num">' + (t.mastered || '–') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted small">No mistakes yet.</p>')
       + '</section>'
@@ -3179,6 +3186,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       if (s.subjects.length === 1) scanForm.subject = s.subjects[0];
       state.adminTab = 'scan'; drawAdmin();
     });
+    $('st-bank')?.addEventListener('click', () => openMistakeBankAdmin(s.id));
+    app.querySelectorAll('[data-bank]').forEach(b => b.addEventListener('click', () => openMistakeBankAdmin(s.id, { status: b.getAttribute('data-bank') })));
     const sp = $('st-practice');
     if (sp) sp.addEventListener('click', async () => {
       sp.disabled = true; sp.innerHTML = '<span class="spinner"></span> Making it…';
@@ -3213,6 +3222,163 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     });
     window.scrollTo({ top: 0 });
   }
+  // ═══════════════════════════════════════════════════════════
+  // 📕 The mistake bank, opened (v1.9.0)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 16 Dec 2026: "a clickable mistake bank in /test that opens all of a
+  // student's mistakes and offers a button to practise them online. Use the CER Rapid
+  // Add e-questions with their generated diagrams and auto-marking."
+  //
+  // Every mistake of one student: the question as it is now (the e-question with its
+  // redrawn diagram once Rapid add made it; the scan until then), where it stands, and
+  // ▶ Practise online, which makes a practice test of the ticked ones (or of every one
+  // to fix shown) and opens it on this device. A practice test is marked as it is
+  // handed in: options by the key, written answers by Chung GPT. A sheet made before
+  // Rapid add finished turns into the e-questions when it is opened.
+  const bankView = { id: '', data: null, status: 'open', subject: '', ticked: new Set(), timer: 0, looks: 0, bg: null };
+  function bankRowHtml(m) {
+    const info = MISTAKE_INFO[m.status] || MISTAKE_INFO.open;
+    const badge = m.rebuilt ? '<span class="chip ebadge">✨ e-question' + (m.rebuilt.where === 'vetting' ? ' · waiting in ' + (m.rebuilt.bank === 'math' ? '/math' : '/cer') + ' vetting' : '') + '</span>'
+      : m.making ? '<span class="chip">⏳ Rapid add is making it</span>'
+      : m.scan ? '<span class="chip">📷 scanned</span>' : '';
+    const right = m.right ? (m.right.option ? 'Option ' + m.right.option + (m.view.options && m.view.options[m.right.option - 1] ? ': ' + m.view.options[m.right.option - 1].text : '') + (m.right.text && m.right.text !== String(m.right.option) && !/^option/i.test(m.right.text) ? '. ' + m.right.text : '') : m.right.text) : '';
+    const options = m.kind === 'mcq' && m.view.options ? '<ol class="bank-options">' + m.view.options.map((o, i) => '<li class="' + (m.right && m.right.option === i + 1 ? 'right' : '') + '">' + esc(o.text || '')
+      + (o.image ? '<br><img src="' + esc(o.image) + '" alt="Option ' + (i + 1) + '">' : '') + '</li>').join('') + '</ol>' : '';
+    return '<article class="card mistake bank-row ' + esc(m.status) + '" data-key="' + esc(m.key) + '">'
+      + '<div class="row" style="align-items:center"><label class="check" style="margin:0"><input type="checkbox" data-tick="' + esc(m.key) + '"' + (bankView.ticked.has(m.key) ? ' checked' : '') + ' aria-label="Choose ' + esc(m.label || 'Q' + m.n) + '"></label>'
+      + '<span class="mk-status ' + esc(m.status) + '">' + info.icon + ' ' + info.label + '</span><span class="chip">' + esc(m.topic) + '</span>' + badge
+      + '<span class="small muted grow">' + esc((SUBJECT_WORD[m.subject] || '') + ' ' + (m.level || '') + ' · ' + fmtDate(m.dateMs) + ' · ' + m.show + ' ' + (m.label || 'Q' + m.n)) + '</span>'
+      + '<span class="small muted">' + (m.tries ? m.tries + (m.tries === 1 ? ' try' : ' tries') : 'not tried yet') + '</span></div>'
+      + '<div class="q-body bank-q">' + blocksHtml(m.view) + options + '</div>'
+      + (m.noPicture ? '<p class="small" style="color:var(--bad)">🖼 The picture is not cut out yet: open the test once and it is cut from the scan.</p>' : '')
+      + '<div class="small">First time: ' + fmtMark(m.first.score) + ' / ' + fmtMark(m.first.outOf) + (m.first.error && m.first.error !== 'none' ? ' · ' + (ERROR_ICONS[m.first.error] || '') + ' ' + esc(ERROR_WORDS[m.first.error] || m.first.error) : '')
+      + (m.first.read ? ' · wrote: ' + esc(m.first.read) : '') + '</div>'
+      + (right ? '<details class="small" style="margin-top:4px"><summary>Answer</summary>' + esc(right) + '</details>' : '')
+      + '</article>';
+  }
+  function bankShown() {
+    const d = bankView.data;
+    return d.mistakes.filter(m => (!bankView.status || m.status === bankView.status) && (!bankView.subject || m.subject === bankView.subject));
+  }
+  function drawBankView() {
+    const d = bankView.data, c = d.counts, bg = bankView.bg;
+    if (!bg || !bg.isConnected) return;
+    const subjects = [...new Set(d.mistakes.map(m => m.subject))];
+    if (bankView.subject && !subjects.includes(bankView.subject)) bankView.subject = '';
+    const list = bankShown();
+    const making = d.mistakes.filter(m => m.making).length;
+    const ticked = [...bankView.ticked].filter(k => d.mistakes.some(m => m.key === k));
+    bg.querySelector('.modal').innerHTML = '<div class="row" style="align-items:center;margin-bottom:var(--space-sm)"><h2 class="grow" id="bank-title" style="margin:0">📕 ' + esc(d.student.name) + '\'s mistake bank</h2>'
+      + '<button class="btn ghost small" type="button" id="bank-refresh">↻ Refresh</button><button class="icon-btn" type="button" id="bank-x" aria-label="Close">✕</button></div>'
+      + '<div class="seg small" id="bank-status">' + [['open', '📕 To fix', c.open], ['fixed', '🔧 Fixed once', c.fixed], ['mastered', '🏆 Mastered', c.mastered], ['', 'All', c.total]]
+        .map(([v, l, n]) => '<button type="button" data-v="' + v + '" class="' + (bankView.status === v ? 'on' : '') + '">' + l + ' <small>' + n + '</small></button>').join('') + '</div>'
+      + (subjects.length > 1 ? '<select id="bank-subject" aria-label="Subject" style="margin-top:var(--space-sm)"><option value="">All subjects</option>' + subjects.map(x => '<option value="' + x + '"' + (bankView.subject === x ? ' selected' : '') + '>' + esc(SUBJECT_WORD[x] || x) + '</option>').join('') + '</select>' : '')
+      + (making ? '<p class="small muted" style="margin-top:6px">⏳ Rapid add is still making ' + plural(making, 'e-question') + '. They show here as soon as they are ready; a practice test made now turns into them when it is opened.</p>' : '')
+      + '<div class="bank-bar row"><span class="small grow" id="bank-count">' + (ticked.length ? plural(ticked.length, 'question') + ' ticked' : plural(Math.min(list.filter(m => m.status !== 'mastered').length, d.practiceMax), 'question') + ' to practise (the ones to fix shown)') + '</span>'
+      + '<button class="btn ghost small" type="button" id="bank-all">' + (ticked.length ? 'Clear ticks' : 'Tick all shown') + '</button>'
+      + '<button class="btn primary" type="button" id="bank-go">▶ Practise online</button></div>'
+      + '<div id="bank-list">' + (list.length ? list.map(bankRowHtml).join('') : '<div class="card center"><p class="muted">' + (c.total ? 'Nothing here. Try another tab.' : 'No mistakes yet.') + '</p></div>') + '</div>';
+    bg.querySelector('#bank-x').addEventListener('click', closeBankView);
+    bg.querySelector('#bank-refresh').addEventListener('click', () => loadBankView(bankView.id));
+    bg.querySelectorAll('#bank-status [data-v]').forEach(b => b.addEventListener('click', () => { bankView.status = b.getAttribute('data-v'); drawBankView(); }));
+    bg.querySelector('#bank-subject')?.addEventListener('change', e => { bankView.subject = e.target.value; drawBankView(); });
+    bg.querySelectorAll('[data-tick]').forEach(b => b.addEventListener('change', () => { const k = b.getAttribute('data-tick'); if (b.checked) bankView.ticked.add(k); else bankView.ticked.delete(k); drawBankView(); }));
+    bg.querySelector('#bank-all').addEventListener('click', () => { if (ticked.length) bankView.ticked.clear(); else list.slice(0, d.practiceMax).forEach(m => bankView.ticked.add(m.key)); drawBankView(); });
+    bg.querySelector('#bank-go').addEventListener('click', e => practiseOnline(e.currentTarget));
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([bg]).catch(() => {});
+  }
+  // The ticked questions, or the ones to fix (and fixed once) shown, one subject at a time.
+  function bankPicks() {
+    const d = bankView.data;
+    const ticked = d.mistakes.filter(m => bankView.ticked.has(m.key));
+    const pool = ticked.length ? ticked : bankShown().filter(m => m.status !== 'mastered');
+    const subjects = [...new Set(pool.map(m => m.subject))];
+    if (subjects.length > 1 && ticked.length) return { error: 'Practice is one subject at a time: tick only Maths or only Science questions.' };
+    const subject = subjects[0] || '';
+    const keys = pool.filter(m => m.subject === subject).slice(0, d.practiceMax).map(m => m.key);
+    return keys.length ? { keys, subject, cut: pool.length > keys.length } : { error: 'Nothing to practise here: every mistake shown is mastered.' };
+  }
+  async function practiseOnline(button) {
+    const pick = bankPicks();
+    if (pick.error) { toast(pick.error, true); return; }
+    button.disabled = true; button.innerHTML = '<span class="spinner"></span> Making it…';
+    let d;
+    try { d = await adminCall('studentPractice', { id: bankView.id, keys: pick.keys }); }
+    catch (error) { toast(errorText(error), true); button.disabled = false; button.textContent = '▶ Practise online'; return; }
+    studentRows = null;
+    const show = d.test.show, first = (bankView.data.student.name || '').split(' ')[0] || 'the student';
+    const m = bankView.bg && bankView.bg.querySelector('.modal');
+    if (m) m.innerHTML = '<div class="center"><h2 style="margin-top:0">▶ Practice ready: ' + plural(pick.keys.length, 'question') + '</h2>'
+      + '<div class="code-big">' + esc(show) + '</div>'
+      + '<p>' + esc(first) + ' does it on the screen and it is marked as it is handed in: options by the answer key, written answers by Chung GPT. Each right answer moves its mistake on.</p>'
+      + (pick.cut ? '<p class="small muted">' + plural(pick.keys.length, 'question') + ' is the most one practice holds; make another for the rest.</p>' : '')
+      + '<div class="row" style="justify-content:center;margin-top:var(--space-md)"><a class="btn primary" id="bank-open-now" href="./?c=' + encodeURIComponent(show) + '" target="_blank" rel="noopener">▶ Open it on this device</a>'
+      + '<button class="btn" type="button" id="bank-copy">📋 Copy the student link</button><button class="btn ghost" type="button" id="bank-see">See the test</button>'
+      + '<button class="btn ghost" type="button" id="bank-back">← Back to the bank</button></div>'
+      + '<p class="small muted" style="margin-top:var(--space-sm)">It is also under ' + esc(first) + '\'s tests when they sign in.</p></div>';
+    toast('▶ Practice ' + show + ' made from ' + plural(pick.keys.length, 'mistake') + '.');
+    bankView.ticked.clear();
+    m?.querySelector('#bank-copy')?.addEventListener('click', () => copy(d.test.link || (PAGE_URL + '?c=' + encodeURIComponent(show)), 'Student link copied.'));
+    m?.querySelector('#bank-see')?.addEventListener('click', () => { closeBankView(); openAdminTest(d); });
+    m?.querySelector('#bank-back')?.addEventListener('click', () => loadBankView(bankView.id));
+  }
+  function closeBankView() {
+    clearTimeout(bankView.timer);
+    if (bankView.bg) bankView.bg.remove();
+    bankView.bg = null;
+    document.removeEventListener('keydown', bankKey);
+  }
+  function bankKey(e) { if (e.key === 'Escape') closeBankView(); }
+  async function loadBankView(id) {
+    clearTimeout(bankView.timer);
+    try { bankView.data = await adminCall('studentMistakes', { id }); }
+    catch (error) { toast(errorText(error), true); if (!bankView.data) closeBankView(); return; }
+    drawBankView();
+    // While Rapid add is still making some, look again now and then (at most 20 times).
+    if (bankView.data.mistakes.some(m => m.making) && bankView.looks++ < 20) bankView.timer = setTimeout(() => { if (bankView.bg && bankView.bg.isConnected && bankView.bg.querySelector('#bank-list')) loadBankView(id); }, 30000);
+  }
+  function openMistakeBankAdmin(id, { status = 'open' } = {}) {
+    closeBankView();
+    Object.assign(bankView, { id, data: null, status, subject: '', looks: 0 });
+    bankView.ticked = new Set();
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal wide bank-modal" role="dialog" aria-modal="true" aria-labelledby="bank-title"><div class="center muted" style="padding:40px"><span class="spinner"></span> Opening the mistake bank…</div></div>';
+    bg.addEventListener('click', e => { if (e.target === bg) closeBankView(); });
+    document.body.appendChild(bg);
+    document.addEventListener('keydown', bankKey);
+    bankView.bg = bg;
+    return loadBankView(id);
+  }
+  // 🖼 A scanned question that says it has a diagram but has no picture: cut it from its
+  // page now (the diagram's box, or the whole question), quietly, once a page visit.
+  const picturesRepaired = new Set();
+  async function repairPictures(data) {
+    const t = data && data.test, rep = data && data.report;
+    if (!t || t.mode !== 'scan' || !rep || picturesRepaired.has(t.code)) return 0;
+    picturesRepaired.add(t.code);
+    const NOTE = '[There is a diagram on the scanned page.]';
+    const need = rep.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop && !q.crop.url && (q.crop.figure || q.crop.box)
+      && !((q.view && q.view.blocks) || []).some(b => b.t === 'image' && b.url)
+      && ((q.view && q.view.blocks) || []).some(b => b.t === 'text' && String(b.text || '').endsWith(NOTE)));
+    let fixed = 0;
+    for (const q of need) {
+      try {
+        const src = await scanPageUrl(t.code, q.crop.page);
+        const box = q.crop.figure || q.crop.box;
+        const cut = src ? await cutBox(src, box) : '';
+        if (cut) { await uploadCrop(t.code, q.id, cut, box); fixed++; }
+      } catch (error) { if (error && error.code === 'too-many-scans') break; }
+    }
+    if (fixed) {
+      toast('🖼 ' + plural(fixed, 'missing picture') + ' cut out of the scan.');
+      if (state.adminTest && state.adminTest.test.code === t.code) {
+        try { openAdminTest(await adminCall('get', { code: t.code })); } catch (e) { /* the next refresh shows it */ }
+      }
+    }
+    return fixed;
+  }
+  window.__polymathMistakeBank = { open: openMistakeBankAdmin, repairPictures };
   // ═══════════════════════════════════════════════════════════
   // 📋 Question record: every question a student has done (v1.5.0)
   // ═══════════════════════════════════════════════════════════

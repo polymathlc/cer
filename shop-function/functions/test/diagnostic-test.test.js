@@ -1222,6 +1222,78 @@ test('⚡ scanned questions rebuilt by Rapid add take the app look; marks and th
   assert.equal(pick.get(3).id, 'b', 'the newest');
 });
 
+test('🖼 a scanned question that says it has a diagram but has no picture is cut whole', () => {
+  const note = D.DIAGRAM_NOTE;
+  assert.equal(D.needsPicture({ src: 'scan', view: { blocks: [{ t: 'text', text: 'Look at the truck.' + note }] } }), true);
+  assert.equal(D.needsPicture({ src: 'scan', view: { blocks: [{ t: 'text', text: 'Look at the truck.' + note }, { t: 'image', url: 'https://x/y.jpg', crop: true }] } }), false, 'it has its picture');
+  assert.equal(D.needsPicture({ src: 'scan', view: { blocks: [{ t: 'text', text: 'No diagram here.' }] } }), false);
+  assert.equal(D.needsPicture({ src: 'scan', rebuilt: { id: 'v1' }, view: { blocks: [{ t: 'text', text: 'x' + note }] } }), false, 'a rebuilt question has the app\'s picture');
+  assert.equal(D.needsPicture({ src: 'cer', view: { blocks: [{ t: 'text', text: 'x' + note }] } }), false);
+  const item = D.scanItem({ label: 'Q18', kind: 'open', text: 'A truck moves as shown.', hasFigure: true, box: [100, 50, 500, 950], figure: null, topic: 'Forces' }, 2, 0, 'science', 'P5', {});
+  assert.equal(D.needsPicture(item), true, 'the reader saw a diagram but drew no box round it');
+  // A practice copy follows its source once Rapid add rebuilt it, and only then.
+  const src = { src: 'scan', id: 'p1-1', view: { blocks: [] }, rebuilt: { bank: 'cer', where: 'vetting', id: 'v1', updated: '1' } };
+  assert.equal(D.practiceBehind({ from: 'AAAAAA_1', view: {} }, src), true);
+  assert.equal(D.practiceBehind(D.practiceCopy(src, 'AAAAAA_1'), src), false);
+  assert.equal(D.practiceBehind(D.practiceCopy(src, 'AAAAAA_1'), Object.assign({}, src, { rebuilt: Object.assign({}, src.rebuilt, { where: 'bank', id: 'b1' }) })), true, 'approved since');
+  assert.equal(D.practiceBehind({ from: 'AAAAAA_1' }, { src: 'scan' }), false, 'nothing rebuilt yet');
+  assert.equal(D.practiceCopy(src, 'AAAAAA_1').from, 'AAAAAA_1');
+});
+
+test('📕 the mistake bank opens every mistake; practice made before Rapid add finished turns into the e-questions', async () => {
+  const h = harness();
+  const made = (await h.admin({ action: 'studentCreate', name: 'Gus Ong', level: 'P5', subjects: ['science'] })).body;
+  const id = made.student.id;
+  const t1 = await newTest(h, { studentId: id, name: 'Gus Ong', bookingCode: '' });
+  await sitAndSubmit(h, t1.test.show);
+  const code = t1.test.code;
+  let r = await h.admin({ action: 'studentMistakes', id });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal((await h.admin({ action: 'studentMistakes', id }, STRANGER_TOKEN)).statusCode, 403, 'teachers only');
+  const first = r.body.mistakes[0];
+  assert.ok(first && first.view && first.right, 'each mistake comes with its question and its answer');
+  assert.equal(r.body.counts.total, r.body.mistakes.length);
+  assert.equal(r.body.practiceMax, D.LIMITS.practiceMax);
+  // Pretend that mistake was read off a scan, and sent to Rapid add.
+  const stored = h.store.tests.get(code);
+  stored.questions[first.n - 1] = Object.assign({}, stored.questions[first.n - 1], { src: 'scan', id: 'p1-1', scanPage: 1, crop: { box: [10, 10, 300, 990] }, kind: 'open',
+    view: { blocks: [{ t: 'text', text: 'Which is a good conductor?' + D.DIAGRAM_NOTE }], boxes: [{ part: '', marks: 0 }] }, key: { option: null, expected: '', guide: '', image: '', parts: [], model: '' } });
+  assert.equal((await h.admin({ action: 'rebuildAsk', code, ns: [first.n] })).statusCode, 200);
+  r = await h.admin({ action: 'studentMistakes', id });
+  let row = r.body.mistakes.find(m => m.key === first.key);
+  assert.deepEqual([row.making, row.rebuilt, row.noPicture, row.scan], [true, null, true, true], 'still being made, and no picture yet');
+  // Two practice sheets made now, while Rapid add works: one gets answered first.
+  const a = (await h.admin({ action: 'studentPractice', id, keys: [first.key] })).body.test;
+  const b = (await h.admin({ action: 'studentPractice', id, keys: [first.key] })).body.test;
+  assert.equal(h.store.tests.get(a.code).questions[0].src, 'scan');
+  await h.call({ action: 'start', code: a.show });
+  assert.equal((await h.call({ action: 'save', code: a.show, n: 1, answer: { texts: ['metal'] } })).statusCode, 200);
+  // Rapid add made it, in /cer vetting.
+  const cer = JSON.parse(JSON.stringify(CER_QUESTIONS[0]));
+  h.store.rapid.push({ bank: 'cer', where: 'vetting', id: 'v1', data: Object.assign(cer, { id: 'v1', fromTest: { code, n: first.n, at: NOW } }), key: null });
+  // The unanswered sheet, opened to sit: the e-question, with its options and its key.
+  r = await h.call({ action: 'open', code: b.show });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  const sheetB = h.store.tests.get(b.code);
+  assert.deepEqual([sheetB.questions[0].rebuilt.id, sheetB.questions[0].kind, sheetB.questions[0].key.option, sheetB.questions[0].from], ['v1', 'mcq', 2, first.key]);
+  assert.deepEqual(r.body.questions[0].view.options.map(o => o.text), ['Wood', 'Metal', 'Plastic', 'Air'], 'the student sees the app\'s options');
+  assert.ok(!JSON.stringify(r.body.questions).includes('There is a diagram'), 'no "diagram on the scanned page" note without the diagram');
+  // The answered one stays as answered.
+  r = await h.call({ action: 'open', code: a.show });
+  assert.equal(h.store.tests.get(a.code).questions[0].src === 'scan' && !h.store.tests.get(a.code).questions[0].rebuilt, true, 'an answered question is never swapped under the student');
+  // The bank shows it rebuilt; a new sheet is the e-question from the start; marking it by the key moves the mistake on.
+  r = await h.admin({ action: 'studentMistakes', id });
+  row = r.body.mistakes.find(m => m.key === first.key);
+  assert.deepEqual([row.making, row.rebuilt.bank, row.rebuilt.where, row.noPicture, row.kind], [false, 'cer', 'vetting', false, 'mcq']);
+  const c = (await h.admin({ action: 'studentPractice', id, keys: [first.key] })).body.test;
+  assert.equal(h.store.tests.get(c.code).questions[0].rebuilt.id, 'v1');
+  await sitAndSubmit(h, c.show, { rightMcq: true });
+  assert.equal(h.store.students.get(id).mistakes[first.key].status, 'fixed', 'auto-marked by the key, and the mistake moved on');
+  // The teacher's view of an old sheet is refreshed the same way.
+  const d = (await h.admin({ action: 'get', code: b.code })).body;
+  assert.equal(d.report.questions[0].kind, 'mcq');
+});
+
 const { createScanReader, scanReview } = require('../diagnostic-rapid');
 test('Rapid Add Plus reads a Science scan once, emails a private review and files only this student’s mistakes', async () => {
   const questions = [

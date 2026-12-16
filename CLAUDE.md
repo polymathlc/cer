@@ -23,6 +23,15 @@ cost before merging or deploying." /cer's own ⚡ and ✨ buttons are untouched.
   Gemini reads it (~$0.03). Checks after the read cost the same in both modes.
 - Browser check: "✨ Science mistakes become e-questions by themselves after marking, with Plus; Normal still works".
 
+### Every /test mistake diagram is redrawn, and the mistake bank opens (same build)
+Zhi Kai, 16 Dec 2026: identified mistakes are always regenerated, with the diagram cropped, redrawn in black and white by the best Gemini Nano Banana 3 (ChatGPT Image as the alternative) and slotted in with no button; a clickable mistake bank that opens every mistake with ▶ Practise online.
+- **Always redrawn.** A /test job (`o.fromTest`) passes `TEST_REDRAW_JOB` to `_fillBlocksFromAiBoxes`: `maxEnhance: 99` (every figure, not 3), `keepOriginals` never skips, the prompt is `_bwRedrawPromptForTest(wording)` (the B&W prompt plus ONE EXCEPTION: leave out stray sentence fragments like "A shown." that are part of the wording, keep every diagram label). Ordinary Rapid add keeps `_BW_ENHANCE_PROMPT` and 3.
+- **Nano Banana 3 first.** `TEST_REDRAW_IMAGE = {prefer:'gemini', bestGemini:true}`; `generateImageDataUrlGemini` puts `geminiImageBest` (`AI_IMAGE_BEST_MODEL = 'gemini-nano-banana-3'`) in front of `AI_IMAGE_MODELS` only when `bestGemini` is set, then 2.1 and 3.1 flash. Not in `AI_IMAGE_MODELS`, so nothing else changes. An unfaithful redraw is tried once more on ChatGPT Images (`redraw.retry`), then the crop is kept. Cost row `gemini-image-best` is ASSUMED (no published price): $0.134 an image.
+- **Missing pictures.** The reader can say a question has a diagram but draw no box: the server marks the box `whole` and `cropPages` cuts the whole question; `repairPictures` cuts old ones when a scan report opens (once a page visit). `needsPicture(item)` on the server.
+- **Practice keeps up with Rapid add.** `makePractice` syncs rebuilds first and copies with `practiceCopy`; `refreshPractice` (student view and admin `get`) swaps each UNANSWERED practice question whose source was rebuilt since (`practiceBehind`). An answered one is never swapped.
+- **Mistake bank, opened.** Admin action `studentMistakes {id}` → every mistake with `view` as it is now, `rebuilt {bank, where}`, `making`, `noPicture`. `openMistakeBankAdmin(id)` in test-app.js: tabs, subject filter, ticks, ▶ Practise online (`studentPractice` with the ticked keys, or the ones to fix shown, one subject, up to `practiceMax`) → ▶ Open it on this device. From the student page (button and tiles) and the scan report (Mistake bank, when linked). Looks again every 30 s while any is `making`.
+- Tests: `tools/test-redraw-tests.mjs` (in test-site.yml), two new service tests, browser check "📕 the teacher opens every mistake…".
+
 ## 🧩 Science Rapid add runs inside /test, no /cer window (v1.499.0, /test v1.8.0)
 
 - Zhi Kai (2026-12-16): "For polymathlc.com.sg/test, I do not want you to redirect to the CER Rapid Add function. I want the Rapid Add function to either sync internally with /test or build a similar system in /test that can convert students' question into e-questions. The exact same format as /cer."

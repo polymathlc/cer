@@ -915,6 +915,45 @@ await check('👥 the teacher sees the student\'s progress', async () => {
   await page.context().close();
 });
 
+await check('📕 the teacher opens every mistake in the bank and makes a practice to do online', async () => {
+  const page = await newPage({ width: 1240, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="students"]');
+  await page.click('[data-sid="' + master.id + '"]');
+  await page.waitForSelector('#st-bank');
+  // A tile opens the bank on its own tab; the button opens the ones to fix.
+  await page.click('[data-bank=""]');
+  await page.waitForSelector('#bank-list');
+  const all = await page.$$eval('.bank-row', rows => rows.length);
+  assert.ok(all >= 2, 'every mistake is listed: ' + all);
+  assert.equal(await page.$eval('#bank-status .on', b => b.getAttribute('data-v')), '');
+  assert.ok(await page.$$eval('.bank-row .bank-q', qs => qs.every(q => q.textContent.trim().length > 0)), 'each mistake shows its question');
+  await shot(page, '41b-mistake-bank');
+  await page.click('#bank-x');
+  assert.equal(await page.$('.bank-modal'), null);
+  await page.click('#st-bank');
+  await page.waitForSelector('#bank-list');
+  const open = await page.$$eval('.bank-row', rows => rows.map(r => r.getAttribute('data-key')));
+  assert.ok(open.length >= 1, 'there is a mistake to fix');
+  assert.ok(await page.$$eval('.bank-row', rows => rows.every(r => r.classList.contains('open'))), 'the first tab is the ones to fix');
+  await page.check('[data-tick="' + open[0] + '"]');
+  assert.match(await page.textContent('#bank-count'), /1 question ticked/);
+  await page.click('#bank-go');
+  await page.waitForSelector('#bank-open-now');
+  const href = await page.getAttribute('#bank-open-now', 'href');
+  assert.match(href, /^\.\/\?c=/);
+  assert.match(await page.textContent('.bank-modal'), /Practice ready: 1 question/);
+  await shot(page, '41c-mistake-bank-practice');
+  // ▶ Open it on this device: the student's page with the mistake, ready to do.
+  const [sheet] = await Promise.all([page.context().waitForEvent('page'), page.click('#bank-open-now')]);
+  sheet.on('pageerror', e => errors.push(e.message));
+  await sheet.waitForLoadState();
+  await sheet.waitForSelector('#app button, #app input', { timeout: 15000 });
+  assert.doesNotMatch(await sheet.textContent('#app'), /not found|no such test/i);
+  await page.context().close();
+});
+
 await check('📋 the question record: every question in a table, mistake types, the question, the original, printing', async () => {
   // The scanned work from earlier goes on Chloe's record too, so the record has a scan.
   const scanned = [...store.tests.values()].find(x => x.mode === 'scan' && x.status === 'done');

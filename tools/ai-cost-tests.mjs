@@ -41,6 +41,7 @@ test('a dated snapshot or variant is priced as its family', () => {
   assert.equal(core.priceKeyFor('gemini-3.1-flash-image-preview').key, 'gemini-image');
   assert.equal(core.priceKeyFor('gemini-nano-banana-2.1').key, 'gemini-image');
   assert.equal(core.priceKeyFor('gemini-3.1-flash-image').key, 'gemini-image');
+  assert.equal(core.priceKeyFor('gemini-nano-banana-3').key, 'gemini-image-best', 'Nano Banana 3 is not priced as the cheaper image models');
   assert.equal(core.priceKeyFor('kimi-k3-turbo').key, 'kimi-k3');
 });
 
