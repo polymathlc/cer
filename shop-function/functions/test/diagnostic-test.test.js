@@ -92,6 +92,25 @@ function fakeStore() {
     async saveImage(path, bytes) { this.images.set(path, bytes); return 'https://firebasestorage.googleapis.com/v0/b/test/o/' + encodeURIComponent(path) + '?alt=media&token=t'; },
     async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
     async clearScans(code) { scans.delete(code); },
+    // ☁️ The cloud run, with the Firestore trigger played by onJob (index.js diagnosticScanStep).
+    jobs: new Map(), onJob: null,
+    async getScanJob(code) { const j = this.jobs.get(code); return j ? JSON.parse(JSON.stringify(j)) : null; },
+    async saveScanJob(code, job) { this.jobs.set(code, JSON.parse(JSON.stringify(job))); if (this.onJob && job.state === 'queued') this.onJob(code, job.seq); },
+    async claimScanJob(code, seq, at, staleMs) {
+      const d = this.jobs.get(code);
+      if (!d || d.seq !== seq) return null;
+      if (d.state === 'running' && at - (Number(d.atMs) || 0) <= staleMs) return { busy: true };
+      if (d.state !== 'queued' && d.state !== 'running') return null;
+      Object.assign(d, { state: 'running', atMs: at, tries: d.state === 'running' ? (Number(d.tries) || 0) + 1 : Number(d.tries) || 0 });
+      return JSON.parse(JSON.stringify(d));
+    },
+    async advanceScanJob(code, seq, next) {
+      const d = this.jobs.get(code);
+      if (!d || d.seq !== seq) return false;
+      this.jobs.set(code, JSON.parse(JSON.stringify(next)));
+      if (this.onJob && next.state === 'queued') this.onJob(code, next.seq);
+      return true;
+    },
     async getStudent(id) { const x = students.get(id); return x ? clone(Object.assign({ id }, x)) : null; },
     async updateStudent(id, data) {
       const x = students.get(id);
@@ -183,7 +202,7 @@ function harness({ store = fakeStore(), ai = fakeAi(), scanReader } = {}) {
     return res;
   }
   return {
-    store, ai, logs,
+    store, ai, logs, service,
     call: (body, opts) => post('diagnosticTest', body, opts),
     admin: (body, token = ADMIN_TOKEN) => post('diagnosticTestAdmin', body, { headers: { authorization: 'Bearer ' + token } }),
     advance: ms => { clock += ms; }
@@ -726,6 +745,104 @@ test('📷 any scanned work: the cover gives the name and level, every question 
   // The teacher corrects a misread name.
   r = await h.admin({ action: 'student', code, name: 'Ava Lim Xin Yi', level: 'P5', school: 'Rosyth School', className: '5E2' });
   assert.equal(r.body.test.student.name, 'Ava Lim Xin Yi');
+});
+
+// ☁️ Zhi Kai, 16 Dec 2026: closing the browser must not lose a scan. The pages are saved
+// one by one; reading and marking then run in the cloud, one step per job write.
+const serviceOf = h => h.service;
+async function cloudDone(h, raw) {
+  for (let i = 0; i < 400; i++) {
+    const job = h.store.jobs.get(raw);
+    if (job && (job.state === 'done' || job.state === 'failed')) return job;
+    await new Promise(r => setImmediate(r));
+  }
+  throw new Error('the cloud job did not finish: ' + JSON.stringify(h.store.jobs.get(raw)));
+}
+test('☁️ a scan saved page by page is read, marked and analysed in the cloud with no browser', async () => {
+  const h = harness();
+  const steps = [];
+  h.store.onJob = (code, seq) => setImmediate(async () => { try { steps.push((await serviceOf(h).scanStep(code, seq)).step); } catch (e) { steps.push('error:' + e.code); } });
+  const b64 = t => Buffer.from(t).toString('base64');
+  let r = await h.admin({ action: 'scanNew', subject: 'auto', name: '', level: '', parentEmail: '' });
+  const code = r.body.test.show, raw = D.normalCode(code);
+  // Nothing saved yet: nothing to read.
+  r = await h.admin({ action: 'scanCloud', code });
+  assert.equal(r.statusCode, 409);
+  assert.equal(r.body.error, 'no-pages');
+  // The browser saves two pages, then "closes": the third never arrives.
+  for (const [page, body] of [[1, 'COVER'], [2, 'PAGE2']]) assert.equal((await h.admin({ action: 'scanPage', code, page, image: b64(body) })).statusCode, 200);
+  // The pages already saved stay, and the card offers to read them.
+  r = await h.admin({ action: 'get', code });
+  assert.deepEqual(r.body.scansSaved, [1, 2]);
+  assert.equal(r.body.test.status, 'scanning');
+  assert.equal(r.body.cloud, null);
+  // The teacher comes back and adds the last page: it goes after the saved ones.
+  assert.equal((await h.admin({ action: 'scanPage', code, page: 3, image: b64('PAGE3') })).statusCode, 200);
+  r = await h.admin({ action: 'scanCloud', code });
+  assert.equal(r.statusCode, 200, JSON.stringify(r.body));
+  assert.equal(r.body.started, true);
+  assert.equal(r.body.cloud.state, 'queued');
+  assert.equal(r.body.cloud.pagesToRead, 3);
+  assert.match(r.body.cloud.said, /Reading page 1 \(1 of 3\)/);
+  // Asking again while it runs starts nothing new.
+  const again = await h.admin({ action: 'scanCloud', code });
+  assert.equal(again.body.started, false);
+  const job = await cloudDone(h, raw);
+  assert.equal(job.state, 'done', JSON.stringify(job));
+  assert.deepEqual(steps.filter(s => s), ['read', 'read', 'read', 'mark', 'finish'], 'one step per write');
+  const t = h.store.tests.get(raw);
+  assert.equal(t.status, 'done');
+  assert.equal(t.student.name, 'Ava Lim', 'the cover read in the cloud');
+  assert.equal(t.questions.length, 4);
+  assert.equal(Object.keys(t.results).length, 4);
+  r = await h.admin({ action: 'scanJob', code });
+  assert.equal(r.body.status, 'done');
+  assert.equal(r.body.cloud.state, 'done');
+  assert.equal(r.body.cloud.marked, 4);
+  assert.equal(r.body.cloud.pagesRead, 3);
+  r = await h.admin({ action: 'get', code });
+  assert.equal(r.body.cloud.state, 'done');
+  assert.equal(r.body.report.numbers.got, 4);
+});
+
+test('☁️ cloud steps: a repeated event runs nothing twice, a busy step waits, a dead step is woken, a limit stops', async () => {
+  const h = harness();
+  const svc = serviceOf(h);
+  const b64 = t => Buffer.from(t).toString('base64');
+  let r = await h.admin({ action: 'scanNew', subject: 'auto', name: '', level: '', parentEmail: '' });
+  const code = r.body.test.show, raw = D.normalCode(code);
+  for (const [page, body] of [[1, 'COVER'], [2, 'PAGE2'], [3, 'PAGE3']]) await h.admin({ action: 'scanPage', code, page, image: b64(body) });
+  r = await h.admin({ action: 'scanCloud', code });
+  const seq = h.store.jobs.get(raw).seq;
+  // The step runs once; the same event again does nothing.
+  let s = await svc.scanStep(raw, seq);
+  assert.deepEqual([s.ran, s.step, s.next], [true, 'read', 'read']);
+  s = await svc.scanStep(raw, seq);
+  assert.equal(s.ran, false, 'an old event is ignored');
+  // A step another instance is running: thrown, so the trigger tries again later.
+  const live = h.store.jobs.get(raw);
+  live.state = 'running';
+  await assert.rejects(svc.scanStep(raw, live.seq), e => e.code === 'scan-step-busy');
+  // Ten minutes with no word: the teacher opens the test and the run is set going again.
+  h.advance(11 * 60 * 1000);
+  r = await h.admin({ action: 'scanJob', code });
+  assert.equal(r.body.cloud.state, 'queued', 'woken');
+  assert.equal(h.store.jobs.get(raw).tries, 1);
+  // The marking AI at its limit: the run stops and says why.
+  const prev = h.ai.ask;
+  h.ai.ask = async () => { throw Object.assign(new Error('limit'), { code: 'ai-limit' }); };
+  s = await svc.scanStep(raw, h.store.jobs.get(raw).seq);
+  assert.equal(s.next, 'failed');
+  const failed = h.store.jobs.get(raw);
+  assert.equal(failed.error, 'ai-limit');
+  r = await h.admin({ action: 'scanJob', code });
+  assert.equal(r.body.cloud.state, 'failed');
+  assert.deepEqual(r.body.scansSaved, [1, 2, 3], 'the saved pages are still there');
+  // Pressing ✨ again starts a fresh run over the pages not read yet.
+  h.ai.ask = prev;
+  r = await h.admin({ action: 'scanCloud', code });
+  assert.equal(r.body.started, true);
+  assert.deepEqual(h.store.jobs.get(raw).pages, [2, 3], 'page 1 was read before the limit');
 });
 
 test('a /test worksheet printed without a name takes the name off its cover', async () => {

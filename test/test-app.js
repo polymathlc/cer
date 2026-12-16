@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.9.0';
+  const TEST_PAGE_VERSION = 'v1.10.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -112,6 +112,7 @@
     'ai-limit': 'The marking AI has done its most for today. Please try again tomorrow.',
     'cancelled': 'This test was cancelled.',
     'nothing-read': 'No questions were found on the scanned pages yet.',
+    'no-pages': 'No pages are saved yet. Add the pages first.',
     'page-read-failed': 'Chung GPT could not read that page. Try a clearer photo.',
     'not-scan': 'That is not a scanned-work test.',
     'booking-not-found': 'That /diagnostic booking was not found.',
@@ -985,7 +986,7 @@
       + (t.status === 'started' ? '<p class="small" style="margin-top:10px">⏳ In progress: ' + saved + ' of ' + t.count + ' answered so far. <button class="btn small ghost" id="mark-now">Hand in &amp; mark now</button></p>' : '')
       + '</div>';
     const totalMarks = rep.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
-    const scanCard = t.mode === 'scan' ? (t.status !== 'done' ? scanAnyCardHtml(t) : '')
+    const scanCard = t.mode === 'scan' ? (t.status !== 'done' ? scanAnyCardHtml(t, data) : '')
       : t.status !== 'cancelled' && (t.status !== 'done' || t.mode === 'paper') ? scanCardHtml(t) : '';
     if (t.status === 'done') {
       top += adminReportTools(t, scanned);
@@ -1057,6 +1058,12 @@
     const pp = $('print-paper');
     if (pp) pp.addEventListener('click', () => openPrintDialog(t, rep));
     if ($('scan-card') && t.mode !== 'scan') wireScanCard(t);
+    // ☁️ Still reading or marking in the cloud: watch it here. Just finished in the cloud
+    // (nobody was here to see it): send the mistakes on to Rapid add now.
+    const cloud = data.cloud;
+    if (cloud && (cloud.state === 'queued' || cloud.state === 'running')) watchCloud(t.code, cloud);
+    else if (cloudWatch && cloudWatch.code !== t.code) stopCloudWatch();
+    if (cloud && cloud.state === 'done' && t.status === 'done' && t.mode === 'scan') autoRapidMistakes(data);
     const cr = $('copy-report');
     if (cr) cr.addEventListener('click', () => copy(t.reportLink, 'Parent\'s report link copied.'));
     window.scrollTo({ top: 0 });
@@ -1808,7 +1815,14 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       return canvasJpeg(fitCanvas(img, img.naturalWidth, img.naturalHeight));
     } finally { URL.revokeObjectURL(url); }
   }
-  async function pdfFileToJpegs(file, progress) {
+  async function pdfPageCount(file) {
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    return Math.min(60, pdf.numPages);
+  }
+  // onPage: each page is handed over as soon as it is drawn (and not kept), so it can be
+  // saved before the next one is made: an interrupted upload keeps what was saved.
+  async function pdfFileToJpegs(file, progress, onPage = null) {
     const lib = await loadPdfJs();
     const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const out = [];
@@ -1822,10 +1836,97 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport }).promise;
-      out.push(canvasJpeg(c));
+      if (onPage) await onPage(canvasJpeg(c)); else out.push(canvasJpeg(c));
     }
     return out;
   }
+  // ☁️ Every picture (and every page of a PDF) made and handed to onPage one at a time.
+  async function eachPage(list, status, onPage) {
+    for (const [i, file] of list.entries()) {
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) await pdfFileToJpegs(file, s => status(s), onPage);
+      else { status('Preparing photo ' + (i + 1) + ' of ' + list.length + '…'); await onPage(await imageFileToJpeg(file)); }
+    }
+  }
+  async function countPages(list) {
+    let n = 0;
+    for (const file of list) n += file.type === 'application/pdf' || /\.pdf$/i.test(file.name) ? await pdfPageCount(file) : 1;
+    return n;
+  }
+  // One page saved on the server, tried again twice if the line drops (not if refused).
+  async function savePage(code, page, jpeg) {
+    for (let tries = 0; ; tries++) {
+      try { return await adminCall('scanPage', { code, page, image: jpeg.replace(/^data:image\/jpeg;base64,/, '') }); }
+      catch (error) {
+        if (tries >= 2 || (error.status && error.status < 500 && error.status !== 429)) throw error;
+        await new Promise(r => setTimeout(r, 1500 * (tries + 1)));
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // ☁️ Reading and marking in the cloud (v1.10.0)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 16 Dec 2026: "prioritize uploading and saving the worksheet first, then ensure
+  // the remaining processing can run in the cloud so it continues if the browser closes".
+  // The pages go up one by one; then scanCloud starts a job on the server that reads every
+  // saved page, marks and writes the analysis, one step at a time (diagnosticScanStep).
+  // This page only watches it: close it, and the job carries on; open the test again, and
+  // the watch picks up where it is.
+  let cloudWatch = null;
+  let cloudEveryMs = window.__polymathCloudEveryMs || 4000;
+  function cloudPct(c) {
+    if (!c) return 0;
+    if (c.step === 'read') return 20 + 25 * ((c.pagesRead || 0) / Math.max(1, c.pagesToRead || 1));
+    if (c.step === 'cover') return 22;
+    if (c.step === 'mark') return 47 + 43 * ((c.marked || 0) / Math.max(1, c.total || 1));
+    return 93;
+  }
+  function cloudLine(c) {
+    if (!c) return '';
+    if (c.state === 'failed') return '⚠️ The cloud stopped: ' + (c.error ? errorText({ code: c.error }) : 'it could not finish') + ' Press ✨ to try again.';
+    if (c.state === 'done') return '';
+    return '☁️ ' + (c.said || 'Working in the cloud…') + ' You can close this page: reading and marking carry on in the cloud.';
+  }
+  function showCloud(c) {
+    const text = cloudLine(c), pct = cloudPct(c);
+    anyStatus(text, pct);
+    scanStatus(text, pct);
+    const line = $('cloud-line');
+    if (line) { line.textContent = text; line.classList.toggle('hidden', !text); }
+    if (c && c.step && document.querySelector('.any-steps')) anyStep(c.step === 'mark' ? 3 : c.step === 'finish' ? 4 : 2);
+  }
+  function stopCloudWatch() { if (cloudWatch) { clearTimeout(cloudWatch.timer); cloudWatch = null; } }
+  function watchCloud(code, first) {
+    if (cloudWatch && cloudWatch.code === code) return;
+    stopCloudWatch();
+    const me = cloudWatch = { code, timer: 0 };
+    const here = () => cloudWatch === me && (!state.adminTest || state.adminTest.test.code === code || document.querySelector('#any-form'));
+    const tick = async () => {
+      if (!here()) return;
+      let job = null;
+      try { job = await adminCall('scanJob', { code }); } catch (error) { if (here()) me.timer = setTimeout(tick, cloudEveryMs * 2); return; }
+      if (!here()) return;
+      const c = job.cloud;
+      if (c && (c.state === 'queued' || c.state === 'running')) { showCloud(c); me.timer = setTimeout(tick, cloudEveryMs); return; }
+      stopCloudWatch();
+      const data = await adminCall('get', { code }).catch(() => null);
+      if (!data) return;
+      openAdminTest(data);
+      if (c && c.state === 'failed') { toast(cloudLine(c), true); return; }
+      const pending = data.report.numbers.pending.length;
+      const paper = data.test.mode === 'paper';
+      toast(pending ? 'Marked. ' + plural(pending, 'question') + ' could not be read: mark ' + (pending === 1 ? 'it' : 'them') + ' by hand below.'
+        : paper ? 'Marked from the scan. The report is ready.' : 'Marked and analysed. The report is ready.', !!pending);
+    };
+    if (first) showCloud(first);
+    me.timer = setTimeout(tick, first ? cloudEveryMs : 0);
+  }
+  async function startCloud(code) {
+    const job = await adminCall('scanCloud', { code });
+    watchCloud(code, job.cloud);
+    return job;
+  }
+  window.__polymathCloud = { watchCloud, stopCloudWatch, setEvery: ms => { cloudEveryMs = ms; } };
   function scanCardHtml(t) {
     const p = t.paper;
     if (!p) {
@@ -1843,6 +1944,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + (missing.length && scans.length ? ' <span style="color:var(--mid)">Still to scan: ' + missing.join(', ') + '.</span>' : '') + '</p>'
       + (!p.upToDate ? '<p class="small" style="color:var(--bad)">The questions changed after this was printed. Print the worksheet again before scanning.</p>' : '')
       + (marked ? '<p class="small" style="color:var(--good)">✓ Marked from the scan ' + esc(fmtMoment(p.markedAtMs)) + '.</p>' : '')
+      + (() => { const c = state.adminTest && state.adminTest.test.code === t.code ? state.adminTest.cloud : null; const line = cloudLine(c); return '<p class="small' + (line ? '' : ' hidden') + '" id="cloud-line" aria-live="polite">' + esc(line) + '</p>'; })()
       + '<div class="row" style="margin-top:10px">'
       + '<label class="btn primary small"' + (!p.upToDate ? ' style="pointer-events:none;opacity:.5"' : '') + '>📄 Choose the scan (PDF or photos)<input type="file" id="scan-files" accept="application/pdf,image/*" multiple hidden></label>'
       + '<button class="btn small" type="button" id="scan-tray"' + (!p.upToDate ? ' disabled' : '') + '>📸 Photos: camera or gallery</button>'
@@ -1881,40 +1983,46 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const auto = $('scan-auto') ? $('scan-auto').checked : true;
     const buttons = document.querySelectorAll('#scan-card .btn');
     buttons.forEach(b => { b.disabled = true; });
+    let saved = 0;
     try {
       // Every file → JPEG pages, in the order chosen (a PDF gives all its pages).
       const sorted = list.slice().sort((a, b) => (a.lastModified - b.lastModified) || a.name.localeCompare(b.name, undefined, { numeric: true }));
       const ordered = list.length > 1 && list.every(f => /^image\//.test(f.type)) ? sorted : list;
-      const images = [];
-      for (const [i, file] of ordered.entries()) {
-        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) images.push(...await pdfFileToJpegs(file, s => scanStatus(s, 5)));
-        else { scanStatus('Preparing photo ' + (i + 1) + ' of ' + ordered.length + '…', 5); images.push(await imageFileToJpeg(file)); }
-      }
-      if (!images.length) throw new Error('no pages');
+      scanStatus('Counting the pages…', 3);
+      const count = await countPages(ordered);
+      if (!count) throw new Error('no pages');
       const pageCount = p.pages.length;
       let first = 1;
-      if (images.length === pageCount) first = 1;
-      else if (p.cover && images.length === pageCount - 1) first = 2;
+      if (count === pageCount) first = 1;
+      else if (p.cover && count === pageCount - 1) first = 2;
       else {
-        const answer = prompt('The worksheet has ' + pageCount + ' pages' + (p.cover ? ' (page 1 is the cover)' : '') + ' and you chose ' + images.length + '. Which page number is the first one you chose?', p.cover ? '2' : '1');
-        if (answer === null) { scanStatus('Nothing was uploaded.', 0); return; }
+        const answer = prompt('The worksheet has ' + pageCount + ' pages' + (p.cover ? ' (page 1 is the cover)' : '') + ' and you chose ' + count + '. Which page number is the first one you chose?', p.cover ? '2' : '1');
+        if (answer === null) { scanStatus('Nothing was uploaded.', 0); buttons.forEach(b => { b.disabled = false; }); return; }
         first = Math.max(1, Math.min(pageCount, Math.floor(Number(answer)) || 1));
       }
-      if (first + images.length - 1 > pageCount) throw Object.assign(new Error('pages'), { code: 'too-many-pages' });
+      if (first + count - 1 > pageCount) throw Object.assign(new Error('pages'), { code: 'too-many-pages' });
       const thumbs = $('scan-thumbs');
-      if (thumbs) thumbs.innerHTML = images.map((src, i) => '<figure><img src="' + src + '" alt="Scanned page ' + (first + i) + '"><figcaption>Page ' + (first + i) + '</figcaption></figure>').join('');
-      for (let i = 0; i < images.length; i++) {
-        scanStatus('Uploading page ' + (first + i) + ' (' + (i + 1) + ' of ' + images.length + ')…', 10 + 40 * (i / images.length));
-        const data = await adminCall('scanPage', { code: t.code, page: first + i, image: images[i].replace(/^data:image\/jpeg;base64,/, '') });
+      if (thumbs) thumbs.innerHTML = '';
+      // ☁️ Each page is made and saved before the next one: what is saved stays saved.
+      await eachPage(ordered, s => scanStatus(s, 5 + 40 * (saved / count)), async jpeg => {
+        const n = first + saved;
+        if (thumbs) thumbs.insertAdjacentHTML('beforeend', '<figure id="scanp-' + n + '"><img src="' + jpeg + '" alt="Scanned page ' + n + '"><figcaption>Page ' + n + '<br><span class="small muted">saving…</span></figcaption></figure>');
+        scanStatus('Saving page ' + n + ' (' + (saved + 1) + ' of ' + count + ')…', 5 + 40 * (saved / count));
+        const data = await savePage(t.code, n, jpeg);
         p.scans = data.scans;
-      }
-      scanStatus('All ' + plural(images.length, 'page') + ' are up.', 50);
-      if (auto) await markFromScan(t, { from: 50 });
-      else { openAdminTest(await adminCall('get', { code: t.code })); toast('Scan uploaded. Press ✨ Mark from the scan when ready.'); }
+        saved++;
+        const f = $('scanp-' + n);
+        if (f) f.querySelector('figcaption').innerHTML = 'Page ' + n + '<br><span class="small" style="color:var(--good)">saved ✓</span>';
+      });
+      scanStatus('All ' + plural(saved, 'page') + ' are saved.', 45);
+      if (auto) await startCloud(t.code);
+      else { openAdminTest(await adminCall('get', { code: t.code })); toast('Scan saved. Press ✨ Mark from the scan when ready.'); }
     } catch (error) {
-      scanStatus(error.code === 'too-many-pages' ? 'There are more pictures than pages on the worksheet. Check the page number of the first one.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead, or try again.' : errorText(error), 0);
-      toast(error.code ? errorText(error) : 'The scan could not be read.', true);
+      const kept = saved ? ' ' + plural(saved, 'page') + ' were saved and stay saved: add the rest, or press ✨ Mark from the scan.' : '';
+      scanStatus((error.code === 'too-many-pages' ? 'There are more pictures than pages on the worksheet. Check the page number of the first one.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead, or try again.' : errorText(error)) + kept, 0);
+      toast((error.code ? errorText(error) : 'The scan could not be read.') + kept, true);
       buttons.forEach(b => { b.disabled = false; });
+      if (saved) { try { const d = await adminCall('get', { code: t.code }); setTimeout(() => openAdminTest(d), 2500); } catch (e) { /* stay */ } }
     }
   }
   async function markFromScan(t, { from = 0, only = null } = {}) {
@@ -1923,6 +2031,12 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const ns = only || Array.from({ length: count }, (_, i) => i + 1);
     const batch = t.scanBatch || 6;
     document.querySelectorAll('#scan-card .btn, #remark-all').forEach(b => { b.disabled = true; });
+    if (!only) {
+      // ☁️ The whole worksheet: marked in the cloud, so closing the page stops nothing.
+      try { scanStatus('Starting in the cloud…', from + 2); await startCloud(t.code); }
+      catch (error) { scanStatus(errorText(error), 0); toast(errorText(error), true); document.querySelectorAll('#scan-card .btn, #remark-all').forEach(b => { b.disabled = false; }); }
+      return;
+    }
     try {
       // The cover first: the name written on it, when the worksheet was printed without one.
       if (!only && t.paper && t.paper.cover && (t.paper.scans || []).includes(1)) {
@@ -2115,101 +2229,78 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     return images;
   }
   async function runScanAny(list, existing) {
-    document.querySelectorAll('#any-form .btn, #any-form input, #any-form select').forEach(el => { el.disabled = true; });
-    let t = existing || null;
+    document.querySelectorAll('#any-form .btn, #any-form input, #any-form select, #any-card .btn').forEach(el => { el.disabled = true; });
+    let t = existing || null, saved = 0;
     try {
       anyStep(1);
-      const images = await filesToPages(list, s => anyStatus(s, 4));
-      if (!images.length) throw new Error('no pages');
-      if (!t) {
-        const made = await adminCall('scanNew', { subject: scanForm.subject, name: scanForm.name, level: scanForm.level, parentEmail: scanForm.parentEmail, bookingCode: scanForm.bookingCode, studentId: scanForm.studentId });
-        t = made.test;
-        scanForm.studentId = ''; studentRows = null;
-        state.admin.tests.unshift(made.test);
-      }
-      const start = existing ? (existing.pagesRead || 0) + 1 : 1;
+      // ☁️ Saved first, one page at a time: the test is made before the first page goes up,
+      // and each page is saved before the next is prepared. Closing the page, or a dropped
+      // line, keeps every page already saved (Zhi Kai, 16 Dec 2026).
+      const start = existing ? nextScanPage(existing) : 1;
       const pagesBox = $('any-pages');
-      if (pagesBox) pagesBox.innerHTML = images.map((src, i) => '<figure id="anyp-' + (start + i) + '"><img src="' + src + '" alt="Page ' + (start + i) + '"><figcaption>Page ' + (start + i) + '<br><span class="small muted">waiting</span></figcaption></figure>').join('');
+      if (pagesBox) pagesBox.innerHTML = '';
       const caption = (p, html) => { const f = $('anyp-' + p); if (f) f.querySelector('figcaption').innerHTML = 'Page ' + p + '<br>' + html; };
-      for (let i = 0; i < images.length; i++) {
-        anyStatus('Uploading page ' + (i + 1) + ' of ' + images.length + '…', 5 + 15 * (i / images.length));
-        await adminCall('scanPage', { code: t.code, page: start + i, image: images[i].replace(/^data:image\/jpeg;base64,/, '') });
-        caption(start + i, '<span class="small muted">uploaded</span>');
-      }
-      anyStep(2);
-      let info = null;
-      const boxesByPage = new Map();
-      for (let i = 0; i < images.length; i++) {
-        const p = start + i;
-        anyStatus('Rapid Add Plus is reading page ' + (i + 1) + ' of ' + images.length + '…', 20 + 25 * (i / images.length));
-        caption(p, '<span class="small">reading…</span>');
-        try {
-          info = await adminCall('scanRead', { code: t.code, page: p }, { timeoutMs: 180000 });
-          if (info.boxes) boxesByPage.set(p, info.boxes);
-          const r = info.reading;
-          caption(p, r.kind === 'cover' ? '<span class="small">📘 cover' + (r.student.name ? ': ' + esc(r.student.name) : '') + '</span>'
-            : '<span class="small">' + plural(r.questions, 'question') + (r.student.name && r.kind === 'both' ? ' · ' + esc(r.student.name) : '') + '</span>');
-        } catch (error) { caption(p, '<span class="small" style="color:var(--bad)">not read</span>'); if (error.code === 'ai-limit' || error.code === 'ai-unavailable') throw error; }
-      }
-      if (!info || !info.test.count) throw Object.assign(new Error('nothing'), { code: 'nothing-read' });
-      // ✂️ Every diagram cut out of its page, before marking (the marker sees it too).
-      const cut = await cropPages(t.code, boxesByPage, page => images[page - start] || '', (text, f) => anyStatus(text, 44 + 2 * f));
-      if (cut) toast('✂️ ' + plural(cut, 'picture') + ' cut out of the pages.');
-      const who = info.test;
-      anyStatus('Found ' + plural(who.count, 'question') + (who.student.name ? ' for ' + who.student.name : '') + ' · ' + (who.level || 'level not found') + ' ' + (who.subject === 'math' ? 'Maths' : 'Science') + '.', 46);
-      toast((who.student.name ? who.student.name : 'The student') + ' · ' + (who.level || '?') + ' ' + (who.subject === 'math' ? 'Maths' : 'Science') + ': ' + plural(who.count, 'question') + ' found.');
-      anyStep(3);
-      const batch = 6;
-      for (let i = 0; i < who.count; i += batch) {
-        const ns = Array.from({ length: Math.min(batch, who.count - i) }, (_, k) => i + k + 1);
-        anyStatus('Working out and marking question' + (ns.length > 1 ? 's ' + ns[0] + '–' + ns[ns.length - 1] : ' ' + ns[0]) + ' of ' + who.count + '…', 47 + 43 * (i / who.count));
-        await adminCall('scanMark', { code: t.code, ns }, { timeoutMs: 240000 });
-      }
-      anyStep(4);
-      anyStatus('Writing the analysis…', 93);
-      const data = await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 });
-      anyStep(4, 'done');
+      await eachPage(list, s => anyStatus(s, 4 + 14 * Math.min(1, saved / Math.max(1, list.length))), async jpeg => {
+        if (!t) {
+          anyStatus('Making the test…', 3);
+          const made = await adminCall('scanNew', { subject: scanForm.subject, name: scanForm.name, level: scanForm.level, parentEmail: scanForm.parentEmail, bookingCode: scanForm.bookingCode, studentId: scanForm.studentId });
+          t = made.test;
+          scanForm.studentId = ''; studentRows = null;
+          state.admin.tests.unshift(made.test);
+        }
+        const p = start + saved;
+        if (pagesBox) pagesBox.insertAdjacentHTML('beforeend', '<figure id="anyp-' + p + '"><img src="' + jpeg + '" alt="Page ' + p + '"><figcaption>Page ' + p + '<br><span class="small muted">saving…</span></figcaption></figure>');
+        anyStatus('Saving page ' + (saved + 1) + '…', 5 + 14 * Math.min(1, saved / Math.max(1, list.length)));
+        await savePage(t.code, p, jpeg);
+        saved++;
+        caption(p, '<span class="small" style="color:var(--good)">saved ✓</span>');
+      });
+      if (!saved) throw new Error('no pages');
       scanForm.name = ''; scanForm.parentEmail = ''; scanForm.bookingCode = '';
-      openAdminTest(data);
-      const pending = data.report.numbers.pending.length;
-      toast(pending ? 'Marked. ' + plural(pending, 'question') + ' could not be read: mark ' + (pending === 1 ? 'it' : 'them') + ' by hand below.' : 'Marked and analysed. The report is ready.', !!pending);
-      autoRapidMistakes(data);
+      anyStep(2);
+      anyStatus('All ' + plural(saved, 'page') + ' saved. Starting in the cloud…', 20);
+      await startCloud(t.code);
+      toast('☁️ ' + plural(saved, 'page') + ' saved. Reading and marking carry on in the cloud, even if you close this page.');
     } catch (error) {
-      anyStatus(error.code === 'nothing-read' ? 'No questions were found on those pages. Try clearer photos, one page per photo.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead.' : errorText(error), 0);
-      toast(error.code ? errorText(error) : 'The scan could not be read.', true);
-      document.querySelectorAll('#any-form .btn, #any-form input, #any-form select').forEach(el => { el.disabled = false; });
-      if (t && !existing) { try { const d = await adminCall('get', { code: t.code }); if (d.test.count) setTimeout(() => openAdminTest(d), 2500); } catch (e) { /* stay */ } }
+      const kept = saved ? ' ' + plural(saved, 'page') + ' were saved and stay saved: add the rest, or read and mark the saved pages.' : '';
+      anyStatus((error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead.' : errorText(error)) + kept, 0);
+      toast((error.code ? errorText(error) : 'The scan could not be saved.') + kept, true);
+      document.querySelectorAll('#any-form .btn, #any-form input, #any-form select, #any-card .btn').forEach(el => { el.disabled = false; });
+      if (t && saved) { try { const d = await adminCall('get', { code: t.code }); setTimeout(() => openAdminTest(d), 2500); } catch (e) { /* stay */ } }
     }
   }
+  // The next page number: after every page already saved (read or not), so adding more
+  // never writes over a saved page that has not been read yet.
+  function nextScanPage(t) {
+    const saved = (state.adminTest && state.adminTest.test.code === t.code && state.adminTest.scansSaved) || [];
+    return Math.max(saved.length ? Math.max(...saved) : 0, t.pagesRead || 0) + 1;
+  }
   // A scanned-work test that has not been marked yet: carry on.
-  function scanAnyCardHtml(t) {
+  function scanAnyCardHtml(t, data) {
+    const saved = (data && data.scansSaved) || [];
+    const c = data && data.cloud;
+    const busy = c && (c.state === 'queued' || c.state === 'running');
+    const unread = saved.length > (t.pagesRead || 0);
+    const line = cloudLine(c);
     return '<section class="card no-print" id="any-card"><h2>📷 Scanned work</h2>'
-      + '<p class="small">' + plural(t.pagesRead || 0, 'page') + ' read · ' + plural(t.count, 'question') + ' found' + (t.school ? ' · ' + esc(t.school) : '') + (t.className ? ' · ' + esc(t.className) : '') + '.</p>'
+      + '<p class="small">' + plural(saved.length, 'page') + ' saved · ' + plural(t.pagesRead || 0, 'page') + ' read · ' + plural(t.count, 'question') + ' found' + (t.school ? ' · ' + esc(t.school) : '') + (t.className ? ' · ' + esc(t.className) : '') + '.</p>'
+      + (c && c.failedPages && c.failedPages.length ? '<p class="small" style="color:var(--bad)">Not read: page' + (c.failedPages.length > 1 ? 's ' : ' ') + c.failedPages.join(', ') + '. Add a clearer photo of ' + (c.failedPages.length > 1 ? 'them' : 'it') + '.</p>' : '')
+      + '<p class="small' + (line ? '' : ' hidden') + '" id="cloud-line" aria-live="polite">' + esc(line) + '</p>'
       + '<div class="row" style="margin-top:8px"><label class="btn ghost small">📄 Add more pages<input type="file" id="any-more" accept="application/pdf,image/*" multiple hidden></label>'
       + '<button class="btn ghost small" type="button" id="any-more-tray">📸 Add photos</button>'
-      + (t.count ? '<button class="btn primary small" type="button" id="any-mark">✨ Mark and analyse</button>' : '') + '</div>'
+      + (!busy && (unread || t.count) ? '<button class="btn primary small" type="button" id="any-mark">✨ ' + (unread ? 'Read and mark the saved pages' : 'Mark and analyse') + '</button>' : '') + '</div>'
       + '<div id="any-pages" class="any-pages"></div><div id="any-progress" class="hidden"><div class="bar"><i id="any-bar" style="width:0%"></i></div><p class="small" id="any-status" aria-live="polite" style="margin-top:6px"></p></div></section>';
   }
   function wireScanAnyCard(t) {
     const more = $('any-more');
     if (more) more.addEventListener('change', () => { const list = [...more.files]; more.value = ''; if (list.length) runScanAny(list, t); });
     const moreTray = $('any-more-tray');
-    if (moreTray) moreTray.addEventListener('click', () => openPageTray({ title: '📸 Add more pages', action: 'Read these pages', onDone: list => runScanAny(list, t) }));
+    if (moreTray) moreTray.addEventListener('click', () => openPageTray({ title: '📸 Add more pages', action: 'Save these pages', onDone: list => runScanAny(list, t) }));
     const mark = $('any-mark');
     if (mark) mark.addEventListener('click', async () => {
       mark.disabled = true;
-      try {
-        for (let i = 0; i < t.count; i += 6) {
-          const ns = Array.from({ length: Math.min(6, t.count - i) }, (_, k) => i + k + 1);
-          anyStatus('Marking questions ' + ns[0] + '–' + ns[ns.length - 1] + ' of ' + t.count + '…', 90 * (i / t.count));
-          await adminCall('scanMark', { code: t.code, ns }, { timeoutMs: 240000 });
-        }
-        anyStatus('Writing the analysis…', 94);
-        const done = await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 });
-        openAdminTest(done);
-        toast('Marked and analysed.');
-        autoRapidMistakes(done);
-      } catch (error) { toast(errorText(error), true); mark.disabled = false; }
+      try { await startCloud(t.code); toast('☁️ Reading and marking in the cloud. You can close this page.'); }
+      catch (error) { toast(errorText(error), true); mark.disabled = false; }
     });
   }
   // ✏️ The name, level, school and class (read from the scan, or typed), corrected.

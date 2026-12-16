@@ -2,6 +2,22 @@
 
 Guidance for Claude when working in this repo.
 
+## ☁️ /test scans are saved page by page, then read and marked in the cloud (/test v1.10.0)
+Owner (2026-12-16): "prioritize uploading and saving the worksheet first, then ensure the remaining processing can run in
+the cloud so it continues if the browser closes … Upload the images one by one. If something interrupts the upload, the
+images already uploaded should remain available." Before this, `runScanAny` and `markFromScan` drove scanRead/scanMark/
+scanFinish from the browser, so closing it left the test at "Being read, 0 pages read".
+- **Upload:** `eachPage` prepares one picture (or one PDF page) and `savePage` saves it (2 retries on a dropped line) before
+  the next. `scanNew` runs just before the first page. "Add more pages" starts after the highest SAVED page (`nextScanPage`).
+- **Cloud run:** `scanCloud` writes `trialSettings/diagnosticTests/scanJobs/{code}`; each queued write fires
+  `diagnosticScanStep` (index.js, retry on), which runs ONE step via `scanStep` (read a page / cover / mark 6 / finish) and
+  writes the next with `advanceScanJob` (only if `seq` still matches). `claimScanJob` stops a repeated event; a busy step
+  throws `scan-step-busy` so it comes back; a step silent for 570 s is woken by `wakeStale` (on `get`/`scanJob`). AI limit or
+  unavailable stops the run with the reason; pressing ✨ again reads only the pages not read yet.
+- **Browser:** only watches (`watchCloud`, `scanJob` every 4 s). `get` returns `scansSaved` and `cloud` at the top level.
+  Pictures are cut by `repairPictures` and mistakes go to Rapid add (`autoRapidMistakes`) when the finished test is opened.
+- Deploy list in deploy-shop.yml includes `diagnosticScanStep`; chung-gpt.test.js counts 5 `secrets: [openaiKey, geminiKey]`.
+
 ## ✨ /test Rapid add uses Plus, and Science mistakes become e-questions by themselves (v1.500.0, /test v1.9.0)
 Owner (2026-12-16): "Please upgrade the /test Rapid Add e-question conversion to Plus, including automatic conversion of
 mistakes after marking … Keep normal checking and the existing Normal workflow usable … report the results and per-question

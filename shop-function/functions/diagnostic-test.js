@@ -60,6 +60,9 @@ const TEST_ROOT = Object.freeze(['trialSettings', 'diagnosticTests']);
 const TESTS = 'tests';
 const ANSWERS = 'answers';
 const SCANS = 'scans';
+// ☁️ trialSettings/diagnosticTests/scanJobs/{CODE}: the cloud run that reads and marks a
+// scan one step at a time (diagnosticScanStep in index.js fires on each write).
+const SCAN_JOBS = 'scanJobs';
 const PAGE_URL = 'https://polymathlc.com.sg/test/';
 const MAIL_PREFIX = 'polymath-test-';
 const LOGO_URL = 'https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj';
@@ -104,6 +107,8 @@ const LIMITS = Object.freeze({
   maxPicked: 40, browsePage: 30,
   scanChars: 760000,           // one scanned page, base64 JPEG (under Firestore's 1 MB a document)
   scanPages: 40, scansPerTest: 400, scanBatch: 6, scanPagesPerQuestion: 3,
+  // ☁️ One cloud step runs at most 540 s; a step that has said nothing for longer died.
+  scanStepStaleMs: 570000, scanStepTries: 3,
   maxScanQuestions: 80,
   // 👥 Master Class student accounts.
   studentsPerDay: 200, pinWrongPerHour: 12, sessionsPerStudent: 6, redosPerDay: 120,
@@ -1808,7 +1813,8 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
       auto: t.auto || null, studentId: t.studentId || '', adminMailedAtMs: toMillis(t.adminMailedAt), practice: t.practice ? { count: (t.practice.keys || []).length, applied: !!t.practice.appliedAt, fixed: Number(t.practice.fixed) || 0, mastered: Number(t.practice.mastered) || 0 } : null, school: (t.student && t.student.school) || '', className: (t.student && t.student.className) || '', pagesRead: (t.pages || []).length };
   }
   async function adminDetail(test, at) {
-    const [answers, scanned] = await Promise.all([store.getAnswers(test.code), test.paper ? store.scanPages(test.code) : []]);
+    const [answers, scanned, job] = await Promise.all([store.getAnswers(test.code), test.paper || test.mode === 'scan' ? store.scanPages(test.code) : [],
+      (test.paper || test.mode === 'scan') && store.getScanJob ? store.getScanJob(test.code).catch(() => null) : null]);
     const full = fullReport(test, answers);
     const results = test.results || {};
     full.questions.forEach((q, i) => {
@@ -1818,7 +1824,9 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     });
     return { ok: true, now: at, test: Object.assign(adminSummary(test), { showReport: test.showReport !== false, note: test.note || '',
       link: testLink(test.code), reportLink: test.reportKey ? reportLink(test.code, test.reportKey) : '', scanLink: PAGE_URL + '#scan=' + showCode(test.code),
-      paper: paperInfo(test, scanned), maxQuestions: LIMITS.maxPicked, scanBatch: LIMITS.scanBatch }), report: full };
+      paper: paperInfo(test, scanned), maxQuestions: LIMITS.maxPicked, scanBatch: LIMITS.scanBatch }), report: full,
+      // ☁️ The pages saved so far (read or not) and the cloud run, if there is one.
+      scansSaved: test.mode === 'scan' ? scanned.slice().sort((a, b) => a - b) : undefined, cloud: job ? jobView(job, at) : null };
   }
   async function create(body, email, at) {
     checkKeys(body, ['action', 'name', 'subject', 'level', 'count', 'minutes', 'earlier', 'parentEmail', 'bookingCode', 'showReport', 'school', 'studentId']);
@@ -2144,6 +2152,8 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     try { reading = await readPage(test, page, at); }
     catch (error) {
       if (error instanceof ShopError) throw error;
+      // The AI at its limit or down stops the run (the cloud says why); anything else is this page.
+      if (error && (error.code === 'ai-limit' || error.code === 'ai-unavailable')) throw new ShopError(503, error.code);
       report('dtest-page-read-failed ' + (error && error.code || ''));
       throw new ShopError(503, 'page-read-failed');
     }
@@ -2189,6 +2199,122 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     const fields = { student, coverRead: { name: reading.student.name, level: reading.level, school: reading.student.school, className: reading.student.className, at } };
     await store.updateTest(test.code, fields);
     return adminDetail(Object.assign(test, fields), at);
+  }
+  // ── ☁️ Reading and marking in the cloud ──
+  // Zhi Kai, 16 Dec 2026: "prioritize uploading and saving the worksheet first, then
+  // ensure the remaining processing can run in the cloud so it continues if the browser
+  // closes." The page saves each page as it goes (scanPage), then asks for a cloud run
+  // (scanCloud). The run is a job document; every write to it fires diagnosticScanStep
+  // (index.js), which does ONE step (read a page, read the cover, mark up to 6
+  // questions, or write the analysis), then writes the next step, which fires the next.
+  // Nothing waits on the browser. A step claims the job first, so a repeated event never
+  // runs a step twice; a step that died is claimed again once it is stale.
+  function jobView(job, at) {
+    const pages = job.pages || [], total = Number(job.total) || 0;
+    const running = job.state === 'queued' || job.state === 'running';
+    return { state: job.state, step: job.step, said: job.said || '', pagesToRead: pages.length, pagesRead: Math.min(Number(job.i) || 0, pages.length),
+      failedPages: job.failed || [], total, marked: Math.min(total, (Number(job.b) || 0) * LIMITS.scanBatch), error: job.error || '',
+      startedMs: Number(job.startedMs) || 0, doneMs: Number(job.doneMs) || 0, atMs: Number(job.atMs) || 0,
+      stale: running && at - (Number(job.atMs) || 0) > LIMITS.scanStepStaleMs };
+  }
+  const STEP_WORDS = {
+    read: job => 'Reading page ' + (job.pages[job.i] || '') + ' (' + (job.i + 1) + ' of ' + job.pages.length + ')',
+    cover: () => 'Reading the name on the cover',
+    mark: job => { const a = job.b * LIMITS.scanBatch + 1, z = Math.min(job.total, a + LIMITS.scanBatch - 1); return 'Marking question' + (z > a ? 's ' + a + '–' + z : ' ' + a) + ' of ' + job.total; },
+    finish: () => 'Writing the analysis'
+  };
+  function said(job) { return job.state === 'done' ? 'Marked and analysed' : job.state === 'failed' ? 'Stopped' : (STEP_WORDS[job.step] || (() => ''))(job); }
+  async function scanCloud(body, email, at) {
+    checkKeys(body, ['action', 'code']);
+    const test = await scanTarget(body.code);
+    const was = await store.getScanJob(test.code);
+    if (was && (was.state === 'queued' || was.state === 'running') && at - (Number(was.atMs) || 0) <= LIMITS.scanStepStaleMs) return { ok: true, started: false, cloud: jobView(was, at) };
+    const saved = (await store.scanPages(test.code)).sort((a, b) => a - b);
+    if (!saved.length) throw new ShopError(409, 'no-pages');
+    const job = { code: test.code, mode: test.mode === 'scan' ? 'scan' : 'paper', state: 'queued', seq: ((was && Number(was.seq)) || 0) + 1, tries: 0,
+      pages: [], i: 0, b: 0, total: (test.questions || []).length, failed: [], error: '', by: email, startedMs: at, atMs: at, doneMs: 0 };
+    if (job.mode === 'scan') {
+      // Every saved page not read yet, in order; a run with all pages read only marks.
+      const read = new Set((test.pages || []).map(p => p.page));
+      job.pages = saved.filter(p => !read.has(p));
+      job.step = job.pages.length ? 'read' : 'mark';
+      if (job.step === 'mark' && !job.total) throw new ShopError(409, 'nothing-read');
+    } else {
+      job.step = test.paper.cover && saved.includes(1) ? 'cover' : 'mark';
+    }
+    job.said = said(job);
+    await store.saveScanJob(test.code, job);
+    return { ok: true, started: true, cloud: jobView(job, at) };
+  }
+  async function scanJob(body, at) {
+    checkKeys(body, ['action', 'code']);
+    const test = await adminTest(body.code);
+    const job = await store.getScanJob(test.code);
+    return { ok: true, code: test.code, status: test.status, count: (test.questions || []).length, pagesRead: (test.pages || []).length,
+      scansSaved: (await store.scanPages(test.code)).sort((a, b) => a - b), cloud: job ? jobView(job, at) : null };
+  }
+  // One step of the run, from the trigger. Returns what it did (for the tests).
+  async function scanStep(codeRaw, seq) {
+    const at = now();
+    const code = normalCode(codeRaw);
+    const job = await store.claimScanJob(code, seq, at, LIMITS.scanStepStaleMs);
+    if (!job) return { ran: false };
+    if (job.busy) throw Object.assign(new Error('scan-step-busy'), { code: 'scan-step-busy' }); // retried until the step finishes or goes stale
+    const next = Object.assign({}, job, { state: 'queued', seq: job.seq + 1, tries: 0, error: '' });
+    try {
+      if (job.step === 'read') {
+        const page = job.pages[job.i];
+        try { await scanRead({ action: 'scanRead', code, page }, at); }
+        catch (error) {
+          if (!(error instanceof ShopError) || !['page-read-failed', 'scan-not-found'].includes(error.code)) throw error;
+          next.failed = (job.failed || []).concat([page]);
+        }
+        next.i = job.i + 1;
+        if (next.i >= job.pages.length) {
+          const test = await adminTest(code);
+          next.total = (test.questions || []).length;
+          if (!next.total) Object.assign(next, { state: 'failed', error: 'nothing-read' });
+          else Object.assign(next, { step: 'mark', b: 0 });
+        }
+      } else if (job.step === 'cover') {
+        try { await scanCover({ action: 'scanCover', code }, at); } catch (error) { if (error && error.code === 'ai-limit') throw error; }
+        const test = await adminTest(code);
+        Object.assign(next, { step: 'mark', b: 0, total: (test.questions || []).length });
+      } else if (job.step === 'mark') {
+        const from = job.b * LIMITS.scanBatch + 1;
+        const ns = Array.from({ length: Math.max(0, Math.min(LIMITS.scanBatch, job.total - from + 1)) }, (_, k) => from + k);
+        if (ns.length) await scanMark({ action: 'scanMark', code, ns }, at);
+        next.b = job.b + 1;
+        if (next.b * LIMITS.scanBatch >= job.total) next.step = 'finish';
+      } else if (job.step === 'finish') {
+        await scanFinish({ action: 'scanFinish', code }, at);
+        Object.assign(next, { state: 'done', doneMs: at });
+      } else {
+        Object.assign(next, { state: 'failed', error: 'unknown-step' });
+      }
+    } catch (error) {
+      const codeOf = (error && error.code) || 'step-failed';
+      report('dtest-cloud-step-failed ' + job.step + ' ' + codeOf);
+      // A limit or a missing AI stops at once; anything else is tried again a few times.
+      const final = ['ai-limit', 'ai-unavailable', 'cancelled', 'not-found', 'test-not-found', 'paper-out-of-date', 'not-printed', 'nothing-read'].includes(codeOf)
+        || (Number(job.tries) || 0) + 1 >= LIMITS.scanStepTries;
+      Object.assign(next, job, final ? { state: 'failed', error: codeOf, seq: job.seq + 1 } : { state: 'queued', seq: job.seq + 1, tries: (Number(job.tries) || 0) + 1, error: codeOf });
+    }
+    next.atMs = now();
+    next.said = said(next);
+    await store.advanceScanJob(code, job.seq, next);
+    return { ran: true, step: job.step, next: next.state === 'queued' ? next.step : next.state };
+  }
+  // A run whose step died (no word for scanStepStaleMs) is set going again when the
+  // teacher looks at it; its trigger also tries again by itself (index.js, retry).
+  async function wakeStale(code, at) {
+    const job = await store.getScanJob(code);
+    if (!job || !(job.state === 'queued' || job.state === 'running') || at - (Number(job.atMs) || 0) <= LIMITS.scanStepStaleMs) return job;
+    const tries = (Number(job.tries) || 0) + 1;
+    const next = Object.assign({}, job, tries >= LIMITS.scanStepTries ? { state: 'failed', error: 'step-timed-out' } : { state: 'queued', tries }, { seq: job.seq + 1, atMs: at });
+    next.said = said(next);
+    await store.advanceScanJob(code, job.seq, next);
+    return next;
   }
   // ── 👥 Students (the teacher's side) ──
   async function studentById(idRaw) {
@@ -2691,6 +2817,7 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
         checkKeys(body, ['action', 'code']);
         const t = await adminTest(body.code);
         try { await refreshPractice(t, at); } catch { /* the sheet as it was */ }
+        if ((t.mode === 'scan' || t.paper) && store.getScanJob) { try { await wakeStale(t.code, at); } catch { /* shown as it is */ } }
         out = await adminDetail(t, at);
       } else if (action === 'ink') {
         // The pupil's handwriting for one question (kept out of 'get', which would be megabytes).
@@ -2745,6 +2872,12 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
         if (!out) fail('unknown-action');
       } else if (action === 'scanNew') {
         out = await scanNew(body, email, at);
+      } else if (action === 'scanCloud') {
+        out = await scanCloud(body, email, at);
+      } else if (action === 'scanJob') {
+        checkKeys(body, ['action', 'code']);
+        try { await wakeStale(normalCode(body.code), at); } catch { /* shown as it is */ }
+        out = await scanJob(body, at);
       } else if (action === 'scanRead') {
         out = await scanRead(body, at);
       } else if (action === 'scanCover') {
@@ -2855,11 +2988,11 @@ function createDiagnosticTestService({ store, http, hashIp, ai = null, scanReade
     }
   }
 
-  return { diagnosticTest, diagnosticTestAdmin, _pool: pool };
+  return { diagnosticTest, diagnosticTestAdmin, scanStep, _pool: pool };
 }
 
 module.exports = {
-  TEST_ROOT, TESTS, ANSWERS, SCANS, PAGE_URL, MAIL_PREFIX, LIMITS, STATUSES, SUBJECTS, LEVELS, MINUTE_CHOICES, BANDS, TRIAL_ADMINS, CODE_PATTERN, INK_KEYS,
+  TEST_ROOT, TESTS, ANSWERS, SCANS, SCAN_JOBS, PAGE_URL, MAIL_PREFIX, LIMITS, STATUSES, SUBJECTS, LEVELS, MINUTE_CHOICES, BANDS, TRIAL_ADMINS, CODE_PATTERN, INK_KEYS,
   newTestCode, normalCode, showCode, newReportKey, testLink, reportLink, sha256,
   mathLevel, mathServable, mathItem, mathObjectives, cerLevel, cerServable, cerItem, scienceObjectiveList, CER_TOPIC_LEVELS,
   pickQuestions, poolSummary, fingerprint, studentQuestion, publicTest, cleanAnswer, hasWork,

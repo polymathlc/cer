@@ -4,6 +4,7 @@ const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
 const { onRequest } = require('firebase-functions/v2/https');
+const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const { createService, createHttp, hash } = require('./service');
@@ -138,3 +139,12 @@ exports.psleAdmin = onRequest(web, psle.psleAdmin);
 // Marking a whole test reads every answer's handwriting with Chung GPT, a few at a time.
 exports.diagnosticTest = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey, geminiKey] }), diagnosticTests.diagnosticTest);
 exports.diagnosticTestAdmin = onRequest(Object.assign({}, web, { timeoutSeconds: 300, memory: '1GiB', concurrency: 10, secrets: [openaiKey, geminiKey] }), diagnosticTests.diagnosticTestAdmin);
+// ☁️ /test scans read and marked in the cloud, one step per write of the job document,
+// so closing the browser stops nothing (diagnostic-test.js scanStep). retry: a step whose
+// run died is tried again once it is stale; a busy step throws so its event comes back.
+exports.diagnosticScanStep = onDocumentWritten({ document: 'trialSettings/diagnosticTests/scanJobs/{code}', region: 'us-central1', timeoutSeconds: 540,
+  memory: '1GiB', maxInstances: 4, retry: true, secrets: [openaiKey, geminiKey] }, async event => {
+  const job = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+  if (!job || job.state !== 'queued') return;
+  await diagnosticTests.scanStep(event.params.code, job.seq);
+});

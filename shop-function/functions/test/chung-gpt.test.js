@@ -147,6 +147,6 @@ test('the OpenAI request itself is unchanged', async () => {
 test('the deployed functions bind the backup key', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.js'), 'utf8');
   assert.match(src, /defineSecret\('GEMINI_API_KEY'\)/);
-  assert.equal((src.match(/secrets: \[openaiKey, geminiKey\]/g) || []).length, 4);
+  assert.equal((src.match(/secrets: \[openaiKey, geminiKey\]/g) || []).length, 5, 'four web services and the cloud scan step (diagnosticScanStep)');
   assert.ok(!/createChungGpt\(\{ apiKey: \(\) => openaiKey\.value\(\) \}\)/.test(src), 'every service gets the backup');
 });

@@ -101,6 +101,25 @@ function memoryStore() {
     async saveImage(path, bytes) { this.images.set(path, bytes); return 'data:image/jpeg;base64,' + bytes.toString('base64'); },
     async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
     async clearScans(code) { scans.delete(code); },
+    // ☁️ The cloud run, with the Firestore trigger played by onJob (index.js diagnosticScanStep).
+    jobs: new Map(), onJob: null,
+    async getScanJob(code) { const j = this.jobs.get(code); return j ? JSON.parse(JSON.stringify(j)) : null; },
+    async saveScanJob(code, job) { this.jobs.set(code, JSON.parse(JSON.stringify(job))); if (this.onJob && job.state === 'queued') this.onJob(code, job.seq); },
+    async claimScanJob(code, seq, at, staleMs) {
+      const d = this.jobs.get(code);
+      if (!d || d.seq !== seq) return null;
+      if (d.state === 'running' && at - (Number(d.atMs) || 0) <= staleMs) return { busy: true };
+      if (d.state !== 'queued' && d.state !== 'running') return null;
+      Object.assign(d, { state: 'running', atMs: at, tries: d.state === 'running' ? (Number(d.tries) || 0) + 1 : Number(d.tries) || 0 });
+      return JSON.parse(JSON.stringify(d));
+    },
+    async advanceScanJob(code, seq, next) {
+      const d = this.jobs.get(code);
+      if (!d || d.seq !== seq) return false;
+      this.jobs.set(code, JSON.parse(JSON.stringify(next)));
+      if (this.onJob && next.state === 'queued') this.onJob(code, next.seq);
+      return true;
+    },
     async getStudent(id) { const x = students.get(id); return x ? clone(Object.assign({ id }, x)) : null; },
     async updateStudent(id, data) {
       const x = students.get(id);
@@ -191,6 +210,9 @@ const store = memoryStore();
 let seq = 1;
 const service = D.createDiagnosticTestService({ store, http: createHttp(() => {}), hashIp: hash, ai, random: max => (seq = (seq * 48271) % 2147483647) % max,
   verifyIdToken: async token => { if (token === ADMIN_TOKEN) return { email: 'chungzhikai@gmail.com', email_verified: true }; throw new Error('bad'); } });
+// ☁️ The Firestore trigger (index.js diagnosticScanStep): each queued write of a scan job
+// runs the next step here in node, whether or not a browser page is still open.
+store.onJob = (code, jobSeq) => setTimeout(() => service.scanStep(code, jobSeq).catch(() => {}), 15);
 
 async function answerFunction(route) {
   const request = route.request();
@@ -249,7 +271,7 @@ async function newPage(viewport) {
   await page.route(FUNCTIONS + '**', answerFunction);
   await page.route('https://www.gstatic.com/**', route => route.fulfill({ contentType: 'text/javascript', body: route.request().url().includes('app-compat') ? FAKE_FIREBASE : '' }));
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/**', route => route.fulfill({ contentType: 'text/javascript', body: FAKE_QR }));
-  await page.addInitScript(() => { window.__polymathNoPrint = true; });
+  await page.addInitScript(() => { window.__polymathNoPrint = true; window.__polymathCloudEveryMs = 250; });
   await page.route(PICS + '**', route => { const p = PICTURES.find(x => route.request().url().endsWith(x.name)); return route.fulfill({ contentType: 'image/svg+xml', body: p ? p.svg : '' }); });
   await page.route('https://dl.dropboxusercontent.com/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="#056C76"/><text x="32" y="42" font-size="30" fill="#fff" text-anchor="middle" font-family="Arial">P</text></svg>' }));
   return page;
@@ -605,6 +627,9 @@ await check('📷 any scanned work: the cover gives the name and level, then mar
   await page.waitForSelector('#report', { timeout: 60000 });
   await page.waitForTimeout(1300);
   const t = [...store.tests.values()].find(x => x.mode === 'scan');
+  assert.equal(store.jobs.get(t.code).state, 'done', 'read and marked in the cloud');
+  // ✂️ The diagram is cut out of the page when the finished test opens.
+  for (let i = 0; i < 40 && store.images.size < 1; i++) await new Promise(r => setTimeout(r, 250));
   assert.equal(t.student.name, 'Ethan Koh', 'the name from the cover');
   assert.equal(t.level, 'P5', 'the level from the class');
   assert.equal(t.questions.length, 6);
@@ -736,6 +761,66 @@ async function sitDirect(code, rightEvery = 2) {
 }
 
 let master = null;
+await check('☁️ an interrupted upload keeps the saved pages, and the cloud finishes with the browser closed', async () => {
+  const maker = await browser.newPage({ viewport: { width: 620, height: 877 }, deviceScaleFactor: 1 });
+  const pages = [];
+  for (const body of ['<h1>Rosyth School</h1><p>Name: <i style="font:28px cursive">Ava Lim</i></p><p>Class: 5E2</p>', '<p>1. 3/4 of 20? <i>15</i></p><p>2. 25% of 40? <i>12</i></p>', '<p>3(a) Share 30 in 2:3. <i>12 and 18</i></p><p>4. Speed?</p>']) {
+    await maker.setContent('<html><body style="margin:0;padding:40px;font:18px Arial;background:#fff">' + body + '</body></html>');
+    pages.push(await maker.screenshot({ type: 'jpeg', quality: 80 }));
+  }
+  await maker.close();
+  const before = new Set(store.tests.keys());
+  let page = await newPage({ width: 1280, height: 900 });
+  // The line drops while the third page goes up.
+  await page.route(FUNCTIONS + '**', route => {
+    let body = null; try { body = JSON.parse(route.request().postData() || 'null'); } catch (e) { body = null; }
+    if (body && body.action === 'scanPage' && body.page === 3) return route.abort();
+    return route.fallback();
+  });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.waitForSelector('[data-tab="scan"]');
+  await page.click('[data-tab="scan"]');
+  await page.waitForSelector('#any-files', { state: 'attached' });
+  await page.setInputFiles('#any-files', pages.map((buffer, i) => ({ name: 'p' + (i + 1) + '.jpg', mimeType: 'image/jpeg', buffer })));
+  await page.waitForFunction(() => /were saved and stay saved/.test(document.querySelector('#any-status') ? document.querySelector('#any-status').textContent : ''), null, { timeout: 20000 });
+  const code = [...store.tests.keys()].find(k => !before.has(k));
+  assert.ok(code, 'the test was made before the first page went up');
+  assert.deepEqual(Object.keys(store.scans.get(code)).map(Number).sort(), [1, 2], 'the pages saved before the drop stay');
+  assert.equal(store.jobs.get(code), undefined, 'nothing to read until the teacher says');
+  assert.equal(await page.locator('#anyp-1 figcaption').innerText().then(x => /saved ✓/.test(x)), true);
+  await shot(page, '25a-upload-interrupted', false);
+  await page.context().close();
+
+  // Later, on another device: the card shows what is saved and offers to carry on.
+  page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#scan=' + code);
+  await page.waitForSelector('#g-in');
+  await page.click('#g-in');
+  await page.waitForSelector('#any-card');
+  assert.match(await page.textContent('#any-card'), /2 pages saved · 0 pages read · 0 questions found/);
+  assert.match(await page.textContent('#any-mark'), /Read and mark the saved pages/);
+  // The last page is added after the saved ones, then the browser is closed at once.
+  await page.setInputFiles('#any-more', [{ name: 'p3.jpg', mimeType: 'image/jpeg', buffer: pages[2] }]);
+  await page.waitForFunction(() => /carry on in the cloud/.test(document.body.textContent), null, { timeout: 20000 });
+  assert.deepEqual(Object.keys(store.scans.get(code)).map(Number).sort(), [1, 2, 3], 'page 3 went after the saved pages, nothing written over');
+  await shot(page, '25b-cloud-working', false);
+  await page.context().close();
+  for (let i = 0; i < 200 && !['done', 'failed'].includes((store.jobs.get(code) || {}).state); i++) await new Promise(r => setTimeout(r, 50));
+  assert.equal(store.jobs.get(code).state, 'done', 'finished with no browser open: ' + JSON.stringify(store.jobs.get(code)));
+  assert.equal(store.tests.get(code).status, 'done');
+  assert.equal(store.tests.get(code).student.name, 'Ava Lim');
+
+  // Opening it again shows the finished report.
+  page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#scan=' + code);
+  await page.waitForSelector('#g-in');
+  await page.click('#g-in');
+  await page.waitForSelector('#report');
+  assert.match(await page.textContent('#report'), /Ava Lim/);
+  await page.context().close();
+});
+
 await check('👥 the teacher makes a Master Class account and a test for the student', async () => {
   const page = await newPage({ width: 1240, height: 900 });
   await page.goto(BASE + '#admin');
