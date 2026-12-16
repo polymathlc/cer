@@ -4316,6 +4316,7 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
       it.state = 'made';
       // A Plus question that Astra could not read says which backup did: never "Astra" when it was not.
       it.fell = !!(it.plus && d.read && d.read.engine && d.read.engine !== 'openai');
+      it.fellTo = it.fell ? (d.read.engine === 'kimi' ? 'Kimi' : 'Gemini') : '';
       it.said = (it.plus ? (it.fell ? 'Made by Rapid add Plus, read by ' + (d.read.engine === 'kimi' ? 'Kimi' : 'Gemini') + ' (' + RAPID_PLUS_LABEL + ' was unavailable)' : 'Made by Rapid add Plus (' + RAPID_PLUS_LABEL + ')') : 'Made by Rapid add')
         + ', in /cer vetting. Bringing it into the test…';
       paintRapidDock();
@@ -4413,6 +4414,8 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
   });
 
   // ── ✨ Rapid add Plus and automatic e-questions (v1.9.0) ──
+  // Once in the test, a Plus question that a backup read still says so.
+  function inTestWords(it) { return 'In the test now, as the app makes it.' + (it.fellTo ? ' Plus was read by ' + it.fellTo + ' (' + RAPID_PLUS_LABEL + ' was unavailable).' : ''); }
   // Zhi Kai, 16 Dec 2026: "Please upgrade the /test Rapid Add e-question conversion to
   // Plus, including automatic conversion of mistakes after marking … Keep normal checking
   // and the existing Normal workflow usable."
@@ -4489,13 +4492,13 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
         const d = await adminCall('rebuildSync', { code });
         if (d.rebuilt && d.rebuilt.length) {
           toast('⚡ Rebuilt by Rapid add: ' + d.rebuilt.map(n => showCodeOf(code) + ' Q' + n).join(', ') + '.');
-          for (const n of d.rebuilt) { const it = rapidFrame.items.get(code + ':' + n); if (it) { it.state = 'in'; it.said = 'In the test now, as the app makes it.'; } }
+          for (const n of d.rebuilt) { const it = rapidFrame.items.get(code + ':' + n); if (it) { it.state = 'in'; it.said = inTestWords(it); } }
           paintRapidDock();
           rapidRefresh(code);
           if (onDone) try { onDone(code, d.rebuilt); } catch (e) { /* the page moved on */ }
         }
         // A question the app made is in already, even if this read saw it before (another tick).
-        (d.questions || []).forEach(q => { const it = rapidFrame.items.get(code + ':' + q.n); if (it && q.rebuilt && it.state === 'made') { it.state = 'in'; it.said = 'In the test now, as the app makes it.'; paintRapidDock(); } });
+        (d.questions || []).forEach(q => { const it = rapidFrame.items.get(code + ':' + q.n); if (it && q.rebuilt && it.state === 'made') { it.state = 'in'; it.said = inTestWords(it); paintRapidDock(); } });
         if (!d.pending || !d.pending.length) rapidWatch.codes.delete(code);
       } catch (e) { /* try again on the next tick */ }
     }
