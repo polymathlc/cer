@@ -197,8 +197,14 @@ test('every diagram enhance goes through generateCleanEnhancedImage', () => {
 test('_BW_ENHANCE_PROMPT is never called raw', () => {
   ok(src.indexOf('generateEnhancedImageDataUrl(_BW_ENHANCE_PROMPT') < 0,
     'a diagram enhance still calls the raw generator');
-  ok((src.match(/generateCleanEnhancedImage\(_BW_ENHANCE_PROMPT/g) || []).length === 3,
-    'expected the three _BW_ENHANCE_PROMPT sites to go through the door');
+  ok((src.match(/generateCleanEnhancedImage\(_BW_ENHANCE_PROMPT/g) || []).length === 2,
+    'expected the two plain _BW_ENHANCE_PROMPT sites to go through the door');
+  // The crop redraw picks its prompt first (the /test mistake prompt is the
+  // same prompt with one exception added), then goes through the same door.
+  ok(/const prompt = redraw && redraw\.forTest \? _bwRedrawPromptForTest\(opts\.wording\) : _BW_ENHANCE_PROMPT;/.test(src)
+    && /generateCleanEnhancedImage\(prompt, media, redraw && redraw\.image\)/.test(src)
+    && /return _BW_ENHANCE_PROMPT \+ ' ONE EXCEPTION/.test(src),
+    'the crop redraw no longer goes through the door with the B&W prompt');
 });
 
 test('the manual 🧻 tool is on the toolbar and exported to window', () => {

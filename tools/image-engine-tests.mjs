@@ -452,13 +452,13 @@ await run('request shape', async () => {
 {
   const lines = src.split('\n');
   const callers = (re, allow) => lines.map((l, i) => ({ l, i })).filter(x => re.test(x.l) && !/^\s*(\/\/|\*|\/\*)/.test(x.l) && !/`[^`]*geminiImageModels[^`]*`/.test(x.l) && !allow(x.l)).map(x => (x.i + 1) + ': ' + x.l.trim());
-  const rawGemini = callers(/generateImageDataUrlGemini\(/, l => /^async function generateImageDataUrlGemini/.test(l.trim()) || /return generateImageDataUrlGemini\(prompt, _imgRefsFrom\(opts\)\)/.test(l));
+  const rawGemini = callers(/generateImageDataUrlGemini\(/, l => /^async function generateImageDataUrlGemini/.test(l.trim()) || /return generateImageDataUrlGemini\(prompt, _imgRefsFrom\(opts\), opts\)/.test(l));
   ok('generateImageDataUrlGemini is reached ONLY from inside the door', rawGemini.length === 0, rawGemini.join('\n       '));
   const rawKey = callers(/openAiGenerateImageDataUrl\(/, l => /^async function openAiGenerateImageDataUrl/.test(l.trim()) || /return openAiGenerateImageDataUrl\(prompt, opts\)/.test(l));
   ok('openAiGenerateImageDataUrl is reached ONLY from inside the door', rawKey.length === 0, rawKey.join('\n       '));
   const rawServer = callers(/openAiImageServer\(/, l => /^async function openAiImageServer/.test(l.trim()) || /return openAiImageServer\(prompt, opts\)/.test(l));
   ok('openAiImageServer is reached ONLY from inside the door', rawServer.length === 0, rawServer.join('\n       '));
-  const models = callers(/geminiImageModels/, l => /^(let|const) geminiImageModels/.test(l.trim()) || /geminiImageModels = AI_IMAGE_MODELS\.map/.test(l) || /const imageAiReady = /.test(l) || /return geminiImageModels\.length \? \['imgGemini'\]|!geminiImageModels\.length\) throw|for \(let i = 0; i < geminiImageModels\.length; i\+\+\)|const model = geminiImageModels\[i\];/.test(l));
+  const models = callers(/geminiImageModels/, l => /^(let|const) geminiImageModels/.test(l.trim()) || /geminiImageModels = AI_IMAGE_MODELS\.map/.test(l) || /const imageAiReady = /.test(l) || /return geminiImageModels\.length \? \['imgGemini'\]|!geminiImageModels\.length\) throw|const tries = geminiImageModels\.map\(\(model, i\) => \(\{ model, id: AI_IMAGE_MODELS\[i\] \}\)\);/.test(l));
   ok('nothing reaches the Gemini image models except the raw route and the readiness check', models.length === 0, models.join('\n       '));
 
   const at = src.indexOf('async function _tcgGenOnce');
@@ -552,7 +552,14 @@ await run('badge', async () => {
   // The routes record the model where the picture is handed back.
   ok('the server route reads the model the server really used', /_imgRouteModel = \(typeof d\.model === 'string' && d\.model\) \? d\.model : model;/.test(src));
   ok('the browser-key route records the id it asks for', /_imgRouteModel = model; \/\/ the id this browser's key is about to ask for/.test(src));
-  ok('the raw Gemini route records the id that answered, by index', /_imgRouteModel = AI_IMAGE_MODELS\[i\]/.test(src));
+  ok('the raw Gemini route records the id that answered', /_imgRouteModel = tries\[i\]\.id/.test(src) && /_aiMeterImage\('imgGemini', tries\[i\]\.id/.test(src));
+  // 🩺 Nano Banana 3 is tried first ONLY when a picture asks for it; every other
+  // picture keeps the list as it was.
+  ok('Nano Banana 3 leads only for a picture that asks (bestGemini)', /if \(opts && opts\.bestGemini && geminiImageBest\) tries\.unshift\(\{ model: geminiImageBest, id: AI_IMAGE_BEST_MODEL \}\);/.test(src)
+    && /const AI_IMAGE_BEST_MODEL = "gemini-nano-banana-3";/.test(src) && !/AI_IMAGE_MODELS = \[[^\]]*nano-banana-3/.test(src));
+  ok('a picture may name the engine that leads, and the other stays behind it', /const first = AI_IMAGE_ENGINES\.includes\(o\.prefer\) && _imgRoutesFor\(o\.prefer\)\.length \? o\.prefer : aiImageEngineSetting\(\);/.test(src)
+    && /const engines = \[first\]\.concat\(AI_IMAGE_ENGINES\.filter\(e => e !== first\)\);/.test(src));
+  ok('the enhance door passes on only the steering, never other picture options', /const steer = imageOpts \? \{ prefer: imageOpts\.prefer, bestGemini: !!imageOpts\.bestGemini \} : \{\};/.test(src));
   ok('the door announces on the success branch only', (src.match(/imageAnnounce\(imageLastCall\);/g) || []).length === 1);
   ok('the box is its own toast type, held longer than an ordinary toast', /type === 'image' \? IMG_BADGE_MS : 3000/.test(src) && /case 'image':/.test(src));
   ok('…and painted a FIXED green, not --primary', /\.toast\.image \{ background: #15803d;/.test(html));

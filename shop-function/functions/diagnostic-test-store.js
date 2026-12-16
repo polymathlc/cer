@@ -11,6 +11,8 @@
 //   Storage diagnostic-tests/{CODE}/{id}-{at}.jpg          ✂️ a question's picture cut from a scan
 //   trialSettings/diagnosticTests/tests/{CODE}/scans/{p}   page p of the printed worksheet, as
 //                                                          scanned by the teacher (base64 JPEG)
+//   trialSettings/diagnosticTests/scanJobs/{CODE}          ☁️ the cloud run reading and marking a
+//                                                          scan (each write fires diagnosticScanStep)
 //
 // trialSettings/** is closed to every browser by the /trial rules, so none of this
 // needs a Firestore rule of its own.
@@ -30,7 +32,7 @@
 //   schedule_bookings/{code}.diagnosticTest   { code, at, pct } — which test filled it
 const { ShopError } = require('./service');
 const { MAIL_COLLECTION } = require('./receipt');
-const { TEST_ROOT, TESTS, ANSWERS, SCANS, STUDENTS } = require('./diagnostic-test');
+const { TEST_ROOT, TESTS, ANSWERS, SCANS, SCAN_JOBS, STUDENTS } = require('./diagnostic-test');
 
 const LIMIT_COLLECTION = 'shop_checkout_limits';
 const BOOKINGS = 'schedule_bookings';
@@ -46,6 +48,7 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
   const answers = code => tests().doc(code).collection(ANSWERS);
   const scans = code => tests().doc(code).collection(SCANS);
   const students = () => root().collection(STUDENTS);
+  const jobs = () => root().collection(SCAN_JOBS);
   const limits = () => db.collection(LIMIT_COLLECTION);
   const mail = () => db.collection(MAIL_COLLECTION);
   const countOf = snapshot => (snapshot.exists ? Number(snapshot.data().count) || 0 : 0);
@@ -183,6 +186,35 @@ function createDiagnosticTestStore(db, Timestamp, { uidForEmail = async () => nu
         if (d.status === 'marking' && at - markingAt < staleMs) return false;
         if (d.status !== 'started' && d.status !== 'marking') return false;
         transaction.update(ref, { status: 'marking', markingAt: timestamp(at), submittedAt: timestamp(at) });
+        return true;
+      });
+    },
+    // ☁️ The cloud run of a scan. Times are plain milliseconds (…Ms), never stamped.
+    async getScanJob(code) { const s = await jobs().doc(code).get(); return s.exists ? s.data() : null; },
+    async saveScanJob(code, job) { await jobs().doc(code).set(job); },
+    // The step `seq` is taken by one run only: queued → running. A running step that has
+    // said nothing for staleMs died and is taken again; a fresh one answers busy.
+    async claimScanJob(code, seq, at, staleMs) {
+      return db.runTransaction(async transaction => {
+        const ref = jobs().doc(code);
+        const s = await transaction.get(ref);
+        if (!s.exists) return null;
+        const d = s.data();
+        if (d.seq !== seq) return null;
+        if (d.state === 'running' && at - (Number(d.atMs) || 0) <= staleMs) return { busy: true };
+        if (d.state !== 'queued' && d.state !== 'running') return null;
+        const fields = { state: 'running', atMs: at, tries: d.state === 'running' ? (Number(d.tries) || 0) + 1 : Number(d.tries) || 0 };
+        transaction.update(ref, fields);
+        return Object.assign({}, d, fields);
+      });
+    },
+    // The next step, written only if no newer run replaced this one.
+    async advanceScanJob(code, seq, next) {
+      return db.runTransaction(async transaction => {
+        const ref = jobs().doc(code);
+        const s = await transaction.get(ref);
+        if (!s.exists || s.data().seq !== seq) return false;
+        transaction.set(ref, next);
         return true;
       });
     },

@@ -21,7 +21,7 @@
 (function () {
   'use strict';
 
-  const TEST_PAGE_VERSION = 'v1.8.0';
+  const TEST_PAGE_VERSION = 'v1.10.0';
   const PAGE_URL = 'https://polymathlc.com.sg/test/';
   const FUNCTIONS = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   const ENDPOINT = FUNCTIONS + 'diagnosticTest';
@@ -112,6 +112,7 @@
     'ai-limit': 'The marking AI has done its most for today. Please try again tomorrow.',
     'cancelled': 'This test was cancelled.',
     'nothing-read': 'No questions were found on the scanned pages yet.',
+    'no-pages': 'No pages are saved yet. Add the pages first.',
     'page-read-failed': 'Chung GPT could not read that page. Try a clearer photo.',
     'not-scan': 'That is not a scanned-work test.',
     'booking-not-found': 'That /diagnostic booking was not found.',
@@ -175,7 +176,11 @@
       } else if (b.t === 'image') {
         const key = imgIndex < 4 ? 'img' + imgIndex : '';
         imgIndex++;
-        parts.push('<div class="q-figure"><img class="q-img" src="' + esc(b.url) + '" alt="Picture for this question"' + (key ? ' data-ink="' + key + '"' : '') + ' loading="eager"></div>');
+        // 🎨 A cut picture with a redrawn copy (v1.10.0): Redrawn first, Original one press away.
+        if (b.redrawn) {
+          parts.push('<div class="q-figure pic-pair" data-show="redrawn"><img class="q-img" src="' + esc(b.redrawn) + '" data-redrawn="' + esc(b.redrawn) + '" data-original="' + esc(b.url) + '" alt="Picture for this question (redrawn)"' + (key ? ' data-ink="' + key + '"' : '') + ' loading="eager">'
+            + '<div class="pic-tabs no-print" role="group" aria-label="Which picture"><button type="button" class="pic-tab on" data-pic="redrawn" aria-pressed="true">✏️ Redrawn</button><button type="button" class="pic-tab" data-pic="original" aria-pressed="false">📷 Original</button></div></div>');
+        } else parts.push('<div class="q-figure"><img class="q-img" src="' + esc(b.url) + '" alt="Picture for this question"' + (key ? ' data-ink="' + key + '"' : '') + ' loading="eager"></div>');
       } else if (b.t === 'table') {
         parts.push('<table class="q-table">' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>');
       } else if (b.t === 'answer') {
@@ -985,7 +990,7 @@
       + (t.status === 'started' ? '<p class="small" style="margin-top:10px">⏳ In progress: ' + saved + ' of ' + t.count + ' answered so far. <button class="btn small ghost" id="mark-now">Hand in &amp; mark now</button></p>' : '')
       + '</div>';
     const totalMarks = rep.questions.reduce((s, q) => s + (Number(q.marks) || 0), 0);
-    const scanCard = t.mode === 'scan' ? (t.status !== 'done' ? scanAnyCardHtml(t) : '')
+    const scanCard = t.mode === 'scan' ? (t.status !== 'done' ? scanAnyCardHtml(t, data) : '')
       : t.status !== 'cancelled' && (t.status !== 'done' || t.mode === 'paper') ? scanCardHtml(t) : '';
     if (t.status === 'done') {
       top += adminReportTools(t, scanned);
@@ -997,10 +1002,14 @@
           $('mail-to').focus({ preventScroll: true });
         });
         $('scan-mistakes').addEventListener('click', () => {
+          // 📕 Linked to a student: every mistake they have, to practise online.
+          if (t.studentId) { openMistakeBankAdmin(t.studentId); return; }
           $('scan-bank').scrollIntoView({ block: 'center' });
           $('scan-bank').focus({ preventScroll: true });
         });
         $('bank-create')?.addEventListener('click', e => createScanStudent(t, e.currentTarget));
+        $('bank-open')?.addEventListener('click', () => openMistakeBankAdmin(t.studentId));
+        repairPictures(data);
         $('bank-link')?.addEventListener('click', () => copy(PAGE_URL + '?s=' + encodeURIComponent(t.studentId) + '&practice=1', 'Practice link copied. The student signs in with their PIN.'));
         $('scan-print').addEventListener('click', () => rep.student.name.trim() ? window.print() : openStudentEditor(t));
         $('scan-add-name')?.addEventListener('click', () => openStudentEditor(t));
@@ -1053,6 +1062,12 @@
     const pp = $('print-paper');
     if (pp) pp.addEventListener('click', () => openPrintDialog(t, rep));
     if ($('scan-card') && t.mode !== 'scan') wireScanCard(t);
+    // ☁️ Still reading or marking in the cloud: watch it here. Just finished in the cloud
+    // (nobody was here to see it): send the mistakes on to Rapid add now.
+    const cloud = data.cloud;
+    if (cloud && (cloud.state === 'queued' || cloud.state === 'running')) watchCloud(t.code, cloud);
+    else if (cloudWatch && cloudWatch.code !== t.code) stopCloudWatch();
+    if (cloud && cloud.state === 'done' && t.status === 'done' && t.mode === 'scan') autoRapidMistakes(data);
     const cr = $('copy-report');
     if (cr) cr.addEventListener('click', () => copy(t.reportLink, 'Parent\'s report link copied.'));
     window.scrollTo({ top: 0 });
@@ -1127,7 +1142,7 @@
       + (!t.practice && missed.length ? '<p class="small">Incorrect, partial and blank answers · '
         + missed.map(q => esc(q.label || 'Q' + q.n)).join(', ') + '</p>' : '')
       + studentLinkHtml(t)
-      + (t.studentId ? '<button class="btn small" id="bank-link">Copy practice link</button>'
+      + (t.studentId ? '<button class="btn primary small" id="bank-open">📕 Open the mistake bank</button> <button class="btn small" id="bank-link">Copy practice link</button>'
         : '<button class="btn small" id="bank-create">Create student login and link scan</button>')
       + '</section></div>';
   }
@@ -1149,6 +1164,7 @@
       studentRows = null;
       const linked = await adminCall('studentLink', { code: t.code, id: made.student.id });
       if (state.adminTest?.test.code === t.code && button.isConnected) openAdminTest(linked);
+      autoRapidMistakes(linked);
     } catch (error) {
       button.disabled = false;
       if (made && button.isConnected) {
@@ -1173,6 +1189,7 @@
       + '<label class="check"><input type="checkbox" id="note-show"' + (t.showReport ? ' checked' : '') + '><span>The student sees the report on their screen</span></label><button class="btn" id="note-go">Save note</button></section>'
       + (state.adminTest && state.adminTest.report && state.adminTest.report.questions.some(q => q.src === 'scan' && !q.rebuilt && q.crop)
         ? '<section class="card"><h2>Optional bank export</h2><p class="small muted">Students can practise linked mistakes directly. To edit a separate copy, Rapid add in ' + (t.subject === 'math' ? '/math' : '/cer') + ' rebuilds each one exactly as the app makes questions (picture, options, answer), into its vetting list. The marks and the scan stay.</p>'
+          + (t.subject === 'math' ? '' : rapidModeHtml('report'))
           + '<button class="btn primary" id="rapid-all">⚡ Rebuild ' + plural(state.adminTest.report.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop).length, 'question') + ' with Rapid add</button></section>' : '')
       + '<section class="card"><h2>⚙️ More</h2><div class="row"><button class="btn ghost small" id="remark-all">↻ Mark again what is not marked</button>'
       + '<button class="btn ghost small" id="reopen">↩ Let the student carry on</button><button class="btn danger small" id="delete">🗑 Delete test</button></div></section>'
@@ -1529,7 +1546,7 @@
     const boxes = q.view.boxes || [];
     for (const b of q.view.blocks || []) {
       if (b.t === 'text') parts.push('<p class="pq-text">' + (b.part ? '<b class="pq-part">(' + esc(String(b.part).replace(/[()]/g, '')) + ')</b> ' : '') + esc(b.text) + '</p>');
-      else if (b.t === 'image') { imgIndex++; parts.push('<div class="pq-fig"><img src="' + esc(b.url) + '" alt=""></div>'); }
+      else if (b.t === 'image') { imgIndex++; parts.push('<div class="pq-fig"><img src="' + esc(b.redrawn || b.url) + '" alt=""></div>'); }
       else if (b.t === 'table') parts.push('<table class="pq-table">' + b.rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>');
       else if (b.t === 'answer') {
         const box = boxes[usedBoxes++];
@@ -1799,10 +1816,30 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('image')); i.src = url; });
-      return canvasJpeg(fitCanvas(img, img.naturalWidth, img.naturalHeight));
+      return canvasJpeg(straighten(fitCanvas(img, img.naturalWidth, img.naturalHeight)));
     } finally { URL.revokeObjectURL(url); }
   }
-  async function pdfFileToJpegs(file, progress) {
+  // 📐 A slanted photo flattened and levelled before it is saved (page-fix.js): the table
+  // round the sheet cut away, the perspective taken out, the lines of print made level.
+  const pageFixLog = [];
+  function straighten(canvas) {
+    const F = window.PolymathPageFix;
+    if (!F || window.__polymathPageFixOff) return canvas;
+    try {
+      const r = F.fixCanvas(canvas, { maxSide: SCAN_MAX_SIDE });
+      pageFixLog.push({ flattened: r.flattened, turned: r.turned, w: r.canvas.width, h: r.canvas.height });
+      window.__polymathPageFix = pageFixLog;
+      return r.canvas;
+    } catch (e) { return canvas; }
+  }
+  async function pdfPageCount(file) {
+    const lib = await loadPdfJs();
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    return Math.min(60, pdf.numPages);
+  }
+  // onPage: each page is handed over as soon as it is drawn (and not kept), so it can be
+  // saved before the next one is made: an interrupted upload keeps what was saved.
+  async function pdfFileToJpegs(file, progress, onPage = null) {
     const lib = await loadPdfJs();
     const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const out = [];
@@ -1816,10 +1853,98 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport }).promise;
-      out.push(canvasJpeg(c));
+      const fixed = straighten(c);
+      if (onPage) await onPage(canvasJpeg(fixed)); else out.push(canvasJpeg(fixed));
     }
     return out;
   }
+  // ☁️ Every picture (and every page of a PDF) made and handed to onPage one at a time.
+  async function eachPage(list, status, onPage) {
+    for (const [i, file] of list.entries()) {
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) await pdfFileToJpegs(file, s => status(s), onPage);
+      else { status('Preparing photo ' + (i + 1) + ' of ' + list.length + '…'); await onPage(await imageFileToJpeg(file)); }
+    }
+  }
+  async function countPages(list) {
+    let n = 0;
+    for (const file of list) n += file.type === 'application/pdf' || /\.pdf$/i.test(file.name) ? await pdfPageCount(file) : 1;
+    return n;
+  }
+  // One page saved on the server, tried again twice if the line drops (not if refused).
+  async function savePage(code, page, jpeg) {
+    for (let tries = 0; ; tries++) {
+      try { return await adminCall('scanPage', { code, page, image: jpeg.replace(/^data:image\/jpeg;base64,/, '') }); }
+      catch (error) {
+        if (tries >= 2 || (error.status && error.status < 500 && error.status !== 429)) throw error;
+        await new Promise(r => setTimeout(r, 1500 * (tries + 1)));
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // ☁️ Reading and marking in the cloud (v1.10.0)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 16 Dec 2026: "prioritize uploading and saving the worksheet first, then ensure
+  // the remaining processing can run in the cloud so it continues if the browser closes".
+  // The pages go up one by one; then scanCloud starts a job on the server that reads every
+  // saved page, marks and writes the analysis, one step at a time (diagnosticScanStep).
+  // This page only watches it: close it, and the job carries on; open the test again, and
+  // the watch picks up where it is.
+  let cloudWatch = null;
+  let cloudEveryMs = window.__polymathCloudEveryMs || 4000;
+  function cloudPct(c) {
+    if (!c) return 0;
+    if (c.step === 'read') return 20 + 25 * ((c.pagesRead || 0) / Math.max(1, c.pagesToRead || 1));
+    if (c.step === 'cover') return 22;
+    if (c.step === 'mark') return 47 + 43 * ((c.marked || 0) / Math.max(1, c.total || 1));
+    return 93;
+  }
+  function cloudLine(c) {
+    if (!c) return '';
+    if (c.state === 'failed') return '⚠️ The cloud stopped: ' + (c.error ? errorText({ code: c.error }) : 'it could not finish') + ' Press ✨ to try again.';
+    if (c.state === 'done') return '';
+    return '☁️ ' + (c.said || 'Working in the cloud…') + ' You can close this page: reading and marking carry on in the cloud.';
+  }
+  function showCloud(c) {
+    const text = cloudLine(c), pct = cloudPct(c);
+    anyStatus(text, pct);
+    scanStatus(text, pct);
+    const line = $('cloud-line');
+    if (line) { line.textContent = text; line.classList.toggle('hidden', !text); }
+    if (c && c.step && document.querySelector('.any-steps')) anyStep(c.step === 'mark' ? 3 : c.step === 'finish' ? 4 : 2);
+  }
+  function stopCloudWatch() { if (cloudWatch) { clearTimeout(cloudWatch.timer); cloudWatch = null; } }
+  function watchCloud(code, first) {
+    if (cloudWatch && cloudWatch.code === code) return;
+    stopCloudWatch();
+    const me = cloudWatch = { code, timer: 0 };
+    const here = () => cloudWatch === me && (!state.adminTest || state.adminTest.test.code === code || document.querySelector('#any-form'));
+    const tick = async () => {
+      if (!here()) return;
+      let job = null;
+      try { job = await adminCall('scanJob', { code }); } catch (error) { if (here()) me.timer = setTimeout(tick, cloudEveryMs * 2); return; }
+      if (!here()) return;
+      const c = job.cloud;
+      if (c && (c.state === 'queued' || c.state === 'running')) { showCloud(c); me.timer = setTimeout(tick, cloudEveryMs); return; }
+      stopCloudWatch();
+      const data = await adminCall('get', { code }).catch(() => null);
+      if (!data) return;
+      openAdminTest(data);
+      if (c && c.state === 'failed') { toast(cloudLine(c), true); return; }
+      const pending = data.report.numbers.pending.length;
+      const paper = data.test.mode === 'paper';
+      toast(pending ? 'Marked. ' + plural(pending, 'question') + ' could not be read: mark ' + (pending === 1 ? 'it' : 'them') + ' by hand below.'
+        : paper ? 'Marked from the scan. The report is ready.' : 'Marked and analysed. The report is ready.', !!pending);
+    };
+    if (first) showCloud(first);
+    me.timer = setTimeout(tick, first ? cloudEveryMs : 0);
+  }
+  async function startCloud(code) {
+    const job = await adminCall('scanCloud', { code });
+    watchCloud(code, job.cloud);
+    return job;
+  }
+  window.__polymathCloud = { watchCloud, stopCloudWatch, setEvery: ms => { cloudEveryMs = ms; } };
   function scanCardHtml(t) {
     const p = t.paper;
     if (!p) {
@@ -1837,6 +1962,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + (missing.length && scans.length ? ' <span style="color:var(--mid)">Still to scan: ' + missing.join(', ') + '.</span>' : '') + '</p>'
       + (!p.upToDate ? '<p class="small" style="color:var(--bad)">The questions changed after this was printed. Print the worksheet again before scanning.</p>' : '')
       + (marked ? '<p class="small" style="color:var(--good)">✓ Marked from the scan ' + esc(fmtMoment(p.markedAtMs)) + '.</p>' : '')
+      + (() => { const c = state.adminTest && state.adminTest.test.code === t.code ? state.adminTest.cloud : null; const line = cloudLine(c); return '<p class="small' + (line ? '' : ' hidden') + '" id="cloud-line" aria-live="polite">' + esc(line) + '</p>'; })()
       + '<div class="row" style="margin-top:10px">'
       + '<label class="btn primary small"' + (!p.upToDate ? ' style="pointer-events:none;opacity:.5"' : '') + '>📄 Choose the scan (PDF or photos)<input type="file" id="scan-files" accept="application/pdf,image/*" multiple hidden></label>'
       + '<button class="btn small" type="button" id="scan-tray"' + (!p.upToDate ? ' disabled' : '') + '>📸 Photos: camera or gallery</button>'
@@ -1875,40 +2001,46 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const auto = $('scan-auto') ? $('scan-auto').checked : true;
     const buttons = document.querySelectorAll('#scan-card .btn');
     buttons.forEach(b => { b.disabled = true; });
+    let saved = 0;
     try {
       // Every file → JPEG pages, in the order chosen (a PDF gives all its pages).
       const sorted = list.slice().sort((a, b) => (a.lastModified - b.lastModified) || a.name.localeCompare(b.name, undefined, { numeric: true }));
       const ordered = list.length > 1 && list.every(f => /^image\//.test(f.type)) ? sorted : list;
-      const images = [];
-      for (const [i, file] of ordered.entries()) {
-        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) images.push(...await pdfFileToJpegs(file, s => scanStatus(s, 5)));
-        else { scanStatus('Preparing photo ' + (i + 1) + ' of ' + ordered.length + '…', 5); images.push(await imageFileToJpeg(file)); }
-      }
-      if (!images.length) throw new Error('no pages');
+      scanStatus('Counting the pages…', 3);
+      const count = await countPages(ordered);
+      if (!count) throw new Error('no pages');
       const pageCount = p.pages.length;
       let first = 1;
-      if (images.length === pageCount) first = 1;
-      else if (p.cover && images.length === pageCount - 1) first = 2;
+      if (count === pageCount) first = 1;
+      else if (p.cover && count === pageCount - 1) first = 2;
       else {
-        const answer = prompt('The worksheet has ' + pageCount + ' pages' + (p.cover ? ' (page 1 is the cover)' : '') + ' and you chose ' + images.length + '. Which page number is the first one you chose?', p.cover ? '2' : '1');
-        if (answer === null) { scanStatus('Nothing was uploaded.', 0); return; }
+        const answer = prompt('The worksheet has ' + pageCount + ' pages' + (p.cover ? ' (page 1 is the cover)' : '') + ' and you chose ' + count + '. Which page number is the first one you chose?', p.cover ? '2' : '1');
+        if (answer === null) { scanStatus('Nothing was uploaded.', 0); buttons.forEach(b => { b.disabled = false; }); return; }
         first = Math.max(1, Math.min(pageCount, Math.floor(Number(answer)) || 1));
       }
-      if (first + images.length - 1 > pageCount) throw Object.assign(new Error('pages'), { code: 'too-many-pages' });
+      if (first + count - 1 > pageCount) throw Object.assign(new Error('pages'), { code: 'too-many-pages' });
       const thumbs = $('scan-thumbs');
-      if (thumbs) thumbs.innerHTML = images.map((src, i) => '<figure><img src="' + src + '" alt="Scanned page ' + (first + i) + '"><figcaption>Page ' + (first + i) + '</figcaption></figure>').join('');
-      for (let i = 0; i < images.length; i++) {
-        scanStatus('Uploading page ' + (first + i) + ' (' + (i + 1) + ' of ' + images.length + ')…', 10 + 40 * (i / images.length));
-        const data = await adminCall('scanPage', { code: t.code, page: first + i, image: images[i].replace(/^data:image\/jpeg;base64,/, '') });
+      if (thumbs) thumbs.innerHTML = '';
+      // ☁️ Each page is made and saved before the next one: what is saved stays saved.
+      await eachPage(ordered, s => scanStatus(s, 5 + 40 * (saved / count)), async jpeg => {
+        const n = first + saved;
+        if (thumbs) thumbs.insertAdjacentHTML('beforeend', '<figure id="scanp-' + n + '"><img src="' + jpeg + '" alt="Scanned page ' + n + '"><figcaption>Page ' + n + '<br><span class="small muted">saving…</span></figcaption></figure>');
+        scanStatus('Saving page ' + n + ' (' + (saved + 1) + ' of ' + count + ')…', 5 + 40 * (saved / count));
+        const data = await savePage(t.code, n, jpeg);
         p.scans = data.scans;
-      }
-      scanStatus('All ' + plural(images.length, 'page') + ' are up.', 50);
-      if (auto) await markFromScan(t, { from: 50 });
-      else { openAdminTest(await adminCall('get', { code: t.code })); toast('Scan uploaded. Press ✨ Mark from the scan when ready.'); }
+        saved++;
+        const f = $('scanp-' + n);
+        if (f) f.querySelector('figcaption').innerHTML = 'Page ' + n + '<br><span class="small" style="color:var(--good)">saved ✓</span>';
+      });
+      scanStatus('All ' + plural(saved, 'page') + ' are saved.', 45);
+      if (auto) await startCloud(t.code);
+      else { openAdminTest(await adminCall('get', { code: t.code })); toast('Scan saved. Press ✨ Mark from the scan when ready.'); }
     } catch (error) {
-      scanStatus(error.code === 'too-many-pages' ? 'There are more pictures than pages on the worksheet. Check the page number of the first one.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead, or try again.' : errorText(error), 0);
-      toast(error.code ? errorText(error) : 'The scan could not be read.', true);
+      const kept = saved ? ' ' + plural(saved, 'page') + ' were saved and stay saved: add the rest, or press ✨ Mark from the scan.' : '';
+      scanStatus((error.code === 'too-many-pages' ? 'There are more pictures than pages on the worksheet. Check the page number of the first one.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead, or try again.' : errorText(error)) + kept, 0);
+      toast((error.code ? errorText(error) : 'The scan could not be read.') + kept, true);
       buttons.forEach(b => { b.disabled = false; });
+      if (saved) { try { const d = await adminCall('get', { code: t.code }); setTimeout(() => openAdminTest(d), 2500); } catch (e) { /* stay */ } }
     }
   }
   async function markFromScan(t, { from = 0, only = null } = {}) {
@@ -1917,6 +2049,12 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const ns = only || Array.from({ length: count }, (_, i) => i + 1);
     const batch = t.scanBatch || 6;
     document.querySelectorAll('#scan-card .btn, #remark-all').forEach(b => { b.disabled = true; });
+    if (!only) {
+      // ☁️ The whole worksheet: marked in the cloud, so closing the page stops nothing.
+      try { scanStatus('Starting in the cloud…', from + 2); await startCloud(t.code); }
+      catch (error) { scanStatus(errorText(error), 0); toast(errorText(error), true); document.querySelectorAll('#scan-card .btn, #remark-all').forEach(b => { b.disabled = false; }); }
+      return;
+    }
     try {
       // The cover first: the name written on it, when the worksheet was printed without one.
       if (!only && t.paper && t.paper.cover && (t.paper.scans || []).includes(1)) {
@@ -2035,6 +2173,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<section class="card" id="any-form"><h2>📷 Scan any work</h2>'
       + '<p class="small muted" style="margin-bottom:var(--space-md)">A school paper, a worksheet, an exercise book: Maths or Science, P1 to P6. Scan the cover too. '
       + 'Rapid Add Plus reads the questions and diagrams. Choose a student to save incorrect, partial and blank answers to their mistake bank automatically. You can also link the scan after marking.</p>'
+      + '<label class="check" style="margin-bottom:var(--space-md)"><input type="checkbox" id="any-auto"' + (rapidAutoOn() ? ' checked' : '') + '><span>Make e-questions after marking: Science mistakes go to Rapid add by themselves, in the /cer format</span></label>'
       + '<div class="field"><span style="display:block;font-weight:700;font-size:14px;margin-bottom:6px">Subject</span><div class="seg" id="any-subject">'
       + [['auto', '✨ Read from the scan'], ['math', '➗ Maths'], ['science', '🔬 Science']].map(([v, l]) => '<button type="button" data-v="' + v + '" class="' + (scanForm.subject === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>'
       + ((A.students || []).length ? '<label class="field" style="margin-top:var(--space-md)"><span>Student mistake bank (optional)</span><select id="any-student">' + studentOptions(scanForm.studentId, { none: 'Link after scanning' }) + '</select></label>' : '')
@@ -2052,6 +2191,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<li data-step="4"><b>Analyse</b><span>Topic and learning objective tables, where the marks went, the patterns and a study plan.</span></li></ol>'
       + '<div id="any-pages" class="any-pages"></div><div id="any-progress" class="hidden"><div class="bar"><i id="any-bar" style="width:0%"></i></div><p class="small" id="any-status" aria-live="polite" style="margin-top:6px"></p></div></section></div>';
     const read = () => { scanForm.name = $('any-name').value.trim(); scanForm.level = $('any-level').value; scanForm.parentEmail = $('any-email').value.trim(); scanForm.bookingCode = $('any-booking').value; };
+    const autoBox = $('any-auto');
+    if (autoBox) autoBox.addEventListener('change', () => { setRapidAuto(autoBox.checked); toast(autoBox.checked ? '✨ Science mistakes become e-questions after marking.' : 'Mistakes stay in the mistake bank only. ⚡ Rebuild still makes e-questions.'); });
     document.querySelectorAll('#any-subject [data-v]').forEach(b => b.addEventListener('click', () => {
       scanForm.subject = b.getAttribute('data-v');
       document.querySelectorAll('#any-subject [data-v]').forEach(x => x.classList.toggle('on', x === b));
@@ -2106,98 +2247,78 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     return images;
   }
   async function runScanAny(list, existing) {
-    document.querySelectorAll('#any-form .btn, #any-form input, #any-form select').forEach(el => { el.disabled = true; });
-    let t = existing || null;
+    document.querySelectorAll('#any-form .btn, #any-form input, #any-form select, #any-card .btn').forEach(el => { el.disabled = true; });
+    let t = existing || null, saved = 0;
     try {
       anyStep(1);
-      const images = await filesToPages(list, s => anyStatus(s, 4));
-      if (!images.length) throw new Error('no pages');
-      if (!t) {
-        const made = await adminCall('scanNew', { subject: scanForm.subject, name: scanForm.name, level: scanForm.level, parentEmail: scanForm.parentEmail, bookingCode: scanForm.bookingCode, studentId: scanForm.studentId });
-        t = made.test;
-        scanForm.studentId = ''; studentRows = null;
-        state.admin.tests.unshift(made.test);
-      }
-      const start = existing ? (existing.pagesRead || 0) + 1 : 1;
+      // ☁️ Saved first, one page at a time: the test is made before the first page goes up,
+      // and each page is saved before the next is prepared. Closing the page, or a dropped
+      // line, keeps every page already saved (Zhi Kai, 16 Dec 2026).
+      const start = existing ? nextScanPage(existing) : 1;
       const pagesBox = $('any-pages');
-      if (pagesBox) pagesBox.innerHTML = images.map((src, i) => '<figure id="anyp-' + (start + i) + '"><img src="' + src + '" alt="Page ' + (start + i) + '"><figcaption>Page ' + (start + i) + '<br><span class="small muted">waiting</span></figcaption></figure>').join('');
+      if (pagesBox) pagesBox.innerHTML = '';
       const caption = (p, html) => { const f = $('anyp-' + p); if (f) f.querySelector('figcaption').innerHTML = 'Page ' + p + '<br>' + html; };
-      for (let i = 0; i < images.length; i++) {
-        anyStatus('Uploading page ' + (i + 1) + ' of ' + images.length + '…', 5 + 15 * (i / images.length));
-        await adminCall('scanPage', { code: t.code, page: start + i, image: images[i].replace(/^data:image\/jpeg;base64,/, '') });
-        caption(start + i, '<span class="small muted">uploaded</span>');
-      }
-      anyStep(2);
-      let info = null;
-      const boxesByPage = new Map();
-      for (let i = 0; i < images.length; i++) {
-        const p = start + i;
-        anyStatus('Rapid Add Plus is reading page ' + (i + 1) + ' of ' + images.length + '…', 20 + 25 * (i / images.length));
-        caption(p, '<span class="small">reading…</span>');
-        try {
-          info = await adminCall('scanRead', { code: t.code, page: p }, { timeoutMs: 180000 });
-          if (info.boxes) boxesByPage.set(p, info.boxes);
-          const r = info.reading;
-          caption(p, r.kind === 'cover' ? '<span class="small">📘 cover' + (r.student.name ? ': ' + esc(r.student.name) : '') + '</span>'
-            : '<span class="small">' + plural(r.questions, 'question') + (r.student.name && r.kind === 'both' ? ' · ' + esc(r.student.name) : '') + '</span>');
-        } catch (error) { caption(p, '<span class="small" style="color:var(--bad)">not read</span>'); if (error.code === 'ai-limit' || error.code === 'ai-unavailable') throw error; }
-      }
-      if (!info || !info.test.count) throw Object.assign(new Error('nothing'), { code: 'nothing-read' });
-      // ✂️ Every diagram cut out of its page, before marking (the marker sees it too).
-      const cut = await cropPages(t.code, boxesByPage, page => images[page - start] || '', (text, f) => anyStatus(text, 44 + 2 * f));
-      if (cut) toast('✂️ ' + plural(cut, 'picture') + ' cut out of the pages.');
-      const who = info.test;
-      anyStatus('Found ' + plural(who.count, 'question') + (who.student.name ? ' for ' + who.student.name : '') + ' · ' + (who.level || 'level not found') + ' ' + (who.subject === 'math' ? 'Maths' : 'Science') + '.', 46);
-      toast((who.student.name ? who.student.name : 'The student') + ' · ' + (who.level || '?') + ' ' + (who.subject === 'math' ? 'Maths' : 'Science') + ': ' + plural(who.count, 'question') + ' found.');
-      anyStep(3);
-      const batch = 6;
-      for (let i = 0; i < who.count; i += batch) {
-        const ns = Array.from({ length: Math.min(batch, who.count - i) }, (_, k) => i + k + 1);
-        anyStatus('Working out and marking question' + (ns.length > 1 ? 's ' + ns[0] + '–' + ns[ns.length - 1] : ' ' + ns[0]) + ' of ' + who.count + '…', 47 + 43 * (i / who.count));
-        await adminCall('scanMark', { code: t.code, ns }, { timeoutMs: 240000 });
-      }
-      anyStep(4);
-      anyStatus('Writing the analysis…', 93);
-      const data = await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 });
-      anyStep(4, 'done');
+      await eachPage(list, s => anyStatus(s, 4 + 14 * Math.min(1, saved / Math.max(1, list.length))), async jpeg => {
+        if (!t) {
+          anyStatus('Making the test…', 3);
+          const made = await adminCall('scanNew', { subject: scanForm.subject, name: scanForm.name, level: scanForm.level, parentEmail: scanForm.parentEmail, bookingCode: scanForm.bookingCode, studentId: scanForm.studentId });
+          t = made.test;
+          scanForm.studentId = ''; studentRows = null;
+          state.admin.tests.unshift(made.test);
+        }
+        const p = start + saved;
+        if (pagesBox) pagesBox.insertAdjacentHTML('beforeend', '<figure id="anyp-' + p + '"><img src="' + jpeg + '" alt="Page ' + p + '"><figcaption>Page ' + p + '<br><span class="small muted">saving…</span></figcaption></figure>');
+        anyStatus('Saving page ' + (saved + 1) + '…', 5 + 14 * Math.min(1, saved / Math.max(1, list.length)));
+        await savePage(t.code, p, jpeg);
+        saved++;
+        caption(p, '<span class="small" style="color:var(--good)">saved ✓</span>');
+      });
+      if (!saved) throw new Error('no pages');
       scanForm.name = ''; scanForm.parentEmail = ''; scanForm.bookingCode = '';
-      openAdminTest(data);
-      const pending = data.report.numbers.pending.length;
-      toast(pending ? 'Marked. ' + plural(pending, 'question') + ' could not be read: mark ' + (pending === 1 ? 'it' : 'them') + ' by hand below.' : 'Marked and analysed. The report is ready.', !!pending);
+      anyStep(2);
+      anyStatus('All ' + plural(saved, 'page') + ' saved. Starting in the cloud…', 20);
+      await startCloud(t.code);
+      toast('☁️ ' + plural(saved, 'page') + ' saved. Reading and marking carry on in the cloud, even if you close this page.');
     } catch (error) {
-      anyStatus(error.code === 'nothing-read' ? 'No questions were found on those pages. Try clearer photos, one page per photo.' : error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead.' : errorText(error), 0);
-      toast(error.code ? errorText(error) : 'The scan could not be read.', true);
-      document.querySelectorAll('#any-form .btn, #any-form input, #any-form select').forEach(el => { el.disabled = false; });
-      if (t && !existing) { try { const d = await adminCall('get', { code: t.code }); if (d.test.count) setTimeout(() => openAdminTest(d), 2500); } catch (e) { /* stay */ } }
+      const kept = saved ? ' ' + plural(saved, 'page') + ' were saved and stay saved: add the rest, or read and mark the saved pages.' : '';
+      anyStatus((error.code === 'pdf-reader' ? 'The PDF reader did not load. Try photos instead.' : errorText(error)) + kept, 0);
+      toast((error.code ? errorText(error) : 'The scan could not be saved.') + kept, true);
+      document.querySelectorAll('#any-form .btn, #any-form input, #any-form select, #any-card .btn').forEach(el => { el.disabled = false; });
+      if (t && saved) { try { const d = await adminCall('get', { code: t.code }); setTimeout(() => openAdminTest(d), 2500); } catch (e) { /* stay */ } }
     }
   }
+  // The next page number: after every page already saved (read or not), so adding more
+  // never writes over a saved page that has not been read yet.
+  function nextScanPage(t) {
+    const saved = (state.adminTest && state.adminTest.test.code === t.code && state.adminTest.scansSaved) || [];
+    return Math.max(saved.length ? Math.max(...saved) : 0, t.pagesRead || 0) + 1;
+  }
   // A scanned-work test that has not been marked yet: carry on.
-  function scanAnyCardHtml(t) {
+  function scanAnyCardHtml(t, data) {
+    const saved = (data && data.scansSaved) || [];
+    const c = data && data.cloud;
+    const busy = c && (c.state === 'queued' || c.state === 'running');
+    const unread = saved.length > (t.pagesRead || 0);
+    const line = cloudLine(c);
     return '<section class="card no-print" id="any-card"><h2>📷 Scanned work</h2>'
-      + '<p class="small">' + plural(t.pagesRead || 0, 'page') + ' read · ' + plural(t.count, 'question') + ' found' + (t.school ? ' · ' + esc(t.school) : '') + (t.className ? ' · ' + esc(t.className) : '') + '.</p>'
+      + '<p class="small">' + plural(saved.length, 'page') + ' saved · ' + plural(t.pagesRead || 0, 'page') + ' read · ' + plural(t.count, 'question') + ' found' + (t.school ? ' · ' + esc(t.school) : '') + (t.className ? ' · ' + esc(t.className) : '') + '.</p>'
+      + (c && c.failedPages && c.failedPages.length ? '<p class="small" style="color:var(--bad)">Not read: page' + (c.failedPages.length > 1 ? 's ' : ' ') + c.failedPages.join(', ') + '. Add a clearer photo of ' + (c.failedPages.length > 1 ? 'them' : 'it') + '.</p>' : '')
+      + '<p class="small' + (line ? '' : ' hidden') + '" id="cloud-line" aria-live="polite">' + esc(line) + '</p>'
       + '<div class="row" style="margin-top:8px"><label class="btn ghost small">📄 Add more pages<input type="file" id="any-more" accept="application/pdf,image/*" multiple hidden></label>'
       + '<button class="btn ghost small" type="button" id="any-more-tray">📸 Add photos</button>'
-      + (t.count ? '<button class="btn primary small" type="button" id="any-mark">✨ Mark and analyse</button>' : '') + '</div>'
+      + (!busy && (unread || t.count) ? '<button class="btn primary small" type="button" id="any-mark">✨ ' + (unread ? 'Read and mark the saved pages' : 'Mark and analyse') + '</button>' : '') + '</div>'
       + '<div id="any-pages" class="any-pages"></div><div id="any-progress" class="hidden"><div class="bar"><i id="any-bar" style="width:0%"></i></div><p class="small" id="any-status" aria-live="polite" style="margin-top:6px"></p></div></section>';
   }
   function wireScanAnyCard(t) {
     const more = $('any-more');
     if (more) more.addEventListener('change', () => { const list = [...more.files]; more.value = ''; if (list.length) runScanAny(list, t); });
     const moreTray = $('any-more-tray');
-    if (moreTray) moreTray.addEventListener('click', () => openPageTray({ title: '📸 Add more pages', action: 'Read these pages', onDone: list => runScanAny(list, t) }));
+    if (moreTray) moreTray.addEventListener('click', () => openPageTray({ title: '📸 Add more pages', action: 'Save these pages', onDone: list => runScanAny(list, t) }));
     const mark = $('any-mark');
     if (mark) mark.addEventListener('click', async () => {
       mark.disabled = true;
-      try {
-        for (let i = 0; i < t.count; i += 6) {
-          const ns = Array.from({ length: Math.min(6, t.count - i) }, (_, k) => i + k + 1);
-          anyStatus('Marking questions ' + ns[0] + '–' + ns[ns.length - 1] + ' of ' + t.count + '…', 90 * (i / t.count));
-          await adminCall('scanMark', { code: t.code, ns }, { timeoutMs: 240000 });
-        }
-        anyStatus('Writing the analysis…', 94);
-        openAdminTest(await adminCall('scanFinish', { code: t.code }, { timeoutMs: 120000 }));
-        toast('Marked and analysed.');
-      } catch (error) { toast(errorText(error), true); mark.disabled = false; }
+      try { await startCloud(t.code); toast('☁️ Reading and marking in the cloud. You can close this page.'); }
+      catch (error) { toast(errorText(error), true); mark.disabled = false; }
     });
   }
   // ✏️ The name, level, school and class (read from the scan, or typed), corrected.
@@ -2403,7 +2524,7 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     return r;
   }
   // The cut picture as a JPEG data URL (white frame round it), or '' when it cannot be cut.
-  async function cutBox(pageSrc, box, { grow = true, margin = 0.012 } = {}) {
+  async function cutBox(pageSrc, box, { grow = true, margin = 0.012, info = null } = {}) {
     if (!Array.isArray(box) || box.length !== 4) return '';
     const img = await loadImg(pageSrc);
     const W = img.naturalWidth, H = img.naturalHeight;
@@ -2422,23 +2543,148 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const o = out.getContext('2d');
     o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
     o.drawImage(full, r.x, r.y, r.w, r.h, pad, pad, Math.round(r.w * scale), Math.round(r.h * scale));
+    if (info) Object.assign(info, { r, scale, pad, W, H, w: out.width, h: out.height });
     return out.toDataURL('image/jpeg', 0.86);
   }
-  async function uploadCrop(code, id, dataUrl, box) {
-    return adminCall('scanCrop', { code, id, image: dataUrl ? dataUrl.replace(/^data:image\/jpeg;base64,/, '') : '', box: box || null }, { timeoutMs: 60000 });
+  async function uploadCrop(code, id, dataUrl, box, cut) {
+    const body = { code, id, image: dataUrl ? dataUrl.replace(/^data:image\/jpeg;base64,/, '') : '', box: box || null };
+    if (cut) body.cut = cut;
+    return adminCall('scanCrop', body, { timeoutMs: 60000 });
+  }
+  // ── ✂️ The diagram alone (/test v1.10.0) ──
+  // Zhi Kai, 16 Dec 2026: "In the current Diagnostic Test question 3, the image contains
+  // the question number and duplicated wording ("John placed a pack...") as well as the
+  // sausage diagram. The image should contain only the sausage diagram and its labels".
+  // The reader's box is a first cut. A second, close look at that cut (scanFigure) finds
+  // the drawing with its own labels, and the picture is cut again there: the question
+  // number and the question's sentences stay out, because they are typed beside it.
+  // The teacher's own ✂️ box is never cut again ('manual').
+  const NOTE_TEXT = '[There is a diagram on the scanned page.]';
+  function wordingOf(view) {
+    return ((view && view.blocks) || []).filter(b => b.t === 'text').map(b => String(b.text || '').replace(NOTE_TEXT, '').trim()).filter(Boolean).join(' ').slice(0, 600);
+  }
+  async function cutInside(dataUrl, inner, padFrac = 0.015) {
+    const img = await loadImg(dataUrl);
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const y0 = Math.max(0, inner[0] / 1000 - padFrac), x0 = Math.max(0, inner[1] / 1000 - padFrac);
+    const y1 = Math.min(1, inner[2] / 1000 + padFrac), x1 = Math.min(1, inner[3] / 1000 + padFrac);
+    const sx = Math.round(x0 * W), sy = Math.round(y0 * H), sw = Math.max(1, Math.round((x1 - x0) * W)), sh = Math.max(1, Math.round((y1 - y0) * H));
+    const pad = 14;
+    const c = document.createElement('canvas');
+    c.width = sw + 2 * pad; c.height = sh + 2 * pad;
+    const o = c.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, c.width, c.height);
+    o.drawImage(img, sx, sy, sw, sh, pad, pad, sw, sh);
+    return { dataUrl: c.toDataURL('image/jpeg', 0.88), part: [y0, x0, y1, x1] };
+  }
+  // → { dataUrl, box, tight } : the picture to keep, its box on the page, and whether the
+  // second look took anything off. Any failure keeps the first cut.
+  async function cleanCut(code, id, pageSrc, box) {
+    const info = {};
+    const first = await cutBox(pageSrc, box, { info });
+    if (!first || window.__polymathTightCutOff) return { dataUrl: first, box, tight: false };
+    let found = null;
+    try { found = (await adminCall('scanFigure', { code, id, image: first.replace(/^data:image\/jpeg;base64,/, '') }, { timeoutMs: 70000 })).box; }
+    catch (error) { if (error && (error.code === 'ai-limit' || error.code === 'too-many-scans')) throw error; found = null; }
+    if (!Array.isArray(found) || found.length !== 4) return { dataUrl: first, box, tight: false };
+    const area = ((found[2] - found[0]) * (found[3] - found[1])) / 1e6;
+    if (!(area > 0.02 && area < 0.92)) return { dataUrl: first, box, tight: false };
+    const inner = await cutInside(first, found);
+    // Where that sits on the page, for the teacher's ✂️ editor next time.
+    const { r, scale, pad, W, H, w, h } = info;
+    const px = f => (f * w - pad) / scale, py = f => (f * h - pad) / scale;
+    const pageBox = [
+      Math.round(1000 * Math.max(0, r.y + py(inner.part[0])) / H), Math.round(1000 * Math.max(0, r.x + px(inner.part[1])) / W),
+      Math.round(1000 * Math.min(H, r.y + py(inner.part[2])) / H), Math.round(1000 * Math.min(W, r.x + px(inner.part[3])) / W)];
+    return { dataUrl: inner.dataUrl, box: pageBox, tight: true };
+  }
+  // ── 🎨 Every cut picture redrawn as a 2D worksheet diagram (/test v1.10.0) ──
+  // Zhi Kai, 16 Dec 2026: "whenever a question image is cropped, automatically process it
+  // using the /cer system … Use AI to generate a 2D diagram suitable for the worksheet. In
+  // the student practice view, provide two buttons for each cropped image to toggle
+  // between the original and processed versions."
+  // The Science app in the hidden frame (the same one Rapid add uses, signed in with the
+  // admin's account) redraws it: Nano Banana 3 first, ChatGPT Images behind it. The
+  // redrawn picture is saved beside the original (scanRedrawn); students see Redrawn,
+  // with an Original button.
+  const redrawQ = { jobs: [], keys: new Set(), busy: false, told: false, done: 0, onDone: null };
+  window.__polymathRedraw = redrawQ;
+  function redrawPicture(code, id, dataUrl, of, wording, onDone) {
+    if (window.__polymathRedrawOff || !dataUrl || !of) return;
+    const key = code + ':' + id + ':' + of;
+    if (redrawQ.keys.has(key)) return;
+    redrawQ.keys.add(key);
+    redrawQ.jobs.push({ code, id, dataUrl, of, wording });
+    if (onDone) redrawQ.onDone = onDone;
+    runRedraws();
+  }
+  function askFrameToRedraw(el, job) {
+    return new Promise((resolve, reject) => {
+      const stop = setTimeout(() => { window.removeEventListener('message', onMsg); reject(Object.assign(new Error('redraw-timeout'), { code: 'redraw-timeout' })); }, window.__polymathRedrawWaitMs || 240000);
+      function onMsg(e) {
+        if (e.source !== el.contentWindow || e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-redraw-done' || e.data.id !== job.id) return;
+        clearTimeout(stop); window.removeEventListener('message', onMsg);
+        if (typeof e.data.dataUrl === 'string' && /^data:image\/(png|jpeg);base64,/.test(e.data.dataUrl)) resolve(e.data.dataUrl);
+        else reject(Object.assign(new Error(String(e.data.error || 'redraw-failed')), { code: 'redraw-failed', said: String(e.data.error || '') }));
+      }
+      window.addEventListener('message', onMsg);
+      el.contentWindow.postMessage({ type: 'polymath-test-redraw', id: job.id, dataUrl: job.dataUrl, wording: job.wording || '' }, location.origin);
+    });
+  }
+  async function toJpeg(dataUrl, maxSide = 1400) {
+    const img = await loadImg(dataUrl);
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const o = c.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, c.width, c.height);
+    o.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.88);
+  }
+  async function runRedraws() {
+    if (redrawQ.busy) return;
+    redrawQ.busy = true;
+    const codes = new Set();
+    try {
+      while (redrawQ.jobs.length) {
+        const job = redrawQ.jobs.shift();
+        try {
+          const el = await rapidFrameReady();
+          const drawn = await toJpeg(await askFrameToRedraw(el, job));
+          await adminCall('scanRedrawn', { code: job.code, id: job.id, image: drawn.replace(/^data:image\/jpeg;base64,/, ''), of: job.of }, { timeoutMs: 60000 });
+          redrawQ.done++; codes.add(job.code);
+        } catch (error) {
+          // A picture cut again since stays as it is; anything else is said once.
+          if (error && error.code === 'picture-changed') continue;
+          if (!redrawQ.told) { redrawQ.told = true; toast('🎨 A picture could not be redrawn: ' + (error && error.said ? error.said : errorText(error)) + ' The original picture stays.', true); }
+          if (error && (error.code === 'rapid-frame-not-ready' || error.code === 'ai-limit')) { redrawQ.jobs.length = 0; break; }
+        }
+      }
+    } finally { redrawQ.busy = false; }
+    if (codes.size) {
+      toast('🎨 ' + plural(redrawQ.done, 'picture') + ' redrawn as worksheet diagrams. Students see Redrawn, with an Original button.');
+      redrawQ.done = 0;
+      const cb = redrawQ.onDone;
+      if (cb) { try { cb([...codes]); } catch (e) { /* the next refresh shows it */ } }
+    }
   }
   // After reading: every question with a diagram gets its picture cut from its page.
   async function cropPages(code, boxesByPage, imageOf, status) {
     const jobs = [];
-    for (const [page, list] of boxesByPage) for (const b of list) if (b.figure) jobs.push({ page, b });
+    // 🖼 A question the reader saw a diagram in but drew no box round (b.whole) is cut
+    // whole, so it never shows "[There is a diagram on the scanned page.]" without it.
+    for (const [page, list] of boxesByPage) for (const b of list) if (b.figure || (b.whole && b.box)) jobs.push({ page, b, box: b.figure || b.box });
     let done = 0;
     for (const job of jobs) {
       status('✂️ Cutting out picture ' + (done + 1) + ' of ' + jobs.length + ' (Q' + (job.b.label || job.b.n) + ')…', done / Math.max(1, jobs.length));
       try {
         const src = imageOf(job.page);
-        const cut = src ? await cutBox(src, job.b.figure) : '';
-        if (cut) await uploadCrop(code, job.b.id, cut, job.b.figure);
-      } catch (error) { if (error && (error.code === 'too-many-scans')) break; /* a picture that will not cut stays as text */ }
+        const cut = src ? await cleanCut(code, job.b.id, src, job.box) : null;
+        if (cut && cut.dataUrl) {
+          const saved = await uploadCrop(code, job.b.id, cut.dataUrl, cut.box, cut.tight ? 'tight' : '');
+          redrawPicture(code, job.b.id, cut.dataUrl, saved && saved.url, wordingOf({ blocks: (job.b.text ? [{ t: 'text', text: job.b.text }] : []) }), redrawRefresh);
+        }
+      } catch (error) { if (error && (error.code === 'too-many-scans' || error.code === 'ai-limit')) break; /* a picture that will not cut stays as text */ }
       done++;
     }
     return jobs.length;
@@ -2507,7 +2753,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     const fig = $('crop-fig'); if (fig) fig.addEventListener('click', () => { b = q.crop.figure.slice(); draw(); });
     const done = async (dataUrl, okText) => {
       try {
-        await uploadCrop(t.code, q.id, dataUrl, dataUrl ? b.map(Math.round) : null);
+        const saved = await uploadCrop(t.code, q.id, dataUrl, dataUrl ? b.map(Math.round) : null, dataUrl ? 'manual' : '');
+        if (dataUrl) redrawPicture(t.code, q.id, dataUrl, saved && saved.url, wordingOf(q.view), redrawRefresh);
         close();
         openAdminTest(await adminCall('get', { code: t.code }));
         toast(okText);
@@ -3137,9 +3384,10 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       + '<button class="btn danger small" id="st-delete">🗑 Delete</button></div>'
       + '<p class="small muted" style="margin-top:8px">✉️ Every marked test linked to ' + esc(s.name.split(' ')[0]) + ' is emailed to admin@polymathlc.com.sg.</p></div>'
       + progressHtml(p, { who: 'teacher', counts: c })
-      + '<section class="card"><h2>📕 Mistake bank</h2>'
-      + '<div class="stat-tiles"><div class="stat-tile needs"><b>' + c.open + '</b><span>to fix</span></div><div class="stat-tile developing"><b>' + c.fixed + '</b><span>fixed once</span></div>'
-      + '<div class="stat-tile strong"><b>' + c.mastered + '</b><span>mastered</span></div><div class="stat-tile"><b>' + c.total + '</b><span>mistakes in all</span></div></div>'
+      + '<section class="card"><div class="row" style="align-items:center"><h2 class="grow" style="margin:0">📕 Mistake bank</h2>'
+      + (c.total ? '<button class="btn primary small" id="st-bank">📕 Open all ' + plural(c.total, 'mistake') + '</button>' : '') + '</div>'
+      + '<div class="stat-tiles bank-tiles" style="margin-top:var(--space-sm)">' + [['open', 'needs', c.open, 'to fix'], ['fixed', 'developing', c.fixed, 'fixed once'], ['mastered', 'strong', c.mastered, 'mastered'], ['', '', c.total, 'mistakes in all']]
+        .map(([v, cls, n, word]) => (c.total ? '<button type="button" class="stat-tile ' + cls + '" data-bank="' + v + '" title="Open these mistakes">' : '<div class="stat-tile ' + cls + '">') + '<b>' + n + '</b><span>' + word + '</span>' + (c.total ? '</button>' : '</div>')).join('') + '</div>'
       + (data.mistakeTopics.length ? '<div class="table-scroll"><table class="marks"><thead><tr><th>Topic</th><th class="num">📕 To fix</th><th class="num">🔧 Fixed</th><th class="num">🏆 Mastered</th></tr></thead><tbody>'
         + data.mistakeTopics.map(t => '<tr><td>' + esc(t.topic) + '</td><td class="num">' + (t.open || '–') + '</td><td class="num">' + (t.fixed || '–') + '</td><td class="num">' + (t.mastered || '–') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted small">No mistakes yet.</p>')
       + '</section>'
@@ -3171,6 +3419,8 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
       if (s.subjects.length === 1) scanForm.subject = s.subjects[0];
       state.adminTab = 'scan'; drawAdmin();
     });
+    $('st-bank')?.addEventListener('click', () => openMistakeBankAdmin(s.id));
+    app.querySelectorAll('[data-bank]').forEach(b => b.addEventListener('click', () => openMistakeBankAdmin(s.id, { status: b.getAttribute('data-bank') })));
     const sp = $('st-practice');
     if (sp) sp.addEventListener('click', async () => {
       sp.disabled = true; sp.innerHTML = '<span class="spinner"></span> Making it…';
@@ -3205,6 +3455,211 @@ body{font-family:'Century Gothic',CenturyGothic,AppleGothic,Arial,sans-serif;col
     });
     window.scrollTo({ top: 0 });
   }
+  // ═══════════════════════════════════════════════════════════
+  // 📕 The mistake bank, opened (v1.9.0)
+  // ═══════════════════════════════════════════════════════════
+  // Zhi Kai, 16 Dec 2026: "a clickable mistake bank in /test that opens all of a
+  // student's mistakes and offers a button to practise them online. Use the CER Rapid
+  // Add e-questions with their generated diagrams and auto-marking."
+  //
+  // Every mistake of one student: the question as it is now (the e-question with its
+  // redrawn diagram once Rapid add made it; the scan until then), where it stands, and
+  // ▶ Practise online, which makes a practice test of the ticked ones (or of every one
+  // to fix shown) and opens it on this device. A practice test is marked as it is
+  // handed in: options by the key, written answers by Chung GPT. A sheet made before
+  // Rapid add finished turns into the e-questions when it is opened.
+  const bankView = { id: '', data: null, status: 'open', subject: '', ticked: new Set(), timer: 0, looks: 0, bg: null };
+  function bankRowHtml(m) {
+    const info = MISTAKE_INFO[m.status] || MISTAKE_INFO.open;
+    const badge = m.rebuilt ? '<span class="chip ebadge">✨ e-question' + (m.rebuilt.where === 'vetting' ? ' · waiting in ' + (m.rebuilt.bank === 'math' ? '/math' : '/cer') + ' vetting' : '') + '</span>'
+      : m.making ? '<span class="chip">⏳ Rapid add is making it</span>'
+      : m.scan ? '<span class="chip">📷 scanned</span>' : '';
+    const right = m.right ? (m.right.option ? 'Option ' + m.right.option + (m.view.options && m.view.options[m.right.option - 1] ? ': ' + m.view.options[m.right.option - 1].text : '') + (m.right.text && m.right.text !== String(m.right.option) && !/^option/i.test(m.right.text) ? '. ' + m.right.text : '') : m.right.text) : '';
+    const options = m.kind === 'mcq' && m.view.options ? '<ol class="bank-options">' + m.view.options.map((o, i) => '<li class="' + (m.right && m.right.option === i + 1 ? 'right' : '') + '">' + esc(o.text || '')
+      + (o.image ? '<br><img src="' + esc(o.image) + '" alt="Option ' + (i + 1) + '">' : '') + '</li>').join('') + '</ol>' : '';
+    return '<article class="card mistake bank-row ' + esc(m.status) + '" data-key="' + esc(m.key) + '">'
+      + '<div class="row" style="align-items:center"><label class="check" style="margin:0"><input type="checkbox" data-tick="' + esc(m.key) + '"' + (bankView.ticked.has(m.key) ? ' checked' : '') + ' aria-label="Choose ' + esc(m.label || 'Q' + m.n) + '"></label>'
+      + '<span class="mk-status ' + esc(m.status) + '">' + info.icon + ' ' + info.label + '</span><span class="chip">' + esc(m.topic) + '</span>' + badge
+      + '<span class="small muted grow">' + esc((SUBJECT_WORD[m.subject] || '') + ' ' + (m.level || '') + ' · ' + fmtDate(m.dateMs) + ' · ' + m.show + ' ' + (m.label || 'Q' + m.n)) + '</span>'
+      + '<span class="small muted">' + (m.tries ? m.tries + (m.tries === 1 ? ' try' : ' tries') : 'not tried yet') + '</span></div>'
+      + '<div class="q-body bank-q">' + blocksHtml(m.view) + options + '</div>'
+      + (m.noPicture ? '<p class="small" style="color:var(--bad)">🖼 The picture is not cut out yet: open the test once and it is cut from the scan.</p>' : '')
+      + '<div class="small">First time: ' + fmtMark(m.first.score) + ' / ' + fmtMark(m.first.outOf) + (m.first.error && m.first.error !== 'none' ? ' · ' + (ERROR_ICONS[m.first.error] || '') + ' ' + esc(ERROR_WORDS[m.first.error] || m.first.error) : '')
+      + (m.first.read ? ' · wrote: ' + esc(m.first.read) : '') + '</div>'
+      + (right ? '<details class="small" style="margin-top:4px"><summary>Answer</summary>' + esc(right) + '</details>' : '')
+      + '</article>';
+  }
+  function bankShown() {
+    const d = bankView.data;
+    return d.mistakes.filter(m => (!bankView.status || m.status === bankView.status) && (!bankView.subject || m.subject === bankView.subject));
+  }
+  function drawBankView() {
+    const d = bankView.data, c = d.counts, bg = bankView.bg;
+    if (!bg || !bg.isConnected) return;
+    const subjects = [...new Set(d.mistakes.map(m => m.subject))];
+    if (bankView.subject && !subjects.includes(bankView.subject)) bankView.subject = '';
+    const list = bankShown();
+    const making = d.mistakes.filter(m => m.making).length;
+    const ticked = [...bankView.ticked].filter(k => d.mistakes.some(m => m.key === k));
+    bg.querySelector('.modal').innerHTML = '<div class="row" style="align-items:center;margin-bottom:var(--space-sm)"><h2 class="grow" id="bank-title" style="margin:0">📕 ' + esc(d.student.name) + '\'s mistake bank</h2>'
+      + '<button class="btn ghost small" type="button" id="bank-refresh">↻ Refresh</button><button class="icon-btn" type="button" id="bank-x" aria-label="Close">✕</button></div>'
+      + '<div class="seg small" id="bank-status">' + [['open', '📕 To fix', c.open], ['fixed', '🔧 Fixed once', c.fixed], ['mastered', '🏆 Mastered', c.mastered], ['', 'All', c.total]]
+        .map(([v, l, n]) => '<button type="button" data-v="' + v + '" class="' + (bankView.status === v ? 'on' : '') + '">' + l + ' <small>' + n + '</small></button>').join('') + '</div>'
+      + (subjects.length > 1 ? '<select id="bank-subject" aria-label="Subject" style="margin-top:var(--space-sm)"><option value="">All subjects</option>' + subjects.map(x => '<option value="' + x + '"' + (bankView.subject === x ? ' selected' : '') + '>' + esc(SUBJECT_WORD[x] || x) + '</option>').join('') + '</select>' : '')
+      + (making ? '<p class="small muted" style="margin-top:6px">⏳ Rapid add is still making ' + plural(making, 'e-question') + '. They show here as soon as they are ready; a practice test made now turns into them when it is opened.</p>' : '')
+      + '<div class="bank-bar row"><span class="small grow" id="bank-count">' + (ticked.length ? plural(ticked.length, 'question') + ' ticked' : plural(Math.min(list.filter(m => m.status !== 'mastered').length, d.practiceMax), 'question') + ' to practise (the ones to fix shown)') + '</span>'
+      + '<button class="btn ghost small" type="button" id="bank-all">' + (ticked.length ? 'Clear ticks' : 'Tick all shown') + '</button>'
+      + '<button class="btn primary" type="button" id="bank-go">▶ Practise online</button></div>'
+      + '<div id="bank-list">' + (list.length ? list.map(bankRowHtml).join('') : '<div class="card center"><p class="muted">' + (c.total ? 'Nothing here. Try another tab.' : 'No mistakes yet.') + '</p></div>') + '</div>';
+    bg.querySelector('#bank-x').addEventListener('click', closeBankView);
+    bg.querySelector('#bank-refresh').addEventListener('click', () => loadBankView(bankView.id));
+    bg.querySelectorAll('#bank-status [data-v]').forEach(b => b.addEventListener('click', () => { bankView.status = b.getAttribute('data-v'); drawBankView(); }));
+    bg.querySelector('#bank-subject')?.addEventListener('change', e => { bankView.subject = e.target.value; drawBankView(); });
+    bg.querySelectorAll('[data-tick]').forEach(b => b.addEventListener('change', () => { const k = b.getAttribute('data-tick'); if (b.checked) bankView.ticked.add(k); else bankView.ticked.delete(k); drawBankView(); }));
+    bg.querySelector('#bank-all').addEventListener('click', () => { if (ticked.length) bankView.ticked.clear(); else list.slice(0, d.practiceMax).forEach(m => bankView.ticked.add(m.key)); drawBankView(); });
+    bg.querySelector('#bank-go').addEventListener('click', e => practiseOnline(e.currentTarget));
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([bg]).catch(() => {});
+  }
+  // The ticked questions, or the ones to fix (and fixed once) shown, one subject at a time.
+  function bankPicks() {
+    const d = bankView.data;
+    const ticked = d.mistakes.filter(m => bankView.ticked.has(m.key));
+    const pool = ticked.length ? ticked : bankShown().filter(m => m.status !== 'mastered');
+    const subjects = [...new Set(pool.map(m => m.subject))];
+    if (subjects.length > 1 && ticked.length) return { error: 'Practice is one subject at a time: tick only Maths or only Science questions.' };
+    const subject = subjects[0] || '';
+    const keys = pool.filter(m => m.subject === subject).slice(0, d.practiceMax).map(m => m.key);
+    return keys.length ? { keys, subject, cut: pool.length > keys.length } : { error: 'Nothing to practise here: every mistake shown is mastered.' };
+  }
+  async function practiseOnline(button) {
+    const pick = bankPicks();
+    if (pick.error) { toast(pick.error, true); return; }
+    button.disabled = true; button.innerHTML = '<span class="spinner"></span> Making it…';
+    let d;
+    try { d = await adminCall('studentPractice', { id: bankView.id, keys: pick.keys }); }
+    catch (error) { toast(errorText(error), true); button.disabled = false; button.textContent = '▶ Practise online'; return; }
+    studentRows = null;
+    const show = d.test.show, first = (bankView.data.student.name || '').split(' ')[0] || 'the student';
+    const m = bankView.bg && bankView.bg.querySelector('.modal');
+    if (m) m.innerHTML = '<div class="center"><h2 style="margin-top:0">▶ Practice ready: ' + plural(pick.keys.length, 'question') + '</h2>'
+      + '<div class="code-big">' + esc(show) + '</div>'
+      + '<p>' + esc(first) + ' does it on the screen and it is marked as it is handed in: options by the answer key, written answers by Chung GPT. Each right answer moves its mistake on.</p>'
+      + (pick.cut ? '<p class="small muted">' + plural(pick.keys.length, 'question') + ' is the most one practice holds; make another for the rest.</p>' : '')
+      + '<div class="row" style="justify-content:center;margin-top:var(--space-md)"><a class="btn primary" id="bank-open-now" href="./?c=' + encodeURIComponent(show) + '" target="_blank" rel="noopener">▶ Open it on this device</a>'
+      + '<button class="btn" type="button" id="bank-copy">📋 Copy the student link</button><button class="btn ghost" type="button" id="bank-see">See the test</button>'
+      + '<button class="btn ghost" type="button" id="bank-back">← Back to the bank</button></div>'
+      + '<p class="small muted" style="margin-top:var(--space-sm)">It is also under ' + esc(first) + '\'s tests when they sign in.</p></div>';
+    toast('▶ Practice ' + show + ' made from ' + plural(pick.keys.length, 'mistake') + '.');
+    bankView.ticked.clear();
+    m?.querySelector('#bank-copy')?.addEventListener('click', () => copy(d.test.link || (PAGE_URL + '?c=' + encodeURIComponent(show)), 'Student link copied.'));
+    m?.querySelector('#bank-see')?.addEventListener('click', () => { closeBankView(); openAdminTest(d); });
+    m?.querySelector('#bank-back')?.addEventListener('click', () => loadBankView(bankView.id));
+  }
+  function closeBankView() {
+    clearTimeout(bankView.timer);
+    if (bankView.bg) bankView.bg.remove();
+    bankView.bg = null;
+    document.removeEventListener('keydown', bankKey);
+  }
+  function bankKey(e) { if (e.key === 'Escape') closeBankView(); }
+  async function loadBankView(id) {
+    clearTimeout(bankView.timer);
+    try { bankView.data = await adminCall('studentMistakes', { id }); }
+    catch (error) { toast(errorText(error), true); if (!bankView.data) closeBankView(); return; }
+    drawBankView();
+    // While Rapid add is still making some, look again now and then (at most 20 times).
+    if (bankView.data.mistakes.some(m => m.making) && bankView.looks++ < 20) bankView.timer = setTimeout(() => { if (bankView.bg && bankView.bg.isConnected && bankView.bg.querySelector('#bank-list')) loadBankView(id); }, 30000);
+  }
+  function openMistakeBankAdmin(id, { status = 'open' } = {}) {
+    closeBankView();
+    Object.assign(bankView, { id, data: null, status, subject: '', looks: 0 });
+    bankView.ticked = new Set();
+    const bg = document.createElement('div');
+    bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal wide bank-modal" role="dialog" aria-modal="true" aria-labelledby="bank-title"><div class="center muted" style="padding:40px"><span class="spinner"></span> Opening the mistake bank…</div></div>';
+    bg.addEventListener('click', e => { if (e.target === bg) closeBankView(); });
+    document.body.appendChild(bg);
+    document.addEventListener('keydown', bankKey);
+    bankView.bg = bg;
+    return loadBankView(id);
+  }
+  // 🖼 A scanned question that says it has a diagram but has no picture: cut it from its
+  // page now (the diagram's box, or the whole question), quietly, once a page visit.
+  const picturesRepaired = new Set();
+  async function repairPictures(data) {
+    const t = data && data.test, rep = data && data.report;
+    if (!t || t.mode !== 'scan' || !rep || picturesRepaired.has(t.code)) return 0;
+    picturesRepaired.add(t.code);
+    const NOTE = NOTE_TEXT;
+    const blocksOf = q => (q.view && q.view.blocks) || [];
+    const scanQs = rep.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop);
+    // 🖼 Missing: the reader saw a diagram, the question still says so, and no picture was cut.
+    const missing = q => !q.crop.url && (q.crop.figure || q.crop.box) && !blocksOf(q).some(b => b.t === 'image' && b.url)
+      && blocksOf(q).some(b => b.t === 'text' && String(b.text || '').endsWith(NOTE));
+    // ✂️ Cut before v1.10.0 (no second look yet): cut again round the diagram alone.
+    // A teacher's ✂️ box from before then (not the reader's own box) is theirs: left alone.
+    const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 4 && a.every((v, i) => Math.abs(v - b[i]) <= 2);
+    const loose = q => q.crop.url && !q.crop.cut && (q.crop.figure || q.crop.box)
+      && (!q.crop.box2 || same(q.crop.box2, q.crop.figure) || same(q.crop.box2, q.crop.box));
+    let fixed = 0, tightened = 0;
+    const fresh = new Map();
+    for (const q of scanQs) {
+      if (!missing(q) && !loose(q)) continue;
+      try {
+        const src = await scanPageUrl(t.code, q.crop.page);
+        const box = q.crop.figure || q.crop.box2 || q.crop.box;
+        const cut = src ? await cleanCut(t.code, q.id, src, box) : null;
+        if (!cut || !cut.dataUrl) continue;
+        // An old picture with nothing to take off stays exactly as it is, marked as looked at.
+        if (!missing(q) && !cut.tight) { await uploadCrop(t.code, q.id, cut.dataUrl, cut.box, 'checked'); continue; }
+        const saved = await uploadCrop(t.code, q.id, cut.dataUrl, cut.box, cut.tight ? 'tight' : 'checked');
+        if (missing(q)) fixed++; else tightened++;
+        if (saved && saved.url) fresh.set(q.id, { url: saved.url, dataUrl: cut.dataUrl });
+      } catch (error) { if (error && (error.code === 'too-many-scans' || error.code === 'ai-limit')) break; }
+    }
+    // 🎨 Every picture with no redrawn copy yet goes to the Science app to be redrawn.
+    if (!window.__polymathRedrawOff) {
+      for (const q of scanQs) {
+        const f = fresh.get(q.id);
+        const url = f ? f.url : q.crop.url;
+        if (!url || (!f && q.crop.redrawn)) continue;
+        try {
+          let dataUrl = f && f.dataUrl;
+          if (!dataUrl) {
+            const box = q.crop.box2 || q.crop.figure || q.crop.box;
+            const src = await scanPageUrl(t.code, q.crop.page);
+            dataUrl = src && box ? await cutBox(src, box, { grow: false, margin: 0 }) : '';
+          }
+          if (dataUrl) redrawPicture(t.code, q.id, dataUrl, url, wordingOf(q.view), redrawRefresh);
+        } catch (error) { /* this one stays as it is */ }
+      }
+    }
+    if (fixed || tightened) {
+      toast('🖼 ' + [fixed ? plural(fixed, 'missing picture') + ' cut out of the scan' : '', tightened ? plural(tightened, 'picture') + ' cut down to the diagram alone' : ''].filter(Boolean).join(', ') + '.');
+      await redrawRefresh([t.code]);
+    }
+    return fixed + tightened;
+  }
+  // After a picture is saved or redrawn, the open test shows it.
+  async function redrawRefresh(codes) {
+    if (state.adminTest && (codes || []).includes(state.adminTest.test.code)) {
+      try { openAdminTest(await adminCall('get', { code: state.adminTest.test.code })); } catch (e) { /* the next refresh shows it */ }
+    }
+  }
+  window.__polymathMistakeBank = { open: openMistakeBankAdmin, repairPictures };
+  // ✏️ Redrawn / 📷 Original on a picture: swap the one picture, wherever it is drawn.
+  document.addEventListener('click', e => {
+    const btn = e.target && e.target.closest ? e.target.closest('.pic-pair [data-pic]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    const pair = btn.closest('.pic-pair'), img = pair.querySelector('img.q-img');
+    const want = btn.getAttribute('data-pic') === 'original' ? 'original' : 'redrawn';
+    if (!img || pair.getAttribute('data-show') === want) return;
+    pair.setAttribute('data-show', want);
+    img.src = img.getAttribute(want === 'original' ? 'data-original' : 'data-redrawn');
+    img.alt = 'Picture for this question (' + (want === 'original' ? 'original scan' : 'redrawn') + ')';
+    pair.querySelectorAll('[data-pic]').forEach(b => { const on = b.getAttribute('data-pic') === want; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  });
   // ═══════════════════════════════════════════════════════════
   // 📋 Question record: every question a student has done (v1.5.0)
   // ═══════════════════════════════════════════════════════════
@@ -3974,7 +4429,7 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
         const cls = !r.marked ? '' : r.score >= r.outOf ? 'good' : r.score > 0 ? 'mid' : 'bad';
         const view = q.view || r.view || { blocks: [] };
         const blocks = (view.blocks || []).map(b => b.t === 'text' ? '<p class="qt">' + (b.part ? '<b>' + esc(b.part) + '</b> ' : '') + esc(b.text) + '</p>'
-          : b.t === 'image' ? '<div class="fig"><img src="' + esc(b.url) + '" alt=""></div>'
+          : b.t === 'image' ? '<div class="fig"><img src="' + esc(b.redrawn || b.url) + '" alt=""></div>'
           : b.t === 'table' ? '<table class="qt">' + b.rows.map(row => '<tr>' + row.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table>' : '').join('');
         const key = (q.answerKey || r.answerKey || {});
         const chose = q.answer ? q.answer.choice : null;
@@ -4038,21 +4493,23 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
   }
   // Maths opens the app now, inside the click, so no pop-up blocker stops it.
   // Science goes to the frame on this page.
-  function sendToRapidAdd(targets, { onDone = null } = {}) {
+  function sendToRapidAdd(targets, { onDone = null, plus = rapidPlusOn(), auto = false } = {}) {
     const list = targets.filter(t => t && t.code && t.n && t.pages && t.pages.length);
-    if (!list.length) { toast('Only questions read off a scan can go to Rapid add: the others are already the app\'s own questions.', true); return; }
+    if (!list.length) { if (!auto) toast('Only questions read off a scan can go to Rapid add: the others are already the app\'s own questions.', true); return; }
     const groups = {};
     for (const t of list) (groups[t.subject] = groups[t.subject] || []).push(t);
     for (const [subject, items] of Object.entries(groups)) {
-      if (subject === 'science') { rapidInPage(items, onDone).catch(error => toast(errorText(error), true)); continue; }
+      if (subject === 'science') { rapidInPage(items, onDone, { plus: plus === true, auto }).catch(error => toast(errorText(error), true)); continue; }
+      // A window can only be opened inside a click, so automatic conversion never opens /math.
+      if (auto) continue;
       const opener = window.__polymathRapidOpen || ((url, name) => window.open(url, name));
       const win = opener(RAPID_APPS[subject], 'polymath-rapid-' + subject);
       if (!win) { toast('The browser blocked the ' + RAPID_APP_NAME[subject] + ' window. Allow pop-ups for polymathlc.com.sg and press ⚡ again.', true); continue; }
       handOver(subject, items, win, onDone).catch(error => toast(errorText(error), true));
     }
   }
-  async function cutPictures(items, name) {
-    toast('⚡ Cutting ' + plural(items.length, 'question') + ' out of the scans for ' + name + ' Rapid add…');
+  async function cutPictures(items, name, { quiet = false } = {}) {
+    if (!quiet) toast('⚡ Cutting ' + plural(items.length, 'question') + ' out of the scans for ' + name + ' Rapid add…');
     const payload = [];
     for (const t of items) {
       try { payload.push({ code: t.code, n: t.n, level: t.level, dataUrl: await rapidPicture(t) }); }
@@ -4137,30 +4594,35 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     if (!it) return;
     if (d.state === 'progress' && it.state === 'reading') { it.said = String(d.said || '').slice(0, 140); paintRapidDock(); }
     else if (d.state === 'done') {
-      it.state = 'made'; it.said = 'Made by Rapid add, in /cer vetting. Bringing it into the test…';
+      it.state = 'made';
+      // A Plus question that Astra could not read says which backup did: never "Astra" when it was not.
+      it.fell = !!(it.plus && d.read && d.read.engine && d.read.engine !== 'openai');
+      it.fellTo = it.fell ? (d.read.engine === 'kimi' ? 'Kimi' : 'Gemini') : '';
+      it.said = (it.plus ? (it.fell ? 'Made by Rapid add Plus, read by ' + (d.read.engine === 'kimi' ? 'Kimi' : 'Gemini') + ' (' + RAPID_PLUS_LABEL + ' was unavailable)' : 'Made by Rapid add Plus (' + RAPID_PLUS_LABEL + ')') : 'Made by Rapid add')
+        + ', in /cer vetting. Bringing it into the test…';
       paintRapidDock();
       // The question is saved: fetch it now rather than at the next 15-second tick.
       rapidSyncNow(it.code);
     } else if (d.state === 'error') { it.state = 'error'; it.said = String(d.error || 'Rapid add could not read this one.').slice(0, 200); paintRapidDock(); }
   });
-  async function rapidInPage(items, onDone) {
-    const payload = await cutPictures(items, 'Science');
+  async function rapidInPage(items, onDone, { plus = false, auto = false } = {}) {
+    const payload = await cutPictures(items, 'Science', { quiet: auto });
     if (!payload.length) return;
-    for (const p of payload) rapidFrame.items.set(p.code + ':' + p.n, { code: p.code, n: p.n, state: 'waiting', said: 'Waiting for the Science app…', at: Date.now() });
+    for (const p of payload) rapidFrame.items.set(p.code + ':' + p.n, { code: p.code, n: p.n, state: 'waiting', plus, auto, said: 'Waiting for the Science app…', at: Date.now() });
     if (onDone) rapidFrame.onDone = onDone;
     paintRapidDock();
     const byCode = await askRebuild(payload);
     Object.keys(byCode).forEach(c => rapidWatch.codes.add(c));
     watchRebuilds(onDone);
     // One batch at a time: the app takes the next once it has queued this one.
-    rapidFrame.queue = rapidFrame.queue.then(() => sendToFrame(payload)).catch(error => {
+    rapidFrame.queue = rapidFrame.queue.then(() => sendToFrame(payload, { plus, auto })).catch(error => {
       for (const p of payload) { const it = rapidFrame.items.get(p.code + ':' + p.n); if (it && it.state !== 'made' && it.state !== 'in') { it.state = 'error'; it.said = errorText(error); } }
       paintRapidDock();
       toast(errorText(error), true);
     });
     return rapidFrame.queue;
   }
-  async function sendToFrame(payload) {
+  async function sendToFrame(payload, { plus = false, auto = false } = {}) {
     const el = await rapidFrameReady();
     const batch = 'b' + (++rapidFrame.seq) + '-' + Date.now().toString(36);
     await new Promise((resolve, reject) => {
@@ -4179,16 +4641,17 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
           for (const p of payload) {
             const it = rapidFrame.items.get(p.code + ':' + p.n);
             if (!it || it.state !== 'waiting') continue;
-            if (took.has(p.code + ':' + p.n)) { it.state = 'reading'; it.said = 'AI is reading the question…'; }
+            if (took.has(p.code + ':' + p.n)) { it.state = 'reading'; it.said = plus ? RAPID_PLUS_LABEL + ' is reading the question…' : 'AI is reading the question…'; }
             else { it.state = 'error'; it.said = 'The Science app could not take this picture.'; }
           }
           paintRapidDock();
-          toast('⚡ ' + plural(e.data.count || 0, 'question') + ' in Science Rapid add, right here. Keep this page open until they are made (a minute or two each).');
+          toast((plus ? '✨ ' : '⚡ ') + plural(e.data.count || 0, auto ? 'mistake' : 'question') + (auto ? ' going into e-questions' : '') + ' with Science Rapid add' + (plus ? ' Plus' : '') + ', right here. Keep this page open until they are made (a minute or two each).');
           resolve();
         }
       }
       window.addEventListener('message', onMsg);
-      el.contentWindow.postMessage({ type: 'polymath-test-rapid', batch, items: payload }, location.origin);
+      // ✨ Only boolean true is Plus (v1.9.0); a Normal batch sends no flag at all, as before.
+      el.contentWindow.postMessage(plus ? { type: 'polymath-test-rapid', batch, items: payload, plus: true } : { type: 'polymath-test-rapid', batch, items: payload }, location.origin);
     });
   }
   function rapidSyncNow(code) {
@@ -4218,9 +4681,11 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     }
     const open = list.filter(it => it.state === 'waiting' || it.state === 'reading' || it.state === 'made').length;
     const icon = { waiting: '⏳', reading: '🔎', made: '✅', in: '✅', error: '⚠' };
-    dock.innerHTML = '<div class="rapid-dock-head"><b>⚡ Science Rapid add</b><span class="small muted">' + (open ? plural(open, 'question') + ' in progress' : 'All done') + '</span>'
+    dock.innerHTML = '<div class="rapid-dock-head"><b>' + (list.some(it => it.plus) ? '✨' : '⚡') + ' Science Rapid add</b><span class="small muted">' + (open ? plural(open, 'question') + ' in progress' : 'All done') + '</span>'
       + '<button class="icon-btn" type="button" data-rapid-hide title="Make smaller or bigger" aria-label="Make the Rapid add panel smaller or bigger">▾</button></div>'
-      + '<ul>' + list.map(it => '<li class="rd-' + it.state + '"><span>' + icon[it.state] + '</span><span><b>' + esc(showCodeOf(it.code)) + ' Q' + it.n + '</b> ' + esc(it.said || '') + '</span></li>').join('') + '</ul>'
+      + '<ul>' + list.map(it => '<li class="rd-' + it.state + (it.fell ? ' rd-fell' : '') + '"><span>' + icon[it.state] + '</span><span><b>' + esc(showCodeOf(it.code)) + ' Q' + it.n + '</b> '
+        + '<span class="rd-mode' + (it.plus ? ' plus' : '') + '">' + (it.plus ? '✨ Plus' : 'Normal') + (it.auto ? ' · auto' : '') + '</span> ' + esc(it.said || '') + '</span></li>').join('') + '</ul>'
+      + rapidModeHtml('dock')
       + (open ? '<p class="small muted">The same Rapid add as /cer, running inside this page. Keep it open until they are made.</p>' : '')
       + (list.some(it => it.state === 'in' || it.state === 'error') ? '<button class="btn small" type="button" data-rapid-clear>Clear finished</button>' : '');
   }
@@ -4229,6 +4694,78 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
     if ([...rapidFrame.items.values()].some(it => it.state === 'waiting' || it.state === 'reading')) { e.preventDefault(); e.returnValue = ''; }
   });
 
+  // ── ✨ Rapid add Plus and automatic e-questions (v1.9.0) ──
+  // Once in the test, a Plus question that a backup read still says so.
+  function inTestWords(it) { return 'In the test now, as the app makes it.' + (it.fellTo ? ' Plus was read by ' + it.fellTo + ' (' + RAPID_PLUS_LABEL + ' was unavailable).' : ''); }
+  // Zhi Kai, 16 Dec 2026: "Please upgrade the /test Rapid Add e-question conversion to
+  // Plus, including automatic conversion of mistakes after marking … Keep normal checking
+  // and the existing Normal workflow usable."
+  //  • ⚡ Rapid add from /test asks for Rapid add Plus (GPT-6.3 Astra reads the question;
+  //    checks and picture clean-ups stay on the usual AI, exactly as /cer's ✨ button).
+  //    The ✨ Plus | Normal switch, remembered on this browser, brings Normal back.
+  //    The mode is taken when a batch is sent, so switching never changes queued work.
+  //  • Automatic: when a Science scan linked to a student is marked (or linked after
+  //    marking), its incorrect, partial and blank answers go to Rapid add by themselves,
+  //    in the mode the switch shows. Maths never opens /math by itself (a window needs a
+  //    click): its ⚡ button stays. The switch "Make e-questions after marking" turns it off.
+  //  • Marking, the report and the mistake bank are exactly as they were: this only adds
+  //    the app's own copy of each question, as ⚡ always did.
+  const RAPID_PLUS_LABEL = 'GPT-6.3 Astra';
+  const RAPID_MODE_KEY = 'polymath-test-rapid-mode';   // 'plus' (default) | 'normal'
+  const RAPID_AUTO_KEY = 'polymath-test-rapid-auto';   // '1' (default) | '0'
+  function rapidPlusOn() { try { return localStorage.getItem(RAPID_MODE_KEY) !== 'normal'; } catch (e) { return true; } }
+  function rapidAutoOn() { try { return localStorage.getItem(RAPID_AUTO_KEY) !== '0'; } catch (e) { return true; } }
+  function setRapidMode(plus) {
+    try { localStorage.setItem(RAPID_MODE_KEY, plus ? 'plus' : 'normal'); } catch (e) { /* private browsing: this page only */ }
+    document.querySelectorAll('[data-rapid-mode]').forEach(b => { const on = (b.getAttribute('data-rapid-mode') === 'plus') === !!plus; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    document.querySelectorAll('[data-rapid-mode-note]').forEach(n => { n.textContent = rapidModeNote(); });
+    toast(plus ? '✨ Rapid add Plus: ' + RAPID_PLUS_LABEL + ' reads the next questions.' : '⚡ Normal Rapid add: the usual AI reads the next questions.');
+  }
+  function setRapidAuto(on) { try { localStorage.setItem(RAPID_AUTO_KEY, on ? '1' : '0'); } catch (e) { /* this page only */ } }
+  function rapidModeNote() {
+    return rapidPlusOn() ? RAPID_PLUS_LABEL + ' reads each question (about US$0.10 to $0.20 each). If it is unavailable, Gemini reads it and the panel says so.'
+      : 'The usual AI reads each question (GPT-6.1 Sol, then Gemini, then Kimi), as /cer\'s ⚡ button does.';
+  }
+  function rapidModeHtml(where) {
+    const plus = rapidPlusOn();
+    return '<div class="rapid-mode no-print" data-where="' + esc(where) + '"><span class="small"><b>Rapid add</b></span><div class="seg small" role="group" aria-label="Rapid add mode">'
+      + '<button type="button" data-rapid-mode="plus" aria-pressed="' + plus + '" class="' + (plus ? 'on' : '') + '">✨ Plus</button>'
+      + '<button type="button" data-rapid-mode="normal" aria-pressed="' + !plus + '" class="' + (plus ? '' : 'on') + '">⚡ Normal</button></div>'
+      + (where === 'dock' ? '' : '<p class="small muted" data-rapid-mode-note>' + esc(rapidModeNote()) + '</p>') + '</div>';
+  }
+  // Questions this page has already sent by itself, so a re-open never sends them twice.
+  const rapidAutoSent = new Set();
+  // The mistakes of a marked test that are still only words off the scan.
+  function rapidMistakesOf(data) {
+    const t = data && data.test, rep = data && data.report;
+    if (!t || !rep || !Array.isArray(rep.questions)) return [];
+    const asked = new Set(t.rebuildAsked || []);
+    return rep.questions.filter(q => q.src === 'scan' && !q.rebuilt && q.crop && q.result
+      && typeof q.result.score === 'number' && q.result.score < q.result.outOf && !asked.has(q.n));
+  }
+  function autoRapidMistakes(data) {
+    const t = data && data.test;
+    if (!t || !rapidAutoOn() || !t.studentId || t.status !== 'done' || t.practice) return 0;
+    const mistakes = rapidMistakesOf(data);
+    if (!mistakes.length) return 0;
+    if (t.subject === 'math') {
+      toast('➗ ' + plural(mistakes.length, 'Maths mistake') + ' saved to the mistake bank. Press ⚡ Rebuild to make /math e-questions of them.');
+      return 0;
+    }
+    const fresh = mistakes.filter(q => !rapidAutoSent.has(t.code + ':' + q.n)).slice(0, 40);
+    if (!fresh.length) return 0;
+    fresh.forEach(q => rapidAutoSent.add(t.code + ':' + q.n));
+    sendToRapidAdd(fresh.map(q => ({ code: t.code, n: q.n, subject: 'science', level: q.level || t.level || '', pages: q.crop.page ? [q.crop.page] : (q.answer.pages || []), box: q.crop.box, label: q.label })),
+      { auto: true, plus: rapidPlusOn() });
+    return fresh.length;
+  }
+  // One listener for every ✨ Plus | ⚡ Normal switch (the report's and the panel's).
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.rapid-mode [data-rapid-mode]');
+    if (b) setRapidMode(b.getAttribute('data-rapid-mode') === 'plus');
+  });
+  window.__polymathRapidTest = { rapidMistakesOf, autoRapidMistakes, rapidPlusOn, rapidAutoOn };
+
   function showCodeOf(code) { const c = String(code || '').replace(/-/g, ''); return c.length === 6 ? c.slice(0, 3) + '-' + c.slice(3) : c; }
   async function rapidTick(onDone, only) {
     for (const code of only || [...rapidWatch.codes]) {
@@ -4236,13 +4773,13 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
         const d = await adminCall('rebuildSync', { code });
         if (d.rebuilt && d.rebuilt.length) {
           toast('⚡ Rebuilt by Rapid add: ' + d.rebuilt.map(n => showCodeOf(code) + ' Q' + n).join(', ') + '.');
-          for (const n of d.rebuilt) { const it = rapidFrame.items.get(code + ':' + n); if (it) { it.state = 'in'; it.said = 'In the test now, as the app makes it.'; } }
+          for (const n of d.rebuilt) { const it = rapidFrame.items.get(code + ':' + n); if (it) { it.state = 'in'; it.said = inTestWords(it); } }
           paintRapidDock();
           rapidRefresh(code);
           if (onDone) try { onDone(code, d.rebuilt); } catch (e) { /* the page moved on */ }
         }
         // A question the app made is in already, even if this read saw it before (another tick).
-        (d.questions || []).forEach(q => { const it = rapidFrame.items.get(code + ':' + q.n); if (it && q.rebuilt && it.state === 'made') { it.state = 'in'; it.said = 'In the test now, as the app makes it.'; paintRapidDock(); } });
+        (d.questions || []).forEach(q => { const it = rapidFrame.items.get(code + ':' + q.n); if (it && q.rebuilt && it.state === 'made') { it.state = 'in'; it.said = inTestWords(it); paintRapidDock(); } });
         if (!d.pending || !d.pending.length) rapidWatch.codes.delete(code);
       } catch (e) { /* try again on the next tick */ }
     }
@@ -4319,6 +4856,7 @@ ol.opts{margin:1mm 0 2mm 5mm;padding:0}ol.opts li.key{font-weight:800;color:#158
         const data = await adminCall('studentLink', { code: t.code, id: sel.value });
         studentRows = null;
         openAdminTest(data);
+        if (sel.value) autoRapidMistakes(data);
         toast(sel.value ? 'Linked to ' + ((findStudent(sel.value) || {}).name || 'the student') + (t.status === 'done' ? '. The result was sent to admin@.' : '.') : 'No longer linked to a student.');
       } catch (error) { sel.disabled = false; toast(errorText(error), true); }
     });

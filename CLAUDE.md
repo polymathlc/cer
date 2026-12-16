@@ -2,6 +2,75 @@
 
 Guidance for Claude when working in this repo.
 
+## 📐✂️🎨 /test straightens photos, cuts the diagram alone and redraws every cut picture (/test v1.10.0)
+Owner (2026-12-16): "incorporate automatic cropping and deskew/perspective correction … The image should contain only the
+sausage diagram and its labels, not the question number or surrounding question text" and "whenever a question image is
+cropped, automatically process it using the /cer system … provide two buttons for each cropped image to toggle between the
+original and processed versions."
+- **Straighten (`test/page-fix.js`, `PolymathPageFix`, no AI):** Otsu → the largest light sheet that stands out from what is
+  round it → four corners → homography flatten; then a projection-profile tilt search (±12°) levels the print. `straighten()`
+  in test-app.js runs it on every photo and PDF page before saving (`window.__polymathPageFix` log, `__polymathPageFixOff`).
+  Tests: `tools/test-page-fix-tests.mjs` (in test-site.yml).
+- **Diagram alone:** PAGE_SYSTEM's figure box now leaves out the question number and sentences. `cleanCut()` cuts the box, asks
+  `scanFigure` (FIGURE_SYSTEM, one small vision call) where the drawing is inside the cut, and cuts again there. `scanCrop`
+  takes `cut`: `tight` / `checked` (looked at, nothing taken off) / `manual` (the teacher's ✂️ box, never cut again) / ''
+  (before v1.10.0). `repairPictures` (when a finished scan test opens) fills missing pictures and re-cuts every '' crop whose
+  box is still the reader's own.
+- **Redraw:** `redrawPicture()` queues each cut picture (one at a time) to the hidden /cer frame as `polymath-test-redraw`
+  `{id, dataUrl, wording}`. app.js `rapidFromTest` answers `polymath-test-redraw-done` `{id, dataUrl}` or `{id, error}`, made by
+  `_worksheetDiagramPromptForTest` (the wording-aware B&W prompt + "flat 2D worksheet diagram") with Nano Banana 3, then
+  ChatGPT Images if the first failed or was not faithful (`_rapidRedrawFaithful`). `scanRedrawn {code,id,image,of}` saves it
+  beside the original (`crops[id].redrawn`, image block `redrawn`); a new cut clears it; `of` must be the current url.
+- **Buttons:** `blocksHtml` draws a block with `redrawn` as `.pic-pair` with ✏️ Redrawn (default) and 📷 Original
+  (`[data-pic]`, one delegated click handler); print sheets use the redrawn picture; the buttons are `no-print`.
+- Needs the admin signed in to /cer in the same browser (as Rapid add). Harness: `__polymathRedrawOff` true by default.
+
+## ☁️ /test scans are saved page by page, then read and marked in the cloud (/test v1.10.0)
+Owner (2026-12-16): "prioritize uploading and saving the worksheet first, then ensure the remaining processing can run in
+the cloud so it continues if the browser closes … Upload the images one by one. If something interrupts the upload, the
+images already uploaded should remain available." Before this, `runScanAny` and `markFromScan` drove scanRead/scanMark/
+scanFinish from the browser, so closing it left the test at "Being read, 0 pages read".
+- **Upload:** `eachPage` prepares one picture (or one PDF page) and `savePage` saves it (2 retries on a dropped line) before
+  the next. `scanNew` runs just before the first page. "Add more pages" starts after the highest SAVED page (`nextScanPage`).
+- **Cloud run:** `scanCloud` writes `trialSettings/diagnosticTests/scanJobs/{code}`; each queued write fires
+  `diagnosticScanStep` (index.js, retry on), which runs ONE step via `scanStep` (read a page / cover / mark 6 / finish) and
+  writes the next with `advanceScanJob` (only if `seq` still matches). `claimScanJob` stops a repeated event; a busy step
+  throws `scan-step-busy` so it comes back; a step silent for 570 s is woken by `wakeStale` (on `get`/`scanJob`). AI limit or
+  unavailable stops the run with the reason; pressing ✨ again reads only the pages not read yet.
+- **Browser:** only watches (`watchCloud`, `scanJob` every 4 s). `get` returns `scansSaved` and `cloud` at the top level.
+  Pictures are cut by `repairPictures` and mistakes go to Rapid add (`autoRapidMistakes`) when the finished test is opened.
+- Deploy list in deploy-shop.yml includes `diagnosticScanStep`; chung-gpt.test.js counts 5 `secrets: [openaiKey, geminiKey]`.
+
+## ✨ /test Rapid add uses Plus, and Science mistakes become e-questions by themselves (v1.500.0, /test v1.9.0)
+Owner (2026-12-16): "Please upgrade the /test Rapid Add e-question conversion to Plus, including automatic conversion of
+mistakes after marking … Keep normal checking and the existing Normal workflow usable … report the results and per-question
+cost before merging or deploying." /cer's own ⚡ and ✨ buttons are untouched.
+- **Frame hand-off:** a `polymath-test-rapid` batch may carry `plus: true` (only boolean true). `rapidFromTest` then calls
+  `startRapidJob(file, lv, { fromTest, source, plus: true })`, the same Plus read as /cer's ✨ door; a batch without it is Normal
+  exactly as before. `done` replies carry `plus` and `read: {engine, model}` from `q.rapidPlus`, so /test says "read by Gemini"
+  when Astra fell back and never calls a fallback Astra.
+- **/test side:** `rapidPlusOn()` / `setRapidMode()` (localStorage `polymath-test-rapid-mode`, default Plus) behind the
+  `✨ Plus | ⚡ Normal` switch (`rapidModeHtml`, on the report's rebuild card and in the ⚡ panel). The mode is taken when a
+  batch is sent. Each panel line shows its mode (`.rd-mode`, amber when it fell back).
+- **Automatic:** `autoRapidMistakes(data)` runs after `scanFinish` (both marking paths) and after `studentLink`. Only a done,
+  student-linked, non-practice Science test; only `src:'scan'` questions with a crop, not rebuilt, `score < outOf`, and not in
+  `test.rebuildAsked` (new field in `adminSummary`, from `rebuildAsk.ns`) or this page's `rapidAutoSent`. Never opens /math
+  (a window needs a click): Maths gets a toast to press ⚡. Turned off by the scan form's "Make e-questions after marking"
+  box (`polymath-test-rapid-auto` = '0'). Marking, the report and the mistake bank are unchanged.
+- **Cost:** Plus changes only the page read (Astra $8/$40 per 1M). A question's read is ~3-4k tokens in and ~2-4k out, so
+  about US$0.10-0.20 on Astra (up to ~$0.50 if it uses the whole 12,288 budget), against ~$0.03-0.05 on Sol. On fallback
+  Gemini reads it (~$0.03). Checks after the read cost the same in both modes.
+- Browser check: "✨ Science mistakes become e-questions by themselves after marking, with Plus; Normal still works".
+
+### Every /test mistake diagram is redrawn, and the mistake bank opens (same build)
+Zhi Kai, 16 Dec 2026: identified mistakes are always regenerated, with the diagram cropped, redrawn in black and white by the best Gemini Nano Banana 3 (ChatGPT Image as the alternative) and slotted in with no button; a clickable mistake bank that opens every mistake with ▶ Practise online.
+- **Always redrawn.** A /test job (`o.fromTest`) passes `TEST_REDRAW_JOB` to `_fillBlocksFromAiBoxes`: `maxEnhance: 99` (every figure, not 3), `keepOriginals` never skips, the prompt is `_bwRedrawPromptForTest(wording)` (the B&W prompt plus ONE EXCEPTION: leave out stray sentence fragments like "A shown." that are part of the wording, keep every diagram label). Ordinary Rapid add keeps `_BW_ENHANCE_PROMPT` and 3.
+- **Nano Banana 3 first.** `TEST_REDRAW_IMAGE = {prefer:'gemini', bestGemini:true}`; `generateImageDataUrlGemini` puts `geminiImageBest` (`AI_IMAGE_BEST_MODEL = 'gemini-nano-banana-3'`) in front of `AI_IMAGE_MODELS` only when `bestGemini` is set, then 2.1 and 3.1 flash. Not in `AI_IMAGE_MODELS`, so nothing else changes. An unfaithful redraw is tried once more on ChatGPT Images (`redraw.retry`), then the crop is kept. Cost row `gemini-image-best` is ASSUMED (no published price): $0.134 an image.
+- **Missing pictures.** The reader can say a question has a diagram but draw no box: the server marks the box `whole` and `cropPages` cuts the whole question; `repairPictures` cuts old ones when a scan report opens (once a page visit). `needsPicture(item)` on the server.
+- **Practice keeps up with Rapid add.** `makePractice` syncs rebuilds first and copies with `practiceCopy`; `refreshPractice` (student view and admin `get`) swaps each UNANSWERED practice question whose source was rebuilt since (`practiceBehind`). An answered one is never swapped.
+- **Mistake bank, opened.** Admin action `studentMistakes {id}` → every mistake with `view` as it is now, `rebuilt {bank, where}`, `making`, `noPicture`. `openMistakeBankAdmin(id)` in test-app.js: tabs, subject filter, ticks, ▶ Practise online (`studentPractice` with the ticked keys, or the ones to fix shown, one subject, up to `practiceMax`) → ▶ Open it on this device. From the student page (button and tiles) and the scan report (Mistake bank, when linked). Looks again every 30 s while any is `making`.
+- Tests: `tools/test-redraw-tests.mjs` (in test-site.yml), two new service tests, browser check "📕 the teacher opens every mistake…".
+
 ## 🧩 Science Rapid add runs inside /test, no /cer window (v1.499.0, /test v1.8.0)
 
 - Zhi Kai (2026-12-16): "For polymathlc.com.sg/test, I do not want you to redirect to the CER Rapid Add function. I want the Rapid Add function to either sync internally with /test or build a similar system in /test that can convert students' question into e-questions. The exact same format as /cer."

@@ -161,6 +161,12 @@
   .q-body .q-text { white-space: pre-wrap; margin-bottom: var(--space-sm); }
   .q-body .q-part { font-weight: 800; margin-right: 4px; }
   .q-body img.q-img { max-width: 100%; border-radius: 10px; border: 1px solid var(--line-soft); background: #fff; }
+  /* 🎨 v1.10.0: a cut picture with its redrawn copy: Redrawn first, Original one press away. */
+  .pic-pair { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+  .pic-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--line-soft); }
+  .pic-tab { border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.82rem; padding: 4px 12px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+  .pic-tab.on { background: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .pic-tab:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
   .q-table { border-collapse: collapse; margin: var(--space-sm) 0; font-size: 15px; max-width: 100%; overflow-x: auto; display: block; }
   .q-table td { border: 1px solid #cfcfcf; padding: 6px 10px; }
   .q-table tr:first-child td { background: var(--bg); font-weight: 700; }
@@ -530,6 +536,26 @@
   .rapid-dock li.rd-in, .rapid-dock li.rd-made { color: var(--good); }
   .rapid-dock.small ul, .rapid-dock.small p, .rapid-dock.small .btn { display: none; }
   .rapid-dock p { margin: 4px 0; }
+  /* ✨ Rapid add Plus | Normal (v1.9.0): the switch on the report and in the panel, and each line's mode */
+  .rapid-mode { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .rapid-mode p { flex-basis: 100%; margin: 0; }
+  .seg.small { padding: 3px; }
+  /* 📕 The mistake bank, opened (v1.9.0) */
+  button.stat-tile { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  button.stat-tile:hover { border-color: var(--line); } button.stat-tile:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .bank-modal { max-height: 90vh; overflow: auto; }
+  .bank-bar { position: sticky; top: -1px; z-index: 2; background: var(--white); padding: 10px 0; margin: 8px 0; border-bottom: 1px solid var(--line-soft); align-items: center; }
+  .bank-row { margin-bottom: var(--space-sm); }
+  .bank-row.mastered { opacity: .75; }
+  .bank-q { margin: 8px 0; } .bank-q img { max-width: 100%; max-height: 320px; }
+  .bank-options { margin: 6px 0 0 20px; } .bank-options li.right { font-weight: 700; } .bank-options img { max-height: 120px; }
+  .chip.ebadge { background: #ede9fe; color: #5b21b6; }
+  .seg.small button { padding: 4px 10px; min-height: 32px; font-size: 13px; }
+  .rapid-mode [data-rapid-mode="plus"].on { color: #6D28D9; }
+  .rd-mode { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--line-soft); color: var(--ink-soft); }
+  .rd-mode.plus { background: #EDE9FE; color: #6D28D9; }
+  .rapid-dock li.rd-fell .rd-mode.plus { background: #FEF3C7; color: #92400E; }
+  .rapid-dock.small .rapid-mode { display: none; }
   @media print { .rapid-chip, .rapid-note, .rapid-line, .rapid-dock, .rapid-frame { display: none !important; } }
   .scan-actions > section { min-width: 0; overflow-wrap: anywhere; }
   .scan-actions .student-link { margin: 12px 0; }
@@ -633,7 +659,8 @@
 <script src="../worksheet-cover.js?v=test-1.1.0"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js" defer></script>
-<script src="scan-review.js?v=1.8.0"></script>
-<script src="test-app.js?v=1.8.0"></script>
+<script src="page-fix.js?v=1.10.0"></script>
+<script src="scan-review.js?v=1.10.0"></script>
+<script src="test-app.js?v=1.10.0"></script>
 </body>
 </html>

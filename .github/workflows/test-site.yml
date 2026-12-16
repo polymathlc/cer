@@ -5,10 +5,10 @@ name: Diagnostic test site checks
 # shop-function/functions/diagnostic-test.js, deployed by deploy-shop.yml.
 on:
   pull_request:
-    paths: ['test/**', 'shop-function/functions/diagnostic-test*.js', 'shop-function/functions/lo-marks.js', 'shop-function/functions/science-objectives.json', 'tools/test-site-*.mjs', 'app.js', '.github/workflows/test-site.yml']
+    paths: ['test/**', 'shop-function/functions/diagnostic-test*.js', 'shop-function/functions/lo-marks.js', 'shop-function/functions/science-objectives.json', 'tools/test-site-*.mjs', 'tools/test-page-fix-tests.mjs', 'app.js', '.github/workflows/test-site.yml']
   push:
     branches: [main]
-    paths: ['test/**', 'shop-function/functions/diagnostic-test*.js', 'shop-function/functions/lo-marks.js', 'shop-function/functions/science-objectives.json', 'tools/test-site-*.mjs', 'app.js', '.github/workflows/test-site.yml']
+    paths: ['test/**', 'shop-function/functions/diagnostic-test*.js', 'shop-function/functions/lo-marks.js', 'shop-function/functions/science-objectives.json', 'tools/test-site-*.mjs', 'tools/test-page-fix-tests.mjs', 'app.js', '.github/workflows/test-site.yml']
 permissions:
   contents: read
 jobs:
@@ -21,6 +21,10 @@ jobs:
           node-version: '22'
       - name: The science objectives match the CER app's list
         run: node tools/test-site-seed.mjs --check
+      - name: A /test mistake is always redrawn (Nano Banana 3 first, no stray wording)
+        run: node --test tools/test-redraw-tests.mjs
+      - name: Slanted worksheet photos come out flat and level (page-fix.js)
+        run: node --test tools/test-page-fix-tests.mjs
       - name: Picking, marking and the report (the service)
         run: node --test shop-function/functions/test/diagnostic-test.test.js
       - run: npm install --no-save --package-lock=false playwright@1.62.1

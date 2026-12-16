@@ -101,6 +101,25 @@ function memoryStore() {
     async saveImage(path, bytes) { this.images.set(path, bytes); return 'data:image/jpeg;base64,' + bytes.toString('base64'); },
     async scanPages(code) { return Object.keys(scans.get(code) || {}).map(Number); },
     async clearScans(code) { scans.delete(code); },
+    // ☁️ The cloud run, with the Firestore trigger played by onJob (index.js diagnosticScanStep).
+    jobs: new Map(), onJob: null,
+    async getScanJob(code) { const j = this.jobs.get(code); return j ? JSON.parse(JSON.stringify(j)) : null; },
+    async saveScanJob(code, job) { this.jobs.set(code, JSON.parse(JSON.stringify(job))); if (this.onJob && job.state === 'queued') this.onJob(code, job.seq); },
+    async claimScanJob(code, seq, at, staleMs) {
+      const d = this.jobs.get(code);
+      if (!d || d.seq !== seq) return null;
+      if (d.state === 'running' && at - (Number(d.atMs) || 0) <= staleMs) return { busy: true };
+      if (d.state !== 'queued' && d.state !== 'running') return null;
+      Object.assign(d, { state: 'running', atMs: at, tries: d.state === 'running' ? (Number(d.tries) || 0) + 1 : Number(d.tries) || 0 });
+      return JSON.parse(JSON.stringify(d));
+    },
+    async advanceScanJob(code, seq, next) {
+      const d = this.jobs.get(code);
+      if (!d || d.seq !== seq) return false;
+      this.jobs.set(code, JSON.parse(JSON.stringify(next)));
+      if (this.onJob && next.state === 'queued') this.onJob(code, next.seq);
+      return true;
+    },
     async getStudent(id) { const x = students.get(id); return x ? clone(Object.assign({ id }, x)) : null; },
     async updateStudent(id, data) {
       const x = students.get(id);
@@ -141,6 +160,8 @@ const ai = {
         { label: 'Q4(b)', text: 'What fraction of the pupils are boys?', marks: 1, answer: '4/9', topic: 'Ratio' },
         { label: 'Q5', text: 'Find the area of the shaded triangle. [Triangle with base 10 cm and height 6 cm in a rectangle]', marks: 2, answer: '', topic: 'Area and Volume', hasFigure: true, box: [430, 60, 900, 960], figure: [520, 200, 860, 800] }] };
     }
+    // ✂️ The second, close look at a cut picture: the drawing sits in its middle.
+    if (options.system === D.FIGURE_SYSTEM) return { found: true, box: [120, 80, 900, 920] };
     if (options.system === D.SCAN_ANY_SYSTEM) {
       const marks = Number(/Marks available: (\d+)/.exec(prompt)[1]);
       const list = (prompt.split('SYLLABUS LIST (id — objective):\n')[1] || '').split('\n')[0].split(' — ')[0];
@@ -191,6 +212,9 @@ const store = memoryStore();
 let seq = 1;
 const service = D.createDiagnosticTestService({ store, http: createHttp(() => {}), hashIp: hash, ai, random: max => (seq = (seq * 48271) % 2147483647) % max,
   verifyIdToken: async token => { if (token === ADMIN_TOKEN) return { email: 'chungzhikai@gmail.com', email_verified: true }; throw new Error('bad'); } });
+// ☁️ The Firestore trigger (index.js diagnosticScanStep): each queued write of a scan job
+// runs the next step here in node, whether or not a browser page is still open.
+store.onJob = (code, jobSeq) => setTimeout(() => service.scanStep(code, jobSeq).catch(() => {}), 15);
 
 async function answerFunction(route) {
   const request = route.request();
@@ -249,7 +273,8 @@ async function newPage(viewport) {
   await page.route(FUNCTIONS + '**', answerFunction);
   await page.route('https://www.gstatic.com/**', route => route.fulfill({ contentType: 'text/javascript', body: route.request().url().includes('app-compat') ? FAKE_FIREBASE : '' }));
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/**', route => route.fulfill({ contentType: 'text/javascript', body: FAKE_QR }));
-  await page.addInitScript(() => { window.__polymathNoPrint = true; });
+  // 🎨 Pictures are redrawn by the Science app in a frame: off, except in the check for it.
+  await page.addInitScript(() => { window.__polymathNoPrint = true; window.__polymathCloudEveryMs = 250; window.__polymathRedrawOff = true; });
   await page.route(PICS + '**', route => { const p = PICTURES.find(x => route.request().url().endsWith(x.name)); return route.fulfill({ contentType: 'image/svg+xml', body: p ? p.svg : '' }); });
   await page.route('https://dl.dropboxusercontent.com/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="14" fill="#056C76"/><text x="32" y="42" font-size="30" fill="#fff" text-anchor="middle" font-family="Arial">P</text></svg>' }));
   return page;
@@ -605,6 +630,9 @@ await check('📷 any scanned work: the cover gives the name and level, then mar
   await page.waitForSelector('#report', { timeout: 60000 });
   await page.waitForTimeout(1300);
   const t = [...store.tests.values()].find(x => x.mode === 'scan');
+  assert.equal(store.jobs.get(t.code).state, 'done', 'read and marked in the cloud');
+  // ✂️ The diagram is cut out of the page when the finished test opens.
+  for (let i = 0; i < 40 && store.images.size < 1; i++) await new Promise(r => setTimeout(r, 250));
   assert.equal(t.student.name, 'Ethan Koh', 'the name from the cover');
   assert.equal(t.level, 'P5', 'the level from the class');
   assert.equal(t.questions.length, 6);
@@ -736,6 +764,159 @@ async function sitDirect(code, rightEvery = 2) {
 }
 
 let master = null;
+await check('☁️ an interrupted upload keeps the saved pages, and the cloud finishes with the browser closed', async () => {
+  const maker = await browser.newPage({ viewport: { width: 620, height: 877 }, deviceScaleFactor: 1 });
+  const pages = [];
+  for (const body of ['<h1>Rosyth School</h1><p>Name: <i style="font:28px cursive">Ava Lim</i></p><p>Class: 5E2</p>', '<p>1. 3/4 of 20? <i>15</i></p><p>2. 25% of 40? <i>12</i></p>', '<p>3(a) Share 30 in 2:3. <i>12 and 18</i></p><p>4. Speed?</p>']) {
+    await maker.setContent('<html><body style="margin:0;padding:40px;font:18px Arial;background:#fff">' + body + '</body></html>');
+    pages.push(await maker.screenshot({ type: 'jpeg', quality: 80 }));
+  }
+  await maker.close();
+  const before = new Set(store.tests.keys());
+  let page = await newPage({ width: 1280, height: 900 });
+  // The line drops while the third page goes up.
+  await page.route(FUNCTIONS + '**', route => {
+    let body = null; try { body = JSON.parse(route.request().postData() || 'null'); } catch (e) { body = null; }
+    if (body && body.action === 'scanPage' && body.page === 3) return route.abort();
+    return route.fallback();
+  });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.waitForSelector('[data-tab="scan"]');
+  await page.click('[data-tab="scan"]');
+  await page.waitForSelector('#any-files', { state: 'attached' });
+  await page.setInputFiles('#any-files', pages.map((buffer, i) => ({ name: 'p' + (i + 1) + '.jpg', mimeType: 'image/jpeg', buffer })));
+  await page.waitForFunction(() => /were saved and stay saved/.test(document.querySelector('#any-status') ? document.querySelector('#any-status').textContent : ''), null, { timeout: 20000 });
+  const code = [...store.tests.keys()].find(k => !before.has(k));
+  assert.ok(code, 'the test was made before the first page went up');
+  assert.deepEqual(Object.keys(store.scans.get(code)).map(Number).sort(), [1, 2], 'the pages saved before the drop stay');
+  assert.equal(store.jobs.get(code), undefined, 'nothing to read until the teacher says');
+  assert.equal(await page.locator('#anyp-1 figcaption').innerText().then(x => /saved ✓/.test(x)), true);
+  await shot(page, '25a-upload-interrupted', false);
+  await page.context().close();
+
+  // Later, on another device: the card shows what is saved and offers to carry on.
+  page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#scan=' + code);
+  await page.waitForSelector('#g-in');
+  await page.click('#g-in');
+  await page.waitForSelector('#any-card');
+  assert.match(await page.textContent('#any-card'), /2 pages saved · 0 pages read · 0 questions found/);
+  assert.match(await page.textContent('#any-mark'), /Read and mark the saved pages/);
+  // The last page is added after the saved ones, then the browser is closed at once.
+  await page.setInputFiles('#any-more', [{ name: 'p3.jpg', mimeType: 'image/jpeg', buffer: pages[2] }]);
+  await page.waitForFunction(() => /carry on in the cloud/.test(document.body.textContent), null, { timeout: 20000 });
+  assert.deepEqual(Object.keys(store.scans.get(code)).map(Number).sort(), [1, 2, 3], 'page 3 went after the saved pages, nothing written over');
+  await shot(page, '25b-cloud-working', false);
+  await page.context().close();
+  for (let i = 0; i < 200 && !['done', 'failed'].includes((store.jobs.get(code) || {}).state); i++) await new Promise(r => setTimeout(r, 50));
+  assert.equal(store.jobs.get(code).state, 'done', 'finished with no browser open: ' + JSON.stringify(store.jobs.get(code)));
+  assert.equal(store.tests.get(code).status, 'done');
+  // The stand-in reader gives every cover the same name.
+  assert.equal(store.tests.get(code).student.name, 'Ethan Koh', 'the cover was read in the cloud too');
+
+  // Opening it again shows the finished report.
+  page = await newPage({ width: 1280, height: 900 });
+  await page.goto(BASE + '#scan=' + code);
+  await page.waitForSelector('#g-in');
+  await page.click('#g-in');
+  await page.waitForSelector('#report');
+  assert.match(await page.textContent('#report'), /Ethan Koh/);
+  await page.context().close();
+});
+
+await check('🎨 every cut picture is redrawn as a worksheet diagram, with Redrawn and Original buttons; 📐 a slanted photo comes out flat', async () => {
+  // Zhi Kai, 16 Dec 2026: "whenever a question image is cropped, automatically process it
+  // using the /cer system … In the student practice view, provide two buttons for each
+  // cropped image to toggle between the original and processed versions."
+  const t = [...store.tests.values()].find(x => x.mode === 'scan' && x.crops && Object.values(x.crops).some(c => c.cut === 'manual'));
+  assert.ok(t, 'a scanned test with a picture the teacher cut');
+  const id = Object.keys(t.crops).find(k => t.crops[k].cut === 'manual');
+  assert.ok(!t.crops[id].redrawn, 'not redrawn yet');
+  const asked = [];
+  let page = await newPage({ width: 1280, height: 900 });
+  await page.addInitScript(() => {
+    window.__polymathRedrawOff = false;
+    window.__polymathRapidFrameUrl = location.origin + '/rapid-frame-stub.html#rapid-from-test';
+  });
+  await page.context().exposeFunction('__redrawAsked', (item) => { asked.push(item); });
+  const origin = new URL(BASE).origin;
+  await page.route(origin + '/rapid-frame-stub.html', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>cer</title><body>Rapid add<script>
+    addEventListener('message', async e => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-redraw') return;
+      const d = e.data;
+      top.postMessage({ type: 'redraw-seen', id: d.id, wording: d.wording, jpeg: /^data:image\\/jpeg;base64,/.test(d.dataUrl), size: d.dataUrl.length }, location.origin);
+      const c = document.createElement('canvas'); c.width = 400; c.height = 300;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 400, 300); x.strokeStyle = '#000'; x.lineWidth = 3;
+      x.beginPath(); x.moveTo(40, 260); x.lineTo(360, 260); x.lineTo(200, 40); x.closePath(); x.stroke();
+      e.source.postMessage({ type: 'polymath-test-redraw-done', id: d.id, dataUrl: c.toDataURL('image/png'), engine: 'gemini' }, e.origin);
+    });
+    setInterval(() => parent.postMessage({ type: 'polymath-test-rapid-ready', embedded: true }, '*'), 300);
+  <\/script>` }));
+  await page.addInitScript(() => { addEventListener('message', e => { if (e.data && e.data.type === 'redraw-seen') window.__redrawAsked(e.data); }); });
+  await page.goto(BASE + '#scan=' + t.code);
+  await page.waitForSelector('#g-in');
+  await page.click('#g-in');
+  await page.waitForSelector('#report');
+  await page.waitForSelector('#report .pic-pair', { state: 'attached', timeout: 30000 });
+  // The picture is under the question's "See the question".
+  await page.locator('#report details:has(.pic-pair) > summary').first().click();
+  assert.equal(asked.length, 1, 'one picture, asked once: ' + JSON.stringify(asked));
+  assert.ok(asked[0].jpeg && asked[0].size > 1000, 'the cut picture went to the Science app');
+  assert.ok(!/There is a diagram/.test(asked[0].wording) && asked[0].wording.length > 5, 'with the question wording to leave out: ' + asked[0].wording);
+  const saved = store.tests.get(t.code).crops[id];
+  assert.ok(saved.redrawn && saved.redrawn !== saved.url, 'the redrawn picture is kept beside the original');
+  assert.equal(saved.cut, 'manual', 'the teacher\'s own box was not cut again');
+  const img = page.locator('#report .pic-pair img.q-img').first();
+  assert.equal(await img.getAttribute('src'), saved.redrawn, 'Redrawn is shown first');
+  await page.locator('#report .pic-pair [data-pic="original"]').first().click();
+  assert.equal(await img.getAttribute('src'), saved.url, '📷 Original shows the scan');
+  assert.equal(await page.locator('#report .pic-pair [data-pic="original"]').first().getAttribute('aria-pressed'), 'true');
+  await shot(page, '25c-picture-original', false);
+  await page.locator('#report .pic-pair [data-pic="redrawn"]').first().click();
+  assert.equal(await img.getAttribute('src'), saved.redrawn);
+  await shot(page, '25d-picture-redrawn', false);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('#report .pic-tabs').first().isVisible(), false, 'the buttons do not print');
+  await page.context().close();
+  // The student's own view has the same two buttons.
+  page = await newPage({ width: 390, height: 844 });
+  await page.goto(BASE + '?r=' + t.code + '.' + t.reportKey);
+  await page.waitForSelector('#report .pic-pair', { state: 'attached' });
+  await page.locator('#report details:has(.pic-pair) > summary').first().click();
+  const simg = page.locator('#report .pic-pair img.q-img').first();
+  assert.equal(await simg.getAttribute('src'), saved.redrawn);
+  await page.locator('#report .pic-pair [data-pic="original"]').first().click();
+  assert.equal(await simg.getAttribute('src'), saved.url);
+  await shot(page, '25e-picture-buttons-phone', false);
+  await page.context().close();
+
+  // 📐 A phone photo of a sheet lying slanted on a table is flattened and levelled before it goes up.
+  const maker = await browser.newPage({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 1 });
+  await maker.setContent('<html><body style="margin:0;background:#7a5230;height:1200px;overflow:hidden">'
+    + '<div style="position:absolute;left:130px;top:120px;width:640px;height:900px;background:#fbfbf8;padding:50px;box-sizing:border-box;font:22px Arial;transform:perspective(1400px) rotateX(8deg) rotate(9deg)">'
+    + '<p>1. John placed a pack of sausages on the scale.</p>'.repeat(3) + '<div style="border:3px solid #000;height:220px;margin:20px 0"></div>' + '<p>2. What is the mass of one sausage?</p>'.repeat(4) + '</div></body></html>');
+  const slanted = await maker.screenshot({ type: 'jpeg', quality: 85 });
+  await maker.close();
+  page = await newPage({ width: 1280, height: 900 });
+  await page.route(FUNCTIONS + '**', route => {
+    let body = null; try { body = JSON.parse(route.request().postData() || 'null'); } catch (e) { body = null; }
+    if (body && body.action === 'scanPage') return route.abort();
+    return route.fallback();
+  });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.waitForSelector('[data-tab="scan"]');
+  await page.click('[data-tab="scan"]');
+  await page.waitForSelector('#any-files', { state: 'attached' });
+  await page.setInputFiles('#any-files', [{ name: 'slanted.jpg', mimeType: 'image/jpeg', buffer: slanted }]);
+  await page.waitForFunction(() => (window.__polymathPageFix || []).length >= 1, null, { timeout: 20000 });
+  const fix = await page.evaluate(() => window.__polymathPageFix[0]);
+  assert.ok(fix.flattened, 'the table round the sheet is cut away: ' + JSON.stringify(fix));
+  assert.ok(fix.h > fix.w * 1.2, 'the sheet comes out upright, about A4: ' + JSON.stringify(fix));
+  await page.context().close();
+});
+
 await check('👥 the teacher makes a Master Class account and a test for the student', async () => {
   const page = await newPage({ width: 1240, height: 900 });
   await page.goto(BASE + '#admin');
@@ -915,6 +1096,45 @@ await check('👥 the teacher sees the student\'s progress', async () => {
   await page.context().close();
 });
 
+await check('📕 the teacher opens every mistake in the bank and makes a practice to do online', async () => {
+  const page = await newPage({ width: 1240, height: 900 });
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="students"]');
+  await page.click('[data-sid="' + master.id + '"]');
+  await page.waitForSelector('#st-bank');
+  // A tile opens the bank on its own tab; the button opens the ones to fix.
+  await page.click('[data-bank=""]');
+  await page.waitForSelector('#bank-list');
+  const all = await page.$$eval('.bank-row', rows => rows.length);
+  assert.ok(all >= 2, 'every mistake is listed: ' + all);
+  assert.equal(await page.$eval('#bank-status .on', b => b.getAttribute('data-v')), '');
+  assert.ok(await page.$$eval('.bank-row .bank-q', qs => qs.every(q => q.textContent.trim().length > 0)), 'each mistake shows its question');
+  await shot(page, '41b-mistake-bank');
+  await page.click('#bank-x');
+  assert.equal(await page.$('.bank-modal'), null);
+  await page.click('#st-bank');
+  await page.waitForSelector('#bank-list');
+  const open = await page.$$eval('.bank-row', rows => rows.map(r => r.getAttribute('data-key')));
+  assert.ok(open.length >= 1, 'there is a mistake to fix');
+  assert.ok(await page.$$eval('.bank-row', rows => rows.every(r => r.classList.contains('open'))), 'the first tab is the ones to fix');
+  await page.check('[data-tick="' + open[0] + '"]');
+  assert.match(await page.textContent('#bank-count'), /1 question ticked/);
+  await page.click('#bank-go');
+  await page.waitForSelector('#bank-open-now');
+  const href = await page.getAttribute('#bank-open-now', 'href');
+  assert.match(href, /^\.\/\?c=/);
+  assert.match(await page.textContent('.bank-modal'), /Practice ready: 1 question/);
+  await shot(page, '41c-mistake-bank-practice');
+  // ▶ Open it on this device: the student's page with the mistake, ready to do.
+  const [sheet] = await Promise.all([page.context().waitForEvent('page'), page.click('#bank-open-now')]);
+  sheet.on('pageerror', e => errors.push(e.message));
+  await sheet.waitForLoadState();
+  await sheet.waitForSelector('#app button, #app input', { timeout: 15000 });
+  assert.doesNotMatch(await sheet.textContent('#app'), /not found|no such test/i);
+  await page.context().close();
+});
+
 await check('📋 the question record: every question in a table, mistake types, the question, the original, printing', async () => {
   // The scanned work from earlier goes on Chloe's record too, so the record has a scan.
   const scanned = [...store.tests.values()].find(x => x.mode === 'scan' && x.status === 'done');
@@ -1075,8 +1295,10 @@ await check('🧩 Science: Rapid add runs inside /test (no /cer window) and the 
   const got = [], batches = [];
   let popups = 0;
   page.on('popup', () => { popups++; });
-  await page.context().exposeFunction('__rapidGotSci', (batch, items) => {
+  const plusFlags = [];
+  await page.context().exposeFunction('__rapidGotSci', (batch, items, plus) => {
     batches.push(batch);
+    plusFlags.push(plus);
     for (const it of items) {
       got.push(it);
       store.rapid.push({ bank: 'cer', where: 'vetting', id: 'sv' + it.n, key: null, data: { id: 'sv' + it.n, topic: 'Heat', fromTest: { code: it.code, n: it.n, at: Date.now() },
@@ -1095,8 +1317,8 @@ await check('🧩 Science: Rapid add runs inside /test (no /cer window) and the 
       say({ state: 'queued', count: items.length, items: items.map(i => ({ code: i.code, n: i.n })) });
       for (const i of items) say({ state: 'progress', code: i.code, n: i.n, said: 'Cropping the figures…' });
       await new Promise(r => setTimeout(r, 400));
-      await window.__rapidGotSci(batch, items);
-      for (const i of items) say({ state: 'done', code: i.code, n: i.n, added: 1, ids: ['sv' + i.n] });
+      await window.__rapidGotSci(batch, items, 'plus' in e.data ? e.data.plus : 'none');
+      for (const i of items) say({ state: 'done', code: i.code, n: i.n, added: 1, plus: e.data.plus === true, read: e.data.plus === true ? { engine: 'openai', model: 'gpt-6.3-astra' } : null, ids: ['sv' + i.n] });
     });
     setInterval(() => parent.postMessage({ type: 'polymath-test-rapid-ready', embedded: true }, '*'), 300);
   <\/script>` }));
@@ -1116,12 +1338,117 @@ await check('🧩 Science: Rapid add runs inside /test (no /cer window) and the 
   assert.equal(got.length, before, 'every scanned question was handed over');
   assert.ok(got.every(g => g.jpeg && g.size > 1000 && g.code === scanned.code), 'each as a picture cut from the scan');
   assert.equal(new Set(batches).size, 1, 'one batch');
+  assert.deepEqual(plusFlags, [true], '⚡ from /test asks for Rapid add Plus by default (v1.9.0)');
+  assert.match(await page.textContent('#rapid-dock'), /✨ Plus/);
+  assert.match(await page.textContent('#rapid-dock'), /Made by Rapid add Plus|In the test now/);
   const t = store.tests.get(scanned.code);
   assert.ok(t.questions.filter(q => q.src === 'scan').every(q => q.rebuilt && q.rebuilt.bank === 'cer' && q.kind === 'mcq'), 'the app\'s Science questions replace the scanned words');
   assert.equal((await page.textContent('#rapid-dock')).match(/In the test now/g).length, before);
   await shot(page, '55a-rapid-in-test', false);
   await page.context().close();
   // Back as it was, for the maths check that follows.
+  store.tests.set(scanned.code, Object.assign(scanned, keep));
+  for (const k of Object.keys(scanned)) if (!(k in keep)) delete scanned[k];
+  store.rapid.length = 0;
+});
+
+await check('✨ Science mistakes become e-questions by themselves after marking, with Plus; Normal still works', async () => {
+  // Zhi Kai, 16 Dec 2026: "upgrade the /test Rapid Add e-question conversion to Plus,
+  // including automatic conversion of mistakes after marking … Keep … the existing Normal
+  // workflow usable." Linking a marked Science scan to a student sends only its incorrect,
+  // partial and blank answers, as Plus, with no click on ⚡. The ✨ Plus | ⚡ Normal switch
+  // then sends the next batch as Normal Rapid add (no Plus flag at all, exactly as before).
+  const scanned = [...store.tests.values()].find(x => x.mode === 'scan' && x.status === 'done' && x.studentId === master.id);
+  assert.ok(scanned);
+  const keep = JSON.parse(JSON.stringify(scanned));
+  scanned.subject = 'science';
+  const scanNs = scanned.questions.map((q, i) => q.src === 'scan' ? i + 1 : 0).filter(Boolean);
+  assert.ok(scanNs.length >= 2);
+  // One answer right, the others wrong, partial or blank.
+  scanned.results = Object.assign({}, scanned.results);
+  scanNs.forEach((n, k) => {
+    const outOf = (scanned.results[n] && scanned.results[n].outOf) || scanned.questions[n - 1].marks || 1;
+    scanned.results[n] = Object.assign({}, scanned.results[n] || {}, { outOf, score: k === 0 ? outOf : k === 1 && outOf > 1 ? 1 : 0, verdict: k === 0 ? 'correct' : 'wrong' });
+  });
+  scanned.report = null;
+  const right = scanNs[0], mistakes = scanNs.slice(1);
+  await direct('diagnosticTestAdmin', { action: 'studentLink', code: scanned.code, id: '' });
+  const page = await newPage({ width: 1360, height: 940 });
+  await page.addInitScript(() => {
+    window.__polymathRapidPollMs = 500;
+    window.__polymathRapidFrameUrl = location.origin + '/rapid-frame-stub.html#rapid-from-test';
+    try { localStorage.removeItem('polymath-test-rapid-mode'); localStorage.removeItem('polymath-test-rapid-auto'); } catch (e) { /* fresh */ }
+  });
+  const sent = [];
+  await page.context().exposeFunction('__rapidAuto', (batch, items, plus) => {
+    sent.push({ batch, plus, ns: items.map(i => i.n) });
+    for (const it of items) store.rapid.push({ bank: 'cer', where: 'vetting', id: 'av' + it.n, key: null, data: { id: 'av' + it.n, topic: 'Heat', fromTest: { code: it.code, n: it.n, at: Date.now() },
+      blocks: [{ type: 'text', content: 'Made from a mistake by Rapid add: which material is the best conductor of heat?' }, { type: 'image', url: PICS + 'spoon.png' },
+        { type: 'mcq', options: [{ id: 'a', text: 'Wood' }, { id: 'b', text: 'Steel' }, { id: 'c', text: 'Plastic' }, { id: 'd', text: 'Rubber' }], correctId: 'b' }] } });
+  });
+  const origin = new URL(BASE).origin;
+  await page.route(origin + '/rapid-frame-stub.html', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>cer</title><body>Rapid add<script>
+    addEventListener('message', async e => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'polymath-test-rapid') return;
+      const batch = e.data.batch, plus = 'plus' in e.data ? e.data.plus : 'none', say = m => e.source.postMessage(Object.assign({ type: 'polymath-test-rapid-status', batch }, m), e.origin);
+      say({ state: 'signing-in' });
+      const items = e.data.items.map(i => ({ code: i.code, n: i.n }));
+      say({ state: 'queued', count: items.length, plus: plus === true, items });
+      await new Promise(r => setTimeout(r, 300));
+      await window.__rapidAuto(batch, items, plus);
+      // The first Plus question "fell back" to Gemini: /test must say so, never "Astra".
+      items.forEach((i, k) => say({ state: 'done', code: i.code, n: i.n, added: 1, plus: plus === true,
+        read: plus === true ? (k === 0 ? { engine: 'gemini', model: 'gemini-4-hydrogen' } : { engine: 'openai', model: 'gpt-6.3-astra' }) : null, ids: ['av' + i.n] }));
+    });
+    setInterval(() => parent.postMessage({ type: 'polymath-test-rapid-ready', embedded: true }, '*'), 300);
+  <\/script>` }));
+  await page.goto(BASE + '#admin');
+  await page.click('#g-in');
+  await page.click('[data-tab="tests"]');
+  await page.click('[data-code="' + scanned.code + '"]');
+  await page.waitForSelector('#t-student');
+  // The ✨ Plus | ⚡ Normal switch is on the report, Plus on.
+  assert.equal(await page.getAttribute('.rapid-mode [data-rapid-mode="plus"]', 'aria-pressed'), 'true');
+  assert.equal(sent.length, 0, 'opening a test sends nothing by itself');
+  await page.selectOption('#t-student', master.id);
+  await page.waitForSelector('#rapid-dock');
+  await page.waitForFunction(() => /All done/.test(document.querySelector('#rapid-dock')?.textContent || ''), null, { timeout: 30000 });
+  assert.equal(sent.length, 1, 'one automatic batch');
+  assert.equal(sent[0].plus, true, 'sent as Rapid add Plus');
+  assert.deepEqual(sent[0].ns.sort((a, b) => a - b), mistakes, 'only the incorrect, partial and blank answers');
+  assert.ok(!sent[0].ns.includes(right), 'the right answer is not sent');
+  const dock = await page.textContent('#rapid-dock');
+  assert.match(dock, /✨ Plus · auto/);
+  assert.match(dock, /read by Gemini/, 'a fallback says which AI read it');
+  // The server keeps what was asked until it comes back: here every one already has, so
+  // each mistake is now the app's question, the asked list is empty and the right one stays.
+  const after = store.tests.get(scanned.code);
+  assert.deepEqual(mistakes.filter(n => !(after.questions[n - 1] && after.questions[n - 1].rebuilt)), [], 'every mistake came back as the app\'s question');
+  assert.ok(!(after.questions[right - 1] && after.questions[right - 1].rebuilt), 'the right answer stays as it was');
+  assert.ok(!after.rebuildAsk || !(after.rebuildAsk.ns || []).length, 'nothing is left waiting');
+  await shot(page, '55b-rapid-auto-plus', false);
+  // Linking again sends nothing twice.
+  await page.selectOption('#t-student', '');
+  await page.waitForTimeout(600);
+  await page.selectOption('#t-student', master.id);
+  await page.waitForTimeout(1500);
+  assert.equal(sent.length, 1, 'a mistake already sent is never sent again');
+  // ⚡ Normal: the right answer, rebuilt by hand, with no Plus flag (the Normal workflow as it was).
+  await page.click('.rapid-mode [data-rapid-mode="normal"]');
+  assert.equal(await page.evaluate(() => localStorage.getItem('polymath-test-rapid-mode')), 'normal');
+  await page.waitForSelector('#rapid-all');
+  await page.click('#rapid-all');
+  await page.waitForFunction(() => document.querySelectorAll('#rapid-dock li').length >= 1 && /All done/.test(document.querySelector('#rapid-dock')?.textContent || ''), null, { timeout: 30000 });
+  await page.waitForTimeout(800);
+  assert.equal(sent.length, 2, 'the hand-pressed batch went too');
+  assert.equal(sent[1].plus, 'none', 'Normal sends no Plus flag at all');
+  assert.deepEqual(sent[1].ns, [right]);
+  assert.match(await page.textContent('#rapid-dock'), /Normal/);
+  // Automatic off: nothing goes by itself.
+  await page.evaluate(() => localStorage.setItem('polymath-test-rapid-auto', '0'));
+  const off = await page.evaluate(() => window.__polymathRapidTest.rapidAutoOn());
+  assert.equal(off, false);
+  await page.context().close();
   store.tests.set(scanned.code, Object.assign(scanned, keep));
   for (const k of Object.keys(scanned)) if (!(k in keep)) delete scanned[k];
   store.rapid.length = 0;
