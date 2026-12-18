@@ -1,0 +1,129 @@
+@media screen {
+/* Native selector. Everything else on the original dashboard keeps its
+   regular colours, typography and links until the theme is selected. */
+.pf-selector {
+  display: flex; flex: none; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; min-width: 44px; position: relative; padding: 0 12px;
+  color: var(--accent-dark); background: var(--accent-bg);
+  border: 1px solid var(--accent-light); border-radius: 14px; font-size: .84rem; font-weight: 700;
+}
+.pf-selector span::after { content: ' ▾'; }
+.pf-selector select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.pf-selector:focus-within { outline: 3px solid #437fd2; outline-offset: 2px; }
+.pf-selector:not([hidden]) + .brand { margin-right: auto; }
+@media (max-width: 960px) {
+  .pf-selector span { display: none; }
+  .pf-selector { padding: 0; }
+  .pl-student-page .polymath-header:has(#liveButton:not([hidden])) .brand-words { display: none; }
+}
+@media (max-width: 660px) {
+  .pf-selector + .brand .brand-words { display: none; }
+  .pl-student-page .header-actions { flex-wrap: wrap; justify-content: flex-end; min-width: 0; flex-shrink: 1; }
+}
+@media (max-width: 390px) {
+  .pl-student-page .polymath-header { padding-inline: max(7px,env(safe-area-inset-left)); gap: 5px; }
+  .pf-selector + .brand .polymath-logo { width: clamp(40px,14vw,54px); }
+  .pl-student-page .header-actions:has(#liveButton:not([hidden])) { gap: 4px; }
+  .pl-student-page .button-live { font-size: .82rem; padding-inline: 10px; }
+}
+
+body.pf-sailing {
+  --pf-deep: #041933; --pf-cream: #ffefbe; --pf-brass: #f2b552;
+  --pf-trim: 0 3px 0 #874124, 0 6px 0 #071831, 0 15px 24px #04142f55, inset 0 0 0 2px #7c422a;
+  background:
+    radial-gradient(ellipse 90% 540px at 50% 110px,#14748a99,transparent),
+    repeating-linear-gradient(130deg,#75d5ed07 0 2px,transparent 2px 32px),
+    linear-gradient(#0f405d,#092448 50%,#061832);
+}
+.pf-sailing .polymath-header {
+  background: #fff5de; border-bottom: 3px solid var(--pf-brass);
+  box-shadow: 0 3px 0 #7e3e26, 0 7px 18px #060f2555;
+}
+.pf-sailing .pf-selector { color: #ffe08a; background: #113758; border: 2px solid #cc8a37; border-radius: 10px; }
+.pf-sailing :is(.brand-name,.page-title,.section-title,.tile-name) { font-weight: 850; }
+.pf-sailing .button, .pf-sailing .app-tile.is-featured .tile-cta, #pfLaunch {
+  border-radius: 10px; box-shadow: inset 0 2px 0 #fffa, 0 3px 0 #b3783d;
+  font-weight: 750; border: 1px solid #c28b47;
+}
+.pf-sailing .button-live { box-shadow: inset 0 2px 0 #ffb6a2aa, 0 3px 0 #762331; border-color: #972335; }
+.pf-sailing .button-accent { background: linear-gradient(#097c74,#005464); border-color: #04434d; box-shadow: 0 3px 0 #082f48; }
+.pf-sailing main { padding-top: 26px; }
+.pf-sailing :is(.page-title,.section-title) { color: #fff9e6; text-shadow: 0 3px 0 #071830; }
+.pf-sailing :is(.greeting-eyebrow,.section-title .pl-books,.subjects-note b) { color: #ffda7e; }
+.pf-sailing :is(.page-subtitle,.section-hint,.subjects-note,.site-footer) { color: #d1edf7; }
+.pf-sailing :is(.account-card,.help-card,.join-note) { background: #fff9e9; border-color: #e9bc70; border-radius: 12px; }
+.pf-sailing .join-note { border-left-color: #c43731; }
+.pf-sailing .section-title { padding-left: 13px; border-left: 5px solid #ffbd56; }
+.pf-sailing .app-section.is-top {
+  background: linear-gradient(120deg,#164669,#12335c);
+  border: 2px solid #6099ae; box-shadow: inset 0 2px 0 #93ddeb40,0 5px 0 #041a35; border-radius: 18px;
+}
+.pf-sailing .app-tile, .pf-sailing .app-tile.is-featured.is-featured {
+  background: radial-gradient(ellipse at 0 0,var(--tile-wash),transparent 57%),linear-gradient(#fffdf6,#fff3d6);
+  border-radius: 15px; border: 3px solid #ffcf72; box-shadow: var(--pf-trim);
+}
+.pf-sailing .app-tile.is-featured.is-featured { background: linear-gradient(110deg,#fff3cc,#fffdf6 60%,#d3f5ef); }
+.pf-sailing .app-tile:not(.is-locked):hover { transform: translateY(-2px); border-color: #fff5a1; }
+.pf-sailing .app-tile:not(.is-locked):active { transform: translateY(3px); box-shadow: inset 0 0 0 2px #7c422a; }
+.pf-sailing .app-tile:focus-visible, #pfLaunch:focus-visible { outline: 3px solid #96fffa; outline-offset: 4px; }
+.pf-sailing .app-tile .tile-name { color: #132f51; }
+.pf-sailing .app-tile.is-featured .tile-cta, #pfLaunch {
+  background: linear-gradient(#ffeb8c 0%,#ffc33c 57%,#ffab2b 58%,#ffbc48);
+  color: #401e10; text-shadow: 0 1px 0 #fff4c5; border: 2px solid #fff4ae;
+  box-shadow: 0 3px 0 #b74d23, 0 5px 0 #471f1a, inset 0 2px 0 #fff8;
+}
+.pf-token { position: absolute; top: 12px; right: 14px; width: clamp(34px,23%,52px); transform: rotate(12deg); pointer-events: none; }
+.pf-token svg, #pfCargo svg { width: 100%; height: auto; filter: drop-shadow(0 4px 2px #09224940); }
+.pf-token, .app-tile.is-locked .pf-token, .app-tile:hover .pf-token, .app-tile:has(.tile-badge:not([hidden])) .pf-token { display: none; }
+.pf-sailing.pf-ready .app-tile .pf-token { display: block; }
+.pf-sailing.pf-ready .app-tile:is(.is-locked,.is-subject-locked,:hover,:has(.tile-badge:not([hidden]))) .pf-token { display: none; }
+
+#pfBanner {
+  isolation: isolate; position: relative; overflow: hidden;
+  margin: 0 0 28px; border-radius: 20px; border: 3px solid #ffd06c;
+  background: linear-gradient(90deg,#042047f7,#01234ed9 31%,#06306833 62%,transparent 78%),url(sunwake.webp) center 64% / cover;
+  box-shadow: var(--pf-trim); color: #fff;
+}
+.pf-copy { padding: clamp(23px,3vw,35px); position: relative; z-index: 1; }
+#pfTitle {
+  display: inline-block; font: italic 1000 clamp(2rem,5.1vw,3.7rem)/1 system-ui,sans-serif;
+  text-transform: uppercase; letter-spacing: -.055em; transform: rotate(-2deg); color: #fff9e2;
+  -webkit-text-stroke: .065em #081b3d; paint-order: stroke fill;
+  text-shadow: 0 .06em #308bcd, 0 .105em #061635;
+}
+#pfTitle span { color: #ffe064; text-shadow: 0 .06em #da5a24, 0 .105em #061635; }
+#pfStatus { max-width: min(39ch,48%); margin: 18px 0 0; font-size: .95rem; font-weight: 570; line-height: 1.45; text-shadow: 0 1px 3px #011125; }
+.pf-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+#pfLaunch, #pfBalance { margin-top: 16px; }
+#pfLaunch { min-height: 46px; padding: 9px 18px; font-size: 1.03rem; cursor: pointer; }
+#pfLaunch span { margin-left: 6px; }
+#pfLaunch:hover { filter: brightness(1.1); }
+#pfLaunch:active { transform: translateY(3px); }
+#pfLaunch:disabled { opacity: .8; cursor: wait; }
+#pfBalance { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e8bc68; border-radius: 10px; padding: 6px 11px; color: #ffe595; background: #001630de; font-weight: 800; }
+#pfBalance::before { content: 'B'; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid #ffef9d; box-shadow: 0 2px 0 #994a18; border-radius: 50%; font: 900 .86rem system-ui,sans-serif; background: #ffc54a; color: #7a3710; }
+#pfCargo { position: absolute; bottom: 2%; right: 2%; width: 32%; display: flex; align-items: end; pointer-events: none; }
+#pfCargo span { width: 35%; transform: rotate(-17deg); filter: drop-shadow(0 4px 0 #04132f70) drop-shadow(0 0 7px #fff8); }
+#pfCargo span:nth-child(2) { width: 48%; margin: 0 -10% 6%; z-index: 1; transform: rotate(8deg); }
+#pfCargo span:last-child { transform: rotate(20deg); }
+@media (max-width: 660px) {
+  .pf-sailing main { padding-inline: max(14px,env(safe-area-inset-left)); }
+  #pfBanner { background: linear-gradient(0deg,#052349 9%,#082950eb 43%,#07327500 84%),url(sunwake.webp) 60% center / cover; }
+  .pf-copy { padding: 84px 16px 22px; }
+  #pfStatus { max-width: 39ch; margin-top: 12px; font-size: .87rem; }
+  #pfCargo { top: 8px; right: 5px; bottom: auto; width: 37%; }
+  #pfLaunch, #pfBalance { margin-top: 12px; font-size: .89rem; padding-inline: 10px; }
+  .pf-tools { gap: 8px; }
+}
+#pfBanner.pf-notice {
+  background: var(--bg-primary); border: 1px solid var(--border-medium);
+  border-radius: 12px; box-shadow: none; color: var(--text-secondary);
+}
+.pf-notice #pfTitle, .pf-notice #pfCargo { display: none; }
+.pf-notice .pf-copy { padding: 14px 16px; }
+.pf-notice #pfStatus { margin: 0; max-width: none; text-shadow: none; font-size: .9rem; }
+.pf-notice #pfLaunch { background: #fff; color: var(--accent-dark); text-shadow: none; box-shadow: none; border: 1px solid var(--border-medium); }
+}
+@media print {
+  .pf-selector, #pfBanner, .pf-token, dialog.pf-game { display: none !important; }
+}
