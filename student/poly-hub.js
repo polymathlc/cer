@@ -44,8 +44,8 @@
       const node = document.createElement(css ? 'link' : 'script');
       node.onload = resolve;
       node.onerror = () => { modules.delete(file); node.remove(); reject(new Error('Could not load the game.')); };
-      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=2'; }
-      else node.src = file + '?v=2';
+      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=3'; }
+      else node.src = file + '?v=3';
       document.head.appendChild(node);
     });
     modules.set(file, job);
@@ -72,12 +72,13 @@
       const i = wallet.equipped;
       cargo.innerHTML = [i === 22 ? 4 : 22, i, i === 23 ? 8 : 23].map(index => '<span>' + PolyArt.icon(index) + '</span>').join('');
     }
-    const text = wallet.hunt ? 'Daily hunt · ' + wallet.hunt.kills + '/5 defeated. Answer CER Science questions to power your attacks.' :
+    const text = wallet.lucky > 0 ? 'Top scorer! Your free lucky draw is waiting: Rare or better at twice the normal chance.' :
+      wallet.hunt ? 'Daily hunt · ' + wallet.hunt.kills + '/5 defeated. Answer CER Science questions to power your attacks.' :
       'Earn ' + wallet.reward + ' Beli per correct live lesson answer.';
     if (status.textContent !== text) status.textContent = text;
     balance.textContent = wallet.balance.toLocaleString() + ' Beli';
     balance.hidden = launch.hidden = false;
-    launch.firstChild.nodeValue = wallet.live ? 'Open character ' : 'Play now ';
+    launch.firstChild.nodeValue = wallet.lucky > 0 ? 'Open lucky draw ' : wallet.live ? 'Open character ' : 'Play now ';
   }
 
   function close() {

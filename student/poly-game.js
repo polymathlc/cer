@@ -53,6 +53,26 @@
   function bar(value,max) {
     return '<div class="pfg-track"><i style="width:'+Math.min(100,value*100/max)+'%"></i></div>';
   }
+  const percent = p => Math.round((p || 0) * 100) + '%';
+  const tier = i => [22,23,24].includes(i)?'Mythical':i>=18?'Legendary':['Common','Rare','Epic'][Math.floor(i/6)];
+  function luckyHello(w) {
+    return 'Top scorer! You have '+(w.lucky>1?w.lucky+' free lucky draws':'a free lucky draw')+' waiting.';
+  }
+  // The daily top scorer's prize: a free draw with twice the normal chance of a Rare or better.
+  function luckyPanel(w,confirm,busy) {
+    if (!(w.lucky > 0)) return '';
+    const odds = w.luckyOdds || {normal:0,lucky:0};
+    const complete = !w.ids.some((_,k)=>![22,23,24].includes(k)&&!w.owned.includes(k));
+    const last = (w.luckyDays||[]).slice(-1)[0];
+    const when = last ? new Date(last+'T00:00:00+08:00').toLocaleDateString('en-SG',{weekday:'short',day:'numeric',month:'short',timeZone:'Asia/Singapore'}) : '';
+    const words = complete ? 'You own every market fruit, so this draw pays '+w.drawCost+' Beli instead.' :
+      'Rare or better: <b>'+percent(odds.lucky)+'</b> (normal draw '+percent(odds.normal)+'). Free, and equipped immediately.';
+    return '<div class="pfg-lucky" role="group" aria-label="Lucky draw">'+
+      '<div class="pfg-row"><strong>'+icon('dice')+' Lucky draw'+(w.lucky>1?' × '+w.lucky:'')+'</strong><span>Top scorer'+(when?' · '+when:'')+'</span></div>'+
+      '<small>'+words+'</small><div class="pfg-luckybtns">'+
+      (confirm==='lucky' ? button('yes',complete?'Claim '+w.drawCost+' Beli':'Draw now','pfg-gold',busy)+button('cancel','Cancel','',busy) :
+        button('lucky',complete?'Claim '+w.drawCost+' Beli':'Use free lucky draw','pfg-gold',busy))+'</div></div>';
+  }
   let current;
   function close(){ if (current) current.close(); }
   function open(options) {
@@ -69,9 +89,10 @@
     const reduced = win.matchMedia('(prefers-reduced-motion: reduce)');
     let w = options.wallet;
     const live = options.live || !!w.live;
-    let tab = live && !w.raid ? 'shop' : 'fight';
+    // A waiting lucky draw opens the fruit market first.
+    let tab = (live || w.lucky > 0) && !w.raid ? 'shop' : 'fight';
     let selected = w.equipped, preview = w.hero || 0, busy = false;
-    let confirm = '', message = '', animation = null, frame, paintAt = 0, canvas;
+    let confirm = '', message = w.lucky > 0 && !w.raid ? luckyHello(w) : '', animation = null, frame, paintAt = 0, canvas;
     let queued = null;
     const self = current = { close: dispose, update };
     function dispose() {
@@ -189,7 +210,7 @@
       const rarity=only(i)?'Mythical':i>=18?'Legendary':['Common','Rare','Epic'][Math.floor(i/6)];
       const list=gates.map((g,j)=>'<div class="pfg-tech"><b>'+fruit[i][j+1]+'</b><small>'+power(i,j)+
         ' base · '+(skill(i)>=g?'Ready':'Mastery '+g)+'</small></div>').join('');
-      const deal=confirm?'<div class="pfg-confirm">Spend '+cost+' Beli on '+(draw?'a random new market fruit':fruit[i][0])+'? '+
+      const deal=confirm&&confirm!=='lucky'?'<div class="pfg-confirm">Spend '+cost+' Beli on '+(draw?'a random new market fruit':fruit[i][0])+'? '+
           (draw?'Each of the '+count+' remaining market fruits has the same chance. Mythicals excluded. ':'')+'It will be equipped immediately.</div>'+
           button('yes','Spend '+cost+' Beli','pfg-gold',busy||w.balance<cost)+button('cancel','Cancel','',busy):
           button(owned?'equip':'buy',action,'pfg-gold',busy||i===w.equipped||(!owned&&(only(i)||cost==null||cost>w.balance)))+
@@ -199,7 +220,7 @@
         fruit.slice(0,w.ids.length).map(([name],j)=>button('fruit-'+j,art.icon(j)+'<b>'+name+'</b><small>'+
           (j===w.equipped?'Equipped':w.owned.includes(j)?'Owned':only(j)?'Drop only':coin+w.prices[j])+'</small>','pfg-card',busy,
           'aria-pressed="'+(j===i)+'" style="--tint:'+art.colors[j]+'"')).join('')+'</div></div>'+
-        '<div class="pfg-side"><div class="pfg-row"><strong>'+fruit[i][0]+'</strong><span>'+rarity+'</span></div>'+board()+
+        '<div class="pfg-side">'+luckyPanel(w,confirm,busy)+'<div class="pfg-row"><strong>'+fruit[i][0]+'</strong><span>'+rarity+'</span></div>'+board()+
         '<div class="pfg-formline">'+(owned?button('mask',mask?'Show avatar':'Silhouette','',busy):'<small>Silhouette</small>')+
         formButton(i)+'</div><b>'+(full?'Full dragon':art.names[i])+'</b>'+mastery(i)+'<div class="pfg-list">'+list+'</div>'+
         deal+'<small>'+(only(i)?'1 in 10,000 per enemy. ':i===25?'1 in 5,000 per enemy. ':'')+'Mythicals only drop in daily hunts. Random draws exclude all three.</small>'+
@@ -260,6 +281,7 @@
       if(changed){confirm='';question=null;feedback=null;}
       if(next.raid&&!w.raid){tab='fight';message='A class boss has appeared!';}
       if(w.balance<next.balance)message='You earned '+(next.balance-w.balance)+' Beli!';
+      if((next.lucky||0)>(w.lucky||0)&&!next.raid){tab='shop';message=luckyHello(next);}
       w=next;render();
     }
     async function act(op,index) {
@@ -300,6 +322,12 @@
           }else message=next.hunt.extra?'Refresh · '+next.hunt.extra+' of 10 answered':'Five new enemies unlocked!';
           feedback=r;
         }else if(op==='hero')message=art.heroes[next.hero]+' joined your crew!';
+        else if(op==='lucky'){
+          if(next.owned.length>w.owned.length){
+            message='Lucky draw! '+tier(next.equipped)+' · '+fruit[next.equipped][0]+' equipped.';
+            selected=next.equipped;full=mask=false;
+          }else message='Lucky draw · +'+(next.balance-w.balance)+' Beli.';
+        }
         else {
           message=(op==='equip'?'':'New fruit! ')+fruit[next.equipped][0]+' equipped.';
           selected=next.equipped;full=mask=false;
@@ -341,7 +369,7 @@
       else if(op==='target')target=index;
       else if(op==='back'){question=null;main.scrollTop=0;}
       else if(op==='answer'&&question)return act('resolve',{choice:index,token:question.token});
-      else if(op==='buy'||op==='draw'){confirm=op;focus='cancel';}
+      else if(op==='buy'||op==='draw'||op==='lucky'){confirm=op;focus='cancel';}
       else if(op==='yes'&&order)return act(order,order==='buy'?selected:undefined);
       else if(op==='equip')return act('equip',selected);
       else if(op==='heroSet')return act('hero',preview);
