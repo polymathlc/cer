@@ -21,8 +21,8 @@ const require = createRequire(new URL('../password-reset-function/functions/pack
 const { initializeApp, applicationDefault } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
-const { createService } = require('../password-reset-function/functions/service.js');
-const { createRepository, createAuthAdapter } = require('../password-reset-function/functions/repository.js');
+const { createService } = require('./service.js');
+const { createRepository, createAuthAdapter } = require('./repository.js');
 
 const PROJECT = 'mathgen--app';
 const API_KEY = 'AIzaSyAUSI3Uh28IeqASEp0JhH4QPaVt-O3meBo';
