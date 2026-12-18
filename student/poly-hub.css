@@ -81,7 +81,7 @@ body.pf-sailing {
 #pfBanner {
   isolation: isolate; position: relative; overflow: hidden;
   margin: 0 0 28px; border-radius: 20px; border: 3px solid #ffd06c;
-  background: linear-gradient(90deg,#042047f7,#01234ed9 31%,#06306833 62%,transparent 78%),url(sunwake.webp) center 64% / cover;
+  background: linear-gradient(90deg,#042047f7,#01234ed9 31%,#06306888 62%,#081d465e 78%),url(sunwake.webp) center 64% / cover;
   box-shadow: var(--pf-trim); color: #fff;
 }
 .pf-copy { padding: clamp(23px,3vw,35px); position: relative; z-index: 1; }
@@ -91,6 +91,7 @@ body.pf-sailing {
   -webkit-text-stroke: .065em #081b3d; paint-order: stroke fill;
   text-shadow: 0 .06em #308bcd, 0 .105em #061635;
 }
+#pfTitle svg { display:block; width:clamp(195px,32vw,368px); height:auto; max-width:100%; -webkit-text-stroke:0; text-shadow:none }
 #pfTitle span { color: #ffe064; text-shadow: 0 .06em #da5a24, 0 .105em #061635; }
 #pfStatus { max-width: min(39ch,48%); margin: 18px 0 0; font-size: .95rem; font-weight: 570; line-height: 1.45; text-shadow: 0 1px 3px #011125; }
 .pf-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }

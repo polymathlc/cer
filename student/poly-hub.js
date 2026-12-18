@@ -44,8 +44,8 @@
       const node = document.createElement(css ? 'link' : 'script');
       node.onload = resolve;
       node.onerror = () => { modules.delete(file); node.remove(); reject(new Error('Could not load the game.')); };
-      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=5'; }
-      else node.src = file + '?v=5';
+      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=6'; }
+      else node.src = file + '?v=6';
       document.head.appendChild(node);
     });
     modules.set(file, job);
@@ -59,6 +59,8 @@
     document.body.classList.add('pf-sailing', 'pf-ready');
     banner.classList.remove('pf-notice');
     if (!decorated) {
+      const title=element('pfTitle');
+      if(title)title.innerHTML=PolyArt.wordmark('banner');
       document.querySelectorAll('.app-tile:not(.is-featured)').forEach((tile, i) => {
         const token = document.createElement('span');
         token.className = 'pf-token';
