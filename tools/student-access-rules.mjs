@@ -40,10 +40,10 @@ import { withSignedOutLock } from './signed-out-lock-core.mjs';
 export const PROJECT = 'mathgen--app';
 // Keep equal to ACCESS_ADMINS in student/access-gate.js (a test checks).
 // These three are also the only accounts that can open the admin dashboard.
-export const ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg'];
+export const ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg'];
 // Admin lists an installed block may still carry. A block written for one of
 // these (and otherwise identical) is upgraded in place to ACCESS_ADMINS.
-export const ACCESS_PREVIOUS_ADMINS = [];
+export const ACCESS_PREVIOUS_ADMINS = [['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']];
 export const ACCESS_COLLECTION = 'studentAccess';
 export const ACCESS_MAIL_PREFIX = 'polymath-access-';
 // The one email a student's form may queue: to the centre, from the centre.

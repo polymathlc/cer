@@ -55,7 +55,7 @@ const LIST_MAX = 100;
 const SWEEP_MAX = 200;
 // Keep equal to ACCESS_ADMINS in student/access-gate.js, student/student-account.js and
 // tools/student-access-rules.mjs (a test checks).
-const ACCESS_ADMINS = Object.freeze(['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']);
+const ACCESS_ADMINS = Object.freeze(['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg']);
 // Staff are never students: they cannot start a trial on their own account.
 const STAFF = Object.freeze(ACCESS_ADMINS.concat(['elsielcr@gmail.com', 'abigail.yew@stanfordmanpower.com', 'pkeertana21@gmail.com']));
 // Keep equal to LEVELS / SUBJECTS in student/access-gate.js (a test checks).

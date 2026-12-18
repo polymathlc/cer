@@ -51,7 +51,7 @@ export const AI_IMAGE_MODELS = ['gemini-nano-banana-2.1', 'gemini-3.1-flash-imag
 // The light ChatGPT tier any account may name (cheaper than the default).
 export const OPENAI_LIGHT_MODEL = 'gpt-6-luna';
 // Keep equal to ACCESS_ADMINS in ../student/access-gate.js.
-export const ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg'];
+export const ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg'];
 export const STAFF_EMAILS = ACCESS_ADMINS.concat(['elsielcr@gmail.com', 'abigail.yew@stanfordmanpower.com', 'pkeertana21@gmail.com']);
 // The cer app's ADMIN_EMAILS: whose `users/{uid}/questions` make up the bank.
 export const BANK_ADMIN_EMAILS = ['chungzhikai@gmail.com', 'abigail.yew@stanfordmanpower.com'];

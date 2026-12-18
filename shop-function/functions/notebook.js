@@ -32,7 +32,7 @@
 const { ShopError } = require('./service');
 const N = require('./notebook-core');
 
-const ACCESS_ADMINS = Object.freeze(['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']);
+const ACCESS_ADMINS = Object.freeze(['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg']);
 const STAFF = Object.freeze(ACCESS_ADMINS.concat(['elsielcr@gmail.com', 'abigail.yew@stanfordmanpower.com', 'pkeertana21@gmail.com']));
 const ACTIONS = new Set(['load', 'answer', 'self', 'reveal', 'hide', 'image', 'roster']);
 const BODY_KEYS = new Set(['action', 'child', 'as', 'id', 'value', 'right', 'how', 'hidden']);

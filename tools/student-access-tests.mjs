@@ -15,7 +15,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import {
-  addStudentAccessRules, accessRuleFor, ACCESS_RULE, ACCESS_ADMINS, ACCESS_MAIL, FORM_FIELDS, MAX_CHILDREN, PREDICATE,
+  addStudentAccessRules, accessRuleFor, ACCESS_PREVIOUS_ADMINS, ACCESS_RULE, ACCESS_ADMINS, ACCESS_MAIL, FORM_FIELDS, MAX_CHILDREN, PREDICATE,
   accessRuleTests, accessPreservedTests, publishStudentAccessRules, sampleForm, sampleMail
 } from './student-access-rules.mjs';
 import { addEnquiryRules } from './enquiry-rules.mjs';
@@ -85,6 +85,20 @@ test('the other apps\' protections stay exactly as they were, and theirs still i
   assert.equal(addStudentAccessRules(later), later);
 });
 
+test('a block installed for an earlier admin list is swapped in place, nothing else changes', () => {
+  assert.ok(ACCESS_PREVIOUS_ADMINS.length >= 1);
+  for (const previous of ACCESS_PREVIOUS_ADMINS) {
+    const oldRule = accessRuleFor(previous);
+    const installedOld = addStudentAccessRules(live).replace(ACCESS_RULE, () => oldRule);
+    assert.notEqual(installedOld, addStudentAccessRules(live));
+    const upgraded = addStudentAccessRules(installedOld);
+    assert.equal(upgraded, addStudentAccessRules(live));
+    assert.equal(upgraded.replace(ACCESS_RULE, () => oldRule), installedOld);
+    assert.equal(addStudentAccessRules(upgraded), upgraded);
+  }
+  assert.ok(ACCESS_RULE.includes("'vanessachan@polymathlc.com.sg'"));
+});
+
 test('installing twice changes nothing', () => {
   for (const source of [original, withEnquiry, live]) {
     const once = addStudentAccessRules(source);
@@ -108,7 +122,7 @@ test('unrecognised, partial, duplicate or tampered rules fail closed', () => {
 });
 
 test('the rule names exactly the three admins, the collection, the form fields and the one email', () => {
-  assert.deepEqual(ACCESS_ADMINS, ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']);
+  assert.deepEqual(ACCESS_ADMINS, ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg']);
   for (const email of ACCESS_ADMINS) assert.ok(ACCESS_RULE.includes(`'${email}'`), email);
   assert.ok(!ACCESS_RULE.includes('elsielcr@gmail.com'), 'only the three named admins approve');
   assert.ok(ACCESS_RULE.includes('match /studentAccess/{uid} {'));
