@@ -81,7 +81,7 @@ body.pf-sailing {
 #pfBanner {
   isolation: isolate; position: relative; overflow: hidden;
   margin: 0 0 28px; border-radius: 20px; border: 3px solid #ffd06c;
-  background: linear-gradient(90deg,#042047f7,#01234ed9 31%,#06306833 62%,transparent 78%),url(sunwake.webp) center 64% / cover;
+  background: linear-gradient(90deg,#042047f7,#01234ed9 31%,#06306888 62%,#081d465e 78%),url(sunwake.webp) center 64% / cover;
   box-shadow: var(--pf-trim); color: #fff;
 }
 .pf-copy { padding: clamp(23px,3vw,35px); position: relative; z-index: 1; }
@@ -91,6 +91,7 @@ body.pf-sailing {
   -webkit-text-stroke: .065em #081b3d; paint-order: stroke fill;
   text-shadow: 0 .06em #308bcd, 0 .105em #061635;
 }
+#pfTitle svg { display:block; width:clamp(195px,32vw,368px); height:auto; max-width:100%; -webkit-text-stroke:0; text-shadow:none }
 #pfTitle span { color: #ffe064; text-shadow: 0 .06em #da5a24, 0 .105em #061635; }
 #pfStatus { max-width: min(39ch,48%); margin: 18px 0 0; font-size: .95rem; font-weight: 570; line-height: 1.45; text-shadow: 0 1px 3px #011125; }
 .pf-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
@@ -103,13 +104,13 @@ body.pf-sailing {
 #pfBalance { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e8bc68; border-radius: 10px; padding: 6px 11px; color: #ffe595; background: #001630de; font-weight: 800; }
 #pfBalance::before { content: 'B'; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid #ffef9d; box-shadow: 0 2px 0 #994a18; border-radius: 50%; font: 900 .86rem system-ui,sans-serif; background: #ffc54a; color: #7a3710; }
 #pfCargo { position: absolute; bottom: 2%; right: 2%; width: 32%; display: flex; align-items: end; pointer-events: none; }
-#pfCargo span { width: 35%; transform: rotate(-17deg); filter: drop-shadow(0 4px 0 #04132f70) drop-shadow(0 0 7px #fff8); }
-#pfCargo span:nth-child(2) { width: 48%; margin: 0 -10% 6%; z-index: 1; transform: rotate(8deg); }
-#pfCargo span:last-child { transform: rotate(20deg); }
+#pfCargo>span { width: 35%; transform: rotate(-17deg); filter: drop-shadow(0 4px 0 #04132f70) drop-shadow(0 0 7px #fff8); }
+#pfCargo>span:nth-child(2) { width: 48%; margin: 0 -10% 6%; z-index: 1; transform: rotate(8deg); }
+#pfCargo>span:last-child { transform: rotate(20deg); }
 #pfCargo .pf-aura { display: grid; width: 100%; }
 @media (max-width: 660px) {
   .pf-sailing main { padding-inline: max(14px,env(safe-area-inset-left)); }
-  #pfBanner { background: linear-gradient(0deg,#052349 9%,#082950eb 43%,#07327500 84%),url(sunwake.webp) 60% center / cover; }
+  #pfBanner { background: linear-gradient(0deg,#052349 9%,#082950eb 43%,#07327566 84%),url(sunwake.webp) 60% center / cover; }
   .pf-copy { padding: 84px 16px 22px; }
   #pfStatus { max-width: 39ch; margin-top: 12px; font-size: .87rem; }
   #pfCargo { top: 8px; right: 5px; bottom: auto; width: 37%; }

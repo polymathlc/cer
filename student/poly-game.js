@@ -126,8 +126,8 @@
     };
     function header() {
       const tabs = [['fight','Battle'],['shop','Fruits'],['hero','Crew']];
-      top.innerHTML = '<div class="pfg-title">'+icon('helm')+' Poly Fruits</div><div class="pfg-nav">'+
-        tabs.map(([k,name])=>button(k,icon(k)+name,'',busy,'aria-pressed="'+(k===tab)+'"')).join('')+
+      top.innerHTML = '<div class="pfg-title">'+art.wordmark('game')+'</div><div class="pfg-nav">'+
+        tabs.map(([k,name])=>button(k,icon(k)+name,'',busy,'aria-pressed="'+(k===tab||(k==='shop'&&tab==='reels'))+'"')).join('')+
         '</div><div class="pfg-cash">'+coin+w.balance+' Beli</div>'+button('close',icon('close'),'pfg-close',false,'aria-label="Close Poly Fruits"');
     }
     function board() {
@@ -213,11 +213,22 @@
           'pfg-move',busy||locked||focus||!!(raid&&(!raid.hp||!raid.charges)));
       }).join('');
     }
-    function resultCard() {
+    // Keep the verdict at the top, including during the attack and counter.
+    // For a picture choice keep the actual option next to its number.
+    function verdict() {
       if(!feedback)return '';
-      const {correct,solution,explain,drops,counter,recovered,mode}=feedback;
-      return '<div class="pfg-result"><div><b>'+(correct?'Correct':'Answer')+'</b> · '+esc(solution)+
-        (explain?' <small>'+esc(explain)+'</small>':'')+'</div>'+
+      const {correct,solution,explain,mode,picture,choice}=feedback;
+      return '<div class="pfg-result" data-correct="'+correct+'" role="status" aria-atomic="true" tabindex="-1">'+
+        '<div class="pfg-grade"><strong>'+(correct?'✓ Correct!':'✕ Wrong')+'</strong>'+
+        (mode==='refresh'?'':(correct?'3× damage':'¼ damage'))+'</div>'+
+        '<div>'+(correct?'':'You chose option '+(choice+1)+'. Correct answer · ')+esc(solution)+
+        (picture?'<div class="pfg-answer-art">'+picture+'</div>':'')+
+        (explain?'<small>'+esc(explain)+'</small>':'')+'</div></div>';
+    }
+    function resultCard() {
+      if(!feedback||busy)return '';
+      const {drops,counter,recovered,mode}=feedback;
+      return '<div class="pfg-rewards">'+
         (mode==='hunt'&&counter!=null?'<small>'+(recovered?'Recovered · Focus reset':counter?'Counterattack −'+counter+' HP':'Counterattack blocked')+'</small>':'')+
         drops.map(({beli,item,fruit:id,duplicate})=>{
           const piece=w.hunt.bag[item];
@@ -229,7 +240,7 @@
     function arena() {
       if(question)return quiz();
       const h=w.hunt,raid=w.raid,i=w.equipped;
-      if(!raid&&!h)return '<div class="pfg-empty">'+icon('helm')+'<b>'+(live?'Waiting for a class boss':'Battles are updating')+'</b>'+
+      if(!raid&&!h)return verdict()+'<div class="pfg-empty">'+icon('helm')+'<b>'+(live?'Waiting for a class boss':'Battles are updating')+'</b>'+
         (live?'Your teacher can start a battle.':'Please reopen Poly Fruits shortly.')+'</div>';
       if(!foes()[target]?.hp)target=alive();
       const done=h?.kills===5;
@@ -245,7 +256,7 @@
         '<p>Answer 10 extra CER questions. Every answer counts.</p>'+bar(h.extra,10)+
         button('refresh',(h.extra?'Continue':'Refresh')+' · '+h.extra+' / 10','pfg-gold',busy)+'</div>':
         '<div class="pfg-skills">'+moves()+'</div>';
-      return '<div class="pfg-layout"><div class="pfg-stage"><div class="pfg-row"><strong>'+title+'</strong><span>'+score+'</span></div>'+
+      return verdict()+'<div class="pfg-layout"><div class="pfg-stage"><div class="pfg-row"><strong>'+title+'</strong><span>'+score+'</span></div>'+
         stats+board()+'<div class="pfg-brief">'+info+'</div>'+resultCard()+'</div>'+
         '<div class="pfg-side"><div class="pfg-current">'+art.badge(i)+'<span><strong>'+fruit[i][0]+'</strong>'+pill(i)+'</span>'+button('shop','Swap','',busy)+'</div>'+
         formButton(i)+mastery(i)+controls+
@@ -268,31 +279,71 @@
       return '<div class="pfg-legend" aria-label="Rarity colours">'+art.rarities.map(r=>
         '<span class="pfg-rarity" data-rarity="'+r.key+'"><i aria-hidden="true">'+'★'.repeat(r.stars)+'</i>'+r.name+'</span>').join('')+'</div>';
     }
+    // The service supplies the prize. The three strips only illustrate it.
+    let prize=null;
+    function spinRoom() {
+      const missing=w.ids.filter((_,i)=>!w.owned.includes(i)&&!w.dropOnly.includes(i)).length;
+      const mythical=w.dropOnly.filter(i=>!w.owned.includes(i)).length;
+      const complete=!missing&&!mythical;
+      const {denominator,refund}=w.spinRules;
+      const odds=(100*mythical/denominator).toFixed(1);
+      const space=complete?'You own every fruit.':mythical?
+        'Each missing mythical has a 1 in '+denominator.toLocaleString('en-SG')+' chance. '+odds+'% in total.':
+        'All mythicals collected.';
+      const fallback=missing?'Other spins give a new market fruit. Each of the '+missing+' remaining has an equal chance.':
+        'All market fruits collected. Other spins give a duplicate worth '+refund+' Beli.';
+      const result=prize?'<div class="pfg-prize" role="status">'+pill(prize.fruit)+
+        '<strong>'+fruit[prize.fruit][0]+'</strong><span>'+(prize.duplicate?'Already owned · '+prize.refund+' Beli returned':'New fruit equipped!')+'</span></div>':'';
+      return '<section class="pfg-arcade"><div class="pfg-machine"><div class="pfg-sign">Fruit spin</div>'+
+        '<div class="pfg-drums" aria-hidden="true">'+[3,25,8].map(id=>
+          '<div class="pfg-reel"><div class="pfg-strip">'+art.icon(prize?.fruit??id)+'</div></div>').join('')+'</div>'+
+        result+'<p>'+space+'</p>'+(complete?'':'<small>'+fallback+' New fruits equip automatically.</small>')+
+        (complete?'':button('spin',busy?'Spinning…':'Spin · '+w.drawCost+' Beli','pfg-gold',busy||w.balance<w.drawCost))+
+        (w.balance<w.drawCost&&!complete?'<small>Earn '+(w.drawCost-w.balance)+' more Beli to spin.</small>':'')+
+        button('shop','Back to Fruit atlas','',busy)+'</div></section>';
+    }
+    async function rollStrips(id) {
+      if(reduced.matches)return;
+      await Promise.all(Array.from(main.querySelectorAll('.pfg-strip'),(el,k)=>{
+        if(!el.animate)return;
+        const n=10+3*k;
+        for(let j=1;j<=n;j++)el.insertAdjacentHTML('beforeend',art.icon(j===n?id:(j*7+5*k+id)%w.ids.length));
+        // Each strip has a single symbol's height. Stagger the brakes.
+        const stop=-100*n;
+        const run=el.animate([
+          {transform:'translateY(0)',easing:'cubic-bezier(.20,.42,.42,1)'},
+          {transform:'translateY('+(stop-6)+'%)',offset:.93},
+          {transform:'translateY('+stop+'%)'}
+        ],{duration:1150+k*370,fill:'forwards'});
+        return run.finished.catch(()=>{});
+      }));
+    }
     function market() {
       const i=selected,owned=w.owned.includes(i),only=k=>[22,23,24].includes(k);
       const count=w.ids.filter((_,k)=>!only(k)&&!w.owned.includes(k)).length;
+      const spinButton=w.spinRules?button('reels',icon('dice')+' Fruit spin · '+w.drawCost+' Beli','pfg-draw',busy):'';
       const draw=confirm==='draw',cost=draw?w.drawCost:w.prices[i];
-      const action=i===w.equipped?'Equipped':owned?'Equip '+fruit[i][0]:only(i)?'Mythical · Drop only':'Buy for '+cost+' Beli';
-            const list=gates.map((g,j)=>'<div class="pfg-tech"><b>'+fruit[i][j+1]+'</b><small>'+power(i,j)+
+      const action=i===w.equipped?'Equipped':owned?'Equip '+fruit[i][0]:only(i)?(w.spinRules?'Mythical · Hunts & spins':'Mythical · Hunt drop'):'Buy for '+cost+' Beli';
+      const list=gates.map((g,j)=>'<div class="pfg-tech"><b>'+fruit[i][j+1]+'</b><small>'+power(i,j)+
         ' base · '+(skill(i)>=g?'Ready':'Mastery '+g)+'</small></div>').join('');
       const deal=confirm&&confirm!=='lucky'?'<div class="pfg-confirm">Spend '+cost+' Beli on '+(draw?'a random new market fruit':fruit[i][0])+'? '+
           (draw?'Each of the '+count+' remaining market fruits has the same chance. Mythicals excluded. ':'')+'It will be equipped immediately.</div>'+
           button('yes','Spend '+cost+' Beli','pfg-gold',busy||w.balance<cost)+button('cancel','Cancel','',busy):
           button(owned?'equip':'buy',action,'pfg-gold',busy||i===w.equipped||(!owned&&(only(i)||cost==null||cost>w.balance)))+
-          button('draw',icon('dice')+(count?'Random draw · '+w.drawCost+' Beli':'Market complete'),'pfg-draw',busy||!count||w.balance<w.drawCost);
+          (spinButton?'':button('draw',icon('dice')+(count?'Random draw · '+w.drawCost+' Beli':'Market complete'),'pfg-draw',busy||!count||w.balance<w.drawCost));
       return '<div class="pfg-layout pfg-market"><div class="pfg-stage"><div class="pfg-row"><strong>Fruit atlas</strong>'+
-        '<span>'+w.owned.length+' / '+w.ids.length+' owned</span></div>'+legend()+'<div class="pfg-grid">'+
+        '<span>'+w.owned.length+' / '+w.ids.length+' owned</span>'+spinButton+'</div>'+legend()+'<div class="pfg-grid">'+
         art.order.filter(j=>j<w.ids.length&&fruit[j]).map(j=>{
           const r=art.rarity(j);
           return button('fruit-'+j,art.badge(j)+'<b>'+fruit[j][0]+'</b><i class="pfg-stars" aria-label="'+r.name+'">'+'★'.repeat(r.stars)+'</i><small>'+
-            (j===w.equipped?'Equipped':w.owned.includes(j)?'Owned':only(j)?'Drop only':coin+w.prices[j])+'</small>','pfg-card',busy,
+            (j===w.equipped?'Equipped':w.owned.includes(j)?'Owned':only(j)?'Mythical':coin+w.prices[j])+'</small>','pfg-card',busy,
             'aria-pressed="'+(j===i)+'" data-rarity="'+r.key+'" style="--tint:'+art.colors[j]+'"');
         }).join('')+'</div></div>'+
         '<div class="pfg-side">'+luckyPanel(w,confirm,busy)+(fresh===i?revealCard(i):'')+
         '<div class="pfg-row"><strong>'+fruit[i][0]+'</strong>'+pill(i)+'</div>'+board()+
         '<div class="pfg-formline">'+(owned?button('mask',mask?'Show avatar':'Silhouette','',busy):'<small>Silhouette</small>')+
         formButton(i)+'</div><b>'+(full?'Full dragon':art.names[i])+'</b>'+mastery(i)+'<div class="pfg-list">'+list+'</div>'+
-        deal+'<small>'+(only(i)?'1 in 10,000 per enemy. ':i===25?'1 in 5,000 per enemy. ':'')+'Mythicals only drop in daily hunts. Random draws exclude all three.</small>'+
+        deal+'<small>'+(only(i)?'1 in 10,000 per enemy. ':i===25?'1 in 5,000 per enemy. ':'')+(w.spinRules?'Mythicals drop in daily hunts and Beli spins.':'Mythicals drop in daily hunts.')+' You cannot buy them directly.</small>'+
         (w.adjustment?'<small>Mark correction · '+w.adjustment+' Beli will come from future earnings.</small>':'')+'</div></div>';
     }
     function render(focus) {
@@ -301,7 +352,7 @@
       const gridScroll = main.querySelector('.pfg-grid')?.scrollTop || 0;
       header();
       notice.textContent = message;
-      main.innerHTML = tab==='shop'?market():tab==='hero'?crew():arena();
+      main.innerHTML = tab==='reels'&&w.spinRules?spinRoom():tab==='shop'?market():tab==='hero'?crew():arena();
       main.scrollTop = scroll;
       const grid = main.querySelector('.pfg-grid');
       if (grid) grid.scrollTop = gridScroll;
@@ -347,7 +398,7 @@
       if(next.equipped!==w.equipped||next.hero!==w.hero){
         selected=next.equipped;preview=next.hero||0;full=mask=false;
       }
-      if(changed){confirm='';question=null;feedback=null;}
+      if(changed){confirm='';question=null;if(next.hunt?.day!==w.hunt?.day)feedback=null;}
       if(next.raid&&!w.raid){tab='fight';message='A class boss has appeared!';}
       if(w.balance<next.balance)message='You earned '+(next.balance-w.balance)+' Beli!';
       if((next.lucky||0)>(w.lucky||0)&&!next.raid){tab='shop';message=luckyHello(next);}
@@ -358,7 +409,8 @@
       const i=w.equipped;
       const active=document.activeElement?.dataset?.do;
       const attempted=question;
-      message=op==='challenge'?'Loading CER Science…':op==='form'?'':'Saving…';
+      if(op==='spin'){prize=null;main.scrollTop=0;}
+      message=op==='spin'?'':op==='challenge'?'Loading CER Science…':op==='form'?'':'Saving…';
       render();
       try {
         if(op==='form'){
@@ -373,7 +425,10 @@
           main.scrollTop=0;
         }else if(op==='resolve'){
           const r=next.result;
-          question=null;feedback=null;
+          question=null;
+          const option=attempted.rich?.options?.[r.key];
+          const picture=option?.some(row=>row.some(part=>part.img))?lines(option):'';
+          feedback={...r,choice:index.choice,picture};
           main.scrollTop=0;
           if(r.mode!=='refresh'){
             render();
@@ -385,11 +440,15 @@
               await animate(4);
               if(current!==self)return;
             }
-            message=(r.correct?'Correct ×3':'Incorrect ×¼')+' · '+r.hits.reduce((n,h)=>n+h.damage,0)+' damage';
+            message=r.hits.reduce((n,h)=>n+h.damage,0)+' damage';
             if(r.drops.length)message+=' · +'+r.drops.reduce((n,d)=>n+d.beli,0)+' Beli';
             gates.forEach((g,j)=>{if(skill(i)<g&&next.mastery[i]>=g)message+=' · '+fruit[i][j+1]+' unlocked!';});
           }else message=next.hunt.extra?'Refresh · '+next.hunt.extra+' of 10 answered':'Five new enemies unlocked!';
-          feedback=r;
+        }else if(op==='spin'){
+          await rollStrips(next.spin.fruit);
+          if(current!==self)return;
+          prize=next.spin;
+          selected=next.equipped;full=mask=false;
         }else if(op==='hero')message=art.heroes[next.hero]+' joined your crew!';
         else if(op==='lucky'){
           if(next.owned.length>w.owned.length){
@@ -415,6 +474,7 @@
           if(queued)update(queued);
           queued=null;
           render(active);
+          if(op==='resolve'&&feedback)main.querySelector('.pfg-result')?.focus({preventScroll:true});
           if(question)main.querySelector('.pfg-stem,h3')?.focus({preventScroll:true});
         }
       }
@@ -435,7 +495,9 @@
       if(['fight','shop','hero'].includes(op)){
         tab=op;preview=w.hero||0;selected=w.equipped;
         mask=full=false;question=null;main.scrollTop=0;
-      }else if(op==='fruit'){selected=index;mask=full=false;}
+      }else if(op==='reels'){tab='reels';prize=null;main.scrollTop=0;focus='spin';}
+      else if(op==='spin'&&tab==='reels')return act('spin');
+      else if(op==='fruit'){selected=index;mask=full=false;}
       else if(op==='sailor')preview=index;
       else if(op==='mask')mask=!mask;
       else if(op==='form')return act('form');
