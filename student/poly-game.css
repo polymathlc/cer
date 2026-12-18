@@ -205,3 +205,33 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
   .pf-game .pfg-lucky { animation:pfg-lucky-in .5s cubic-bezier(.34,1.56,.64,1) both }
   @keyframes pfg-lucky-in { from { transform:scale(.94); opacity:0 } to { transform:none; opacity:1 } }
 }
+
+/* CER bank questions: the author's diagrams, data tables and picture options. */
+.pf-game .pfg-stem { display:grid; gap:12px; color:#fff9e5; font:600 clamp(16px,1.9vw,20px)/1.5 system-ui,sans-serif; overflow-wrap:anywhere; outline:none }
+.pf-game .pfg-stem :is(b,strong) { font-weight:800 }
+.pf-game .pfg-stem sub,.pf-game .pfg-stem sup,.pf-game .pfg-choices sub,.pf-game .pfg-choices sup { font-size:.72em; line-height:0 }
+.pf-game .pfg-fig { display:grid; justify-items:center; gap:6px }
+.pf-game .pfg-zoom { appearance:none; border:0; padding:6px; background:#fff; border-radius:10px; cursor:zoom-in; max-width:100%; display:flex; justify-content:center; font:inherit }
+.pf-game .pfg-zoom:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+.pf-game .pfg-fig img { display:block; max-width:100%; max-height:46vh; max-height:46dvh; width:auto; height:auto; object-fit:contain }
+.pf-game .pfg-fig.pfg-big .pfg-zoom { cursor:zoom-out; width:100% }
+.pf-game .pfg-fig.pfg-big img { max-height:none; width:100%; max-width:100% !important }
+.pf-game .pfg-fig figcaption { font-size:13px; color:var(--fog) }
+.pf-game .pfg-inline { display:inline-block; vertical-align:middle; max-width:100%; max-height:9em; background:#fff; border-radius:6px; padding:2px }
+.pf-game .pfg-tablewrap { overflow-x:auto; max-width:100%; border-radius:10px; outline:none }
+.pf-game .pfg-tablewrap:focus-visible { outline:3px solid var(--gold) }
+.pf-game .pfg-table { border-collapse:collapse; margin:auto; background:#fff; color:#10243c; font:600 15px/1.35 system-ui,sans-serif }
+.pf-game .pfg-table td { border:1px solid #7d93a9; padding:7px 10px; vertical-align:middle; min-width:3.5em }
+.pf-game .pfg-box { border-left:4px solid var(--gold); background:#07152bc9; border-radius:8px; padding:9px 12px; display:grid; gap:4px }
+.pf-game .pfg-box b { color:var(--gold); font-size:14px }
+.pf-game .pfg-choices button.pfg-rich { white-space:normal; line-height:1.45 }
+.pf-game .pfg-choices button.pfg-rich img { max-height:150px }
+.pf-game .pfg-cells { display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:8px; flex:1; align-items:center }
+.pf-game .pfg-ohead { display:flex; gap:8px; padding:0 14px; font-size:13px; font-weight:850; color:var(--gold) }
+.pf-game .pfg-ohead .pfg-number { visibility:hidden; height:0 }
+@media (max-width:640px) {
+  .pf-game .pfg-table { font-size:13px }
+  .pf-game .pfg-table td { padding:5px 7px }
+  .pf-game .pfg-fig img { max-height:38vh; max-height:38dvh }
+  .pf-game .pfg-ohead { padding:0 10px; font-size:12px }
+}

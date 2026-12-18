@@ -44,8 +44,8 @@
       const node = document.createElement(css ? 'link' : 'script');
       node.onload = resolve;
       node.onerror = () => { modules.delete(file); node.remove(); reject(new Error('Could not load the game.')); };
-      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=3'; }
-      else node.src = file + '?v=3';
+      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=4'; }
+      else node.src = file + '?v=4';
       document.head.appendChild(node);
     });
     modules.set(file, job);
