@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 
 export const PROJECT = 'mathgen--app';
 // Keep equal to STAFF in student/access-gate.js (the gate never asks them).
-export const STAFF = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg',
+export const STAFF = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg',
   'elsielcr@gmail.com', 'abigail.yew@stanfordmanpower.com', 'pkeertana21@gmail.com'];
 // Fields Polymath Online itself writes on studentProfiles: a row with only these
 // is not Math app use.

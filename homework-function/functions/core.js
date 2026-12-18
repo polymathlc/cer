@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 export const VERSION = '1.0.0';
 
 // Keep equal to ACCESS_ADMINS / STAFF in ../../student/access-gate.js.
-export const ACCESS_ADMINS = Object.freeze(['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']);
+export const ACCESS_ADMINS = Object.freeze(['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg']);
 export const STAFF_EMAILS = Object.freeze(ACCESS_ADMINS.concat(['elsielcr@gmail.com', 'abigail.yew@stanfordmanpower.com', 'pkeertana21@gmail.com']));
 
 // The deploy workflow's live check signs in as this account with a custom

@@ -103,7 +103,7 @@
   var DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
   var SDK = 'https://www.gstatic.com/firebasejs/11.10.0/';
   // Keep equal to ACCESS_ADMINS in tools/student-access-rules.mjs (a test checks).
-  var ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg'];
+  var ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg'];
   // Never asked for the form: the admins and the centre's own teachers / staff.
   var STAFF = ACCESS_ADMINS.concat(['elsielcr@gmail.com', 'abigail.yew@stanfordmanpower.com', 'pkeertana21@gmail.com']);
   // Keep equal to ACCESS_MAIL in tools/student-access-rules.mjs (a test checks).

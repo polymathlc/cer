@@ -103,7 +103,7 @@
     appId: '1:165654161198:web:16c8bd60eb3a2aa7edbcbf'
   };
   // Keep equal to ACCESS_ADMINS in access-gate.js and tools/student-access-rules.mjs (a test checks).
-  var ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg'];
+  var ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg'];
   // Keep equal to STAFF in access-gate.js (a test checks). Staff are never students:
   // a request one of them sent (before their sign-in was verified) is listed apart
   // under "Staff accounts", never counted, filtered, approved or given Online classes.
