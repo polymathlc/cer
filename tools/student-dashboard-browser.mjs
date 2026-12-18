@@ -18,10 +18,12 @@
 //   7. opens a missing page under polymathlc.github.io/cer/ and checks it STAYS (no loop);
 //   8. opens math.html by its own name and checks it is still the Math Practice page;
 //   9. stalls a forward and checks the page says where it is going, with a working button (not "not found").
+//  10. hosts a private Robot Arena match and checks automatic entry and rapid skill presses with network lag.
 //
 //   PW=/path/to/playwright/index.mjs node tools/student-dashboard-browser.mjs
 //   STUDENT_SCREENSHOTS=artifacts/student-apps/dashboard saves a picture of the dashboard and the 404 page.
 import assert from 'node:assert/strict';
+import { checkArena } from './arena-browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -336,6 +338,9 @@ for (const [label, options] of [['computer', {}], ['phone', PHONE]]) {
   await context.close();
 }
 
-await (await import('./arena-browser.mjs')).checkArena(browser,repoRoot,screenshots);
-await browser.close();
+try {
+  await checkArena(browser, repoRoot, screenshots);
+} finally {
+  await browser.close();
+}
 console.log(`✓ My Polymath tiles and the 404 forwarder: ${checks} checks passed in Chromium`);

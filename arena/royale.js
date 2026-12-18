@@ -6,7 +6,14 @@ function mountRoyale({v,now,send,resync,tell}){
   const ctrl=new AbortController(),on=(node,type,fn)=>node.addEventListener(type,fn,{signal:ctrl.signal});
   const me=v.me,alive=document.querySelector('#alive');
   let stopped=false,frame=v.frame,received=performance.now(),raf,timer,seq=frame.units.find(p=>p.id===me)?.seq||0;
-  let hold=false,tap=false,slot,joystick,stick={x:0,y:0},pointer={x:500,y:300},failures=0;
+  let hold=false,tap=false,joystick,stick={x:0,y:0},pointer={x:500,y:300},failures=0;
+  // Retain quick combos while a move is in flight. One pending press per
+  // slot keeps this bounded and prevents repeats from delaying other skills.
+  const skills=[];
+  function activate(i){
+    if(!me||now()<v.launch||buttons[i]?.disabled||skills.includes(i))return;
+    skills.push(i);
+  }
   const canvas=()=>{
     const c=document.createElement('canvas');el.appendChild(c);c.width=2000;c.height=1200;
     const ctx=c.getContext('2d');ctx.scale(2,2);ctx.lineCap='round';ctx.lineJoin='round';return ctx;
@@ -29,17 +36,17 @@ function mountRoyale({v,now,send,resync,tell}){
     const k=1/((1-depth)/.785+depth/.986);
     pointer={x:500+(x-500)/k,y:600*depth};
   }
-  function release(){keys.clear();stick={x:0,y:0};joystick=null;hold=tap=false;slot=undefined;}
+  function release(){keys.clear();stick={x:0,y:0};joystick=null;hold=tap=false;skills.length=0;}
   on(window,'blur',release);
   on(document,'visibilitychange',release);
   on(window,'keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]'))return;
     const k=e.key.toLowerCase();
     if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);}
-    if(!e.repeat && /^[1-4]$/.test(k)){e.preventDefault();slot=+k-1;}
+    if(!e.repeat && /^[1-4]$/.test(k)){e.preventDefault();activate(+k-1);}
   });
   on(window,'keyup',e=>keys.delete(e.key.toLowerCase()));
-  for(const [i,b] of buttons.entries())on(b,'click',()=>slot=i);
+  for(const [i,b] of buttons.entries())on(b,'click',()=>activate(i));
   on(el,'pointerdown',e=>{
     if(!me||e.button!==0)return;
     el.setPointerCapture(e.pointerId);
@@ -62,8 +69,8 @@ function mountRoyale({v,now,send,resync,tell}){
     if(stopped)return;
     if(now()<v.launch){timer=setTimeout(network,40);return;}
     const started=performance.now();
-    const command=me?{...motion(),...pointer,seq:++seq,fire:hold,tap,slot}:undefined;
-    tap=false;slot=undefined;
+    const command=me?{...motion(),...pointer,seq:++seq,fire:hold,tap,slot:skills.shift()}:undefined;
+    tap=false;
     try{
       const packet=await send(command);
       if(stopped)return;
@@ -72,6 +79,7 @@ function mountRoyale({v,now,send,resync,tell}){
       if(frame.done){resync();return;}
     }catch(e){
       if(stopped)return;
+      skills.length=0;
       if(++failures===2)tell('Reconnecting to the battle…');
       resync();
     }
