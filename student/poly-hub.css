@@ -106,6 +106,7 @@ body.pf-sailing {
 #pfCargo span { width: 35%; transform: rotate(-17deg); filter: drop-shadow(0 4px 0 #04132f70) drop-shadow(0 0 7px #fff8); }
 #pfCargo span:nth-child(2) { width: 48%; margin: 0 -10% 6%; z-index: 1; transform: rotate(8deg); }
 #pfCargo span:last-child { transform: rotate(20deg); }
+#pfCargo .pf-aura { display: grid; width: 100%; }
 @media (max-width: 660px) {
   .pf-sailing main { padding-inline: max(14px,env(safe-area-inset-left)); }
   #pfBanner { background: linear-gradient(0deg,#052349 9%,#082950eb 43%,#07327500 84%),url(sunwake.webp) 60% center / cover; }

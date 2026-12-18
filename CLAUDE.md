@@ -2,6 +2,15 @@
 
 Guidance for Claude when working in this repo.
 
+## 🐉🌈 Poly Fruits rarity auras and a Western dragon Nidhogg (18 Dec 2026)
+
+- Zhi Kai: "Nidhogg is supposed to be a Western dragon, not an Eastern dragon. Dragon should be lower than Nidhogg because Nidhogg, Imu, and Gear 5 Rubber are mythical. Give them some aura to make them impressive… Color-code them with an aura to show whether they are legendary, mythical, or another rarity."
+- **Rarity** lives in `poly-art.js` (shared byte-identical by anskey root and cer `student/`): `PolyArt.rarities` (Common `#c9d6e3` 1★, Rare `#45b8ff` 2★, Epic `#b57bff` 3★, Legendary `#ffc23a` 4★, Mythical `#ff3d77` 5★ + rainbow ring), `rank(i)` / `rarity(i)` (22–24 Mythical, 18–21 and 25 Legendary, then `floor(i/6)`), `order` (every list sorts by rarity then index, so Dragon 25 sits with the Legendaries before the Mythicals).
+- **Auras**: canvas `aura()` behind every fruit and avatar in `paint()` (glow, turning rays from Legendary up, flame tongues and a rainbow ring for Mythical, orbiting sparks); HTML `PolyArt.badge(i)` wraps `icon(i)` in `.pf-aura[data-rarity]` with CSS that poly-art injects once (`#pf-aura-css`, transform/opacity only, still under reduced motion). Use `badge` wherever a fruit is shown (market cards, current fruit, loot, the reveal card, the cer hub cargo).
+- **Nidhogg (22)** full form is `wyvern()`: four legs, bat wings, horns, hinged jaw, spade tail. Dragon (25) keeps the Eastern `dragon()`. Nidhogg's second move is now "Wing Tempest" (client label only).
+- **UI** (`poly-game.js/css`): rarity legend above the atlas, rarity-bordered cards with stars, coloured rarity pills, and a one-time `revealCard()` for a fruit just gained by buy, Random draw, Lucky draw or hunt drop (`fresh`).
+- **No odds, prices, power or indices changed** (server `functions/poly-fruits.js` untouched), so no student loses a fruit. Cache stamps: anskey `hero-api.js` loads with `?v=4`; cer `poly-hub.js` loads with `?v=5` (My Polymath v1.19.0), `tour.js` loads `poly-hub.*?v=3`. Note cer `poly-game.js/css` also carry the CER rich-question drawing (#1057), so they are no longer byte-identical with anskey; carry rarity changes to both by hand.
+
 ## 🔑 Answer key checker: the "Answer keys" side card is gone (v1.501.0)
 Owner (2026-12-16): "remove the highlighted 'Answer keys' section, including 'Official PSLE key' and 'Answer recorded on the
 paper' … This section isn't useful. Preserve the underlying question and answer data, the separate correct option used for

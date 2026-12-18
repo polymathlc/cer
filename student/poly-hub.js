@@ -44,8 +44,8 @@
       const node = document.createElement(css ? 'link' : 'script');
       node.onload = resolve;
       node.onerror = () => { modules.delete(file); node.remove(); reject(new Error('Could not load the game.')); };
-      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=4'; }
-      else node.src = file + '?v=4';
+      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=5'; }
+      else node.src = file + '?v=5';
       document.head.appendChild(node);
     });
     modules.set(file, job);
@@ -70,7 +70,7 @@
     }
     if (changedFruit) {
       const i = wallet.equipped;
-      cargo.innerHTML = [i === 22 ? 4 : 22, i, i === 23 ? 8 : 23].map(index => '<span>' + PolyArt.icon(index) + '</span>').join('');
+      cargo.innerHTML = [i === 22 ? 4 : 22, i, i === 23 ? 8 : 23].map(index => '<span>' + PolyArt.badge(index) + '</span>').join('');
     }
     const text = wallet.lucky > 0 ? 'Top scorer! Your free lucky draw is waiting: Rare or better at twice the normal chance.' :
       wallet.hunt ? 'Daily hunt · ' + wallet.hunt.kills + '/5 defeated. Answer CER Science questions to power your attacks.' :

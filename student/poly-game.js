@@ -26,7 +26,7 @@
     ['Kraken',  'Ink Jet',      'Tentacle Slam',  'Deep Dive',      'Trench Terror'],
     ['Phoenix', 'Feather Dart', 'Blazing Wings',  'Rebirth',        'Solar Flight'],
     ['Nova',    'Plasma Bolt',  'Starfall',       'Solar Halo',     'Galaxy Burst'],
-    ['Nidhogg', 'Fang Strike',  'Dragon Coil',    'Scale Guard',    'Worldroot Roar'],
+    ['Nidhogg', 'Fang Strike',  'Wing Tempest',   'Scale Guard',    'Worldroot Roar'],
     ['Imu',     'Ink Needle',   'Black Tide',     'Shadow Mantle',  'Total Eclipse'],
     ['Gear 5 Rubber','Coil Punch','Bounce Barrage','Spring Guard','Sky Rebound'],
     ['Dragon','Jade Fang','Dragon Breath','Scale Wall','Heavenly Torrent']
@@ -54,7 +54,19 @@
     return '<div class="pfg-track"><i style="width:'+Math.min(100,value*100/max)+'%"></i></div>';
   }
   const percent = p => Math.round((p || 0) * 100) + '%';
-  const tier = i => [22,23,24].includes(i)?'Mythical':i>=18?'Legendary':['Common','Rare','Epic'][Math.floor(i/6)];
+  const tier = i => win.PolyArt.rarity(i).name;
+  // A small coloured label with stars, so the rarity reads at a glance.
+  const pill = i => {
+    const r=win.PolyArt.rarity(i);
+    return '<span class="pfg-rarity" data-rarity="'+r.key+'"><i aria-hidden="true">'+'★'.repeat(r.stars)+'</i>'+r.name+'</span>';
+  };
+  // A one-time card that celebrates a newly gained fruit in its rarity colour.
+  function revealCard(id) {
+    if(id==null||!fruit[id])return '';
+    const r=win.PolyArt.rarity(id);
+    return '<div class="pfg-new" data-rarity="'+r.key+'" role="status"><span class="pfg-burst" aria-hidden="true"></span>'+
+      win.PolyArt.badge(id)+'<span><small>New '+r.name+' fruit!</small><b>'+fruit[id][0]+'</b>'+pill(id)+'</span></div>';
+  }
   function luckyHello(w) {
     return 'Top scorer! You have '+(w.lucky>1?w.lucky+' free lucky draws':'a free lucky draw')+' waiting.';
   }
@@ -124,7 +136,7 @@
     function fighter(name,hp,max) {
       return '<div><b>'+name+'</b><span>'+hp+' / '+max+' HP</span>'+bar(hp,max)+'</div>';
     }
-    let target=0, question=null, full=false, mask=false, feedback=null;
+    let target=0, question=null, full=false, mask=false, feedback=null, fresh=null;
     const beast=i=>i===22 || i===25;
     const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
     const skill=i=>w.mastery?.[i]||0;
@@ -210,7 +222,7 @@
         drops.map(({beli,item,fruit:id,duplicate})=>{
           const piece=w.hunt.bag[item];
           return '<div class="pfg-loot">'+coin+' +'+beli+(piece?' · '+piece.name+' ('+piece.rarity+')':'')+
-            (id!=null?' · '+art.icon(id)+' '+fruit[id][0]+' unlocked!':'')+
+            (id!=null?' · '+fruit[id][0]+' unlocked!'+revealCard(id):'')+
             (duplicate!=null?' · Duplicate '+fruit[duplicate][0]+' converted':'')+'</div>';
         }).join('')+'</div>';
     }
@@ -235,7 +247,7 @@
         '<div class="pfg-skills">'+moves()+'</div>';
       return '<div class="pfg-layout"><div class="pfg-stage"><div class="pfg-row"><strong>'+title+'</strong><span>'+score+'</span></div>'+
         stats+board()+'<div class="pfg-brief">'+info+'</div>'+resultCard()+'</div>'+
-        '<div class="pfg-side"><div class="pfg-current">'+art.icon(i)+'<strong>'+fruit[i][0]+'</strong>'+button('shop','Swap','',busy)+'</div>'+
+        '<div class="pfg-side"><div class="pfg-current">'+art.badge(i)+'<span><strong>'+fruit[i][0]+'</strong>'+pill(i)+'</span>'+button('shop','Swap','',busy)+'</div>'+
         formButton(i)+mastery(i)+controls+
         (done?'':'<div class="pfg-tip">'+(raid?'':'Pick a target and a move. Diamonds cost focus. ')+'Answer a CER question to strike. Correct ×3 · Incorrect ×¼.</div>')+'</div></div>';
     }
@@ -244,20 +256,24 @@
       const bag=w.hunt?.bag;
       return '<div class="pfg-layout"><div class="pfg-stage"><div class="pfg-row"><strong>'+art.heroes[preview]+'</strong>'+art.names[w.equipped]+'</div>'+board()+
         (bag?'<strong>Treasure chest</strong><div class="pfg-bag">'+bag.map(({name,rarity,count},j)=>
-          '<div><span style="color:'+['#c9deea','#84f899','#6acaef','#ed9ffd','#ffcc55'][j]+'">'+rarity+'</span><b>'+name+'</b> × '+count+'</div>').join('')+'</div>'+
+          '<div><span style="color:'+['#c9d6e3','#84f899','#45b8ff','#b57bff','#ffc23a'][j]+'">'+rarity+'</span><b>'+name+'</b> × '+count+'</div>').join('')+'</div>'+
           '<small>Enemies drop Beli and can also drop a collectible or fruit. Duplicate fruits give 15 extra Beli.</small>':'')+
         '</div><div class="pfg-side"><strong>Choose your sailor</strong>'+
         art.heroes.map((name,j)=>button('sailor-'+j,'<i style="background:'+colours[j]+'"></i>'+name+
           ((w.hero||0)===j?'<small>Equipped</small>':''),'pfg-sailor',busy,'aria-pressed="'+(j===preview)+'"')).join('')+
         button('heroSet','Use '+art.heroes[preview],'pfg-gold',busy||preview===(w.hero||0))+formButton(w.equipped)+'</div></div>';
     }
+    // Rarity key above the atlas: tap-free, colour plus stars.
+    function legend() {
+      return '<div class="pfg-legend" aria-label="Rarity colours">'+art.rarities.map(r=>
+        '<span class="pfg-rarity" data-rarity="'+r.key+'"><i aria-hidden="true">'+'★'.repeat(r.stars)+'</i>'+r.name+'</span>').join('')+'</div>';
+    }
     function market() {
       const i=selected,owned=w.owned.includes(i),only=k=>[22,23,24].includes(k);
       const count=w.ids.filter((_,k)=>!only(k)&&!w.owned.includes(k)).length;
       const draw=confirm==='draw',cost=draw?w.drawCost:w.prices[i];
       const action=i===w.equipped?'Equipped':owned?'Equip '+fruit[i][0]:only(i)?'Mythical · Drop only':'Buy for '+cost+' Beli';
-      const rarity=only(i)?'Mythical':i>=18?'Legendary':['Common','Rare','Epic'][Math.floor(i/6)];
-      const list=gates.map((g,j)=>'<div class="pfg-tech"><b>'+fruit[i][j+1]+'</b><small>'+power(i,j)+
+            const list=gates.map((g,j)=>'<div class="pfg-tech"><b>'+fruit[i][j+1]+'</b><small>'+power(i,j)+
         ' base · '+(skill(i)>=g?'Ready':'Mastery '+g)+'</small></div>').join('');
       const deal=confirm&&confirm!=='lucky'?'<div class="pfg-confirm">Spend '+cost+' Beli on '+(draw?'a random new market fruit':fruit[i][0])+'? '+
           (draw?'Each of the '+count+' remaining market fruits has the same chance. Mythicals excluded. ':'')+'It will be equipped immediately.</div>'+
@@ -265,11 +281,15 @@
           button(owned?'equip':'buy',action,'pfg-gold',busy||i===w.equipped||(!owned&&(only(i)||cost==null||cost>w.balance)))+
           button('draw',icon('dice')+(count?'Random draw · '+w.drawCost+' Beli':'Market complete'),'pfg-draw',busy||!count||w.balance<w.drawCost);
       return '<div class="pfg-layout pfg-market"><div class="pfg-stage"><div class="pfg-row"><strong>Fruit atlas</strong>'+
-        '<span>'+w.owned.length+' / '+w.ids.length+' owned</span></div><div class="pfg-grid">'+
-        fruit.slice(0,w.ids.length).map(([name],j)=>button('fruit-'+j,art.icon(j)+'<b>'+name+'</b><small>'+
-          (j===w.equipped?'Equipped':w.owned.includes(j)?'Owned':only(j)?'Drop only':coin+w.prices[j])+'</small>','pfg-card',busy,
-          'aria-pressed="'+(j===i)+'" style="--tint:'+art.colors[j]+'"')).join('')+'</div></div>'+
-        '<div class="pfg-side">'+luckyPanel(w,confirm,busy)+'<div class="pfg-row"><strong>'+fruit[i][0]+'</strong><span>'+rarity+'</span></div>'+board()+
+        '<span>'+w.owned.length+' / '+w.ids.length+' owned</span></div>'+legend()+'<div class="pfg-grid">'+
+        art.order.filter(j=>j<w.ids.length&&fruit[j]).map(j=>{
+          const r=art.rarity(j);
+          return button('fruit-'+j,art.badge(j)+'<b>'+fruit[j][0]+'</b><i class="pfg-stars" aria-label="'+r.name+'">'+'★'.repeat(r.stars)+'</i><small>'+
+            (j===w.equipped?'Equipped':w.owned.includes(j)?'Owned':only(j)?'Drop only':coin+w.prices[j])+'</small>','pfg-card',busy,
+            'aria-pressed="'+(j===i)+'" data-rarity="'+r.key+'" style="--tint:'+art.colors[j]+'"');
+        }).join('')+'</div></div>'+
+        '<div class="pfg-side">'+luckyPanel(w,confirm,busy)+(fresh===i?revealCard(i):'')+
+        '<div class="pfg-row"><strong>'+fruit[i][0]+'</strong>'+pill(i)+'</div>'+board()+
         '<div class="pfg-formline">'+(owned?button('mask',mask?'Show avatar':'Silhouette','',busy):'<small>Silhouette</small>')+
         formButton(i)+'</div><b>'+(full?'Full dragon':art.names[i])+'</b>'+mastery(i)+'<div class="pfg-list">'+list+'</div>'+
         deal+'<small>'+(only(i)?'1 in 10,000 per enemy. ':i===25?'1 in 5,000 per enemy. ':'')+'Mythicals only drop in daily hunts. Random draws exclude all three.</small>'+
@@ -374,12 +394,13 @@
         else if(op==='lucky'){
           if(next.owned.length>w.owned.length){
             message='Lucky draw! '+tier(next.equipped)+' · '+fruit[next.equipped][0]+' equipped.';
-            selected=next.equipped;full=mask=false;
+            selected=fresh=next.equipped;full=mask=false;
           }else message='Lucky draw · +'+(next.balance-w.balance)+' Beli.';
         }
         else {
-          message=(op==='equip'?'':'New fruit! ')+fruit[next.equipped][0]+' equipped.';
+          message=(op==='equip'?'':'New '+tier(next.equipped)+' fruit! ')+fruit[next.equipped][0]+' equipped.';
           selected=next.equipped;full=mask=false;
+          if(op!=='equip')fresh=next.equipped;
         }
         w=next;
       }catch(e){
@@ -408,7 +429,7 @@
       const [op,raw]=el.dataset.do.split('-'),index=Number(raw);
       if(op==='close')return dispose();
       if(busy)return;
-      message='';
+      message='';fresh=null;
       const order=confirm;confirm='';
       let focus;
       if(['fight','shop','hero'].includes(op)){

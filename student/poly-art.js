@@ -11,6 +11,23 @@
     '#32e1c1','#367fe8','#ff8028','#ffdf47','#a4ef3b','#ca57ff','#fa72a4','#03e4c1'
   ];
   const pi = Math.PI, tau = 2*pi, {sin,cos} = Math;
+  // Rarity, lowest to highest. Indices are the server's and never move.
+  // Dragon (25) is Legendary, below the three Mythicals (22 to 24).
+  const rarities = [
+    {key:'common',    name:'Common',    color:'#c9d6e3', stars:1},
+    {key:'rare',      name:'Rare',      color:'#45b8ff', stars:2},
+    {key:'epic',      name:'Epic',      color:'#b57bff', stars:3},
+    {key:'legendary', name:'Legendary', color:'#ffc23a', stars:4},
+    {key:'mythical',  name:'Mythical',  color:'#ff3d77', stars:5}
+  ];
+  const mythicals = [22,23,24];
+  function rank(i) {
+    return mythicals.includes(i) ? 4 : i>=18 ? 3 : Math.max(0,Math.min(2,Math.floor(i/6)));
+  }
+  const rarity = i => rarities[rank(i)];
+  // Display order for every list: by rarity, then by index. Dragon sits
+  // with the Legendaries, before the Mythicals.
+  const order = Array.from({length:colors.length},(_,i)=>i).sort((a,b)=>rank(a)-rank(b)||a-b);
   const ink='#10152d', gold='#ffcc55', ivory='#fffae4';
   const shades = new Map();
   function tint(hex,n) {
@@ -77,6 +94,49 @@
       badges[i]='<img class="pf-cube" alt="" width="196" height="196" src="'+tile.toDataURL()+'">';
     }
     return badges[i];
+  }
+  // The same cube inside a rarity aura. The aura is CSS (transform and
+  // opacity only, so phones keep it smooth) and stops for reduced motion.
+  const auraCss = `
+.pf-aura{--pf-r:#c9d6e3;position:relative;display:inline-grid;place-items:center;isolation:isolate;vertical-align:middle;line-height:0}
+.pf-aura>.pf-cube{position:relative;z-index:2}
+.pf-aura::before,.pf-aura::after{content:'';position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+.pf-aura::before{inset:4%;background:radial-gradient(circle,color-mix(in srgb,var(--pf-r) 70%,transparent) 0,color-mix(in srgb,var(--pf-r) 22%,transparent) 45%,transparent 70%);opacity:.5}
+.pf-aura[data-rarity=rare]{--pf-r:#45b8ff}
+.pf-aura[data-rarity=epic]{--pf-r:#b57bff}
+.pf-aura[data-rarity=legendary]{--pf-r:#ffc23a}
+.pf-aura[data-rarity=mythical]{--pf-r:#ff3d77}
+.pf-aura[data-rarity=rare]::before{opacity:.72}
+.pf-aura[data-rarity=epic]::before{inset:-4%;opacity:.85}
+.pf-aura[data-rarity=legendary]::before{inset:-8%;opacity:1}
+.pf-aura[data-rarity=mythical]::before{inset:-12%;opacity:1;background:radial-gradient(circle,#fff6 0,#ff3d77cc 22%,#a64dff88 46%,transparent 70%)}
+.pf-aura[data-rarity=epic]::after{inset:-2%;background:radial-gradient(circle,transparent 56%,#d9b8ff 58%,transparent 62%,transparent 70%,#b57bff99 72%,transparent 76%)}
+.pf-aura[data-rarity=legendary]::after{inset:-18%;z-index:1;background:repeating-conic-gradient(from 0deg,#ffe58a 0deg 5deg,transparent 7deg 30deg);
+  -webkit-mask:radial-gradient(circle,transparent 30%,#000 44%,transparent 70%);mask:radial-gradient(circle,transparent 30%,#000 44%,transparent 70%);opacity:.8}
+.pf-aura[data-rarity=mythical]::after{inset:-16%;z-index:1;background:conic-gradient(from 0deg,#ff3d77,#ffb13d,#fff27a,#3dffd0,#45b8ff,#a64dff,#ff3d77);
+  -webkit-mask:radial-gradient(circle,transparent 52%,#000 56%,#000 63%,transparent 68%);mask:radial-gradient(circle,transparent 52%,#000 56%,#000 63%,transparent 68%)}
+@media (prefers-reduced-motion:no-preference){
+  .pf-aura[data-rarity=rare]::before{animation:pf-aura-breathe 3.2s ease-in-out infinite}
+  .pf-aura[data-rarity=epic]::before,.pf-aura[data-rarity=epic]::after{animation:pf-aura-breathe 2.4s ease-in-out infinite}
+  .pf-aura[data-rarity=legendary]::before{animation:pf-aura-breathe 2s ease-in-out infinite}
+  .pf-aura[data-rarity=legendary]::after{animation:pf-aura-spin 9s linear infinite}
+  .pf-aura[data-rarity=mythical]::before{animation:pf-aura-breathe 1.4s ease-in-out infinite}
+  .pf-aura[data-rarity=mythical]::after{animation:pf-aura-spin 3.2s linear infinite}
+}
+@keyframes pf-aura-spin{to{transform:rotate(1turn)}}
+@keyframes pf-aura-breathe{0%,100%{transform:scale(.9);opacity:.55}50%{transform:scale(1.08);opacity:1}}
+`;
+  function auraStyle() {
+    if (typeof document==='undefined' || document.getElementById('pf-aura-css')) return;
+    const style=document.createElement('style');
+    style.id='pf-aura-css';style.textContent=auraCss;
+    document.head.appendChild(style);
+  }
+  function badge(i) {
+    if(!colors[i]) i=0;
+    auraStyle();
+    const r=rarity(i);
+    return '<span class="pf-aura" data-rarity="'+r.key+'" title="'+r.name+'">'+icon(i)+'</span>';
   }
   function path(c,d,fill,stroke,width=1) {
     const shape=typeof d==='string'?new Path2D(d):d;
@@ -478,6 +538,207 @@
     c.save();c.globalAlpha*=alpha;c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.restore();
   }
 
+  // Rarity aura on the stage, behind the fruit or its wielder. Common is a
+  // faint ring; Rare and Epic glow; Legendary turns gold rays; Mythical adds
+  // rising crimson flames and a rainbow halo. r is the aura's radius.
+  function aura(c,x,y,r,f,t) {
+    const k=rank(f), col=rarities[k].color;
+    c.save();c.translate(x,y);c.lineCap='round';
+    glow(c,0,0,r*(1.05+.04*sin(t*2.4)),col,[.16,.3,.42,.55,.62][k]);
+    if(k>=3){
+      // Light rays turn slowly; Mythical turns faster with more of them.
+      const n=k===4?16:11, len=r*(k===4?1.42:1.3);
+      c.save();c.rotate(t*(k===4?.55:.28));
+      for(let j=0;j<n;j++){
+        c.save();c.rotate(j*tau/n);
+        const w=(j%2?.07:.11)*r;
+        const g=c.createLinearGradient(0,0,len,0);
+        g.addColorStop(0,col+'00');g.addColorStop(.35,(k===4&&j%3===1?'#fff27a':col)+'aa');g.addColorStop(1,col+'00');
+        c.fillStyle=g;c.beginPath();c.moveTo(r*.18,0);c.lineTo(len,-w);c.lineTo(len,w);c.closePath();c.fill();
+        c.restore();
+      }
+      c.restore();
+    }
+    if(k===4){
+      // Flame tongues rise around the base, then the rainbow halo.
+      for(let j=0;j<18;j++){
+        const a=j*tau/18, wob=sin(t*7+j*1.7), h=r*(.34+.16*wob);
+        const bx=cos(a)*r*.78, by=sin(a)*r*.3+r*.42;
+        c.save();c.translate(bx,by);c.globalAlpha=.42+.2*wob;
+        c.fillStyle=j%3===0?'#a64dff':j%3===1?'#ff3d77':'#ffb13d';
+        c.beginPath();c.moveTo(-r*.07,0);
+        c.quadraticCurveTo(-r*.06,-h*.6,r*.02*wob,-h);
+        c.quadraticCurveTo(r*.07,-h*.5,r*.07,0);c.closePath();c.fill();
+        c.restore();
+      }
+      for(let j=0;j<24;j++){
+        const a=j*tau/24+t*1.3;
+        c.strokeStyle='hsl('+Math.round((j*15+t*120)%360)+' 100% 66%)';
+        c.globalAlpha=.75;c.lineWidth=r*.035;
+        c.beginPath();c.arc(0,0,r*.92,a,a+tau/24+.02);c.stroke();
+      }
+      c.globalAlpha=1;
+    }
+    if(k>=1){
+      // Sparks orbit the aura; more of them the rarer the fruit.
+      const n=[0,5,9,13,20][k];
+      for(let j=0;j<n;j++){
+        const a=j*tau/n+t*(.7+k*.2)*(j%2?1:-1), rr=r*(.62+.3*((j*37)%10)/10);
+        const twinkle=.5+.5*sin(t*5+j*2.1);
+        c.globalAlpha=.35+.6*twinkle;
+        c.fillStyle=j%4===0?ivory:k===4?'hsl('+Math.round((j*40+t*90)%360)+' 100% 70%)':col;
+        const z=r*(.018+.022*twinkle);
+        c.beginPath();c.moveTo(cos(a)*rr,sin(a)*rr*.82-z*2);
+        c.lineTo(cos(a)*rr+z,sin(a)*rr*.82);c.lineTo(cos(a)*rr,sin(a)*rr*.82+z*2);
+        c.lineTo(cos(a)*rr-z,sin(a)*rr*.82);c.closePath();c.fill();
+      }
+      c.globalAlpha=1;
+    }
+    c.restore();
+  }
+
+  // Nidhogg's full form: a Western dragon. Four legs, a heavy body, bat
+  // wings on finger bones, back-swept horns, a hinged jaw and a spade tail.
+  // The head sits at the origin and the mouth near (98, 0), where the
+  // battle effects start; the feet stand on y = 252.
+  function wyvern(c,x,y,t,s,f,p) {
+    const col=colors[f], scale=tint(col,-.42), back=tint(col,-.68), light=trim[f];
+    const belly='#ecdca0', bone='#f6ecc8', membrane='#5a2a86', fold='#2a1042';
+    const roar=sin(pi*p), flap=sin(t*2.3+roar*1.6), breathe=sin(t*1.7);
+    // Drawn at 0.9 around the mouth line so the raised wings stay on screen
+    // while the feet still meet the ground.
+    c.save();c.translate(x,y);c.scale(s,s);c.translate(10,25);c.scale(.9,.9);c.lineJoin='round';c.lineCap='round';
+    const at=(o,a,l)=>[o[0]+l*cos(a),o[1]+l*sin(a)];
+    function wing(shoulder,lift,shade) {
+      const t1=-1.9+.32*flap+lift, t2=t1-.55+.14*flap;
+      const elbow=at(shoulder,t1,72), wrist=at(elbow,t2,62);
+      const spread=.5+.08*flap;
+      const tips=[[t2+spread,94],[t2,122],[t2-spread,126],[t2-2*spread,108]].map(([a,l])=>at(wrist,a,l));
+      const root=[shoulder[0]-112,shoulder[1]+22];
+      c.beginPath();c.moveTo(...shoulder);c.lineTo(...elbow);c.lineTo(...wrist);c.lineTo(...tips[0]);
+      let last=tips[0];
+      for(const tip of tips.slice(1).concat([root])){
+        const mx=(last[0]+tip[0])/2, my=(last[1]+tip[1])/2;
+        c.quadraticCurveTo(mx+(wrist[0]-mx)*.28,my+(wrist[1]-my)*.28,...tip);last=tip;
+      }
+      c.closePath();
+      c.fillStyle=gradient(c,wrist[0],wrist[1]-60,wrist[0]-40,wrist[1]+120,shade?tint(membrane,-.35):membrane,shade?'#14061f':fold);
+      c.globalAlpha=.95;c.fill();c.globalAlpha=1;
+      c.strokeStyle=ink;c.lineWidth=2.5;c.stroke();
+      // Finger bones, the arm, and the thumb claw at the wrist.
+      for(const tip of tips){
+        c.beginPath();c.moveTo(...wrist);c.lineTo(...tip);
+        c.strokeStyle=ink;c.lineWidth=7;c.stroke();c.strokeStyle=shade?back:scale;c.lineWidth=4;c.stroke();
+      }
+      c.beginPath();c.moveTo(...shoulder);c.lineTo(...elbow);c.lineTo(...wrist);
+      c.strokeStyle=ink;c.lineWidth=17;c.stroke();c.strokeStyle=shade?back:scale;c.lineWidth=12;c.stroke();
+      c.strokeStyle=shade?scale:light;c.lineWidth=3;c.stroke();
+      poly(c,bone,wrist[0]-2,wrist[1]-6,wrist[0]+16,wrist[1]-22,wrist[0]+7,wrist[1]+3);
+    }
+    function leg(hip,knee,foot,width,shade) {
+      const fill=shade?back:scale;
+      const stroke=(w,colour)=>{
+        c.beginPath();c.moveTo(...hip);c.quadraticCurveTo(...knee,...foot);
+        c.strokeStyle=colour;c.lineWidth=w;c.stroke();
+      };
+      c.fillStyle=ink;c.beginPath();c.ellipse(hip[0],hip[1],width*.95+2.5,width*1.15+2.5,.3,0,tau);c.fill();
+      stroke(width+5,ink);
+      c.fillStyle=gradient(c,hip[0],hip[1]-width,hip[0],hip[1]+width,shade?back:col,fill);
+      c.beginPath();c.ellipse(hip[0],hip[1],width*.95,width*1.15,.3,0,tau);c.fill();
+      stroke(width,fill);
+      // A clawed foot pointing forward.
+      const [fx,fy]=foot;
+      path(c,'M'+(fx-18)+' '+(fy-6)+'Q'+fx+' '+(fy-18)+' '+(fx+24)+' '+(fy-7)+'L'+(fx+27)+' '+fy+'H'+(fx-21)+'Z',fill,ink,2.5);
+      for(let k=0;k<3;k++)poly(c,bone,fx+9+k*8,fy-3,fx+17+k*8,fy-1,fx+23+k*8,fy+6);
+    }
+    // Far wing, far legs and the tail sit behind the body.
+    wing([-74,66],.62,true);
+    leg([-150,165],[-172,214],[-156,250],34,true);
+    leg([-46,150],[-28,200],[-36,250],28,true);
+    // A smooth tube: every outline first, then every fill, so no seams.
+    function tube(at,n,radius,spikeEvery,fill) {
+      const pts=Array.from({length:n+1},(_,k)=>{
+        const u=k/n,[a,b]=at(u),[l,m]=at(Math.min(1,u+.02));
+        return {a,b,r:radius(u),turn:Math.atan2(m-b,l-a),k};
+      });
+      for(const q of pts) if(q.k%spikeEvery===0&&q.k<n-1){
+        c.save();c.translate(q.a,q.b);c.rotate(q.turn);
+        poly(c,ink,-q.r*.42,-q.r*.62,q.r*.15,-q.r*1.6,q.r*.55,-q.r*.58);
+        poly(c,light,-q.r*.3,-q.r*.7,q.r*.15,-q.r*1.45,q.r*.42,-q.r*.66);
+        c.restore();
+      }
+      c.fillStyle=ink;
+      for(const q of pts){c.beginPath();c.arc(q.a,q.b,q.r+2.6,0,tau);c.fill();}
+      for(const q of pts){
+        c.save();c.translate(q.a,q.b);c.rotate(q.turn);
+        c.fillStyle=gradient(c,0,-q.r,0,q.r,...fill);
+        c.beginPath();c.arc(0,0,q.r,0,tau);c.fill();
+        c.restore();
+      }
+    }
+    const tail=u=>[-205-128*u+14*sin(u*pi),150+110*u-52*u*u+12*u*sin(2.6*t-6*u)];
+    tube(tail,44,u=>31*(1-u)+5,4,[back,scale,tint(scale,.12)]);
+    const [ex,ey]=tail(1),[px,py]=tail(.96);
+    c.save();c.translate(ex,ey);c.rotate(Math.atan2(ey-py,ex-px));
+    path(c,'M-4 0L10 -20L40 0L10 20Z',light,ink,2.5);path(c,'M4 0L14 -9L28 0L14 9Z',bone);
+    c.restore();
+    // The body breathes; belly plates face the ground.
+    c.save();c.translate(-112,148);c.rotate(-.16);c.scale(1,1+.025*breathe);
+    path(c,'M-112 4Q-110 -58 -20 -62Q72 -66 104 -18Q122 22 84 50Q10 76 -70 56Q-114 44 -112 4Z',
+      gradient(c,0,-64,0,62,back,scale,col),ink,3);
+    for(let k=0;k<7;k++){
+      const bx=-76+k*24;
+      path(c,'M'+(bx-12)+' '+(42+(k===0||k===6?-6:0))+'Q'+bx+' '+(60-Math.abs(k-3)*2)+' '+(bx+12)+' '+(42+(k===0||k===6?-6:0))+'Z',belly,tint(belly,-.35),1.4);
+    }
+    for(let k=0;k<8;k++){
+      const a=-2.75+k*.27, rx=108*cos(a), ry=62*sin(a);
+      c.save();c.translate(rx,ry);c.rotate(a+pi/2);
+      poly(c,k%2?light:tint(light,-.3),-8,2,0,-24-6*(k%2),8,2);
+      c.restore();
+    }
+    c.restore();
+    // Near legs: the heavy hind leg and the front leg.
+    leg([-182,170],[-210,214],[-188,252],40,false);
+    leg([-72,158],[-52,204],[-64,252],32,false);
+    // A thick neck rises from the chest to the head, with spines on its back.
+    const neck=u=>{
+      const v=1-u;
+      return [v*v*v*-46+3*v*v*u*-8+3*v*u*u*-52+u*u*u*-8,
+        v*v*v*118+3*v*v*u*86+3*v*u*u*30+u*u*u*6-roar*14*u];
+    };
+    tube(neck,22,u=>38-13*u,3,[back,scale,col]);
+    for(let k=0;k<=8;k++){
+      const u=k/8,[a,b]=neck(u),[l,m]=neck(Math.min(1,u+.04)),r=38-13*u;
+      c.save();c.translate(a,b);c.rotate(Math.atan2(m-b,l-a));
+      path(c,'M'+(-r*.4)+' '+(r*.62)+'Q0 '+(r*.98)+' '+(r*.4)+' '+(r*.62)+'Z',belly,tint(belly,-.35),1);
+      c.restore();
+    }
+    // The head: horns behind, a hinged lower jaw that opens as it roars.
+    c.save();c.translate(...neck(1));c.rotate(-.06+.05*sin(2*t)-.2*roar);
+    path(c,'M-6 -16Q-40 -40 -96 -54Q-60 -30 -26 -2Z',tint(bone,-.42),ink,2.5);
+    path(c,'M6 -20Q-30 -52 -82 -78Q-50 -40 -14 -6Z',gradient(c,-80,-70,0,-10,bone,tint(bone,-.3)),ink,2.5);
+    c.save();c.translate(-2,8);c.rotate(.1+.55*roar);
+    path(c,'M-12 -2L56 0L96 6L90 18L44 24L-4 22Z',gradient(c,0,0,0,24,scale,back),ink,2.5);
+    for(const n of [26,44,62,78])poly(c,bone,n,1,n+5,-9,n+9,1);
+    c.restore();
+    if(roar>.05){
+      c.save();c.globalAlpha=roar;path(c,'M2 4L92 2L90 14L4 22Z','#7d1530');glow(c,70,8,50,'#ffb13d',.7*roar);c.restore();
+    }
+    path(c,'M-30 -4Q-24 -32 6 -30L60 -18L100 -8L102 4L62 6L8 12Q-22 16 -30 -4Z',
+      gradient(c,0,-32,0,14,back,scale,col),ink,3);
+    for(const n of [24,42,60,80])poly(c,bone,n,4,n+5,14,n+9,4);
+    path(c,'M2 -22L30 -26L48 -16L30 -14Z',back);
+    for(let k=0;k<4;k++)poly(c,light,-24+k*11,-18-k*2,-30+k*11,-36-k*3,-14+k*11,-22-k*2);
+    glow(c,32,-13,22,light,.75);
+    path(c,'M22 -16Q32 -24 44 -15Q32 -9 22 -16Z',light,ink,2);
+    path(c,'M32 -20L35 -11L31 -11Z',ink);
+    path(c,'M86 -9L95 -8L90 -3Z',ink);
+    c.restore();
+    // Near wing over the shoulder.
+    wing([-108,82],0,false);
+    c.restore();
+  }
+
   // Spline of articulated scale rings. The tail follows the head with a
   // travelling wave. Legs, horns, jaw and whiskers move on local pivots.
   function dragon(c,x,y,t,s,f,p) {
@@ -622,6 +883,7 @@
       for(const x of [230,710]){
         ring(c,x,405,161,.18,hue,3);ring(c,x,405,125,.18,trim[f],2);
       }
+      aura(c,224,250,168,f,t);
       c.save();c.translate(224,244+9*sin(t*2));c.scale(2.55,2.55);cube(c,f,.46+t*.75);c.restore();
     } else {
       deck(c);
@@ -645,7 +907,11 @@
       c.fillRect(x+r*cos(a),y-v+11*sin(a),4+j%4,4+j%4);
     }
     c.globalAlpha=1;
+    // The wielder stands inside the fruit's rarity aura.
+    if(beast)aura(c,x+24,y-128,(preview?230:212)*change,f,t);
+    else aura(c,x,y-112,(preview?165:140)*size/1.19,f,t);
     ring(c,x,y,105,.21,hue,4);
+    if(rank(f))ring(c,x,y,122+4*sin(t*3),.21,rarities[rank(f)].color,3);
     glow(c,x,y-111,144,hue,.46);
     c.save();
     let model=c;
@@ -657,7 +923,7 @@
       model=stencil.getContext('2d');
       model.clearRect(0,0,1000,460);
     }
-    if(beast)dragon(model,x+118,y-244,t,change*(preview?.99:.93),f,p);
+    if(beast)(f===22?wyvern:dragon)(model,x+118,y-244,t,change*(preview?.99:.93),f,p);
     else fighter(model,hero,t,x,y,size,false,attack?m:-1,attack?p:0,inbound?hit:0,false,state.won,f);
     if(mask){
       model.save();model.globalCompositeOperation='source-in';
@@ -698,5 +964,5 @@
     if(inbound) impact(c,3,4,p,[places[target][0],places[target][1]-110],[x,y-125],false);
     c.restore();
   }
-  root.PolyArt={paint,icon,colors,heroes,bosses,names,cube};
+  root.PolyArt={paint,icon,badge,colors,heroes,bosses,names,cube,rarities,rarity,rank,order};
 })(typeof window==='undefined'?globalThis:window);
