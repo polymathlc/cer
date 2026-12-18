@@ -59,7 +59,21 @@
   that a signed-out read of studentAccess is REFUSED and stays switched off
   (collects nothing, blocks nothing) until it is.
 
-  Tests: tools/student-access-tests.mjs (logic, rules, every app's script tag).
+  FREE TRIAL LINKS (v1.4.0, Zhi Kai, 18 Dec 2026). An admin makes a link at
+  polymathlc.com.sg/student/#admin for one level and subject; it opens
+  polymathlc.com.sg/student/#trial=<secret>. The gate keeps the secret on the
+  device, and once the parent is signed in (Google, or a new email account,
+  no confirmation needed) it asks only for the parent's and the child's names:
+  "Start my free trial" makes the centre's server (polymathPasswordReset,
+  trial-start) approve the account for 10 days. The server, not this page,
+  writes "approved": the rules never let a browser do that.
+  When the 10 days are over the record says so (trialEndsAt), so EVERY app shows
+  "Your free trial has ended" at once, asks the server to end it (trial-expire),
+  and the server's 30-minute sweep ends any trial nobody opened. The parent can
+  then send the ordinary enrolment form; an admin's Approve makes a full student.
+
+  Tests: tools/student-access-tests.mjs (logic, rules, every app's script tag),
+  tools/trial-access-tests.mjs (free trial links).
 */
 (function () {
   'use strict';
@@ -67,7 +81,7 @@
   var root = typeof window !== 'undefined' ? window : this;
   if (root.PolymathAccess && root.PolymathAccess.version) return;   // loaded twice: the first one wins
 
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var EMAIL_SIGN_IN = 'email-sign-in.js?v=1.2.0';
   var EMAIL_SIGN_IN_FALLBACK = 'https://polymathlc.github.io/cer/student/' + EMAIL_SIGN_IN;
   // Centre usernames are stored as username@this-domain (no inbox to verify).
@@ -116,6 +130,10 @@
   // The subjects a page can belong to (data-subject on its tag).
   var APP_SUBJECTS = [['math', 'Math'], ['science', 'Science']];
   var DASHBOARD = 'https://polymathlc.com.sg/student/';
+  // 🎁 Free trial links (v1.4.0): the secret from #trial=…, kept on the device until used.
+  var TRIAL_KEY = 'polymath-trial-link-v1';
+  var TRIAL_KEEP_MS = 3 * 24 * 3600000;
+  var TRIAL_SECRET = /^[A-Za-z0-9_-]{40,64}$/;
 
   /* ================================================================== */
   /*  Pure logic (no DOM, no network) — exported as PolymathAccess.core  */
@@ -234,6 +252,52 @@
     var status = lower(record.status);
     if (status === 'approved' || status === 'pending' || status === 'revoked') return status;
     return 'pending';
+  }
+
+  /* ---- 🎁 Free trials (v1.4.0) ---- */
+  /** Milliseconds from an ISO string (Firestore REST), a number, a Date or a Timestamp; NaN if none. */
+  function timeOf(value) {
+    if (value == null || value === '') return NaN;
+    if (typeof value === 'number') return value;
+    if (isDate(value)) return value.getTime();
+    if (typeof value.toMillis === 'function') return value.toMillis();
+    if (typeof value.seconds === 'number') return value.seconds * 1000;
+    var parsed = Date.parse(value);
+    return isNaN(parsed) ? NaN : parsed;
+  }
+  /** A record made by a free trial link (whatever its status now). */
+  function isTrial(record) {
+    return !!(record && record.trial === true && isFinite(timeOf(record.trialEndsAt)));
+  }
+  /** Its 10 days are over (or the server already ended it). */
+  function trialOver(record, now) {
+    if (!isTrial(record)) return false;
+    if (record.trialEnded === true) return true;
+    return timeOf(record.trialEndsAt) <= (typeof now === 'number' ? now : Date.now());
+  }
+  /** Whole days left, rounded up (0 once over). */
+  function trialDaysLeft(record, now) {
+    if (!isTrial(record) || trialOver(record, now)) return 0;
+    return Math.max(1, Math.ceil((timeOf(record.trialEndsAt) - (typeof now === 'number' ? now : Date.now())) / 86400000));
+  }
+  /** "Mon 28 Dec, 2:15 pm" in Singapore time. */
+  function trialEndText(record) {
+    var t = timeOf(record && record.trialEndsAt);
+    if (!isFinite(t)) return '';
+    try {
+      return new Date(t).toLocaleString('en-SG', { timeZone: 'Asia/Singapore', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    } catch (error) { return new Date(t).toISOString().slice(0, 16).replace('T', ' '); }
+  }
+  /** The secret in a #trial=… (or ?trial=…) address, or ''. */
+  function trialSecretFrom(href) {
+    var m = /[#?&]trial=([A-Za-z0-9_-]+)/.exec(String(href || ''));
+    return m && TRIAL_SECRET.test(m[1]) ? m[1] : '';
+  }
+  /** The gate's phase for a record: an approved trial that is over counts as ended. */
+  function phaseOf(record, now) {
+    var status = statusOf(record);
+    if (isTrial(record) && trialOver(record, now) && (status === 'approved' || (status === 'revoked' && record.trialEnded === true))) return 'trialEnded';
+    return status;
   }
 
   /** "math" / "science" for a page's data-subject; anything else means "any subject". */
@@ -462,6 +526,8 @@
     encodeValue: encodeValue, encodeFields: encodeFields, decodeValue: decodeValue, decodeFields: decodeFields,
     escapeHtml: escapeHtml,
     USERNAME_DOMAINS: USERNAME_DOMAINS, isUsernameEmail: isUsernameEmail, needsVerification: needsVerification,
+    timeOf: timeOf, isTrial: isTrial, trialOver: trialOver, trialDaysLeft: trialDaysLeft, trialSecretFrom: trialSecretFrom,
+    phaseOf: phaseOf, trialEndText: trialEndText, TRIAL_KEY: TRIAL_KEY, ACCOUNT_SERVICE: ACCOUNT_SERVICE,
     mustVerifyFirst: mustVerifyFirst, verifyReturnUrl: verifyReturnUrl
   };
 
@@ -481,18 +547,19 @@
     try {
       var parsed = JSON.parse(raw);
       if (!parsed || !parsed.status) return null;
-      return { status: parsed.status, subjects: cleanSubjectList(parsed.subjects) };
+      return { status: parsed.status, subjects: cleanSubjectList(parsed.subjects), trialEndsAt: typeof parsed.trialEndsAt === 'number' ? parsed.trialEndsAt : null };
     } catch (error) { return null; }
   }
   function cachedStatus(uid) {
     var cached = cachedAccess(uid);
     return cached ? cached.status : null;
   }
-  function rememberStatus(uid, status, subjects) {
+  function rememberStatus(uid, status, subjects, trialEndsAt) {
     var value = null;
     if (status) {
       value = { status: status, at: Date.now() };
       if (Array.isArray(subjects)) value.subjects = cleanSubjectList(subjects);
+      if (typeof trialEndsAt === 'number' && isFinite(trialEndsAt)) value.trialEndsAt = trialEndsAt;
     }
     writeStore('localStorage', CACHE_PREFIX + uid, value ? JSON.stringify(value) : null);
   }
@@ -510,6 +577,14 @@
   var draft = null;          // what the student has typed so far (survives re-renders)
   var editing = false;       // pending / revoked student chose "Edit my details"
   var busy = false;
+  // 🎁 Free trial links (v1.4.0)
+  var trialPending = '';     // the secret of a #trial= link on this device, until used or refused
+  var trialInfo = null;      // what the server says the link opens: { level, levelLabel, subjectWords, days } or { error }
+  var trialBusy = false;
+  var trialError = '';
+  var trialNotice = '';      // a link that was not needed: 'already-enrolled' / 'trial-already-used'
+  var trialDraft = { parentName: '', childName: '' };
+  var trialTimer = null;
 
   function publicState() {
     return {
@@ -522,7 +597,10 @@
       appSubject: APP_SUBJECT,
       subjects: state.record && statusOf(state.record) === 'approved' ? approvedSubjects(state.record) : [],
       levels: state.record ? approvedLevels(state.record) : [],
-      pairs: state.record && statusOf(state.record) === 'approved' ? approvedPairs(state.record) : []
+      pairs: state.record && statusOf(state.record) === 'approved' ? approvedPairs(state.record) : [],
+      // 🎁 v1.4.0: { endsAt, daysLeft, over } for a free-trial account, else null.
+      trial: isTrial(state.record) ? { endsAt: timeOf(state.record.trialEndsAt), daysLeft: trialDaysLeft(state.record), over: trialOver(state.record), endText: trialEndText(state.record) } : null,
+      trialLink: !!trialPending
     };
   }
 
@@ -671,6 +749,141 @@
   /* ================================================================== */
   /*  The check                                                           */
   /* ================================================================== */
+  /* ================================================================== */
+  /*  🎁 Free trial links (v1.4.0)                                        */
+  /* ================================================================== */
+  function rememberTrial(secret) {
+    trialPending = secret;
+    writeStore('localStorage', TRIAL_KEY, JSON.stringify({ secret: secret, at: Date.now() }));
+  }
+  function forgetTrial() {
+    trialPending = '';
+    trialInfo = null;
+    writeStore('localStorage', TRIAL_KEY, null);
+  }
+  /** Reads #trial=… from the address (then hides it) or the one kept on this device. */
+  function captureTrial() {
+    var fromUrl = root.location ? trialSecretFrom(root.location.href) : '';
+    if (fromUrl) {
+      rememberTrial(fromUrl);
+      try {
+        if (root.history && root.history.replaceState) {
+          var clean = root.location.href.replace(/([#?&])trial=[A-Za-z0-9_-]+&?/, '$1').replace(/[#?&]$/, '');
+          root.history.replaceState(root.history.state, '', clean);
+        }
+      } catch (error) { /* the address keeps it: harmless */ }
+      return;
+    }
+    var raw = readStore('localStorage', TRIAL_KEY);
+    if (!raw) return;
+    try {
+      var kept = JSON.parse(raw);
+      if (kept && TRIAL_SECRET.test(kept.secret) && Date.now() - Number(kept.at) < TRIAL_KEEP_MS) trialPending = kept.secret;
+      else writeStore('localStorage', TRIAL_KEY, null);
+    } catch (error) { writeStore('localStorage', TRIAL_KEY, null); }
+  }
+  function callService(body) {
+    return root.fetch(ACCOUNT_SERVICE, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store'
+    }).then(function (response) {
+      return response.json().then(function (data) { return data || {}; }, function () { return { ok: false, error: 'temporarily-unavailable' }; });
+    });
+  }
+  /** What the link opens (asked once per visit). */
+  function loadTrialInfo() {
+    if (trialInfo || !trialPending) return Promise.resolve(trialInfo);
+    var secret = trialPending;
+    return callService({ action: 'trial-check', token: secret }).then(function (out) {
+      if (secret !== trialPending) return trialInfo;
+      trialInfo = out && out.ok ? out : { error: (out && out.error) || 'temporarily-unavailable' };
+      return trialInfo;
+    }, function () { return { error: 'temporarily-unavailable' }; });
+  }
+  function openTrial(mine) {
+    var user = state.user;
+    if (!trialDraft.parentName && user && user.displayName) trialDraft.parentName = user.displayName;
+    setPhase('trial');
+    loadTrialInfo().then(function (info) {
+      if (mine !== runToken) return;
+      if (info && info.error && info.error !== 'temporarily-unavailable') {
+        // Used, cancelled or out of date: say so once, then the ordinary flow.
+        trialNotice = info.error;
+      }
+      render();
+    });
+  }
+  function trialErrorText(code) {
+    var map = {
+      'link-used': 'This trial link has already been used. Each link is for one family. Please ask the centre for a new one.',
+      'link-expired': 'This trial link is out of date. Please ask the centre for a new one.',
+      'link-cancelled': 'This trial link was cancelled by the centre. Please ask the centre for a new one.',
+      'link-invalid': 'This trial link is not right. Please open it again from the message the centre sent you.',
+      'already-enrolled': 'This account is already a Polymath student, so it does not need a trial.',
+      'trial-already-used': 'This account has already had its free trial.',
+      'staff-account': 'This is a Polymath staff account. Please open the link while signed in as the parent.',
+      'invalid-parent-name': 'Please type your full name.',
+      'invalid-child-name': "Please type your child's full name.",
+      'too-many-requests': 'Too many tries from here. Please wait a while and try again.',
+      'invalid-id-token': 'Your sign-in could not be checked. Please sign out and sign in again.'
+    };
+    return map[code] || 'The trial could not be started just now. Please try again, or WhatsApp us on ' + WHATSAPP_NUMBER + '.';
+  }
+  function readTrialForm() {
+    if (!shadow || state.phase !== 'trial') return;
+    var p = shadow.querySelector('[name="trialParent"]'), c = shadow.querySelector('[name="trialChild"]');
+    if (p) trialDraft.parentName = p.value;
+    if (c) trialDraft.childName = c.value;
+  }
+  function startTrial() {
+    if (trialBusy || !state.user || !trialPending) return;
+    readTrialForm();
+    var parentName = cleanText(trialDraft.parentName, 120), childName = cleanText(trialDraft.childName, 120);
+    if (parentName.length < 2) { trialError = trialErrorText('invalid-parent-name'); return render(); }
+    if (childName.length < 2) { trialError = trialErrorText('invalid-child-name'); return render(); }
+    trialBusy = true; trialError = ''; render();
+    var user = state.user, mine = runToken, secret = trialPending;
+    token(user).then(function (idToken) {
+      return callService({ action: 'trial-start', token: secret, idToken: idToken, parentName: parentName, childName: childName });
+    }).then(function (out) {
+      trialBusy = false;
+      if (mine !== runToken) return;
+      if (out && out.ok) {
+        forgetTrial();
+        trialNotice = '';
+        setPhase('checking');
+        return check(mine, false);
+      }
+      var code = (out && out.error) || 'temporarily-unavailable';
+      if (code === 'link-used' || code === 'link-expired' || code === 'link-cancelled' || code === 'link-invalid' ||
+          code === 'already-enrolled' || code === 'trial-already-used' || code === 'staff-account') {
+        trialInfo = { error: code };
+      }
+      trialError = trialErrorText(code);
+      render();
+    }, function () {
+      trialBusy = false;
+      if (mine !== runToken) return;
+      trialError = trialErrorText('temporarily-unavailable');
+      render();
+    });
+  }
+  /** The trial is over: the server turns it into "revoked" now. Quietly; its sweep does it anyway. */
+  function endOwnTrial(user) {
+    return token(user).then(function (idToken) {
+      return callService({ action: 'trial-expire', idToken: idToken });
+    }).then(function (out) { return !!(out && out.ok); }, function () { return false; });
+  }
+  /** An open app notices the end of the trial by itself (checked again at that moment). */
+  function scheduleTrialEnd(mine, endsAt) {
+    if (trialTimer) { root.clearTimeout(trialTimer); trialTimer = null; }
+    var wait = endsAt - Date.now();
+    if (!(wait > 0) || wait > 2147000000) return;
+    trialTimer = root.setTimeout(function () {
+      trialTimer = null;
+      if (mine === runToken) check(mine, false);
+    }, wait + 1000);
+  }
+
   function onUser(user) {
     runToken++;
     var mine = runToken;
@@ -679,6 +892,8 @@
     editing = false;
     state.record = null;
     state.error = '';
+    trialError = ''; trialBusy = false;
+    if (trialTimer) { root.clearTimeout(trialTimer); trialTimer = null; }
     if (!user) { state.user = null; return setPhase('idle'); }
     state.user = user;
     if (!needsGate(user)) return setPhase(user.isAnonymous ? 'guest' : isCentrePass(user) ? 'pass' : 'staff');
@@ -686,7 +901,11 @@
     // A student approved before opens at once (when this page's subject was one
     // of theirs last time); the check runs quietly behind and still decides.
     var opensAtOnce = !!(remembered && remembered.status === 'approved' &&
-      (!APP_SUBJECT || !remembered.subjects || remembered.subjects.indexOf(APP_SUBJECT) >= 0));
+      (!APP_SUBJECT || !remembered.subjects || remembered.subjects.indexOf(APP_SUBJECT) >= 0) &&
+      // 🎁 a free trial never opens at once after its end, even offline.
+      !(remembered.trialEndsAt && remembered.trialEndsAt <= Date.now()) &&
+      // a fresh trial link is looked at first.
+      !trialPending);
     setPhase(opensAtOnce ? 'approved' : 'checking');
     check(mine, opensAtOnce);
   }
@@ -700,10 +919,24 @@
       if (!isProtected) return setPhase('inactive');
       return fetchRecord(user).then(function (record) {
         if (mine !== runToken) return;
-        var status = statusOf(record);
-        rememberStatus(user.uid, status === 'none' ? null : status, status === 'approved' ? approvedSubjects(record) : null);
+        var status = phaseOf(record);
+        rememberStatus(user.uid, status === 'none' ? null : status, status === 'approved' ? approvedSubjects(record) : null,
+          isTrial(record) ? timeOf(record.trialEndsAt) : null);
         state.record = record;
+        // 🎁 v1.4.0: a free trial link waiting on this device.
+        if (trialPending) {
+          var raw = statusOf(record);
+          if (!record || raw === 'pending' || (raw === 'revoked' && !isTrial(record))) return openTrial(mine);
+          // Already a student, or this account had its trial: the link is not needed here.
+          trialNotice = raw === 'approved' && !isTrial(record) ? 'already-enrolled' : (isTrial(record) && !trialOver(record) ? '' : 'trial-already-used');
+          forgetTrial();
+        }
+        if (status === 'trialEnded') {
+          if (statusOf(record) === 'approved') endOwnTrial(user);   // the server ends it now, not at its next sweep
+          return setPhase('trialEnded');
+        }
         if (status === 'approved') {
+          if (isTrial(record)) scheduleTrialEnd(mine, timeOf(record.trialEndsAt));
           if (!subjectAllowed(record, APP_SUBJECT)) { setPhase('subject'); return scheduleRecheck(); }
           return setPhase('approved');
         }
@@ -904,7 +1137,7 @@
   /*  The pop-up (its own shadow root: no app's CSS can reach it)         */
   /* ================================================================== */
   var host = null, shadow = null, observer = null, madeInert = false, savedOverflow = null;
-  var BLOCKING = { checking: true, form: true, pending: true, revoked: true, error: true, subject: true, verify: true };
+  var BLOCKING = { checking: true, form: true, pending: true, revoked: true, error: true, subject: true, verify: true, trial: true, trialEnded: true };
 
   var STYLE = [
     ':host{all:initial}',
@@ -963,7 +1196,12 @@
     '.help{margin-top:18px;font-size:14px;color:#5C5C5C}',
     '.help a{color:#0B6B4F}',
     '.steps{margin:6px 0 12px;padding-left:20px;color:#3D3D3D}',
-    '.steps li{margin:4px 0}'
+    '.steps li{margin:4px 0}',
+    '.gift{display:flex;gap:14px;align-items:center;padding:16px;border-radius:18px;background:linear-gradient(135deg,#F1F8F5,#FFF7EC);border:1.5px solid #DCEFE7;margin:6px 0 16px}',
+    '.gift-icon{font-size:34px;line-height:1;flex:none}',
+    '.gift b{display:block;font-size:18px;color:#0B6B4F}.gift span{display:block;font-size:14px;color:#5C5C5C}',
+    '.pill.trial{background:#FFF7EC;color:#8A4B00}',
+    '.days{display:inline-flex;align-items:baseline;gap:6px;font-weight:700;color:#0B6B4F}'
   ].join('\n');
 
   function ensureHost() {
@@ -974,8 +1212,11 @@
     shadow = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
     shadow.addEventListener('click', onClick);
     shadow.addEventListener('change', onChange);
-    shadow.addEventListener('submit', function (event) { event.preventDefault(); submit(); });
-    shadow.addEventListener('input', function () { readForm(); });
+    shadow.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (state.phase === 'trial' && !editing) startTrial(); else submit();
+    });
+    shadow.addEventListener('input', function () { if (state.phase === 'trial') readTrialForm(); else readForm(); });
   }
 
   function attach() {
@@ -1038,10 +1279,13 @@
     var count = Math.max(1, Math.min(MAX_CHILDREN, parseInt(d.childCount, 10) || 1));
     var counts = [];
     for (var n = 1; n <= MAX_CHILDREN; n++) counts.push([String(n), n === 1 ? '1 child' : n + ' children']);
-    var revoked = statusOf(state.record) === 'revoked';
+    var revoked = statusOf(state.record) === 'revoked' || state.phase === 'trialEnded';
+    var trialDone = isTrial(state.record);
     var html = header() +
-      '<h1>' + (state.record ? 'Update your details' : 'Welcome! Please confirm your enrolment') + '</h1>' +
-      '<p>' + (revoked
+      '<h1>' + (trialDone ? 'Enrol after your free trial' : state.record ? 'Update your details' : 'Welcome! Please confirm your enrolment') + '</h1>' +
+      '<p>' + (trialDone
+        ? 'Once your child is enrolled at Polymath Learning Centre, send these details and our staff will switch your account back on, usually within one working day.'
+        : revoked
         ? 'Your access to the Polymath apps is paused. Check the details below and send them again, and our staff will take another look.'
         : 'Before you use the Polymath apps, a parent needs to confirm that your child is still enrolled at Polymath Learning Centre. Our staff will approve your account, usually within one working day. You only need to do this once — it works for every Polymath app.') + '</p>' +
       signedInAs() +
@@ -1162,6 +1406,59 @@
       '<button type="button" class="link" data-action="sign-out">Sign out</button></div>' + helpLine();
   }
 
+  /* 🎁 "Start your free trial" (v1.4.0) */
+  function trialHtml() {
+    var info = trialInfo;
+    var refused = info && info.error && info.error !== 'temporarily-unavailable';
+    if (refused) {
+      return header() +
+        '<h1>This trial link cannot be used</h1>' +
+        '<p>' + escapeHtml(trialErrorText(info.error)) + '</p>' + signedInAs() +
+        '<div class="actions">' +
+        '<a class="button primary" href="' + WHATSAPP_LINK + '" target="_blank" rel="noopener">WhatsApp the centre</a>' +
+        '<button type="button" class="ghost" data-action="trial-skip">Continue without the trial</button>' +
+        '<button type="button" class="link" data-action="sign-out">Not you? Sign out</button>' +
+        '</div>' + helpLine();
+    }
+    var what = info && info.ok
+      ? '<div class="gift"><div class="gift-icon" aria-hidden="true">🎁</div><div><b>' + escapeHtml(String(info.days || 10)) + '-day free trial</b>' +
+        '<span>' + escapeHtml(info.levelLabel || '') + ' · ' + escapeHtml(info.subjectWords || '') + '</span></div></div>'
+      : '<div class="gift"><div class="gift-icon" aria-hidden="true">🎁</div><div><b>Free trial</b><span>Checking your link…</span></div></div>';
+    return header() +
+      '<h1>Start your free trial</h1>' + what +
+      '<p>Welcome to Polymath Learning Centre! Tell us who you are and your child\'s name, and every Polymath app opens for ' +
+        escapeHtml(String((info && info.days) || 10)) + ' days. It ends by itself; nothing to cancel and nothing to pay.</p>' +
+      signedInAs() +
+      '<form novalidate data-form="trial">' +
+      '<div class="row">' +
+      '<label class="field">Your full name (parent)<input type="text" name="trialParent" autocomplete="name" maxlength="120" value="' + escapeHtml(trialDraft.parentName) + '"></label>' +
+      '<label class="field">Your child\'s full name<input type="text" name="trialChild" autocomplete="off" maxlength="120" value="' + escapeHtml(trialDraft.childName) + '"></label>' +
+      '</div>' +
+      (trialError ? '<div class="banner" role="alert">' + escapeHtml(trialError) + '</div>' : '') +
+      '<div class="actions">' +
+      '<button type="submit" class="primary"' + (trialBusy || !(info && info.ok) ? ' disabled' : '') + '>' + (trialBusy ? 'Starting…' : 'Start my free trial') + '</button>' +
+      '<button type="button" class="link" data-action="sign-out">Not you? Sign out</button>' +
+      '</div></form>' + helpLine();
+  }
+
+  /* 🎁 "Your free trial has ended" (v1.4.0) */
+  function trialEndedHtml() {
+    var child = state.record && state.record.children && state.record.children[0];
+    return header() +
+      '<h1>Your free trial has ended</h1>' +
+      '<p>Thank you for trying Polymath' + (child && child.name ? ' with ' + escapeHtml(child.name) : '') + '! The ' +
+        escapeHtml(String((state.record && state.record.trialDays) || 10)) + '-day trial finished on ' + escapeHtml(trialEndText(state.record)) +
+        ', so the Polymath apps are closed for this account now.</p>' +
+      '<p>To keep learning with us, enrol your child: WhatsApp the centre, or send your details and our staff will switch your account back on once you are enrolled.</p>' +
+      signedInAs() +
+      '<p><span class="pill trial">Free trial ended</span></p>' +
+      '<div class="actions">' +
+      '<a class="button primary" href="' + WHATSAPP_LINK + '" target="_blank" rel="noopener">WhatsApp us to enrol</a>' +
+      '<button type="button" class="ghost" data-action="trial-enrol">I have enrolled: send my details</button>' +
+      '<button type="button" class="link" data-action="sign-out">Sign out</button>' +
+      '</div>' + helpLine();
+  }
+
   function render(errors) {
     if (typeof document === 'undefined') return;
     if (!BLOCKING[state.phase]) { detach(); return; }
@@ -1175,6 +1472,8 @@
     else if (state.phase === 'revoked') body = revokedHtml();
     else if (state.phase === 'subject') body = subjectHtml();
     else if (state.phase === 'verify') body = verifyHtml();
+    else if (state.phase === 'trial') body = trialHtml();
+    else if (state.phase === 'trialEnded') body = trialEndedHtml();
     else body = checkingHtml();
     var focusName = null, active = shadow.activeElement;
     if (active && active.name) focusName = active.name;
@@ -1229,6 +1528,23 @@
     if (!target) return;
     var action = target.getAttribute('data-action');
     if (action === 'sign-out') { signOut(); }
+    else if (action === 'trial-skip') {
+      forgetTrial();
+      trialNotice = '';
+      setPhase('checking'); check(runToken, false);
+    }
+    else if (action === 'trial-enrol' && state.user) {
+      var me = runToken, who = state.user;
+      // Make sure the server has ended it (the rules let a student write only to an ended record).
+      endOwnTrial(who).then(function () {
+        if (me !== runToken) return;
+        if (state.record && state.record.status === 'approved') state.record.status = 'revoked';
+        editing = true;
+        draft = draftFrom(state.record, state.user);
+        draft.enrolled = false;
+        render();
+      });
+    }
     else if (action === 'recheck' || action === 'retry') { setPhase('checking'); check(runToken, false); }
     else if (action === 'edit') { editing = true; stopRecheck(); draft = draftFrom(state.record, state.user); draft.enrolled = false; render(); }
     else if (action === 'cancel-edit') { editing = false; render(); if (state.phase === 'pending') scheduleRecheck(); }
@@ -1274,6 +1590,7 @@
       });
     }
     loadEmailSignIn(script);
+    captureTrial();
     findAuth(function (found) {
       adapter = found;
       try { found.listen(onUser); } catch (error) { /* nothing to listen to: the app has no sign-in here */ }
@@ -1305,6 +1622,13 @@
       return function () { listeners = listeners.filter(function (other) { return other !== fn; }); };
     },
     recheck: function () { if (state.user) { setPhase('checking'); check(runToken, false); } },
+    // 🎁 v1.4.0: the trial link waiting on this device (for My Polymath's sign-in card).
+    trial: {
+      pending: function () { return trialPending; },
+      info: loadTrialInfo,
+      notice: function () { return trialNotice; },
+      forget: function () { forgetTrial(); trialNotice = ''; }
+    },
     forget: function (uid) { rememberStatus(uid, null); },
     signOut: signOut
   };

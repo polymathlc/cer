@@ -804,7 +804,21 @@
   function studentAccessStatus(record) {
     if (!record) return 'none';
     var s = String(record.status || '').toLowerCase();
+    // 🎁 A free trial (polymathlc.com.sg/student trial link) past its 10 days is closed at
+    // once, before the server's 30-minute sweep writes "revoked" (access-gate.js v1.4.0).
+    if (s === 'approved' && studentTrialOver(record, Date.now())) return 'revoked';
     return s === 'approved' || s === 'revoked' ? s : 'pending';
+  }
+  function studentTrialOver(record, now) {
+    if (!record || record.trial !== true) return false;
+    if (record.trialEnded === true) return true;
+    var end = record.trialEndsAt;
+    var ms = end == null ? NaN
+      : typeof end === 'number' ? end
+      : typeof end.toMillis === 'function' ? end.toMillis()
+      : typeof end.seconds === 'number' ? end.seconds * 1000
+      : Date.parse(end);
+    return isFinite(ms) && ms <= now;
   }
   // Each approved child → its Online (level, subjects): "both" opens Maths and
   // Science, P3 stays Science only, and levels Online has no classes for
@@ -2339,7 +2353,7 @@
     classWhen: classWhen, compareWhen: compareWhen, classLevel: classLevel, cleanAdminClassFilter: cleanAdminClassFilter,
     filterAdminClasses: filterAdminClasses, adminClassFacets: adminClassFacets, groupAdminClasses: groupAdminClasses,
     adminTimetable: adminTimetable, classShortName: classShortName,
-    accessPairs: accessPairs, studentAccessStatus: studentAccessStatus, accessFromStudentAccess: accessFromStudentAccess,
+    accessPairs: accessPairs, studentAccessStatus: studentAccessStatus, studentTrialOver: studentTrialOver, accessFromStudentAccess: accessFromStudentAccess,
     memberFromStudentAccess: memberFromStudentAccess, studentAccessLevels: studentAccessLevels,
     moveItem: moveItem, remapProgress: remapProgress,
     toMillis: toMillis, editedMillis: editedMillis, formatDay: formatDay, formatClock: formatClock, parseAnnotations: parseAnnotations,

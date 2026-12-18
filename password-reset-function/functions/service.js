@@ -235,6 +235,9 @@ function buildVerifyMail(recipient, link) {
  *        — a user is { uid, email, disabled, providers: ['password'|'google.com'…], displayName }
  */
 function createService({ store, auth, now = Date.now, token = () => randomBytes(32).toString('base64url'), mailId = () => randomBytes(16).toString('hex'), report = () => {} }) {
+  // 🎁 Free trial links (trial.js, 18 Dec 2026) answer on the same endpoint.
+  const { createTrialService } = require('./trial');
+  const trial = createTrialService({ store, auth, now, token, report, ResetError, sha256 });
 
   function quotasFor(kind, key, ip, t) {
     const hour = Math.floor(t / HOUR), day = Math.floor(t / DAY);
@@ -443,6 +446,10 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
       if (body.action === 'set') { const out = await set(body, ip); return res.status(out.ok ? 200 : 410).json(out); }
       if (body.action === 'verify-send') return res.status(200).json(await verifySend(body, ip));
       if (body.action === 'verify-confirm') { const out = await verifyConfirm(body, ip); return res.status(out.ok ? 200 : 410).json(out); }
+      if (typeof body.action === 'string' && body.action.startsWith('trial-')) {
+        const answer = await trial.route(body, ip);
+        if (answer) return res.status(answer.status).json(answer.body);
+      }
       fail('unknown-action');
     } catch (error) {
       if (error instanceof ResetError) {
@@ -455,7 +462,7 @@ function createService({ store, auth, now = Date.now, token = () => randomBytes(
     }
   }
 
-  return { handler, request, check, set, resolve, verifySend, verifyConfirm };
+  return { handler, request, check, set, resolve, verifySend, verifyConfirm, trial };
 }
 
 module.exports = {

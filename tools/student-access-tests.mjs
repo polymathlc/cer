@@ -213,7 +213,7 @@ test('the publisher reads, tests or publishes — and only publishes when asked'
 
 test('the gate, the dashboard and the rules name the same three admins and the same email', () => {
   const gate = loadGate();
-  assert.equal(gate.version, '1.3.0');
+  assert.equal(gate.version, '1.4.0');
   assert.deepEqual([...gate.core.ACCESS_ADMINS], ACCESS_ADMINS);
   assert.deepEqual(JSON.parse(JSON.stringify(gate.core.ACCESS_MAIL)), ACCESS_MAIL);
   assert.equal(gate.core.MAX_CHILDREN, MAX_CHILDREN);
@@ -396,8 +396,8 @@ test('dashboard helpers: usernames, sorting, search, counts and the admin edit',
 test('/student signs in, shows the admin dashboard and loads the very same gate as every app', () => {
   assert.ok(DASHBOARD.includes('<div class="account-card" id="accountCard" hidden aria-live="polite"></div>'));
   assert.ok(DASHBOARD.includes('<section class="admin-view" id="adminView" hidden aria-labelledby="adminTitle"></section>'));
-  assert.ok(DASHBOARD.includes('<script src="student-account.js?v=1.12.1"></script>'));
-  assert.ok(DASHBOARD.includes('<script defer src="access-gate.js?v=1.3.0" data-app="student"></script>'));
+  assert.ok(DASHBOARD.includes('<script src="student-account.js?v=1.13.0"></script>'));
+  assert.ok(DASHBOARD.includes('<script defer src="access-gate.js?v=1.4.0" data-app="student"></script>'));
   const at = text => DASHBOARD.indexOf(text);
   assert.ok(at('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">') < at('<script src="student-account.js'), 'the SDK first');
   assert.ok(at('<script src="student-account.js') < at('<script defer src="access-gate.js'));
@@ -498,7 +498,7 @@ test('the remembered answer keeps the subjects, and an old remembered answer (no
   assert.equal(core.cleanSubjectList(undefined), null);
   assert.equal(core.cleanSubjectList('math'), null);
   assert.ok(/subjects: cleanSubjectList\(parsed\.subjects\)/.test(GATE_SOURCE));
-  assert.ok(GATE_SOURCE.includes("var BLOCKING = { checking: true, form: true, pending: true, revoked: true, error: true, subject: true, verify: true };"));
+  assert.ok(GATE_SOURCE.includes("var BLOCKING = { checking: true, form: true, pending: true, revoked: true, error: true, subject: true, verify: true, trial: true, trialEnded: true };"));
 });
 
 test('the "not in your subjects" screen names both subjects, links back to My Polymath and escapes nothing unsafe', () => {
