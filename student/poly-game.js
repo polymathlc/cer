@@ -133,13 +133,62 @@
     function formButton(i) {
       return beast(i)?button('form',full?'Return to hybrid':'Transform into dragon','pfg-form',busy):'';
     }
+    // A /cer bank question arrives as data (functions/poly-cer-rich.js): lines
+    // of text runs, diagrams, data tables and picture options, drawn here with
+    // every word escaped. Only https and inline picture data become an image,
+    // and only plain colour values reach a table cell.
+    const attr=s=>esc(s).replaceAll('"','&quot;').replaceAll("'",'&#39;');
+    const safeSrc=s=>typeof s==='string'&&(/^https:\/\/[^\s"'<>\\]+$/.test(s)||
+      /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(s))?s:'';
+    const safeColour=c=>typeof c==='string'&&/^(?:#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i.test(c)?c:'';
+    const marks={b:'b',i:'i',u:'u',sub:'sub',sup:'sup'};
+    function run(r) {
+      if(r?.img){const src=safeSrc(r.img);return src?'<img class="pfg-inline" src="'+attr(src)+'" alt="" loading="lazy">':'';}
+      let html=esc(r?.x);
+      for(const f of String(r?.f||'').split(' ').reverse())if(marks[f])html='<'+marks[f]+'>'+html+'</'+marks[f]+'>';
+      return html;
+    }
+    const lines=rows=>(Array.isArray(rows)?rows:[]).map(row=>(Array.isArray(row)?row:[]).map(run).join('')).join('<br>');
+    function figure(p) {
+      const src=safeSrc(p.src);
+      if(!src)return '';
+      const w=Number(p.w)>0&&Number(p.w)<1?' style="max-width:'+Math.round(p.w*100)+'%"':'';
+      return '<figure class="pfg-fig"><button type="button" class="pfg-zoom" data-zoom aria-label="Enlarge picture">'+
+        '<img src="'+attr(src)+'" alt="'+attr(p.caption||'Diagram')+'"'+w+'></button>'+
+        (p.caption?'<figcaption>'+esc(p.caption)+'</figcaption>':'')+'</figure>';
+    }
+    function table(p) {
+      return '<div class="pfg-tablewrap" tabindex="0" role="region" aria-label="Table"><table class="pfg-table"><tbody>'+
+        (p.rows||[]).map(row=>'<tr>'+(row||[]).map(c=>{
+          const span=(c.rs>1?' rowspan="'+Math.min(24,c.rs|0)+'"':'')+(c.cs>1?' colspan="'+Math.min(10,c.cs|0)+'"':'');
+          const bg=safeColour(c.bg),fg=safeColour(c.fg),al=['left','center','right'].includes(c.al)?c.al:'';
+          const style=(bg?'background:'+bg+';':'')+(fg?'color:'+fg+';':'')+(al?'text-align:'+al+';':'')+(c.b?'font-weight:800;':'');
+          return '<td'+span+(style?' style="'+attr(style)+'"':'')+'>'+lines(c.lines)+'</td>';
+        }).join('')+'</tr>').join('')+'</tbody></table></div>';
+    }
+    function part(p) {
+      if(p?.t==='text')return '<div class="pfg-text">'+lines(p.lines)+'</div>';
+      if(p?.t==='img')return figure(p);
+      if(p?.t==='table')return table(p);
+      if(p?.t==='box')return '<div class="pfg-box"><b>'+esc(p.title)+'</b><div>'+lines(p.lines)+'</div></div>';
+      return '';
+    }
+    function choices(q) {
+      const rich=q.rich, grid=rich?.grid;
+      const cols=grid&&Array.isArray(grid.head)&&grid.rows?.length===q.options.length?grid.head.length:0;
+      const cells=list=>'<span class="pfg-cells" style="--n:'+cols+'">'+list.map(c=>'<span>'+esc(c)+'</span>').join('')+'</span>';
+      return (cols?'<div class="pfg-ohead" aria-hidden="true"><span class="pfg-number"></span>'+cells(grid.head)+'</div>':'')+
+        q.options.map((choice,k)=>button('answer-'+k,'<span class="pfg-number">'+(k+1)+'</span>'+
+          (cols?cells(grid.rows[k]||[]):'<span>'+(rich?.options?.[k]?lines(rich.options[k]):esc(choice))+'</span>'),
+          rich?'pfg-rich':'',busy,cols?'aria-label="'+attr('Option '+(k+1)+': '+choice)+'"':'')).join('');
+    }
     function quiz() {
       const q=question, extra=q.mode==='refresh', n=w.hunt?.extra||0;
+      const parts=Array.isArray(q.rich?.parts)?q.rich.parts.map(part).join(''):'';
       return '<div class="pfg-question"><div class="pfg-row"><strong>'+esc(q.topic)+'</strong><span>CER Science</span></div>'+
         '<small>'+(extra?'New set · Question '+(n+1)+' of 10':fruit[w.equipped][q.move+1]+' · Correct ×3 / Incorrect ×¼')+'</small>'+
-        '<h3 tabindex="-1">'+esc(q.stem)+'</h3><div class="pfg-choices">'+
-        q.options.map((choice,k)=>button('answer-'+k,'<span class="pfg-number">'+(k+1)+'</span><span>'+esc(choice)+'</span>','',busy)).join('')+
-        '</div>'+button('back','Back to battle','',busy)+'</div>';
+        (parts?'<div class="pfg-stem" tabindex="-1">'+parts+'</div>':'<h3 tabindex="-1">'+esc(q.stem)+'</h3>')+
+        '<div class="pfg-choices">'+choices(q)+'</div>'+button('back','Back to battle','',busy)+'</div>';
     }
     function moves() {
       const i=w.equipped, raid=w.raid;
@@ -345,12 +394,15 @@
           if(queued)update(queued);
           queued=null;
           render(active);
-          if(question)main.querySelector('h3')?.focus({preventScroll:true});
+          if(question)main.querySelector('.pfg-stem,h3')?.focus({preventScroll:true});
         }
       }
     }
     dialog.addEventListener('click',event=>{
       event.stopPropagation();
+      // Tap a diagram to see it full width, tap again to fit it back.
+      const zoom=event.target.closest('[data-zoom]');
+      if(zoom){const fig=zoom.closest('.pfg-fig');fig.classList.toggle('pfg-big');zoom.setAttribute('aria-label',fig.classList.contains('pfg-big')?'Shrink picture':'Enlarge picture');return;}
       const el=event.target.closest('[data-do]');
       if(!el||el.disabled)return;
       const [op,raw]=el.dataset.do.split('-'),index=Number(raw);

@@ -7,7 +7,9 @@
 <title>My Polymath — Student Dashboard | Polymath Learning Centre</title>
 <meta name="description" content="Every Polymath Learning Centre app in one place: Science, Science PSLE, Math, Answer Keys, Study Buddy, Rewards, Worksheets, Chinese, English, Mind Map and the Homework Helper.">
 <!--
-  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.17.0)
+  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.18.0)
+  POLY FRUITS CER QUESTIONS (v1.18.0, 18 Dec 2026, Zhi Kai): bank questions now show with their diagrams, data tables and
+  picture options (poly-game.js/css, same files as polymathlc/anskey; server: anskey functions/poly-cer-rich.js). Loaded ?v=4.
   WORKSHEETS BUTTON (v1.17.0, 18 Dec 2026, Zhi Kai): the big Worksheets tile is a raised 3D button with an
     "Open Worksheets" key, and a worksheet, an answer key and a lesson video pop out of its clipboard in turn.
   FORGOT PASSWORD (v1.15.0, 14 Dec 2026, Zhi Kai): the sign-in card has "Forgot password?". Any family, including
@@ -1239,14 +1241,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.17.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.18.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.17.0';  // v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.18.0';  // v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
