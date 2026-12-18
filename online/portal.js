@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.31.0';  // ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.32.0';  // 🖨 Every class has Print current worksheet, Print next worksheet and Print current worksheet with answers so far buttons under its day band, on every student tab. v1.31.0: ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -1034,7 +1034,36 @@
   }
   // The class's day band over its rows (v1.16.0: always, not only with two classes).
   function stClassHead(course) {
-    return dayBandHtml(course);
+    return dayBandHtml(course) + printBarHtml(course);
+  }
+  /* 🖨 v1.32.0: three big print buttons under every class's day band, on
+     every tab, so a student prints what they need in one tap:
+       Print current worksheet             the blank worksheet the class is on
+       Print next worksheet                the one after it
+       Print current worksheet with answers so far
+                                           the same worksheet with everything
+                                           the teacher has written on it so
+                                           far (Ans Key prints it, as the
+                                           timeline's Print answer key did)
+     A button whose worksheet is not out is left off; no worksheet out, no bar. */
+  function printBarHtml(course) {
+    var items = Core.timelineItems(course, state.docs, state.recordings, shareCtx());
+    var picks = Core.printPicks(course, items);
+    if (!picks.current && !picks.next) return '';
+    var title = Core.courseTitle(course);
+    var btn = function (action, it, cls, icon, label, aria, tip) {
+      return '<button class="btn st-btn print-bar-btn ' + cls + '" type="button" data-action="' + action + '" data-id="' + h(it.id) + '"' +
+        ' aria-label="' + h(aria + ' · ' + it.name + ' · ' + title) + '" data-tooltip="' + h(tip) + '">' +
+        '<span class="pl-icon ' + icon + '" aria-hidden="true"></span><span class="print-bar-text"><b>' + h(label) + '</b>' +
+        '<small>' + h(it.name) + '</small></span></button>';
+    };
+    var cur = picks.current, nxt = picks.next;
+    var curWord = picks.started ? 'current' : 'first';
+    return '<div class="print-bar" role="group" aria-label="' + h('Print · ' + title) + '">' +
+      (cur ? btn('print-now', cur, 'print-bar-now', 'pl-print', 'Print ' + curWord + ' worksheet', 'Print the ' + curWord + ' worksheet', 'The blank worksheet, ready to write on') : '') +
+      (nxt ? btn('print-next', nxt, 'print-bar-next', 'pl-print', 'Print next worksheet', 'Print the next worksheet', 'The worksheet for the next lesson') : '') +
+      (cur ? btn('print-now-answers', cur, 'print-bar-answers', 'pl-answers', 'Print ' + curWord + ' worksheet with answers so far', 'Print the ' + curWord + ' worksheet with the answers so far', 'Everything the teacher has written on it so far') : '') +
+    '</div>';
   }
   // The band sticks just under the sticky header and tabs, whatever their
   // height on this screen (they wrap differently on phones and tablets).
@@ -1285,7 +1314,7 @@
       ? 'Class is on worksheet ' + (cur + 1) + ' of ' + total + ' · ' + released.length + ' released'
       : released.length ? released.length + ' worksheet' + (released.length === 1 ? '' : 's') + ' ready before the first lesson' : 'Worksheets are released as lessons begin';
     var html = '<article class="card class-card' + myCardClass(course) + '" aria-label="' + h(Core.courseTitle(course)) + '">' +
-      dayBandHtml(course) +
+      dayBandHtml(course) + printBarHtml(course) +
       '<div class="class-top">' +
         '<div class="ring" role="img" aria-label="' + pct + '% through the class list">' +
           '<svg viewBox="0 0 74 74"><circle class="track" cx="37" cy="37" r="30" fill="none" stroke-width="7"/>' +
@@ -3681,6 +3710,9 @@
       case 'print': printWorksheet(id, el); break;
       case 'answer-key': openAnskey(id, 'view'); break;
       case 'print-key': openAnskey(id, 'print-answers'); break;
+      // 🖨 v1.32.0: the print bar under each class's day band.
+      case 'print-now': case 'print-next': printWorksheet(id, el); break;
+      case 'print-now-answers': openAnskey(id, 'print-answers', null, 'Printing with the answers so far · ' + docName(id)); break;
       // 🎬 'video' / 'video-day' are links to watch.html: the browser follows them.
       case 'tab': state.adminTab = el.dataset.tab; state.courseId = null; render(); break;
       case 'student-tab': setStudentTab(el.dataset.tab); break;

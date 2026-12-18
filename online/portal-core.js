@@ -1524,6 +1524,29 @@
     earlier.reverse();
     return { now: now, earlier: earlier };
   }
+  /* 🖨 v1.32.0 (Zhi Kai, 18 Dec 2026): "have a print current worksheet
+     button for each class so students can just click that button to print
+     the current worksheet. And also print next worksheet button and print
+     current worksheet with answers so far button."
+     Which worksheets the class's print bar prints, from the items a student
+     can see (released, not archived). `current` is the worksheet the class
+     is on (before the class starts: the first one out, if any) and `next`
+     is the first one after it that is out. Either is null when there is
+     none, and the bar leaves that button out. */
+  function printPicks(course, items) {
+    var cur = currentIndex(course);
+    var list = (items || []).slice().sort(function (p, q) { return p.seq - q.seq; });
+    var current = null, next = null;
+    if (cur >= 0) {
+      current = list.filter(function (it) { return it.seq === cur; })[0] || null;
+      next = list.filter(function (it) { return it.seq > cur; })[0] || null;
+    } else {
+      current = list[0] || null;
+      next = list[1] || null;
+    }
+    var pick = function (it) { return it ? { id: it.id, seq: it.seq, name: it.name, marked: !!it.marked } : null; };
+    return { started: cur >= 0, current: pick(current), next: pick(next) };
+  }
   // Answer keys tab: every released worksheet that has an answer key PDF,
   // the one the class is on first, then the rest newest key first. The
   // worksheet the class is on shows even before its key is out, so a
@@ -2360,7 +2383,7 @@
     archivedWorksheetIds: archivedWorksheetIds, isArchived: isArchived, dayArchiveKey: dayArchiveKey, archivedDayList: archivedDayList,
     archivedDaysOf: archivedDaysOf, isDayArchived: isDayArchived, archivedCount: archivedCount, archiveUpdate: archiveUpdate,
     visibleRecordings: visibleRecordings, visibleAnswerKeys: visibleAnswerKeys, archivedItems: archivedItems,
-    STUDENT_TABS: STUDENT_TABS, studentTab: studentTab, worksheetRows: worksheetRows, answerKeyRows: answerKeyRows, videoRows: videoRows,
+    STUDENT_TABS: STUDENT_TABS, studentTab: studentTab, worksheetRows: worksheetRows, printPicks: printPicks, answerKeyRows: answerKeyRows, videoRows: videoRows,
     videoWeek: videoWeek, videoWeekView: videoWeekView,
     aiJumpsOf: aiJumpsOf, videoJumps: videoJumps, summaryOf: summaryOf, summaryRows: summaryRows,
     lessonRecordings: lessonRecordings, liveClassJob: liveClassJob, approvedMap: approvedMap, isApproved: isApproved, releasedRecordings: releasedRecordings, approvalRow: approvalRow, waitingApprovals: waitingApprovals, approvalPatch: approvalPatch, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
