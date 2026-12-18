@@ -1,0 +1,152 @@
+/* Shared modal. All colours and controls are scoped to the game. */
+dialog.pf-game {
+  --sea:#071e36; --water:#11385a; --gold:#ffd475; --fog:#bfd6eb; --mint:#60f2d6;
+  position:fixed; inset:0; margin:auto; padding:0; color:#fff9e5;
+  width:min(1100px,96vw); max-width:96vw; max-height:94vh; max-height:94dvh;
+  overflow:hidden; border:2px solid #f3bd65; border-radius:22px;
+  background:radial-gradient(ellipse at 15% 0,#17557566,transparent 62%),var(--sea);
+  box-shadow:0 18px 70px #010c22bb,inset 0 0 0 3px #512f27;
+  font:600 15px/1.35 ui-rounded,'Avenir Next',system-ui,sans-serif;
+  text-align:left; letter-spacing:normal; color-scheme:dark;
+}
+dialog.pf-game[open] { display:flex; flex-direction:column }
+dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
+.pf-game * { box-sizing:border-box; min-width:0; margin:0 }
+.pf-game :is(b,strong) { font-weight:850 }
+.pf-game small { display:block; font-size:12px; font-weight:650; color:var(--fog) }
+.pf-game strong { display:block; font-size:19px; letter-spacing:-.4px }
+.pf-game button[data-do] {
+  appearance:none; padding:8px 13px; min-height:42px; font:inherit; font-weight:800;
+  border:1px solid #42688c; background:linear-gradient(#1b4e71,#123452);
+  color:inherit; box-shadow:0 3px 0 #03132c; border-radius:11px; cursor:pointer;
+  display:flex; justify-content:center; align-items:center; gap:8px; touch-action:manipulation;
+}
+.pf-game button[data-do][aria-pressed=true] {
+  background:linear-gradient(#17665f,#0d484c); color:#affff0;
+  border-color:var(--mint); box-shadow:inset 0 0 0 1px var(--mint),0 3px 0 #04202e;
+}
+.pf-game button[data-do]:focus-visible { outline:3px solid #fff; outline-offset:1px }
+.pf-game button[data-do]:disabled { opacity:.67; cursor:default; filter:saturate(.55) }
+.pf-game button[data-do]:active:not(:disabled) { transform:translateY(2px); box-shadow:none }
+@media (hover:hover) {
+  .pf-game button[data-do]:hover:not(:disabled) { border-color:var(--gold); filter:brightness(1.18) }
+}
+.pf-game .pfg-icon { flex:none; width:21px; height:21px; stroke:currentColor; fill:none; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round }
+.pf-game .pfg-top,.pf-game .pfg-row,.pf-game .pfg-brief,.pf-game .pfg-current,.pf-game .pfg-nav,.pf-game .pfg-title,.pf-game .pfg-cash,.pf-game .pfg-detail { display:flex; align-items:center; gap:10px }
+.pf-game .pfg-top { padding:17px 20px; border-bottom:1px solid #4f7393; box-shadow:0 2px #02142c; background:#03193080 }
+.pf-game .pfg-title { margin-right:auto; font-size:clamp(19px,2.4vw,29px); color:var(--gold); letter-spacing:-1px; font-weight:950; line-height:1; text-shadow:0 3px 0 #84452b }
+.pf-game .pfg-title svg { width:36px; height:36px }
+.pf-game .pfg-cash { margin-left:auto; border-radius:22px; padding:8px 14px; font-weight:900; color:var(--gold); background:#001328; white-space:nowrap }
+.pf-game .pfg-coin { display:inline-grid; place-items:center; color:#8f4c00; font-size:14px; line-height:1; font-weight:1000; width:22px; height:22px; background:linear-gradient(120deg,#fff6ab,#efa71c); border-radius:50%; border:2px solid #ffdf71; box-shadow:0 2px #a4560d }
+.pf-game button.pfg-close { padding:8px; width:42px }
+.pf-game .pfg-notice { color:var(--mint); text-align:center; font-size:14px; max-height:4em; overflow:auto; padding:5px 15px; background:#07324a }
+.pf-game .pfg-notice:empty { display:none }
+.pf-game .pfg-main { padding:20px; overflow:auto; overscroll-behavior:contain }
+.pf-game .pfg-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(294px,1fr); gap:20px }
+.pf-game .pfg-stage { display:flex; flex-direction:column; gap:11px }
+.pf-game .pfg-row { min-height:38px }
+.pf-game .pfg-row strong { margin-right:auto }
+.pf-game .pfg-row button { width:42px; padding:6px }
+.pf-game .pfg-row span { color:var(--gold) }
+.pf-game .pfg-bars { display:flex; gap:20px }
+.pf-game .pfg-bars>div { flex:1; display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:4px }
+.pf-game .pfg-bars span { font-size:12px; color:var(--fog) }
+.pf-game .pfg-track { height:10px; background:#001027; width:100%; border-radius:6px; overflow:hidden }
+.pf-game .pfg-track i { display:block; height:100%; background:linear-gradient(#83ffda,#13ba9b); border-radius:inherit }
+.pf-game .pfg-bars>div:last-child i { background:linear-gradient(#ffa67d,#ec405e) }
+.pf-game .pfg-scene {
+  position:relative; border:2px solid #f4c784; border-radius:15px; overflow:hidden;
+  background:#116587 url(sunwake.webp) center / cover; box-shadow:0 4px 0 #693d29,0 7px 0 #041329; margin-bottom:6px;
+}
+.pf-game .pfg-scene canvas { display:block; width:100%; height:auto; aspect-ratio:1000/460; background:transparent }
+.pf-game .pfg-hit { display:none; position:absolute; right:17%; top:30%; font-weight:1000; font-size:clamp(18px,4vw,40px); color:#fff4aa; text-shadow:0 3px #9a2721,1px 1px 3px #121633; -webkit-text-stroke:1px #6e1a04 }
+.pf-game .pfg-hit.pfg-in { right:auto; left:17% }
+.pf-game .pfg-hit.pfg-show { display:block; animation:pfg-burst .38s both }
+@keyframes pfg-burst { 0% { transform:scale(.5) } 35% { transform:translateY(-40%) scale(1.3) rotate(-7deg) } 100% { transform:translateY(-86%) } }
+.pf-game .pfg-brief { flex-wrap:wrap; gap:6px; font-size:14px }
+.pf-game .pfg-brief b,.pf-game .pfg-brief strong { color:var(--gold) }
+.pf-game .pfg-tip { font-size:13px; color:var(--fog) }
+.pf-game .pfg-side { background:#031931ab; border:1px solid #346389; padding:16px; border-radius:16px; display:flex; flex-direction:column; gap:12px; align-self:start }
+.pf-game .pfg-current>svg { width:60px!important; height:60px!important }
+.pf-game .pfg-current strong { font-size:23px }
+.pf-game .pfg-current button,.pf-game .pfg-sailor small { margin-left:auto }
+.pf-game .pfg-mastery { display:flex; justify-content:space-between; font-size:13px; color:var(--mint) }
+.pf-game .pfg-mastery span { color:var(--fog) }
+.pf-game .pfg-mastery+.pfg-track { margin-top:-6px; height:7px }
+.pf-game .pfg-skills { display:grid; gap:10px }
+.pf-game button.pfg-move,.pf-game button.pfg-sailor { text-align:left; justify-content:flex-start; min-height:63px; gap:10px; padding:10px }
+.pf-game .pfg-number { background:#041832; display:grid; place-items:center; width:30px; height:32px; flex:none; border-radius:8px; color:var(--gold) }
+.pf-game .pfg-move small { margin-top:3px; display:flex; align-items:center; gap:5px }
+.pf-game .pfg-move .pfg-icon { width:14px; height:14px }
+.pf-game .pfg-cost { font-size:13px; color:var(--gold); flex:none; margin-left:auto }
+.pf-game button.pfg-gold { background:linear-gradient(#ffeb9f,#f9b03f); color:#532903; box-shadow:0 3px 0 #a05220; border-color:#ffecac }
+.pf-game button.pfg-draw { background:linear-gradient(#734ac2,#453190); border-color:#ad8cff }
+.pf-game .pfg-empty { display:grid; place-items:center; gap:12px; text-align:center; padding:54px 10px }
+.pf-game .pfg-empty svg { width:65px; height:65px; color:var(--gold) }
+.pf-game .pfg-sailor i { width:25px; height:25px; border:3px solid #fff8; border-radius:50% }
+.pf-game .pfg-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:9px }
+.pf-game button.pfg-card { display:flex; flex-direction:column; padding:4px; gap:1px; font-size:14px; background:radial-gradient(ellipse at 50% 37%,color-mix(in srgb,var(--tint),transparent 63%),transparent 68%),#0c2845 }
+.pf-game .pfg-card svg { width:100%; max-width:70px; height:auto!important; aspect-ratio:1 }
+.pf-game .pfg-card small { display:flex; align-items:center; justify-content:center; gap:5px; min-height:20px; color:var(--gold) }
+.pf-game .pfg-card .pfg-coin { width:14px; height:14px; font-size:10px; border-width:1px }
+.pf-game .pfg-detail>svg { width:87px!important; height:87px!important }
+.pf-game .pfg-detail strong { color:var(--gold); font-size:25px }
+.pf-game .pfg-list { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+.pf-game .pfg-tech { padding:6px 0; border-top:1px solid #305579; font-size:13px }
+.pf-game .pfg-confirm { color:var(--gold); font-size:14px }
+@media (prefers-reduced-motion:no-preference) {
+  .pf-game .pfg-reveal>svg { animation:pfg-reveal .7s both }
+  @keyframes pfg-reveal { from { transform:scale(.2) rotate(-90deg) } 60% { transform:scale(1.25) rotate(10deg); filter:drop-shadow(0 0 16px #fff687) } to { transform:none } }
+}
+@media (max-width:970px) {
+  .pf-game .pfg-grid { grid-template-columns:repeat(5,minmax(0,1fr)) }
+  .pf-game .pfg-main { padding:13px }
+  .pf-game .pfg-layout { gap:12px }
+  .pf-game .pfg-top { padding:12px; gap:6px }
+  .pf-game .pfg-nav { gap:6px }
+  .pf-game .pfg-nav button { padding:6px 9px }
+  .pf-game .pfg-cash { padding:7px; gap:5px }
+}
+@media (max-width:785px) {
+  dialog.pf-game { width:98vw; max-width:98vw; max-height:98dvh; border-radius:15px; font-size:14px }
+  .pf-game .pfg-layout { grid-template-columns:1fr }
+  .pf-game .pfg-top { flex-wrap:wrap; padding:8px 10px }
+  .pf-game .pfg-title { font-size:20px; gap:5px }
+  .pf-game .pfg-title svg { width:25px; height:25px }
+  .pf-game .pfg-nav { order:2; width:100% }
+  .pf-game .pfg-nav button { flex:1; gap:5px }
+  .pf-game .pfg-grid { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  .pf-game .pfg-skills { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .pf-game .pfg-main { padding:10px }
+  .pf-game .pfg-stage,.pf-game .pfg-side { gap:8px }
+  .pf-game .pfg-side { padding:10px }
+  .pf-game .pfg-current>svg { width:40px!important; height:40px!important }
+  .pf-game .pfg-current strong { font-size:18px }
+  .pf-game .pfg-detail>svg { width:60px!important; height:60px!important }
+  .pf-game .pfg-grid { max-height:34dvh; overflow:auto; padding:3px 3px 6px; scroll-snap-type:y proximity }
+  .pf-game button.pfg-card { scroll-snap-align:start; font-size:13px }
+  .pf-game .pfg-tip { font-size:12px }
+  .pf-game .pfg-cost { position:absolute; right:7px; bottom:3px; font-size:10px }
+  .pf-game button.pfg-move { display:block; position:relative; font-size:13px; padding:6px 8px 15px; min-height:56px }
+  .pf-game .pfg-move .pfg-number { display:none }
+  .pf-game .pfg-move small { margin-top:1px }
+  .pf-game .pfg-bars { gap:12px }
+  .pf-game .pfg-title { white-space:nowrap }
+}
+@media (max-width:550px) {
+  .pf-game .pfg-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px }
+  .pf-game .pfg-brief { font-size:13px }
+  .pf-game .pfg-row strong { font-size:16px }
+  .pf-game .pfg-track { height:7px }
+}
+@media (max-width:370px) {
+  .pf-game .pfg-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .pf-game .pfg-title { font-size:17px }
+  .pf-game .pfg-title svg,.pf-game .pfg-nav svg { display:none }
+  .pf-game .pfg-bars { font-size:12px }
+}
+@media (max-height:500px) and (min-width:551px) {
+  .pf-game .pfg-layout { grid-template-columns:1fr minmax(254px,1fr) }
+  .pf-game .pfg-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .pf-game .pfg-number { display:none }
+}

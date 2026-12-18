@@ -1206,3 +1206,21 @@
     _findTarget: findTarget
   };
 })();
+
+// My Polymath's header tools. Use the dashboard only, even though this
+// guided tutorial is also loaded in the centre's other apps.
+(function () {
+  if (typeof document === 'undefined' || !document.body?.classList?.contains('pl-student-page')) return;
+  const start = () => {
+    if (!document.querySelector('nav[data-apps-view]') || document.getElementById('pfTheme')) return;
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'poly-hub.css?v=1';
+    const script = document.createElement('script');
+    script.src = 'poly-hub.js?v=1';
+    document.head.append(css,script);
+  };
+  if (document.readyState === 'loading' || document.readyState === 'interactive') {
+    document.addEventListener('DOMContentLoaded',start,{once:true});
+  } else start();
+})();
