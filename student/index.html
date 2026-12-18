@@ -7,7 +7,9 @@
 <title>My Polymath — Student Dashboard | Polymath Learning Centre</title>
 <meta name="description" content="Every Polymath Learning Centre app in one place: Science, Science PSLE, Math, Answer Keys, Study Buddy, Rewards, Worksheets, Chinese, English, Mind Map and the Homework Helper.">
 <!--
-  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.15.0)
+  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.17.0)
+  WORKSHEETS BUTTON (v1.17.0, 18 Dec 2026, Zhi Kai): the big Worksheets tile is a raised 3D button with an
+    "Open Worksheets" key, and a worksheet, an answer key and a lesson video pop out of its clipboard in turn.
   FORGOT PASSWORD (v1.15.0, 14 Dec 2026, Zhi Kai): the sign-in card has "Forgot password?". Any family, including
     accounts the centre made, centre usernames and Google accounts, types a username or email and admin@polymathlc.com.sg
     emails a one-time link to reset-password.html to choose their own password (student-account.js v1.12.0, password-reset.js).
@@ -328,6 +330,255 @@
     .app-tile.is-featured { gap: 14px; padding: 16px; min-height: 0; }
     .app-tile.is-featured .tile-icon { width: 64px; }
     .tile-more { display: none; }
+  }
+
+  /* ───────── 🎁 The Worksheets button: raised 3D, with what's inside popping out (v1.17.0) ─────────
+     Students missed that the big Worksheets tile is something to tap. It now stands on a solid teal ledge
+     like a physical key, rises a little on hover and presses down into the ledge when tapped. Its contents
+     (worksheets, answer keys, lesson videos) pop out of the clipboard on a slow loop, and the chip with the
+     same name lights up as each one appears. Only the pieces inside the tile move, never the tile itself,
+     so it is always still enough to tap. These rules come after .app-tile's own (further down), so they win. */
+  .app-section.is-top { padding-bottom: calc(var(--space-lg) + 4px); }
+  .app-tile.is-featured.is-featured {
+    --ledge: #3E9F94;
+    --ledge-dark: #2B7F75;
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 55%),
+      linear-gradient(180deg, #FFFFFF 0%, #F2FAF8 62%, #E6F4F1 100%);
+    border: 1.5px solid #6CC2B7;
+    box-shadow:
+      inset 0 1.5px 0 #FFFFFF,
+      inset 0 -3px 0 rgba(0,105,92,0.07),
+      0 6px 0 var(--ledge),
+      0 7px 0 var(--ledge-dark),
+      0 12px 22px rgba(0,105,92,0.20),
+      0 22px 40px rgba(0,105,92,0.12);
+    transform: translateY(0);
+    transition: transform 0.18s cubic-bezier(.3,.7,.4,1.4), box-shadow 0.18s ease, border-color var(--transition-base);
+    cursor: pointer;
+    margin-bottom: 7px;   /* room for the ledge, so the press has somewhere to go */
+  }
+  .app-tile.is-featured.is-featured:hover {
+    transform: translateY(-3px);
+    border-color: #4DB6AC;
+    box-shadow:
+      inset 0 1.5px 0 #FFFFFF,
+      inset 0 -3px 0 rgba(0,105,92,0.07),
+      0 9px 0 var(--ledge),
+      0 10px 0 var(--ledge-dark),
+      0 18px 30px rgba(0,105,92,0.24),
+      0 30px 50px rgba(0,105,92,0.14);
+  }
+  .app-tile.is-featured.is-featured:active {
+    transform: translateY(6px);
+    transition-duration: 0.06s;
+    box-shadow:
+      inset 0 1.5px 0 #FFFFFF,
+      inset 0 2px 6px rgba(0,105,92,0.10),
+      0 0 0 var(--ledge),
+      0 1px 0 var(--ledge-dark),
+      0 3px 8px rgba(0,105,92,0.18);
+  }
+  .app-tile.is-featured.is-featured:focus-visible { outline: 3px solid var(--tile-ink); outline-offset: 4px; }
+  .app-tile.is-featured .tile-go { display: none; }   /* the Open Worksheets button says it instead */
+
+  /* The clipboard, with three cards waiting behind it. Everything in here is sized in em of this box,
+     so the phone's smaller clipboard gets a smaller, matching fan. */
+  .tile-peek {
+    position: relative;
+    flex: none;
+    display: block;
+    font-size: 104px;
+    width: 1.42em;
+    height: 1.28em;
+  }
+  .app-tile.is-featured .tile-peek .tile-icon {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 0.92em;
+    margin-left: -0.46em;
+    z-index: 2;
+    filter: drop-shadow(0 3px 5px rgba(0,77,64,0.18));
+    transform-origin: 50% 100%;
+    animation: peekHop 6.4s ease-in-out infinite;
+  }
+  .peek-card {
+    position: absolute;
+    left: 50%;
+    bottom: 0.34em;
+    width: 0.38em;
+    height: 0.46em;
+    margin-left: -0.19em;
+    display: grid;
+    place-items: center;
+    border-radius: 0.07em;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F7F7F4 100%);
+    border: 1.5px solid var(--card-edge);
+    box-shadow: 0 0.025em 0 var(--card-edge), 0 0.06em 0.1em rgba(0,0,0,0.14);
+    color: var(--card-ink);
+    z-index: 1;
+    opacity: 0;
+    transform: translate(0, 0.18em) rotate(0deg) scale(0.55);
+    animation: peekOut 6.4s cubic-bezier(.34,1.45,.55,1) infinite;
+    animation-delay: var(--card-delay);
+    will-change: transform, opacity;
+  }
+  .peek-card .pl-icon { width: 0.2em; height: 0.2em; vertical-align: 0; }
+  .peek-sheet { --card-ink: #00695C; --card-edge: #80CBC4; --dx: -0.43em; --dy: -0.24em;  --rot: -16deg; --card-delay: 0s; }
+  .peek-key   { --card-ink: #B26A00; --card-edge: #FFCC80; --dx: 0em;     --dy: -0.46em;  --rot: 0deg;   --card-delay: 0.32s; }
+  .peek-video { --card-ink: #C62828; --card-edge: #EF9A9A; --dx: 0.43em;  --dy: -0.24em;  --rot: 16deg;  --card-delay: 0.64s; }
+  @keyframes peekOut {
+    0%, 6%   { opacity: 0; transform: translate(0, 0.18em) rotate(0deg) scale(0.55); }
+    16%      { opacity: 1; }
+    22%, 66% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); }
+    78%      { opacity: 1; transform: translate(calc(var(--dx) * 0.3), 0.04em) rotate(calc(var(--rot) * 0.3)) scale(0.75); }
+    86%,100% { opacity: 0; transform: translate(0, 0.18em) rotate(0deg) scale(0.55); }
+  }
+  /* The clipboard gives a little hop as it lets the cards out, and another as they go back in. */
+  @keyframes peekHop {
+    0%, 4%, 14%, 74%, 84%, 100% { transform: none; }
+    8%  { transform: translateY(-0.05em) scale(1.04, 0.97); }
+    11% { transform: translateY(0) scale(0.98, 1.03); }
+    78% { transform: translateY(-0.03em); }
+  }
+  /* Hover or keyboard focus: the cards come out and stay out, so a student can see what is inside. */
+  .app-tile.is-featured:hover .peek-card,
+  .app-tile.is-featured:focus-visible .peek-card {
+    animation: none;
+    opacity: 1;
+    transform: translate(var(--dx), calc(var(--dy) - 0.04em)) rotate(var(--rot)) scale(1.04);
+    transition: transform 0.35s cubic-bezier(.34,1.45,.55,1), opacity 0.2s ease;
+    transition-delay: calc(var(--card-delay) * 0.25);
+  }
+  .app-tile.is-featured:hover .tile-peek .tile-icon,
+  .app-tile.is-featured:focus-visible .tile-peek .tile-icon { animation: none; }
+
+  /* The three chips, one per thing inside. Each lights up in its own colour as its card pops out. */
+  .tile-inside { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .inside-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px 4px 8px;
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--chip-ink);
+    background: #FFFFFF;
+    border: 1.5px solid var(--chip-edge);
+    box-shadow: 0 1px 0 var(--chip-edge);
+    white-space: nowrap;
+    animation: chipLit 6.4s ease-in-out infinite;
+    animation-delay: var(--card-delay);
+  }
+  .chip-sheet { --chip-ink: #00695C; --chip-edge: #B2DFDB; --chip-lit: #E0F2F1; --card-delay: 0s; }
+  .chip-key   { --chip-ink: #9A5B00; --chip-edge: #FFE0B2; --chip-lit: #FFF3E0; --card-delay: 0.32s; }
+  .chip-video { --chip-ink: #B71C1C; --chip-edge: #FFCDD2; --chip-lit: #FFEBEE; --card-delay: 0.64s; }
+  @keyframes chipLit {
+    0%, 12%, 70%, 100% { background: #FFFFFF; transform: none; }
+    20%, 58% { background: var(--chip-lit); transform: translateY(-1px); box-shadow: 0 2px 0 var(--chip-edge); }
+  }
+
+  /* "Open Worksheets": a real-looking 3D button inside the tile, with a soft shine that sweeps across it. */
+  .tile-cta {
+    position: relative;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 18px 10px 20px;
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-base);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #FFFFFF;
+    background: linear-gradient(180deg, #2BB3A3 0%, #00897B 100%);
+    border: 1px solid #00796B;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.35),
+      0 4px 0 #00695C,
+      0 7px 14px rgba(0,105,92,0.30);
+    text-shadow: 0 1px 0 rgba(0,77,64,0.35);
+    overflow: hidden;
+    isolation: isolate;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .tile-cta::after {
+    content: '';
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: -60%;
+    width: 40%;
+    background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%);
+    transform: skewX(-18deg);
+    z-index: -1;
+    animation: ctaShine 6.4s ease-in-out infinite;
+    animation-delay: 1.4s;
+  }
+  @keyframes ctaShine {
+    0%, 30%  { left: -60%; }
+    48%, 100% { left: 130%; }
+  }
+  .cta-arrow { display: inline-block; transition: transform var(--transition-base); }
+  .app-tile.is-featured:hover .cta-arrow, .app-tile.is-featured:focus-visible .cta-arrow { transform: translateX(4px); }
+  .app-tile.is-featured:hover .tile-cta {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 5px 0 #00695C, 0 9px 18px rgba(0,105,92,0.34);
+  }
+  .app-tile.is-featured:active .tile-cta {
+    transform: translateY(3px);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 0 #00695C, 0 2px 6px rgba(0,105,92,0.25);
+  }
+
+  .tile-cta { white-space: nowrap; }
+  /* Phone: the clipboard and its cards on the left, the name and the three chips beside it, and the
+     Open Worksheets button across the whole width underneath, a big easy thumb target. The words' box
+     steps aside (display: contents) so its pieces can sit on the tile's own grid. The blurb hides here
+     because the three chips already say the same thing. */
+  @media (max-width: 420px) {
+    .app-tile.is-featured.is-featured {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 12px;
+      row-gap: 0;
+      align-items: center;
+      padding: 16px 16px 18px;
+    }
+    .app-tile.is-featured .tile-words { display: contents; }
+    .app-tile.is-featured .tile-peek { grid-column: 1; grid-row: 1 / span 2; font-size: 80px; }
+    .app-tile.is-featured .tile-name { grid-column: 2; grid-row: 1; align-self: end; }
+    .app-tile.is-featured .tile-blurb { display: none; }
+    .app-tile.is-featured .tile-inside { grid-column: 2; grid-row: 2; align-self: start; gap: 5px; margin-top: 6px; }
+    .inside-chip { font-size: 0.7rem; padding: 3px 9px 3px 7px; gap: 4px; }
+    .app-tile.is-featured .tile-cta {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      justify-self: stretch;
+      justify-content: center;
+      margin-top: 14px;
+      padding: 12px 16px;
+    }
+  }
+  @media (max-width: 340px) {
+    .app-tile.is-featured .tile-peek { font-size: 64px; }
+  }
+
+  /* Reduced motion: nothing loops. The cards sit fanned out so the contents still show, and the press
+     still works (it is feedback for the tap, not decoration). */
+  @media (prefers-reduced-motion: reduce) {
+    .peek-card, .app-tile.is-featured .tile-peek .tile-icon, .inside-chip, .tile-cta::after { animation: none; }
+    .peek-card { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); }
+    .tile-cta::after { display: none; }
+    .app-tile.is-featured.is-featured, .tile-cta, .cta-arrow { transition: none; }
+  }
+  @media print {
+    .tile-peek .peek-card, .tile-inside, .tile-cta { display: none; }
+    .app-tile.is-featured .tile-peek .tile-icon { animation: none; position: static; margin: 0; }
+    .tile-peek { width: auto; height: auto; }
+    .app-tile.is-featured.is-featured { box-shadow: none; transform: none; margin: 0; }
   }
 
   .app-tile {
@@ -745,13 +996,29 @@
              puts online/ at the domain root) — the address the class invitations send students to, so it
              stays absolute and on that domain, unlike the other tiles. -->
         <a class="app-tile is-featured" data-app="online" href="https://polymathlc.com.sg/online/" style="--tile-wash:#B2DFDB;--tile-ink:#00695C">
-          <img class="tile-icon" src="assets/apps/online.png" srcset="assets/apps/online.svg 1x" alt="" width="84" height="84">
+          <!-- 🎁 What's inside (v1.17.0, Zhi Kai 18 Dec 2026): students did not see that this is a button, or what
+               it holds. The tile is now a raised 3D button (a solid ledge underneath that it presses into), and
+               three little cards, a worksheet, an answer key and a lesson video, pop out of the clipboard in turn,
+               fan out, then tuck back in, while the matching chip lights up. Hover or keyboard focus fans them
+               out and holds them. With reduced motion the cards simply sit fanned out and nothing moves. -->
+          <span class="tile-peek" aria-hidden="true">
+            <span class="peek-card peek-sheet"><span class="pl-icon pl-worksheets"></span></span>
+            <span class="peek-card peek-key"><span class="pl-icon pl-answers"></span></span>
+            <span class="peek-card peek-video"><span class="pl-icon pl-videos"></span></span>
+            <img class="tile-icon" src="assets/apps/online.png" srcset="assets/apps/online.svg 1x" alt="" width="84" height="84">
+          </span>
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
             <span class="tile-name">Worksheets</span>
             <span class="tile-blurb">Worksheets, answer keys and lesson videos</span>
+            <span class="tile-inside" aria-hidden="true">
+              <span class="inside-chip chip-sheet"><span class="pl-icon pl-worksheets"></span>Worksheets</span>
+              <span class="inside-chip chip-key"><span class="pl-icon pl-answers"></span>Answer keys</span>
+              <span class="inside-chip chip-video"><span class="pl-icon pl-videos"></span>Lesson videos</span>
+            </span>
             <span class="tile-more">Open this week’s worksheet or catch up on an earlier lesson.</span>
+            <span class="tile-cta" aria-hidden="true">Open Worksheets<span class="cta-arrow">→</span></span>
             <span class="print-address">polymathlc.com.sg/online</span>
           </span>
         </a>
@@ -929,14 +1196,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.16.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.17.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.16.0';  // System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.17.0';  // v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
