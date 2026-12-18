@@ -1248,6 +1248,8 @@
       minutes: Math.round((Number(d.durationMs) || 0) / 60000),
       label: String(d.slotLabel || 'Live class').slice(0, 80),
       at: Number(d.startedAt) || Number(d.epoch) || Number(d.at) || 0,
+      // 🧩 v1.33.0: a lesson whose recording split, joined by Ans Key into one video.
+      parts: Math.max(1, Math.min(8, Math.floor(Number(d.parts) || 1))),
       state: d.state === 'approved' ? 'approved' : 'waiting'
     };
   }

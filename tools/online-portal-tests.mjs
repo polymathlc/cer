@@ -1719,7 +1719,12 @@ test('⏳ a held live class video is left out for students until its own job is 
 test('⏳ the approval list is checked data, waiting ones newest first, and ✓ Approve writes one merged field', () => {
   const row = Core.approvalRow('job_1', { job: 'job_1', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/a.mp4', durationMs: 42 * 60000,
     slotLabel: 'Sat 10:00am · P6 Math', startedAt: 5000, docs: ['ws1', 'bad id!', 'ws2'], state: 'waiting' });
-  assert.deepEqual(row, { job: 'job_1', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/a.mp4', docs: ['ws1', 'ws2'], minutes: 42, label: 'Sat 10:00am · P6 Math', at: 5000, state: 'waiting' });
+  assert.deepEqual(row, { job: 'job_1', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/a.mp4', docs: ['ws1', 'ws2'], minutes: 42, label: 'Sat 10:00am · P6 Math', at: 5000, parts: 1, state: 'waiting' });
+  // 🧩 v1.33.0: a split lesson joined by Ans Key says how many parts it was.
+  assert.equal(Core.approvalRow('jx', { job: 'jx', docs: ['ws1'], parts: 2 }).parts, 2);
+  assert.equal(Core.approvalRow('jx', { job: 'jx', docs: ['ws1'], parts: 'lots' }).parts, 1);
+  assert.equal(Core.approvalRow('jx', { job: 'jx', docs: ['ws1'], parts: 99 }).parts, 8);
+  assert.match(fs.readFileSync(new URL('../online/portal.js', import.meta.url), 'utf8'), /r\.parts > 1 \? r\.parts \+ ' parts joined into one video'/);
   assert.equal(Core.approvalRow('other', { job: 'job_1' }), null, 'the document id is the job');
   assert.equal(Core.approvalRow('bad id!', {}), null);
   assert.equal(Core.approvalRow('job_3', { url: 'javascript:alert(1)', docs: ['ws1'] }).url, '', 'only an https link is offered');
