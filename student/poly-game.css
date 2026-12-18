@@ -67,7 +67,7 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
 .pf-game .pfg-brief b,.pf-game .pfg-brief strong { color:var(--gold) }
 .pf-game .pfg-tip { font-size:13px; color:var(--fog) }
 .pf-game .pfg-side { background:#031931ab; border:1px solid #346389; padding:16px; border-radius:16px; display:flex; flex-direction:column; gap:12px; align-self:start }
-.pf-game .pfg-current>svg { width:60px!important; height:60px!important }
+.pf-game .pfg-current>.pf-cube { width:60px!important; height:60px!important }
 .pf-game .pfg-current strong { font-size:23px }
 .pf-game .pfg-current button,.pf-game .pfg-sailor small { margin-left:auto }
 .pf-game .pfg-mastery { display:flex; justify-content:space-between; font-size:13px; color:var(--mint) }
@@ -86,7 +86,7 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
 .pf-game .pfg-sailor i { width:25px; height:25px; border:3px solid #fff8; border-radius:50% }
 .pf-game .pfg-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:9px }
 .pf-game button.pfg-card { display:flex; flex-direction:column; padding:4px; gap:1px; font-size:14px; background:radial-gradient(ellipse at 50% 37%,color-mix(in srgb,var(--tint),transparent 63%),transparent 68%),#0c2845 }
-.pf-game .pfg-card svg { width:100%; max-width:70px; height:auto!important; aspect-ratio:1 }
+.pf-game .pfg-card .pf-cube { width:100%; max-width:70px; height:auto!important; aspect-ratio:1 }
 .pf-game .pfg-card small { display:flex; align-items:center; justify-content:center; gap:5px; min-height:20px; color:var(--gold) }
 .pf-game .pfg-card .pfg-coin { width:14px; height:14px; font-size:10px; border-width:1px }
 .pf-game .pfg-detail>svg { width:87px!important; height:87px!important }
@@ -120,7 +120,7 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
   .pf-game .pfg-main { padding:10px }
   .pf-game .pfg-stage,.pf-game .pfg-side { gap:8px }
   .pf-game .pfg-side { padding:10px }
-  .pf-game .pfg-current>svg { width:40px!important; height:40px!important }
+  .pf-game .pfg-current>.pf-cube { width:40px!important; height:40px!important }
   .pf-game .pfg-current strong { font-size:18px }
   .pf-game .pfg-detail>svg { width:60px!important; height:60px!important }
   .pf-game .pfg-grid { max-height:34dvh; overflow:auto; padding:3px 3px 6px; scroll-snap-type:y proximity }
@@ -149,4 +149,48 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
   .pf-game .pfg-layout { grid-template-columns:1fr minmax(254px,1fr) }
   .pf-game .pfg-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
   .pf-game .pfg-number { display:none }
+}
+
+/* Science battles, the fruit turntable and the treasure chest. */
+.pf-game .pfg-targets,.pf-game .pfg-bag { display:flex; gap:8px }
+.pf-game .pfg-targets button { flex:1; flex-direction:column; gap:4px; font-size:14px; padding:9px 6px }
+.pf-game .pfg-targets button[aria-pressed=true] { border-color:var(--gold); color:var(--gold); box-shadow:0 0 0 1px var(--gold) }
+.pf-game .pfg-targets i { background:linear-gradient(#ffb187,#e8466a) }
+.pf-game .pfg-brief { justify-content:space-between }
+.pf-game .pfg-result,.pf-game .pfg-restore { display:grid; gap:7px; border-radius:12px; background:#07152bc9; padding:12px; overflow-wrap:anywhere }
+.pf-game .pfg-result b,.pf-game .pfg-restore strong { color:var(--mint) }
+.pf-game .pfg-loot { display:flex; flex-wrap:wrap; align-items:center; gap:6px; color:var(--gold) }
+.pf-game .pfg-loot img { width:40px; height:40px }
+.pf-game .pfg-bag { flex-wrap:wrap }
+.pf-game .pfg-bag div { flex:1 1 104px; padding:10px; background:#041832; border:1px solid #346389; border-radius:10px; font-size:13px }
+.pf-game .pfg-bag span { display:block; font-size:12px; margin-bottom:4px }
+.pf-game .pfg-market { grid-template-columns:minmax(0,1.55fr) minmax(338px,1fr) }
+.pf-game .pfg-market .pfg-side { gap:8px; padding:13px }
+.pf-game .pfg-market .pfg-scene { margin:0 0 4px }
+.pf-game .pfg-card b { line-height:1.1; overflow-wrap:anywhere }
+.pf-game .pfg-card .pf-cube { display:block; width:100%; height:auto }
+.pf-game .pfg-formline { display:flex; gap:6px; align-items:center }
+.pf-game .pfg-formline button { flex:auto; font-size:13px; padding:6px; min-height:36px }
+.pf-game button.pfg-form { background:linear-gradient(115deg,#285182,#56358c); border-color:#c6a6ff }
+.pf-game .pfg-question { width:min(100%,790px); margin:auto; padding:15px 0; display:grid; gap:14px }
+.pf-game .pfg-question h3 { color:#fff9e5; font:700 clamp(17px,2vw,22px)/1.45 system-ui,sans-serif; white-space:pre-line; overflow-wrap:anywhere; outline:none }
+.pf-game .pfg-question .pfg-row { border-bottom:1px solid #346389; padding-bottom:10px }
+.pf-game .pfg-question small { color:var(--mint); font-size:14px }
+.pf-game .pfg-choices { display:grid; gap:10px; margin:5px 0 10px }
+.pf-game .pfg-choices button { justify-content:flex-start; text-align:left; padding:13px; font-weight:650; min-height:60px; font-size:16px; white-space:pre-line; overflow-wrap:anywhere }
+.pf-game .pfg-choices .pfg-number { display:grid }
+@media (min-width:786px) and (max-width:1030px) {
+  .pf-game .pfg-market .pfg-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+@media (max-width:785px) {
+  .pf-game .pfg-market { grid-template-columns:1fr }
+  .pf-game .pfg-market .pfg-side { padding:9px }
+  .pf-game .pfg-market .pfg-scene { width:min(100%,400px); margin:0 auto 3px }
+  .pf-game .pfg-targets { gap:5px }
+  .pf-game .pfg-targets button { font-size:12px; padding:6px 3px }
+  .pf-game .pfg-targets small { font-size:11px }
+  .pf-game .pfg-question { padding:4px; gap:9px }
+  .pf-game .pfg-question .pfg-row span { white-space:nowrap; font-size:12px }
+  .pf-game .pfg-targets span { line-height:1.15 }
+  .pf-game .pfg-choices button { font-size:15px; padding:9px }
 }
