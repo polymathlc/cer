@@ -44,11 +44,35 @@
   types their name there, on chips locked to this page's level.
   Firestore: studentAccess/{uid}; the rules (tools/student-access-rules.mjs) let
   only these three admins list, approve, edit or delete.
+
+  🎁 FREE TRIAL LINKS (v1.13.0, Zhi Kai 18 Dec 2026): "allow /student admin to have a
+  button to generate trial link. we choose the level and subject and generate link.
+  parent click the link to register and they get a 10 day access to /student which
+  automatically expires."
+  • #admin has a "Free trial links" card: pick a level and subjects (and an optional
+    note, such as the parent's name), tap Make trial link, then Copy or WhatsApp it.
+    Every link is listed with what happened to it (not used yet / in trial with days
+    left / ended / made a full student / cancelled); Cancel stops an unused link and
+    ends a running trial at once.
+  • The parent opens polymathlc.com.sg/student/#trial=…: the sign-in card says what
+    the trial opens and offers Google or a new email account; the access gate then
+    asks for the parent's and child's names and the server approves the account for
+    10 days (the server writes it: the rules never let a browser approve itself).
+  • Trial families show in the list with a "Free trial" chip and their end date. After
+    the end they count as Paused everywhere, and the server's sweep (every 30 minutes)
+    makes it so in the database too. Approve turns a trial family into a full student.
+  The server side is the polymath-password-reset Cloud Function (trial.js).
 */
 (function () {
   'use strict';
 
-  var VERSION = 'v1.12.1';
+  var VERSION = 'v1.13.0';
+  // 🎁 Free trial links (v1.13.0): the centre's account service (same as Forgot password).
+  var ACCOUNT_SERVICE = 'https://us-central1-mathgen--app.cloudfunctions.net/polymathPasswordReset';
+  var TRIAL_KEY = 'polymath-trial-link-v1';   // shared with access-gate.js
+  var TRIAL_DAYS = 10;
+  // Fields that make a record a free trial. Approve removes them: the family is then a full student.
+  var TRIAL_FIELDS = ['trial', 'trialEndsAt', 'trialDueAt', 'trialDays', 'trialEnded', 'trialEndedAt'];
   // 🔑 Forgot password (v1.12.0, Zhi Kai 14 Dec 2026): a "Forgot password?" button on the sign-in card.
   // Any family (an account the centre made, a centre username, an email account or a Google account)
   // types a username or email and admin@polymathlc.com.sg emails a one-time link to choose their own
@@ -128,8 +152,57 @@
   function subjectsLabel(key) { for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i][0] === key) return SUBJECTS[i][1]; return key || '—'; }
   function statusOf(record) {
     var s = lower(record && record.status);
+    // 🎁 A free trial past its end counts as paused here at once, before the server's sweep.
+    if (s === 'approved' && trialOver(record)) return 'revoked';
     return s === 'approved' || s === 'revoked' ? s : 'pending';
   }
+  /* ------------------------- 🎁 free trials (v1.13.0) ------------------------- */
+  function isTrial(record) { return !!(record && record.trial === true && toDate(record.trialEndsAt)); }
+  function trialOver(record, now) {
+    if (!isTrial(record)) return false;
+    if (record.trialEnded === true) return true;
+    return toDate(record.trialEndsAt).getTime() <= (typeof now === 'number' ? now : Date.now());
+  }
+  function trialDaysLeft(record, now) {
+    if (!isTrial(record) || trialOver(record, now)) return 0;
+    return Math.max(1, Math.ceil((toDate(record.trialEndsAt).getTime() - (typeof now === 'number' ? now : Date.now())) / 86400000));
+  }
+  /** "Free trial · 7 days left · ends 28 Dec" / "Free trial ended 28 Dec" for a trial record, else ''. */
+  function trialWords(record, now) {
+    if (!isTrial(record)) return '';
+    var end = sgDay(record.trialEndsAt);
+    if (trialOver(record, now)) return 'Free trial ended ' + end;
+    var left = trialDaysLeft(record, now);
+    return 'Free trial · ' + left + (left === 1 ? ' day' : ' days') + ' left · ends ' + end;
+  }
+  function sgDay(value) {
+    var d = toDate(value);
+    if (!d) return '';
+    try { return d.toLocaleDateString('en-SG', { timeZone: 'Asia/Singapore', day: 'numeric', month: 'short' }); }
+    catch (error) { return d.toISOString().slice(0, 10); }
+  }
+  /** The secret of a #trial= link, or ''. Keep equal to trialSecretFrom in access-gate.js. */
+  function trialSecretFrom(href) {
+    var m = /[#?&]trial=([A-Za-z0-9_-]+)/.exec(String(href || ''));
+    return m && /^[A-Za-z0-9_-]{40,64}$/.test(m[1]) ? m[1] : '';
+  }
+  /** The fields Approve writes so a trial family becomes a full student (deletes marked). */
+  function trialConversion() {
+    var out = { trialConvertedAt: SERVER_TIME };
+    TRIAL_FIELDS.forEach(function (k) { out[k] = DELETE_FIELD; });
+    return out;
+  }
+  /** The message an admin sends with a link (WhatsApp / copy). */
+  function trialShareText(link) {
+    var subjects = { math: 'Math', science: 'Science', both: 'Math and Science' }[link && link.subject] || '';
+    return 'Hello! Here is your ' + ((link && link.days) || TRIAL_DAYS) + '-day free trial of the Polymath Learning Centre apps' +
+      (link && link.levelLabel ? ' for ' + link.levelLabel + (subjects ? ' ' + subjects : '') : '') + '. ' +
+      'Tap the link, sign in with Google or make an account with your email, and type your child\'s name: ' + (link && link.link ? link.link : '');
+  }
+  var TRIAL_STATE_LABEL = {
+    unused: 'Not used yet', active: 'In free trial', ended: 'Trial ended', converted: 'Now a full student',
+    cancelled: 'Cancelled', 'link-expired': 'Link out of date', removed: 'Account removed', replaced: 'Replaced by another trial'
+  };
   function loginCandidates(raw) {
     var s = String(raw || '').trim();
     if (!s) return [];
@@ -495,7 +568,10 @@
     chipCounts: chipCounts, recordLevel: recordLevel, recordSubjects: recordSubjects, sortBy: sortBy, groupRecords: groupRecords,
     cleanPrefs: cleanPrefs, levelRank: levelRank, SUBJECT_FILTERS: SUBJECT_FILTERS, GROUPS: GROUPS, SORTS: SORTS, VIEWS: VIEWS,
     ACCESS_ADMINS: ACCESS_ADMINS, LEVELS: LEVELS, SUBJECTS: SUBJECTS,
-    STAFF: STAFF, isStaffRecord: isStaffRecord, staffRole: staffRole, staffBadge: staffBadge, splitStaff: splitStaff };
+    STAFF: STAFF, isStaffRecord: isStaffRecord, staffRole: staffRole, staffBadge: staffBadge, splitStaff: splitStaff,
+    ACCOUNT_SERVICE: ACCOUNT_SERVICE, TRIAL_KEY: TRIAL_KEY, TRIAL_FIELDS: TRIAL_FIELDS, isTrial: isTrial, trialOver: trialOver,
+    trialDaysLeft: trialDaysLeft, trialWords: trialWords, trialSecretFrom: trialSecretFrom, trialConversion: trialConversion,
+    TRIAL_STATE_LABEL: TRIAL_STATE_LABEL, trialShareText: trialShareText };
   window.MyPolymathAccount = { version: VERSION, helpers: helpers };
 
   if (typeof document === 'undefined') return;
@@ -621,6 +697,34 @@
   var loginError = '';
   // 🔑 Forgot password (v1.12.0): the reset panel's own state.
   var reset = { busy: false, error: '', sent: '', prefill: '' };
+  // 🎁 Free trial link opened on this device (v1.13.0): read before the gate hides it from the address.
+  var trialVisit = { secret: '', info: null, creating: false, error: '' };
+  (function readTrialVisit() {
+    var secret = trialSecretFrom(location.href);
+    if (!secret) {
+      try {
+        var kept = JSON.parse(window.localStorage.getItem(TRIAL_KEY) || 'null');
+        if (kept && /^[A-Za-z0-9_-]{40,64}$/.test(kept.secret) && Date.now() - Number(kept.at) < 3 * 24 * 3600000) secret = kept.secret;
+      } catch (error) { secret = ''; }
+    } else {
+      try { window.localStorage.setItem(TRIAL_KEY, JSON.stringify({ secret: secret, at: Date.now() })); } catch (error) { /* the gate keeps it too */ }
+    }
+    trialVisit.secret = secret;
+    if (!secret || typeof fetch !== 'function') return;
+    loginMode = 'trial';
+    fetch(ACCOUNT_SERVICE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+      body: JSON.stringify({ action: 'trial-check', token: secret }) })
+      .then(function (r) { return r.json(); })
+      .then(function (out) { trialVisit.info = out && out.ok ? out : { error: (out && out.error) || 'temporarily-unavailable' }; },
+        function () { trialVisit.info = { error: 'temporarily-unavailable' }; })
+      .then(function () { renderAccount(); });
+  })();
+  var TRIAL_LINK_ERRORS = {
+    'link-used': 'This free trial link has already been used. Each link is for one family: please ask the centre for a new one.',
+    'link-expired': 'This free trial link is out of date. Please ask the centre for a new one.',
+    'link-cancelled': 'This free trial link was cancelled. Please ask the centre for a new one.',
+    'link-invalid': 'This free trial link is not complete. Please open it again from the centre\'s message.'
+  };
 
   /* ---------------------------- account card ---------------------------- */
   function statusChip() {
@@ -628,10 +732,16 @@
     if (isAdmin(user)) return '<span class="status-chip is-staff">Admin</span>';
     var phase = gateState && gateState.phase;
     if (phase === 'staff') return '<span class="status-chip is-staff">Staff</span>';
+    if ((phase === 'approved' || phase === 'subject') && gateState.trial && !gateState.trial.over) {
+      var left = gateState.trial.daysLeft;
+      return '<span class="status-chip is-trial">🎁 Free trial · ' + esc(left) + (left === 1 ? ' day' : ' days') + ' left</span>';
+    }
     if (phase === 'approved' || phase === 'subject') {
       var words = subjectsWords(gateState.subjects);
       return '<span class="status-chip is-approved">✓ Approved' + (words ? ' · ' + esc(words) : '') + '</span>';
     }
+    if (phase === 'trial') return '<span class="status-chip is-trial">🎁 Starting your free trial</span>';
+    if (phase === 'trialEnded') return '<span class="status-chip is-revoked">Free trial ended</span>';
     if (phase === 'pending') return '<span class="status-chip is-pending">Waiting for approval</span>';
     if (phase === 'revoked') return '<span class="status-chip is-revoked">Access paused</span>';
     if (phase === 'form') return '<span class="status-chip is-pending">Details needed</span>';
@@ -645,7 +755,9 @@
     if (user) {
       accountCard.innerHTML =
         '<div class="account-row">' +
-          '<div class="account-who"><span class="account-label">Signed in as</span> <b>' + esc(accountLabel(user.email)) + '</b> ' + statusChip() + '</div>' +
+          '<div class="account-who"><span class="account-label">Signed in as</span> <b>' + esc(accountLabel(user.email)) + '</b> ' + statusChip() +
+            (gateState && gateState.trial && !gateState.trial.over && (gateState.phase === 'approved' || gateState.phase === 'subject')
+              ? '<span class="trial-ends">Every app is open until ' + esc(gateState.trial.endText) + '. Enjoy!</span>' : '') + '</div>' +
           '<div class="account-actions">' +
             (isAdmin(user) && !wantsAdmin() ? '<a class="button button-accent" href="#admin">Approve students</a>' : '') +
             '<button type="button" class="button" data-account="sign-out">Sign out</button>' +
@@ -653,6 +765,7 @@
         '</div>';
       return;
     }
+    if (loginMode === 'trial' || loginMode === 'trial-create') { accountCard.innerHTML = trialSignInHtml(); return; }
     accountCard.innerHTML =
       '<div class="signin">' +
         '<div class="signin-text"><b>Sign in once</b><span>Use the account you use in the Polymath apps. New here? After you sign in we will ask a parent to confirm your enrolment.</span></div>' +
@@ -676,6 +789,66 @@
             '</form>') +
         (loginError && loginMode !== 'reset' ? '<p class="signin-error" role="alert">' + esc(loginError) + '</p>' : '') +
       '</div>';
+  }
+
+  // 🎁 The sign-in card for a parent who opened a free trial link (v1.13.0).
+  function trialSignInHtml() {
+    var info = trialVisit.info;
+    var bad = info && info.error && TRIAL_LINK_ERRORS[info.error];
+    var hero = bad
+      ? '<div class="trial-hero is-bad"><span class="trial-gift" aria-hidden="true">🎁</span><div><b>This trial link cannot be used</b><span>' + esc(bad) + '</span></div></div>'
+      : '<div class="trial-hero"><span class="trial-gift" aria-hidden="true">🎁</span><div><b>' + esc((info && info.days) || TRIAL_DAYS) + '-day free trial</b>' +
+          '<span>' + (info && info.ok ? esc(info.levelLabel) + ' · ' + esc(info.subjectWords) + '. ' : 'Checking your link… ') +
+          'Make an account (or sign in), type your child\'s name, and every Polymath app opens for ' + esc((info && info.days) || TRIAL_DAYS) + ' days. It ends by itself: nothing to cancel, nothing to pay.</span></div></div>';
+    var google = '<button type="button" class="button button-accent" data-account="google"' + (loginBusy ? ' disabled' : '') + '>' +
+      '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>' +
+      '<span>' + (loginBusy ? 'Signing in…' : 'Continue with Google') + '</span></button>';
+    var body;
+    if (loginMode === 'trial-create') {
+      body = '<form class="signin-form" data-account-form="trial-create">' +
+          '<label>Your email<input type="email" name="newEmail" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>' +
+          '<label>Choose a password (at least 8 letters or numbers)<input type="password" name="newPass" autocomplete="new-password" minlength="8" required></label>' +
+          '<div class="signin-actions">' +
+            '<button type="submit" class="button button-accent"' + (loginBusy ? ' disabled' : '') + '>' + (loginBusy ? 'Making your account…' : 'Make my account') + '</button>' +
+            '<button type="button" class="button" data-account="trial-back">Back</button>' +
+          '</div>' +
+        '</form>';
+    } else {
+      body = '<div class="signin-actions">' + google +
+          (bad ? '' : '<button type="button" class="button" data-account="trial-create">Make an account with my email</button>') +
+        '</div>' +
+        '<div class="signin-links"><button type="button" class="link-button" data-account="use-password">I already have a Polymath username or password</button>' +
+        (bad ? '<button type="button" class="link-button" data-account="trial-forget">Sign in without the trial</button>' : '') + '</div>';
+    }
+    return '<div class="signin is-trial">' + hero + body +
+      (loginError ? '<p class="signin-error" role="alert">' + esc(loginError) + '</p>' : '') + '</div>';
+  }
+
+  /** A new email-and-password account for a trial parent (no confirmation email needed for a trial). */
+  function createTrialAccount(form) {
+    var email = String(form.querySelector('[name="newEmail"]').value || '').trim();
+    var pass = String(form.querySelector('[name="newPass"]').value || '');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { loginError = 'Please type your email address, like name@gmail.com.'; renderAccount(); return; }
+    if (pass.length < 8) { loginError = 'Please choose a password of at least 8 letters or numbers.'; renderAccount(); return; }
+    loginBusy = true; loginError = ''; renderAccount();
+    auth.createUserWithEmailAndPassword(email, pass).then(function () {
+      loginBusy = false; loginError = ''; renderAccount();
+    }).catch(function (error) {
+      loginBusy = false;
+      var code = error && error.code;
+      if (code === 'auth/email-already-in-use') {
+        loginMode = 'password';
+        loginError = 'This email already has a Polymath account. Sign in with its password below (or tap "Forgot password?"). Your trial starts right after.';
+        renderAccount();
+        var f = accountCard.querySelector('[name="loginId"]');
+        if (f) f.value = email;
+        return;
+      }
+      loginError = code === 'auth/weak-password' ? 'Please choose a longer password.'
+        : code === 'auth/invalid-email' ? 'Please type your email address, like name@gmail.com.'
+        : friendlyError(error);
+      renderAccount();
+    });
   }
 
   // 🔑 Forgot password (v1.12.0): "Username or email", then admin@polymathlc.com.sg emails a link.
@@ -776,7 +949,15 @@
       var action = target.getAttribute('data-account');
       if (action === 'google') signInGoogle();
       else if (action === 'use-password') { loginMode = 'password'; loginError = ''; renderAccount(); var f = accountCard.querySelector('[name="loginId"]'); if (f) f.focus(); }
-      else if (action === 'use-google') { loginMode = 'google'; loginError = ''; renderAccount(); }
+      else if (action === 'use-google') { loginMode = trialVisit.secret ? 'trial' : 'google'; loginError = ''; renderAccount(); }
+      else if (action === 'trial-create') { loginMode = 'trial-create'; loginError = ''; renderAccount(); var nf = accountCard.querySelector('[name="newEmail"]'); if (nf) nf.focus(); }
+      else if (action === 'trial-back') { loginMode = 'trial'; loginError = ''; renderAccount(); }
+      else if (action === 'trial-forget') {
+        trialVisit.secret = ''; trialVisit.info = null;
+        try { window.localStorage.removeItem(TRIAL_KEY); } catch (error) { /* fine */ }
+        if (window.PolymathAccess && window.PolymathAccess.trial) window.PolymathAccess.trial.forget();
+        loginMode = 'google'; loginError = ''; renderAccount();
+      }
       else if (action === 'forgot') openReset();
       else if (action === 'reset-back') { loginMode = 'password'; loginError = ''; renderAccount(); var back = accountCard.querySelector('[name="loginId"]'); if (back) { back.value = reset.prefill; back.focus(); } }
       else if (action === 'sign-out') auth.signOut();
@@ -785,12 +966,16 @@
       var form = event.target;
       if (form && form.getAttribute('data-account-form') === 'password') { event.preventDefault(); signInPassword(form); }
       else if (form && form.getAttribute('data-account-form') === 'reset') { event.preventDefault(); requestReset(form); }
+      else if (form && form.getAttribute('data-account-form') === 'trial-create') { event.preventDefault(); createTrialAccount(form); }
     });
   }
 
   /* ---------------------------- admin view ---------------------------- */
   var admin = { records: [], staffRecords: [], filter: 'pending', query: '', editing: null, confirming: null, unsubscribe: null, error: '', notice: '', loaded: false, busy: {},
     level: 'all', subject: 'all', group: 'none', sort: 'newest', view: 'cards' };
+  // 🎁 Free trial links (v1.13.0): the admin card's own state.
+  var trials = { level: '', subject: '', note: '', busy: false, error: '', links: [], loaded: false, loading: false,
+    fresh: null, copied: '', confirming: '', showAll: false, open: true };
   // The admin's filters, remembered on this device only (storage may be refused: then the defaults).
   var PREFS_KEY = 'polymath-access-admin-filters-v1';
   (function loadPrefs() {
@@ -1063,6 +1248,12 @@
         (confirming === 'delete' ? 'Tap again to delete' : 'Delete') + '</button>';
     }
     var decided = record.decidedBy ? '<div class="muted">' + esc(STATUS_LABEL[status] || status) + ' by ' + esc(record.decidedBy) + ' · ' + esc(sgTime(record.decidedAt)) + '</div>' : '';
+    // 🎁 A free-trial family: its chip, and Approve says what it does.
+    var trialLine = isTrial(record) ? '<div class="record-trial' + (trialOver(record) ? ' is-over' : '') + '">🎁 ' + esc(trialWords(record)) +
+      (record.trialCreatedBy ? ' <span class="muted">· link by ' + esc(record.trialCreatedBy) + (record.trialNote ? ' (' + esc(record.trialNote) + ')' : '') + '</span>' : '') + '</div>' : '';
+    if (!editing && isTrial(record) && status === 'approved') {
+      actions = '<button type="button" class="button button-accent" data-admin="approve" data-id="' + id + '"' + (busy ? ' disabled' : '') + '>✓ Make a full student</button>' + actions;
+    }
     return '<article class="record is-' + status + '" data-record="' + id + '">' +
       '<header class="record-head">' +
         '<div><h3>' + esc(record.parentName || '(no name)') + '</h3>' +
@@ -1072,6 +1263,7 @@
       (editing ? editHtml(record) :
         childRows(record.children) +
         '<div class="record-meta">' +
+          trialLine +
           '<div><span class="muted">Account:</span> ' + esc(accountLabel(record.email)) + '</div>' +
           '<div><span class="muted">Sent:</span> ' + esc(sgTime(record.submittedAt)) + (record.app ? ' from ' + esc(record.app) : '') +
             (record.submissions > 1 ? ' · sent ' + esc(record.submissions) + ' times' : '') + '</div>' +
@@ -1135,6 +1327,9 @@
     var shown = base.filter(function (r) { return recordMatchesClass(r, admin.level, admin.subject); });
     var shownKids = 0;
     shown.forEach(function (r) { shownKids += classFiltered() ? matchingChildren(r, admin.level, admin.subject).length : (r.children || []).length; });
+    // 🎁 Keep the trial note box's caret too.
+    var noteBox = adminView.querySelector('[name="trialNote"]');
+    var noteFocus = noteBox && document.activeElement === noteBox ? noteBox.selectionStart : null;
     // Keep the search box (and its caret) while the list below redraws.
     var existingSearch = adminView.querySelector('#adminSearch');
     var hadFocus = existingSearch && document.activeElement === existingSearch;
@@ -1146,6 +1341,7 @@
         '<a class="button" href="#">← Back to apps</a>' +
       '</div>' +
       protectionBanner() +
+      trialPanelHtml() +
       (admin.error ? '<div class="admin-banner is-error">' + esc(admin.error) + '</div>' : '') +
       (admin.notice ? '<div class="admin-banner is-warning">' + esc(admin.notice) + '</div>' : '') +
       '<div class="admin-tools">' +
@@ -1161,10 +1357,148 @@
       '<div id="adminList">' + listHtml(shown) + '</div>' +
       staffHtml(admin.staffRecords) +
       '<p class="muted admin-foot">Each child\'s subjects decide the apps: Math only opens Math, Science only opens Science and Science PSLE, Both opens all three. English, Chinese, Study Buddy, Answer Keys and Rewards open for every approved family, and the Worksheets portal shows each child\'s own level (P3 to P6) and subjects. Change them with Edit; every app follows. Staff accounts (the three admins, teachers Elsie and Abigail, and employee Keertana) are never asked and are listed apart, never as students. Anyone else who signs in to a Polymath app is asked once and waits here.</p>';
+    if (noteFocus !== null) {
+      var note = adminView.querySelector('[name="trialNote"]');
+      if (note) { note.focus(); try { note.setSelectionRange(noteFocus, noteFocus); } catch (error) { /* fine */ } }
+    }
     if (hadFocus) {
       var search = adminView.querySelector('#adminSearch');
       if (search) { search.focus(); try { search.setSelectionRange(caret, caret); } catch (error) { /* fine */ } }
     }
+  }
+
+  /* ---------------------- 🎁 Free trial links (v1.13.0) ---------------------- */
+  function trialCall(body) {
+    if (!user) return Promise.reject(new Error('signed-out'));
+    return user.getIdToken().then(function (idToken) {
+      body.idToken = idToken;
+      return fetch(ACCOUNT_SERVICE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(body) });
+    }).then(function (r) {
+      return r.json().then(function (data) { return data || {}; }, function () { return { ok: false, error: 'temporarily-unavailable' }; });
+    });
+  }
+  function trialAdminError(code) {
+    var map = {
+      'admins-only': 'Only the Polymath admin accounts can make trial links.',
+      'invalid-level': 'Please choose a level.',
+      'invalid-subject': 'Please choose the subjects.',
+      'too-many-requests': 'Too many links today. Please try again tomorrow.',
+      'invalid-id-token': 'Your sign-in has expired. Please sign out and in again.'
+    };
+    return map[code] || 'The trial service did not answer. Please try again in a minute.';
+  }
+  function loadTrialLinks() {
+    if (trials.loading || !isAdmin(user)) return;
+    trials.loading = true;
+    trialCall({ action: 'trial-list' }).then(function (out) {
+      trials.loading = false;
+      if (out && out.ok) { trials.links = out.links || []; trials.loaded = true; trials.error = ''; }
+      else trials.error = trialAdminError(out && out.error);
+      renderAdmin();
+    }, function () { trials.loading = false; trials.error = trialAdminError(''); renderAdmin(); });
+  }
+  function createTrialLink() {
+    if (trials.busy) return;
+    if (!trials.level) { trials.error = trialAdminError('invalid-level'); renderAdmin(); return; }
+    if (!trials.subject) { trials.error = trialAdminError('invalid-subject'); renderAdmin(); return; }
+    trials.busy = true; trials.error = ''; trials.fresh = null; renderAdmin();
+    trialCall({ action: 'trial-create', level: trials.level, subject: trials.subject, note: trials.note }).then(function (out) {
+      trials.busy = false;
+      if (out && out.ok && out.link) {
+        trials.fresh = out.link;
+        trials.note = '';
+        trials.links = [out.link].concat(trials.links.filter(function (l) { return l.id !== out.link.id; }));
+        trials.loaded = true;
+      } else trials.error = trialAdminError(out && out.error);
+      renderAdmin();
+      var box = adminView && adminView.querySelector('#trialFresh');
+      if (box && box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (error) { /* fine */ } }
+    }, function () { trials.busy = false; trials.error = trialAdminError(''); renderAdmin(); });
+  }
+  function cancelTrialLink(id) {
+    trials.busy = true; renderAdmin();
+    trialCall({ action: 'trial-cancel', id: id }).then(function (out) {
+      trials.busy = false; trials.confirming = '';
+      if (!(out && out.ok)) trials.error = trialAdminError(out && out.error);
+      loadTrialLinks();
+    }, function () { trials.busy = false; trials.confirming = ''; trials.error = trialAdminError(''); renderAdmin(); });
+  }
+  function copyText(text, key) {
+    var done = function () { trials.copied = key; renderAdmin(); setTimeout(function () { if (trials.copied === key) { trials.copied = ''; renderAdmin(); } }, 2500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy this link:', text); });
+    } else { window.prompt('Copy this link:', text); }
+  }
+  function findTrialLink(id) {
+    if (trials.fresh && trials.fresh.id === id) return trials.fresh;
+    for (var i = 0; i < trials.links.length; i++) if (trials.links[i].id === id) return trials.links[i];
+    return null;
+  }
+  function trialLinkLine(link) {
+    var state = link.state;
+    var when = '';
+    if (state === 'unused') when = 'Works until ' + sgDay(link.expiresAt);
+    else if (state === 'active') {
+      var left = Math.max(1, Math.ceil((link.endsAt - Date.now()) / 86400000));
+      when = (link.childName ? link.childName + ' · ' : '') + left + (left === 1 ? ' day' : ' days') + ' left (ends ' + sgDay(link.endsAt) + ')';
+    }
+    else if (state === 'ended') when = (link.childName ? link.childName + ' · ' : '') + 'ended ' + sgDay(link.endsAt);
+    else if (state === 'converted') when = (link.childName ? link.childName + ' · ' : '') + 'enrolled';
+    else if (state === 'cancelled') when = 'Cancelled ' + sgDay(link.cancelledAt);
+    else if (state === 'link-expired') when = 'Not used by ' + sgDay(link.expiresAt);
+    var actions = '';
+    if (state === 'unused') {
+      actions += '<button type="button" class="button button-small" data-admin="trial-copy" data-id="' + esc(link.id) + '">' + (trials.copied === link.id ? '✓ Copied' : 'Copy link') + '</button>';
+      actions += '<a class="button button-small" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(trialShareText(link)) + '">WhatsApp</a>';
+    }
+    if (state === 'unused' || state === 'active') {
+      var confirming = trials.confirming === link.id;
+      actions += '<button type="button" class="button button-small' + (confirming ? ' button-danger' : '') + '" data-admin="trial-cancel" data-id="' + esc(link.id) + '"' + (trials.busy ? ' disabled' : '') + '>' +
+        (confirming ? (state === 'active' ? 'Tap again to end the trial now' : 'Tap again to cancel') : (state === 'active' ? 'End trial now' : 'Cancel')) + '</button>';
+    }
+    return '<li class="trial-link is-' + esc(state) + '">' +
+      '<div class="trial-link-main">' +
+        '<b>' + esc(link.levelLabel) + ' · ' + esc(link.subjectLabel) + '</b>' +
+        (link.note ? ' <span class="muted">' + esc(link.note) + '</span>' : '') +
+        '<div class="muted">' + esc(TRIAL_STATE_LABEL[state] || state) + (when ? ' · ' + esc(when) : '') +
+          (link.usedEmail ? ' · ' + esc(link.usedEmail) : '') + ' · made ' + esc(sgDay(link.createdAt)) + (link.createdBy ? ' by ' + esc(link.createdBy.split('@')[0]) : '') + '</div>' +
+      '</div>' +
+      (actions ? '<div class="trial-link-actions">' + actions + '</div>' : '') +
+    '</li>';
+  }
+  function trialPanelHtml() {
+    if (!trials.loaded && !trials.loading && !trials.error) loadTrialLinks();
+    var fresh = trials.fresh;
+    var active = trials.links.filter(function (l) { return l.state === 'active'; }).length;
+    var unused = trials.links.filter(function (l) { return l.state === 'unused'; }).length;
+    var list = trials.showAll ? trials.links : trials.links.slice(0, 5);
+    return '<details class="trial-panel"' + (trials.open ? ' open' : '') + ' id="trialPanel">' +
+      '<summary><span class="trial-gift" aria-hidden="true">🎁</span> <b>Free trial links</b>' +
+        '<span class="muted"> · ' + TRIAL_DAYS + ' days of every app for one family' +
+        (trials.loaded ? ' · ' + active + ' in trial · ' + unused + ' not used yet' : '') + '</span></summary>' +
+      '<div class="trial-body">' +
+        '<p class="muted">Choose the level and subjects, then make a link and send it to the parent. They sign in with Google or make an account with their email, type their child\'s name, and every Polymath app opens for ' + TRIAL_DAYS + ' days. It closes by itself; a link works for one family and must be started within 30 days.</p>' +
+        '<form class="trial-form" data-trial-form>' +
+          '<label>Level' + selectHtml('trialLevel', LEVELS, trials.level, 'Choose a level') + '</label>' +
+          '<label>Subjects' + selectHtml('trialSubject', SUBJECTS, trials.subject, 'Choose subjects') + '</label>' +
+          '<label class="trial-note">Note for you (optional)<input type="text" name="trialNote" maxlength="120" placeholder="e.g. Mrs Tan, walk-in on Sat" value="' + esc(trials.note) + '"></label>' +
+          '<button type="submit" class="button button-accent"' + (trials.busy ? ' disabled' : '') + '>' + (trials.busy ? 'Making the link…' : '🎁 Make trial link') + '</button>' +
+        '</form>' +
+        (trials.error ? '<div class="admin-banner is-error" role="alert">' + esc(trials.error) + '</div>' : '') +
+        (fresh ? '<div class="trial-fresh" id="trialFresh" role="status">' +
+            '<b>New link: ' + esc(fresh.levelLabel) + ' · ' + esc(fresh.subjectLabel) + '</b>' +
+            '<input type="text" readonly value="' + esc(fresh.link) + '" aria-label="Trial link" data-select-all>' +
+            '<div class="record-actions">' +
+              '<button type="button" class="button button-accent" data-admin="trial-copy" data-id="' + esc(fresh.id) + '">' + (trials.copied === fresh.id ? '✓ Copied' : 'Copy link') + '</button>' +
+              '<button type="button" class="button" data-admin="trial-copy-message" data-id="' + esc(fresh.id) + '">' + (trials.copied === 'msg-' + fresh.id ? '✓ Copied' : 'Copy with a message') + '</button>' +
+              '<a class="button" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(trialShareText(fresh)) + '">Send on WhatsApp</a>' +
+            '</div></div>' : '') +
+        (trials.loading && !trials.loaded ? '<p class="muted">Loading trial links…</p>' : '') +
+        (trials.loaded && !trials.links.length ? '<p class="muted">No trial links yet.</p>' : '') +
+        (list.length ? '<ul class="trial-links">' + list.map(trialLinkLine).join('') + '</ul>' : '') +
+        (trials.links.length > 5 ? '<button type="button" class="link-button" data-admin="trial-all">' + (trials.showAll ? 'Show fewer' : 'Show all ' + trials.links.length + ' links') + '</button>' : '') +
+      '</div>' +
+    '</details>';
   }
 
   function findRecord(id) {
@@ -1176,14 +1510,20 @@
     var record = findRecord(id);
     if (!record || !db) return;
     admin.busy[id] = true; renderAdmin();
-    db.collection('studentAccess').doc(id).update({
+    var change = {
       status: status,
       decidedBy: lower(user.email),
       decidedAt: fb.firestore.FieldValue.serverTimestamp()
-    }).then(function () {
+    };
+    // 🎁 Approve makes a free-trial family a full student: the trial fields go.
+    var converting = status === 'approved' && isTrial(record);
+    if (converting) { var conv = trialConversion(); Object.keys(conv).forEach(function (k) { change[k] = firestoreValue(conv[k]); }); }
+    db.collection('studentAccess').doc(id).update(change).then(function () {
       var next = {};
       Object.keys(record).forEach(function (k) { next[k] = record[k]; });
       next.status = status;
+      if (converting) TRIAL_FIELDS.forEach(function (k) { delete next[k]; });
+      if (converting && trials.loaded) loadTrialLinks();
       return syncOnline(id, next);
     }).catch(function (error) {
       admin.error = 'Could not save: ' + (error && error.message ? error.message : 'unknown error');
@@ -1281,6 +1621,11 @@
     var values = readEditForm(form);
     var next = editedRecord(record, values);
     delete next._id;
+    // 🎁 Choosing Approved for a trial that ended (or was paused) makes it a full student.
+    if (isTrial(record) && next.status === 'approved' && statusOf(record) !== 'approved') {
+      TRIAL_FIELDS.forEach(function (k) { delete next[k]; });
+      next.trialConvertedAt = fb.firestore.FieldValue.serverTimestamp();
+    }
     if (next.status !== statusOf(record)) {
       next.decidedBy = lower(user.email);
       next.decidedAt = fb.firestore.FieldValue.serverTimestamp();
@@ -1303,6 +1648,19 @@
       var action = target.getAttribute('data-admin');
       var id = target.getAttribute('data-id');
       if (action === 'filter') { admin.filter = target.getAttribute('data-filter'); savePrefs(); renderAdmin(); return; }
+      // 🎁 Free trial links
+      if (action === 'trial-copy' || action === 'trial-copy-message') {
+        var tl = findTrialLink(id);
+        if (tl) copyText(action === 'trial-copy' ? tl.link : trialShareText(tl), action === 'trial-copy' ? id : 'msg-' + id);
+        return;
+      }
+      if (action === 'trial-all') { trials.showAll = !trials.showAll; renderAdmin(); return; }
+      if (action === 'trial-cancel') {
+        if (trials.confirming === id) { cancelTrialLink(id); return; }
+        trials.confirming = id; renderAdmin();
+        setTimeout(function () { if (trials.confirming === id) { trials.confirming = ''; renderAdmin(); } }, 4000);
+        return;
+      }
       if (action === 'level' || action === 'subject' || action === 'view') {
         admin[action] = target.getAttribute('data-value');
         savePrefs(); renderAdmin(); return;
@@ -1374,16 +1732,22 @@
     adminView.addEventListener('submit', function (event) {
       var form = event.target;
       if (form && form.hasAttribute('data-admin-form')) { event.preventDefault(); saveEdit(form); }
+      if (form && form.hasAttribute('data-trial-form')) { event.preventDefault(); createTrialLink(); }
     });
     adminView.addEventListener('change', function (event) {
       var which = event.target && event.target.getAttribute && event.target.getAttribute('data-admin-select');
       if (which === 'group' || which === 'sort') { admin[which] = event.target.value; savePrefs(); renderAdmin(); }
+      var name = event.target && event.target.name;
+      if (name === 'trialLevel') { trials.level = event.target.value; trials.error = ''; }
+      if (name === 'trialSubject') { trials.subject = event.target.value; trials.error = ''; }
     });
     adminView.addEventListener('toggle', function (event) {
       if (event.target && event.target.classList && event.target.classList.contains('class-grid')) admin.gridClosed = !event.target.open;
+      if (event.target && event.target.id === 'trialPanel') trials.open = event.target.open;
     }, true);
     adminView.addEventListener('input', function (event) {
       if (event.target && event.target.id === 'adminSearch') { admin.query = event.target.value; renderAdmin(); }
+      if (event.target && event.target.name === 'trialNote') trials.note = event.target.value;
     });
   }
 
@@ -1391,7 +1755,7 @@
   auth.onAuthStateChanged(function (next) {
     user = next && !next.isAnonymous ? next : null;
     loginBusy = false;
-    if (!user) { stopAdmin(); admin.records = []; admin.loaded = false; }
+    if (!user) { stopAdmin(); admin.records = []; admin.loaded = false; trials.links = []; trials.loaded = false; trials.fresh = null; trials.error = ''; }
     renderAccount();
     showView();
     applySubjectLocks();
@@ -1402,7 +1766,15 @@
 
   function watchGate() {
     if (!window.PolymathAccess || typeof window.PolymathAccess.onChange !== 'function') return false;
-    window.PolymathAccess.onChange(function (snapshot) { gateState = snapshot; renderAccount(); applySubjectLocks(); if (wantsAdmin()) renderAdmin(); });
+    window.PolymathAccess.onChange(function (snapshot) {
+      gateState = snapshot;
+      // 🎁 The gate used (or dropped) the trial link: the sign-in card goes back to normal.
+      if (user && !snapshot.trialLink && trialVisit.secret && snapshot.phase !== 'idle' && snapshot.phase !== 'checking') {
+        trialVisit.secret = ''; trialVisit.info = null;
+        if (loginMode === 'trial' || loginMode === 'trial-create') loginMode = 'google';
+      }
+      renderAccount(); applySubjectLocks(); if (wantsAdmin()) renderAdmin();
+    });
     return true;
   }
   if (!watchGate()) document.addEventListener('DOMContentLoaded', watchGate);
