@@ -1220,7 +1220,7 @@ test('📅 v1.16.0: the day band names the class day in big letters, in its own 
   for (const key of [...keys, 'none']) assert.match(page, new RegExp('--day-' + key + ':'), 'a colour for ' + key);
   assert.match(page, /\.day-band \{[^}]*position: sticky/, 'the band sticks while its segment scrolls');
   const portal = fs.readFileSync(new URL('../online/portal.js', import.meta.url), 'utf8');
-  assert.match(portal, /function stClassHead\(course\) \{\s*return dayBandHtml\(course\);/, 'every tab opens a class with the band, even with one class');
+  assert.match(portal, /function stClassHead\(course\) \{\s*return dayBandHtml\(course\)( \+ printBarHtml\(course\))?;/, 'every tab opens a class with the band, even with one class');
   assert.match(portal, /class="card class-card[^\n]*\n\s*dayBandHtml\(course\)/, 'the Timeline card opens with the band too');
 });
 
@@ -1755,4 +1755,41 @@ test('⏳ the glue: admins get the list on every tab, ✓ Approve marks each wor
   assert.match(portal, /if \(rawRecordings\[id\]\) state\.recordings\[id\] = Core\.releasedRecordings\(/);
   assert.match(watch, /var approved = admin \? null :/);
   assert.match(watch, /W\.lessonsOf\(annotations, openFor \? W\.archivedDaysIn\(openFor, query\.ws\) : \[\], isOpen, approved\)/);
+});
+
+test('🖨 v1.32.0: each class prints its current and next worksheet, and the current one with the answers so far', () => {
+  // On worksheet 3: current is c, next is d.
+  const c = course({ currentIndex: 2, releasedThrough: 5 });
+  const items = Core.timelineItems(c, { c: { name: 'Fractions 3' }, d: { name: 'Fractions 4' } }, {});
+  const picks = Core.printPicks(c, items);
+  assert.equal(picks.started, true);
+  assert.deepEqual([picks.current.id, picks.current.name], ['c', 'Fractions 3']);
+  assert.deepEqual([picks.next.id, picks.next.name], ['d', 'Fractions 4']);
+  // The order the items come in does not matter.
+  assert.equal(Core.printPicks(c, items.slice().reverse()).next.id, 'd');
+  // On the last worksheet there is no next one.
+  const last = course({ currentIndex: 9, releasedThrough: 9 });
+  const endPicks = Core.printPicks(last, Core.timelineItems(last, {}, {}));
+  assert.equal(endPicks.current.id, 'j');
+  assert.equal(endPicks.next, null);
+  // Before the first lesson: the first worksheet out is the one to print.
+  const early = course({ currentIndex: -1, releasedThrough: 1 });
+  const ep = Core.printPicks(early, Core.timelineItems(early, {}, {}));
+  assert.equal(ep.started, false);
+  assert.equal(ep.current.id, 'a');
+  assert.equal(ep.next.id, 'b');
+  // Nothing out yet: no buttons.
+  const none = Core.printPicks(course(), Core.timelineItems(course(), {}, {}));
+  assert.equal(none.current, null);
+  assert.equal(none.next, null);
+  assert.deepEqual(Core.printPicks(null, null), { started: false, current: null, next: null });
+  // Next skips a worksheet the student cannot see (archived away).
+  const gap = Core.printPicks(c, items.filter((it) => it.id !== 'd'));
+  assert.equal(gap.next.id, 'e');
+  const portal = fs.readFileSync(new URL('../online/portal.js', import.meta.url), 'utf8');
+  assert.match(portal, /case 'print-now': case 'print-next': printWorksheet\(id, el\)/, 'current and next print the blank PDF');
+  assert.match(portal, /case 'print-now-answers': openAnskey\(id, 'print-answers'/, 'with answers so far prints from Ans Key');
+  assert.match(portal, /dayBandHtml\(course\) \+ printBarHtml\(course\)/, 'the bar sits under the day band');
+  const page = fs.readFileSync(new URL('../online/index.html', import.meta.url), 'utf8');
+  assert.match(page, /\.print-bar \{/, 'the bar has its own style');
 });

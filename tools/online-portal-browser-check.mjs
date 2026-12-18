@@ -293,6 +293,28 @@ let studentDb = null;
     /Next lesson/.test(await page.textContent('.st-rows .st-row:nth-child(2)')));
   check('worksheets tab: the locked ones are counted, not named', /2 more worksheets/.test(await page.textContent('.st-foot')) && !(await page.textContent('body')).includes('Worksheet 9'));
   check('worksheets tab: the address goes back to plain /online', (await page.evaluate(() => location.hash)) === '');
+  // 🖨 v1.32.0: each class has Print current / Print next / Print current with answers so far.
+  const bar = await page.$$eval('#studentPanel .print-bar', (els) => els.map((e) => [...e.querySelectorAll('button')].map((b) => ({ act: b.dataset.action, id: b.dataset.id, text: b.textContent.replace(/\s+/g, ' ').trim() }))));
+  const pbNow = await page.$eval('.st-row.is-now [data-action="print"]', (b) => b.dataset.id);
+  const pbNext = await page.$eval('.st-row.is-next [data-action="print"]', (b) => b.dataset.id);
+  check('print bar: one per class, with the three buttons in order', bar.length >= 1 && bar[0].map((b) => b.act).join('|') === 'print-now|print-next|print-now-answers', JSON.stringify(bar));
+  check('print bar: current is this lesson\'s worksheet and next is the next one', bar[0][0].id === pbNow && bar[0][1].id === pbNext && bar[0][2].id === pbNow && /Print current worksheet\s*Worksheet 3/.test(bar[0][0].text) && /Print next worksheet\s*Worksheet 4/.test(bar[0][1].text) && /with answers so far/.test(bar[0][2].text), JSON.stringify(bar[0]));
+  check('print bar: it sits right under the day band', await page.evaluate(() => { const b = document.querySelector('#studentPanel .print-bar'); return !!b && b.previousElementSibling && b.previousElementSibling.classList.contains('day-band'); }));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(shots, '04p-print-bar-desktop.png') });
+  // Print current: the worksheet PDF goes to a hidden print frame, as the row's own Print does.
+  const framesBefore = await page.locator('iframe[aria-hidden="true"]').count();
+  await page.click('#studentPanel .print-bar [data-action="print-now"]');
+  await page.waitForFunction((n) => document.querySelectorAll('iframe[aria-hidden="true"]').length > n, framesBefore, { timeout: 5000 }).catch(() => {});
+  check('print bar: Print current worksheet opens the print frame', (await page.locator('iframe[aria-hidden="true"]').count()) > framesBefore);
+  // With answers so far: Ans Key opens the worksheet and prints it with the writing on it.
+  await page.click('#studentPanel .print-bar [data-action="print-now-answers"]');
+  await page.waitForSelector('.anskey-frame');
+  const akSrc = await page.getAttribute('.anskey-frame', 'src');
+  check('print bar: with answers so far asks Ans Key to print the current worksheet\'s answers', akSrc.includes('ws=' + encodeURIComponent(pbNow)) && akSrc.includes('do=print-answers'), akSrc);
+  check('print bar: the window says what it is printing', /answers so far/.test(await page.textContent('.anskey-head h2')));
+  await page.click('.anskey-head [data-modal-close]');
+  await page.waitForSelector('.anskey-frame', { state: 'detached' });
   // 📅 v1.16.0: the class day, big, at the top left of the segment, in every tab.
   const bandOf = () => page.$$eval('#studentPanel .day-band', (els) => els.map((e) => ({ day: (e.querySelector('.day-name') || {}).textContent || '', left: Math.round(e.querySelector('.day-badge').getBoundingClientRect().left - e.closest('.card').getBoundingClientRect().left), big: parseFloat(getComputedStyle(e.querySelector('.day-name')).fontSize) })));
   const studentDayUpper = (await page.evaluate(() => { const c = Object.values(window.__fake.db).find((d) => d && Array.isArray(d.worksheetIds)); return String((c && c.day) || '').toUpperCase(); }));
@@ -459,6 +481,10 @@ for (const width of [1280, 390]) {
   check('student phone: the five tabs fit across the screen', (await page.$$eval('.st-tab', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.height >= 44; }))));
   check('student phone: Download and Print are big and on the screen', (await page.$$eval('.st-row .st-btn', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 0.5 && b.height >= 44; }))));
   check('student phone: the worksheets fit with no sideways scroll', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+  check('student phone: the three print buttons are stacked, big and on the screen', (await page.$$eval('#studentPanel .print-bar:first-of-type button, #studentPanel .st-card:first-child .print-bar button', (els) => els.length >= 3 && els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 0.5 && b.height >= 44 && b.width >= innerWidth * 0.7; }))));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector('#studentPanel .print-bar').getBoundingClientRect().top + window.scrollY - 330));
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: path.join(shots, '04q-print-bar-phone.png') });
   await page.screenshot({ path: path.join(shots, '04k-phone-worksheets.png'), fullPage: true });
   await (await import('./tour-check.mjs')).tourCheck(page, { id: 'online', label: 'online-phone', minTargets: 7, shots: process.env.TOUR_SHOTS || '', tapThrough: true, expect: ['Open an answer key', 'Back to worksheets'] });
   check('tutorial: tapping the glowing tabs walks Answer keys and Videos and ends back on Worksheets', (await page.getAttribute('#st-tab-worksheets', 'aria-selected')) === 'true');

@@ -601,7 +601,20 @@
     .st-class-head { padding: var(--space-md) var(--space-md) var(--space-sm); }
     .st-foot { padding: 12px var(--space-md); }
   }
-  @media print { .st-tabs, .st-acts { display: none !important; } }
+  /* 🖨 v1.32.0: the class's print bar, under its day band. */
+  .print-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px var(--space-lg); border-bottom: 1px solid var(--border-subtle); background: var(--bg-secondary, #FAFAF7); }
+  .print-bar-btn { display: flex; align-items: center; justify-content: flex-start; gap: 10px; text-align: left; white-space: normal; min-height: 58px; padding: 10px 14px; }
+  .print-bar-btn .pl-icon { flex: 0 0 auto; }
+  .print-bar-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .print-bar-text b { font-size: 0.98rem; }
+  .print-bar-text small { font-weight: 500; font-size: 0.8rem; color: inherit; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .print-bar-now { background: #E3F6EC; border-color: #2FA36B; color: #134D31; }
+  .print-bar-now:hover { background: #D2F0E0; }
+  .print-bar-next { background: #E6EEFC; border-color: #4C6FD6; color: #1E3577; }
+  .print-bar-next:hover { background: #D6E3FA; }
+  .print-bar-answers { background: var(--accent-light); border-color: var(--accent-base); color: #3d2a08; }
+  @media (max-width: 720px) { .print-bar { grid-template-columns: 1fr; padding: 12px var(--space-md, 14px); } }
+  @media print { .st-tabs, .st-acts, .print-bar { display: none !important; } }
 
   /* ===== 📅 Day band (v1.16.0) =====
      The class DAY in big letters at the top left of every class segment, in
