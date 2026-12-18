@@ -28,7 +28,7 @@ export async function checkArena(browser,root,screenshots){
     if(b.op==='answer')offer=true;
     if(b.op==='fit'){players[0].parts=[b.part];players[0].answered=1;players[0].won=1;offer=false;}
     if(b.op==='finish'){phase='battle';launch=Date.now()-200;}
-    if(b.op==='move'){inputs.push(b.input);return {round:'round',frame:frame()};}
+    if(b.op==='move')return {round:'round',frame:frame()};
     if(!phase)return {waiting:true};
     const view={name:'Practice',mode:match,phase,round:'round',host:b.host,me:'p0',players,
       seconds:90,now:Date.now(),end:Date.now()+90000,size:1,reviews:[],private:true};
@@ -52,7 +52,13 @@ export async function checkArena(browser,root,screenshots){
       if(u.hostname==='asia-southeast1-mathgen--app.cloudfunctions.net'){
         const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Authorization, Content-Type, X-Firebase-AppCheck'};
         if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-        return route.fulfill({headers,json:request(req.postDataJSON())});
+        const body=req.postDataJSON();
+        if(body.op==='move'&&!host&&width===1150){
+          inputs.push(body.input);
+          // Exercise rapid combinations over a delayed connection.
+          await new Promise(resolve=>setTimeout(resolve,180));
+        }
+        return route.fulfill({headers,json:request(body)});
       }
       if(u.hostname==='polymathlc.com.sg'&&u.pathname.startsWith('/arena/')){
         const file=path.join(root,'arena',u.pathname==='/arena/'?'index.html':path.basename(u.pathname));
@@ -85,12 +91,20 @@ export async function checkArena(browser,root,screenshots){
     await mobile.waitForSelector('.answers');await shot(mobile,'question');await click(student,'answer');
     await student.locator('[data-v=shield]').click();await student.waitForSelector('text=Robot ready');
     await click(host,'finish');await click(host,'launch');await student.waitForSelector('#skills');
+    await student.bringToFront();
+    const observe=async (predicate,description)=>{
+      const deadline=Date.now()+10000;
+      while(!predicate()&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,40));
+      assert.ok(predicate(),description);
+    };
     await student.keyboard.down('d');await student.locator('#arena').click({position:{x:240,y:140}});
-    await student.waitForTimeout(450);await student.keyboard.up('d');
-    for(const key of ['1','2','3','4']){await student.keyboard.press(key);await student.waitForTimeout(350);}
+    await observe(()=>inputs.some(i=>i?.dx>0&&i.tap),'move and fire');
+    await student.keyboard.up('d');
+    for(const key of ['1','2','3','4'])await student.keyboard.press(key);
+    const slots=()=>inputs.filter(i=>Number.isInteger(i?.slot)).map(i=>i.slot);
+    await observe(()=>slots().length>=4,'all four inputs delivered');
+    assert.deepEqual(slots(),[0,1,2,3]);
     await shot(student,'royale');
-    assert.ok(inputs.some(i=>i?.dx>0));assert.ok(inputs.some(i=>i?.tap));
-    for(let n=0;n<4;n++)assert.ok(inputs.some(i=>i?.slot===n),'skill '+n);
     assert.deepEqual(errors,[]);console.log('Robot Arena • student auto-entry, test builder, 48 models, motion, fire and four skills passed');
   }finally{
     await Promise.all([host.close(),student.close(),mobile.close()]);
