@@ -93,7 +93,8 @@ function questionMarks(q) {
   for (const b of (q.blocks || [])) {
     if (!b || !['text', 'part', 'fillblank'].includes(b.type)) continue;
     if (Number(b.marks) > 0) { sum += Number(b.marks); continue; }
-    const m = /\[\s*(\d{1,2})\s*\]/.exec(plainOf(b.content || b.text || ''));
+    // A fill-in answer "[[1]]" is not a typed mark.
+    const m = /\[\s*(\d{1,2})\s*\]/.exec(plainOf(b.content || b.text || '').replace(/\[\[[\s\S]*?\]\]/g, ''));
     if (m) sum += Number(m[1]);
   }
   return sum;
@@ -167,7 +168,9 @@ function renderQuestion(q, n) {
       else if (t === 'answerLine') ans = b.answer;
       else if (t === 'workingSpace') ans = b.answerKey;
       else if (t === 'answerKey') ans = b.text;
-      if (ans) key.push({ part: p, kind: 'ans', html: cleanHtml(ans) });
+      // A drawing box keyed by its answer screenshot (annotation answers) shows the picture in the key.
+      const ansImg = t === 'workingSpace' ? String(b.answerImg || '').trim() : '';
+      if (ans || ansImg) key.push({ part: p, kind: 'ans', html: (ans ? cleanHtml(ans) : '') + (ansImg ? `<div class="keyimg"><img src="${esc(ansImg)}" alt="model answer"></div>` : '') });
       if (t === 'answerLine') out.push(`<div class="ansline">${esc(b.label || 'Ans:')} <span></span></div>`);
       else if (t === 'workingSpace') out.push(`<div class="workbox" style="height:${Math.max(3, Math.min(14, b.lines || 6)) * 9}mm"></div>`);
       else if (t === 'openLines') out.push(linesHtml(b.lines || 4));
