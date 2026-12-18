@@ -194,3 +194,14 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
   .pf-game .pfg-targets span { line-height:1.15 }
   .pf-game .pfg-choices button { font-size:15px; padding:9px }
 }
+/* Daily top scorer's free lucky draw */
+.pf-game .pfg-lucky { display:grid; gap:7px; padding:11px 12px; margin-bottom:10px; border:2px solid #ffcc55; border-radius:12px;
+  background:radial-gradient(ellipse at 15% 0%,#ffcc5533,transparent 65%),#102f52; box-shadow:0 0 0 3px #ffcc5522 }
+.pf-game .pfg-lucky strong { display:flex; align-items:center; gap:6px; color:var(--gold) }
+.pf-game .pfg-lucky b { color:#ffe08a }
+.pf-game .pfg-luckybtns { display:flex; gap:8px; flex-wrap:wrap }
+.pf-game .pfg-luckybtns button { flex:1 1 auto }
+@media (prefers-reduced-motion:no-preference) {
+  .pf-game .pfg-lucky { animation:pfg-lucky-in .5s cubic-bezier(.34,1.56,.64,1) both }
+  @keyframes pfg-lucky-in { from { transform:scale(.94); opacity:0 } to { transform:none; opacity:1 } }
+}
