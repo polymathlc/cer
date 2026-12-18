@@ -502,7 +502,7 @@ await step('the Science-only family\'s My Polymath: the Math tile is locked and 
   assert.match(await page.textContent('#subjectsNote'), /approved for Science/);
   assert.match(await page.textContent('#accountCard'), /Approved · Science/);
   await page.evaluate(() => Promise.all([...document.querySelectorAll('.polymath-logo, .tile-icon')].map(img => img.decode())));
-  assert.equal(await page.locator('.tile-icon').count(), 12);
+  assert.equal(await page.locator('.tile-icon').count(), 13);   // Pagewise joined on 17 Dec 2026
   assert.ok(await page.locator('.tile-icon').evaluateAll(icons => icons.every(img => img.naturalWidth && img.currentSrc.endsWith('.svg'))), 'every dashboard illustration loads locally');
   assert.match(await page.locator('body').evaluate(b => getComputedStyle(b).fontFamily), /system-ui/);
   for (const width of [320, 521, 641, 768, 820, 1280, 390]) {

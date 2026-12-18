@@ -143,13 +143,13 @@ const same = (actual, expected, message) => { assert.equal(actual, expected, mes
     href: link.getAttribute('href'),
     locked: link.classList.contains('is-locked')
   })));
-  same(tiles.length, 12, 'twelve tiles (Mind Map joined in v1.6.0, Homework Helper and the Mistake Notebook in November 2026)');
+  same(tiles.length, 13, 'thirteen tiles (Mind Map joined in v1.6.0, Homework Helper and the Mistake Notebook in November 2026, Pagewise in December 2026)');
   // v1.7.0: three groups — Worksheets on top, then the learning portals, then the self learning apps.
   const sections = await page.$$eval('[data-section]', lists => lists.map(list => [list.dataset.section, [...list.querySelectorAll('.app-tile')].map(a => a.dataset.app)]));
   same(JSON.stringify(sections), JSON.stringify([
     ['worksheets', ['online']],
     ['portals', ['science', 'psle', 'math', 'english', 'chinese']],
-    ['self', ['homework', 'tutor', 'anskey', 'notebook', 'mindmap', 'rewards']]
+    ['self', ['homework', 'tutor', 'anskey', 'notebook', 'mindmap', 'rewards', 'pagewise']]
   ]), 'the three groups, in order');
   const top = await page.$eval('.app-tile[data-app="online"]', el => el.getBoundingClientRect().top);
   const firstPortal = await page.$eval('.app-tile[data-app="science"]', el => el.getBoundingClientRect().top);
@@ -164,15 +164,15 @@ const same = (actual, expected, message) => { assert.equal(actual, expected, mes
     if (new URL(tile.href).origin === SITE) {
       // Published on the website itself (Mind Map): the real page from this repo answers, not a stand-in.
       ok(fs.existsSync(path.join(repoRoot, expectedRepo, 'index.html')), tile.name + ': ' + expectedRepo + '/index.html is in this repo');
-      ok(new RegExp(tile.app === 'online' ? 'Polymath Online|Worksheets' : tile.app === 'homework' ? 'Homework Helper' : tile.app === 'notebook' ? 'Mistake Notebook' : 'Mind Map').test(await page.title()), tile.name + ' tile opens its own page, not GitHub\'s 404');
+      ok(new RegExp(tile.app === 'online' ? 'Polymath Online|Worksheets' : tile.app === 'homework' ? 'Homework Helper' : tile.app === 'notebook' ? 'Mistake Notebook' : tile.app === 'pagewise' ? 'Pagewise' : 'Mind Map').test(await page.title()), tile.name + ' tile opens its own page, not GitHub\'s 404');
     } else {
       same(await page.getAttribute('body', 'data-app-repo'), expectedRepo, tile.name + ' tile opens the ' + APP_REPOS[expectedRepo] + ' app, not GitHub\'s 404');
     }
     ok(!(await page.content()).includes('File not found'), tile.name + ': no "File not found"');
     await page.goBack();
     await page.waitForURL(SITE + '/student/');
-    // Polymath Online needs the real Firebase SDK, which this test does not serve: its errors are not the dashboard's.
-    if (tile.app === 'online') errors.length = 0;
+    // Polymath Online and Pagewise need the real Firebase SDK, which this test does not serve: their errors are not the dashboard's.
+    if (tile.app === 'online' || tile.app === 'pagewise') errors.length = 0;
   }
 
   // The tile just opened is remembered and marked, so returning is one tap.
