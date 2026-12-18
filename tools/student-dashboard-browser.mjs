@@ -336,5 +336,6 @@ for (const [label, options] of [['computer', {}], ['phone', PHONE]]) {
   await context.close();
 }
 
+await (await import('./arena-browser.mjs')).checkArena(browser,repoRoot,screenshots);
 await browser.close();
 console.log(`✓ My Polymath tiles and the 404 forwarder: ${checks} checks passed in Chromium`);
