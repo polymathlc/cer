@@ -44,7 +44,9 @@ const EXPECTED = [
   { app: 'anskey', name: 'Answer Keys', href: APP_ORIGIN + '/anskey/', repo: 'anskey', address: SITE + '/anskey', section: 'self' },
   { app: 'notebook', name: 'Mistake Notebook', href: 'https://' + SITE + '/notebook/', repo: null, address: SITE + '/notebook', section: 'self' },
   { app: 'mindmap', name: 'Mind Map', href: 'https://' + SITE + '/mindmap/', repo: null, address: SITE + '/mindmap', section: 'self' },
-  { app: 'rewards', name: 'Rewards', href: APP_ORIGIN + '/rewards/', repo: 'rewards', address: SITE + '/rewards', section: 'self' }
+  { app: 'rewards', name: 'Rewards', href: APP_ORIGIN + '/rewards/', repo: 'rewards', address: SITE + '/rewards', section: 'self' },
+  // Pagewise (17 Dec 2026, Zhi Kai): scan a worksheet and ask for help; published on the website itself from pagewise/.
+  { app: 'pagewise', name: 'Pagewise', href: 'https://' + SITE + '/pagewise/', repo: null, address: SITE + '/pagewise', section: 'self' }
 ];
 
 // Apps not open to students yet: their tile has no href (nothing to follow, with or without script),

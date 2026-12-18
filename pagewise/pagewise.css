@@ -1,0 +1,68 @@
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; color:var(--ink); background:var(--bg-secondary); line-height:1.5 }
+.wrap { width:min(1200px,94%); margin:auto }
+.row { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
+header .wrap { justify-content:space-between; padding:10px 0 }
+h1,h2,p { margin:0 }
+h1 { font-size:1.4rem }
+h2 { font-size:1.24rem }
+a { color:var(--green); font-weight:650; text-underline-offset:4px }
+main { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,34%); align-items:start; gap:20px; padding:22px 0 48px }
+section,dialog { border-radius:18px; background:white; border:1px solid var(--line); box-shadow:var(--shadow-sm); min-width:0 }
+button,textarea { color:inherit; background:white; font:inherit; border:1px solid var(--line-strong); border-radius:11px; padding:9px 14px }
+button { font-weight:600; font-size:.94rem; cursor:pointer; min-height:44px; box-shadow:var(--shadow-button) }
+button:hover:enabled { background:var(--green-wash); border-color:var(--green) }
+button.primary { background:var(--green); border-color:var(--green); color:white }
+button.primary:hover:enabled { background:#104439 }
+button:disabled { cursor:default; background:#eff2f5; border-color:var(--line); color:#566373; box-shadow:none }
+.toolbar { padding:16px }
+#stage { position:relative; display:grid; place-items:center; background:radial-gradient(#d5dde3 .9px,transparent 1px) 0 0/18px 18px,#edf1f4; padding:24px; min-height:360px }
+#intro { text-align:center; max-width:330px; padding:52px 0 }
+#intro p { margin-top:10px; color:var(--ink-soft) }
+#frame { position:relative; width:100%; box-shadow:var(--shadow-big) }
+canvas,svg { display:block; width:100%; height:100% }
+#controls,#controls svg { position:absolute; inset:0 }
+#mask { fill:#031a2699; stroke:#15f4c2; stroke-width:2.5; vector-effect:non-scaling-stroke }
+.handle { position:absolute; width:44px; height:44px; transform:translate(-50%,-50%); padding:0; border:0; touch-action:none; cursor:move; border-radius:50% }
+.handle,.handle:hover:enabled { background:transparent; box-shadow:none }
+.handle::after { content:''; display:block; margin:auto; width:17px; height:17px; background:white; border:4px solid #00634d; border-radius:50%; box-shadow:0 0 0 2px white,0 2px 6px #15263b99 }
+#tips { margin-bottom:12px }
+#status { margin:0 16px 16px; color:var(--ink-soft) }
+#stage:has(#intro:not([hidden])) + [hidden] ~ #status { margin-top:16px }
+.panel { padding:22px }
+.panel p, #tips, #status { font-size:.9rem }
+.panel p:not(:empty) { margin-top:10px }
+.note { color:var(--ink-soft) }
+#access,#payload { padding:10px 12px; background:var(--green-wash); border-radius:10px; color:#174b44 }
+label { display:block; font-weight:650; margin:18px 0 7px }
+small { font-weight:400; color:var(--ink-soft) }
+textarea { width:100%; resize:vertical; display:block; margin-bottom:9px }
+#answer,#reopen,#stop { width:100%; margin-top:12px }
+#answer { font-size:1.05rem }
+.error { color:#942d27 !important; font-weight:550 }
+dialog { width:min(94vw,780px); max-width:96vw; max-height:94dvh; padding:22px; color:var(--ink) }
+dialog::backdrop { background:#14273499 }
+body:has(dialog[open]) { overflow:hidden }
+video { display:block; width:100%; max-height:60dvh; margin:14px 0; background:#101c25; border-radius:12px }
+#result[open] { display:flex; flex-direction:column; width:96vw; height:94dvh }
+#answerTitle { margin-right:auto }
+#solution { overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.25; margin:18px 0 6px; flex:1; padding:6px }
+@media(max-width:800px) {
+  main { grid-template-columns:100%; gap:14px; padding-top:14px }
+  #stage { min-height:210px }
+  #intro { padding:10px 0 }
+  #intro img { width:62px; height:62px }
+  .panel,dialog { padding:16px }
+  .toolbar { padding:12px }
+  .row { gap:7px }
+  button { padding:8px 10px }
+  .toolbar button { flex:1 1 auto }
+  body .polymath-logo { width:52px; height:42px }
+  h1 { font-size:1.15rem }
+}
+.handle[aria-pressed="true"]::after { background:#ffd363; box-shadow:0 0 0 4px white,0 0 0 6px #15263b }
+@media(forced-colors:active) {
+  .handle::after { border-color:ButtonText }
+  .handle[aria-pressed="true"] { outline:3px solid Highlight }
+}
