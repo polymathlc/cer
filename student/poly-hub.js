@@ -44,8 +44,8 @@
       const node = document.createElement(css ? 'link' : 'script');
       node.onload = resolve;
       node.onerror = () => { modules.delete(file); node.remove(); reject(new Error('Could not load the game.')); };
-      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=1'; }
-      else node.src = file + '?v=1';
+      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=2'; }
+      else node.src = file + '?v=2';
       document.head.appendChild(node);
     });
     modules.set(file, job);
@@ -63,7 +63,7 @@
         const token = document.createElement('span');
         token.className = 'pf-token';
         token.setAttribute('aria-hidden', 'true');
-        token.innerHTML = PolyArt.icon((i * 5 + 3) % 24);
+        token.innerHTML = PolyArt.icon((i * 5 + 3) % wallet.ids.length);
         tile.appendChild(token);
       });
       decorated = true;
@@ -72,7 +72,8 @@
       const i = wallet.equipped;
       cargo.innerHTML = [i === 22 ? 4 : 22, i, i === 23 ? 8 : 23].map(index => '<span>' + PolyArt.icon(index) + '</span>').join('');
     }
-    const text = 'Earn ' + wallet.reward + ' Beli per correct answer. Use the same account here and in your live lesson.';
+    const text = wallet.hunt ? 'Daily hunt · ' + wallet.hunt.kills + '/5 defeated. Answer CER Science questions to power your attacks.' :
+      'Earn ' + wallet.reward + ' Beli per correct live lesson answer.';
     if (status.textContent !== text) status.textContent = text;
     balance.textContent = wallet.balance.toLocaleString() + ' Beli';
     balance.hidden = launch.hidden = false;

@@ -73,7 +73,7 @@ body.pf-sailing {
   box-shadow: 0 3px 0 #b74d23, 0 5px 0 #471f1a, inset 0 2px 0 #fff8;
 }
 .pf-token { position: absolute; top: 12px; right: 14px; width: clamp(34px,23%,52px); transform: rotate(12deg); pointer-events: none; }
-.pf-token svg, #pfCargo svg { width: 100%; height: auto; filter: drop-shadow(0 4px 2px #09224940); }
+.pf-token .pf-cube, #pfCargo .pf-cube { width: 100%; height: auto; filter: drop-shadow(0 4px 2px #09224940); }
 .pf-token, .app-tile.is-locked .pf-token, .app-tile:hover .pf-token, .app-tile:has(.tile-badge:not([hidden])) .pf-token { display: none; }
 .pf-sailing.pf-ready .app-tile .pf-token { display: block; }
 .pf-sailing.pf-ready .app-tile:is(.is-locked,.is-subject-locked,:hover,:has(.tile-badge:not([hidden]))) .pf-token { display: none; }
