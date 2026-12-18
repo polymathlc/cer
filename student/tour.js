@@ -1215,9 +1215,9 @@
     if (!document.querySelector('nav[data-apps-view]') || document.getElementById('pfTheme')) return;
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = 'poly-hub.css?v=2';
+    css.href = 'poly-hub.css?v=3';
     const script = document.createElement('script');
-    script.src = 'poly-hub.js?v=2';
+    script.src = 'poly-hub.js?v=3';
     document.head.append(css,script);
   };
   if (document.readyState === 'loading' || document.readyState === 'interactive') {

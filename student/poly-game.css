@@ -67,7 +67,9 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
 .pf-game .pfg-brief b,.pf-game .pfg-brief strong { color:var(--gold) }
 .pf-game .pfg-tip { font-size:13px; color:var(--fog) }
 .pf-game .pfg-side { background:#031931ab; border:1px solid #346389; padding:16px; border-radius:16px; display:flex; flex-direction:column; gap:12px; align-self:start }
-.pf-game .pfg-current>.pf-cube { width:60px!important; height:60px!important }
+.pf-game .pfg-current .pf-aura { flex:none; width:60px }
+.pf-game .pfg-current .pf-cube { width:60px!important; height:60px!important }
+.pf-game .pfg-current>span:not(.pf-aura) { display:grid; gap:3px; justify-items:start }
 .pf-game .pfg-current strong { font-size:23px }
 .pf-game .pfg-current button,.pf-game .pfg-sailor small { margin-left:auto }
 .pf-game .pfg-mastery { display:flex; justify-content:space-between; font-size:13px; color:var(--mint) }
@@ -120,7 +122,8 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
   .pf-game .pfg-main { padding:10px }
   .pf-game .pfg-stage,.pf-game .pfg-side { gap:8px }
   .pf-game .pfg-side { padding:10px }
-  .pf-game .pfg-current>.pf-cube { width:40px!important; height:40px!important }
+  .pf-game .pfg-current .pf-aura { width:44px }
+  .pf-game .pfg-current .pf-cube { width:44px!important; height:44px!important }
   .pf-game .pfg-current strong { font-size:18px }
   .pf-game .pfg-detail>svg { width:60px!important; height:60px!important }
   .pf-game .pfg-grid { max-height:34dvh; overflow:auto; padding:3px 3px 6px; scroll-snap-type:y proximity }
@@ -234,4 +237,51 @@ dialog.pf-game::backdrop { background:#001427be; backdrop-filter:blur(4px) }
   .pf-game .pfg-table td { padding:5px 7px }
   .pf-game .pfg-fig img { max-height:38vh; max-height:38dvh }
   .pf-game .pfg-ohead { padding:0 10px; font-size:12px }
+/* Rarity colours: Common grey, Rare blue, Epic violet, Legendary gold, Mythical pink with a rainbow ring.
+   The glow around each fruit comes from PolyArt.badge(); these rules colour the cards, pills and reveal. */
+.pf-game [data-rarity=common] { --pf-r:#c9d6e3 }
+.pf-game [data-rarity=rare] { --pf-r:#45b8ff }
+.pf-game [data-rarity=epic] { --pf-r:#b57bff }
+.pf-game [data-rarity=legendary] { --pf-r:#ffc23a }
+.pf-game [data-rarity=mythical] { --pf-r:#ff3d77 }
+.pf-game .pfg-rarity[data-rarity] { display:inline-flex; align-items:center; gap:4px; padding:2px 9px 2px 7px; border-radius:99px; white-space:nowrap;
+  font-size:12px; font-weight:850; line-height:1.4; color:#06182d; background:var(--pf-r); box-shadow:0 0 10px color-mix(in srgb,var(--pf-r) 55%,transparent) }
+.pf-game .pfg-rarity i { font-style:normal; font-size:10px; letter-spacing:-1px }
+.pf-game .pfg-rarity[data-rarity=mythical] { color:#fff; background:linear-gradient(100deg,#ff3d77,#a64dff 55%,#45b8ff); text-shadow:0 1px 0 #6b0030 }
+.pf-game .pfg-legend { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 9px }
+.pf-game .pfg-legend .pfg-rarity { font-size:11px }
+.pf-game button.pfg-card[data-rarity] { position:relative; overflow:hidden; border-color:color-mix(in srgb,var(--pf-r) 70%,#0c2845);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pf-r) 30%,transparent),0 3px 0 #03132c }
+.pf-game button.pfg-card[data-rarity=legendary] { border-width:2px; background:radial-gradient(ellipse at 50% 37%,#ffc23a55,transparent 66%),#1d2a3c }
+.pf-game button.pfg-card[data-rarity=mythical] { border:2px solid transparent;
+  background:radial-gradient(ellipse at 50% 37%,#ff3d7766,transparent 66%) padding-box,linear-gradient(#24143e,#24143e) padding-box,
+    conic-gradient(from var(--pf-turn,0deg),#ff3d77,#ffb13d,#fff27a,#3dffd0,#45b8ff,#a64dff,#ff3d77) border-box }
+.pf-game button.pfg-card[data-rarity][aria-pressed=true] { box-shadow:0 0 0 2px #fff,0 0 16px var(--pf-r) }
+.pf-game .pfg-card .pf-aura { display:grid; width:100%; max-width:70px; margin:0 auto }
+.pf-game .pfg-stars { display:block; font-style:normal; font-size:10px; line-height:1; letter-spacing:-1px; color:var(--pf-r); text-shadow:0 0 6px var(--pf-r) }
+.pf-game .pfg-new { position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; margin:4px 0;
+  border:2px solid var(--pf-r); border-radius:14px; color:#fff9e5; background:radial-gradient(ellipse at 18% 50%,color-mix(in srgb,var(--pf-r) 40%,transparent),transparent 70%),#081a33 }
+.pf-game .pfg-new .pf-aura { flex:none; width:64px; z-index:1 }
+.pf-game .pfg-new .pf-cube { width:64px; height:64px }
+.pf-game .pfg-new>span:last-child { display:grid; gap:3px; justify-items:start; z-index:1 }
+.pf-game .pfg-new small { color:var(--pf-r); text-transform:uppercase; letter-spacing:.6px; font-weight:850 }
+.pf-game .pfg-new b { font-size:20px; color:#fff9e5 }
+.pf-game .pfg-burst { position:absolute; left:44px; top:50%; width:220px; height:220px; margin:-110px 0 0 -110px; border-radius:50%; pointer-events:none; opacity:.45;
+  background:repeating-conic-gradient(var(--pf-r) 0 6deg,transparent 6deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 10%,transparent 68%); mask:radial-gradient(circle,#000 10%,transparent 68%) }
+.pf-game .pfg-new[data-rarity=mythical] { border-color:#ff3d77; box-shadow:0 0 18px #ff3d7788,inset 0 0 0 1px #fff3 }
+.pf-game .pfg-new[data-rarity=mythical] .pfg-burst { background:repeating-conic-gradient(#ff3d77 0 6deg,transparent 6deg 12deg,#45b8ff 12deg 18deg,transparent 18deg 24deg) }
+@media (prefers-reduced-motion:no-preference) {
+  .pf-game .pfg-new { animation:pfg-new-in .6s cubic-bezier(.34,1.56,.64,1) both }
+  .pf-game .pfg-new .pf-aura { animation:pfg-new-pop .8s cubic-bezier(.34,1.56,.64,1) both }
+  .pf-game .pfg-burst { animation:pf-aura-spin 6s linear infinite }
+  @keyframes pfg-new-in { from { transform:scale(.9); opacity:0 } to { transform:none; opacity:1 } }
+  @keyframes pfg-new-pop { from { transform:scale(.2) rotate(-60deg) } 60% { transform:scale(1.2) rotate(8deg) } to { transform:none } }
+  @keyframes pf-aura-spin { to { transform:rotate(1turn) } }
+}
+@media (max-width:785px) {
+  .pf-game .pfg-legend { gap:4px; margin-bottom:6px }
+  .pf-game .pfg-legend .pfg-rarity { font-size:10px; padding:1px 7px 1px 5px }
+  .pf-game .pfg-new .pf-aura,.pf-game .pfg-new .pf-cube { width:48px; height:48px }
+  .pf-game .pfg-new b { font-size:17px }
 }
