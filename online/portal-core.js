@@ -1196,7 +1196,13 @@
         page: Number(a.page) || 1,
         // ⏳ portal v1.31.0: a live class of 30 min to 1 h waits for ✓ Approve.
         held: !!(live && a.liveClassHold),
-        job: live ? liveClassJob(a) : ''
+        job: live ? liveClassJob(a) : '',
+        // ✂️ v1.34.0: what the video editor needs. A recording that replays
+        // the writing (or captions) in time with its sound must keep its
+        // length, so it is `timed`.
+        url: typeof a.url === 'string' ? a.url : '',
+        live: live,
+        timed: !live && !!(rec.manifestUrl || rec.captionsUrl)
       };
     }).filter(function (r) { return r.id; }).sort(function (p, q) { return q.at - p.at; });
   }
@@ -1231,6 +1237,52 @@
       if (!r) return;
       if (!r.held || isApproved(r.job, approved)) { out.push(r); return; }
       if (admin) out.push(Object.assign({}, r, { waiting: true, title: ('⏳ Waiting for approval · ' + r.title).slice(0, 110) }));
+    });
+    return out;
+  }
+  /* ---- ✂️ Edited recordings (portal v1.34.0) ----
+     Zhi Kai: "add a built-in editor under Video Recording so I can edit
+     recordings … Once I click Save, automatically update the edited
+     recording for all students." Save (Ans Key's ansKeyLessonEdit) writes the
+     edited video over the lesson file itself, so every link plays it, and
+     `recordingEdits.<recording id> = {at, durationMs, originalMs, key, cuts,
+     mutes, blanks}` on the worksheet (a field of its own: an Ans Key save of
+     the annotations never undoes it). The lists show the edited length, and
+     the admin a ✂ Edited tag. */
+  var EDIT_KEY_RE = /^lesson-[A-Za-z0-9_-]{3,140}$/;
+  function recordingEdit(edits, id) {
+    var e = edits && typeof edits === 'object' && !Array.isArray(edits) && Object.prototype.hasOwnProperty.call(edits, id) ? edits[id] : null;
+    if (!e || typeof e !== 'object') return null;
+    var ms = Math.round(Number(e.durationMs) || 0);
+    if (!(ms > 0) || ms > 12 * 60 * 60 * 1000) return null;
+    return {
+      at: Math.max(0, Number(e.at) || 0), durationMs: ms, originalMs: Math.max(0, Math.round(Number(e.originalMs) || 0)),
+      key: EDIT_KEY_RE.test(String(e.key || '')) ? String(e.key) : '',
+      cuts: Math.max(0, Math.floor(Number(e.cuts) || 0)), mutes: Math.max(0, Math.floor(Number(e.mutes) || 0)), blanks: Math.max(0, Math.floor(Number(e.blanks) || 0))
+    };
+  }
+  function withEdits(list, edits) {
+    return (Array.isArray(list) ? list : []).map(function (r) {
+      var e = r && recordingEdit(edits, r.id);
+      if (!e) return r;
+      return Object.assign({}, r, { duration: Math.round(e.durationMs / 1000), edited: e });
+    });
+  }
+  /* The admin's 🎥 Video recordings list for one class: every worksheet with
+     a recording, in teaching order, each recording once per worksheet:
+     [{ id, seq, name, recordings: [rec + { editable }] }]. */
+  var EDITABLE_RE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/mathgen--app\.firebasestorage\.app\/o\/pdf-annotator%2Flesson-[A-Za-z0-9_-]{3,140}\.(?:webm|mp4|m4a|ogg)\?/;
+  function isEditableUrl(url) { return EDITABLE_RE.test(String(url || '')) && !/\.part-\d+/.test(String(url)); }
+  function editorRows(course, docs, recordings) {
+    var out = [];
+    courseIds(course).forEach(function (id, i) {
+      var recs = (recordings && recordings[id]) || [];
+      if (!recs.length) return;
+      var d = docs && docs[id];
+      out.push({
+        id: id, seq: i, name: String((d && d.name) || 'Worksheet ' + (i + 1)),
+        recordings: recs.map(function (r) { return Object.assign({}, r, { editable: isEditableUrl(r.url) }); })
+      });
     });
     return out;
   }
@@ -2388,7 +2440,7 @@
     STUDENT_TABS: STUDENT_TABS, studentTab: studentTab, worksheetRows: worksheetRows, printPicks: printPicks, answerKeyRows: answerKeyRows, videoRows: videoRows,
     videoWeek: videoWeek, videoWeekView: videoWeekView,
     aiJumpsOf: aiJumpsOf, videoJumps: videoJumps, summaryOf: summaryOf, summaryRows: summaryRows,
-    lessonRecordings: lessonRecordings, liveClassJob: liveClassJob, approvedMap: approvedMap, isApproved: isApproved, releasedRecordings: releasedRecordings, approvalRow: approvalRow, waitingApprovals: waitingApprovals, approvalPatch: approvalPatch, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
+    lessonRecordings: lessonRecordings, recordingEdit: recordingEdit, withEdits: withEdits, editorRows: editorRows, isEditableUrl: isEditableUrl, liveClassJob: liveClassJob, approvedMap: approvedMap, isApproved: isApproved, releasedRecordings: releasedRecordings, approvalRow: approvalRow, waitingApprovals: waitingApprovals, approvalPatch: approvalPatch, isLiveClassVideo: isLiveClassVideo, isRecordedLesson: isRecordedLesson, formatDuration: formatDuration, anskeyLink: anskeyLink, timelineItems: timelineItems,
     SENDER_EMAIL: SENDER_EMAIL, SENDER_NAME: SENDER_NAME, portalMail: portalMail,
     inviteLink: inviteLink, inviteEmail: inviteEmail, mailtoLink: mailtoLink, inviteStatusLabel: inviteStatusLabel,
     timeAgo: timeAgo, chunk: chunk, safeFileName: safeFileName,

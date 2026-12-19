@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.33.0';  // 🧩 A live class whose recording split (bad connection) is one video: Ans Key v1.265.0 joins the parts, and Recordings waiting for approval says "2 parts joined into one video". v1.32.0: 🖨 Every class has Print current worksheet, Print next worksheet and Print current worksheet with answers so far buttons under its day band, on every student tab. v1.31.0: ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.34.0';  // ✂️ 🎥 Video recordings (admin tab, and a section in each class): every lesson recording with ✂️ Edit video, a built-in editor (cut, keep only, trim, split, mute, hide the picture, volume, fades, preview, undo) whose Save puts the edited video in place of the recording for every student (Ans Key's ansKeyLessonEdit), with Restore original. v1.33.0: 🧩 A live class whose recording split (bad connection) is one video: Ans Key v1.265.0 joins the parts, and Recordings waiting for approval says "2 parts joined into one video". v1.32.0: 🖨 Every class has Print current worksheet, Print next worksheet and Print current worksheet with answers so far buttons under its day band, on every student tab. v1.31.0: ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -23,6 +23,7 @@
   var MEMBERS = 'onlineMembers';
   var SETTINGS = 'onlineSettings';
   var APPROVALS = 'liveClassApprovals';   // ⏳ v1.31.0: Ans Key's live class videos of 30 min to 1 h
+  var EDITS = 'onlineVideoEdits';         // ✂️ v1.34.0: one per edited lesson file, written by ansKeyLessonEdit
   var PROFILES = 'studentProfiles';
   var MAIL = 'mail';
   var MAX_PDF_BYTES = 60 * 1024 * 1024;
@@ -71,6 +72,8 @@
     subjectFilter: storedSubjectFilter(),   // 🔍 v1.20.0: '' (all) | 'math' | 'science', kept on this device
     uploads: [],               // [{ name, pct, state }]
     approvals: [],             // ⏳ v1.31.0: live class videos waiting for ✓ Approve (admin)
+    videoEdits: {},            // ✂️ v1.34.0: edit key → onlineVideoEdits data of saves still running (admin)
+    videoTabClass: '',         // ✂️ v1.34.0: the class the 🎥 Video recordings tab shows ('' = all)
     teacherUid: null
   };
   var unsubscribers = [];
@@ -219,18 +222,22 @@
   var rawRecordings = {};
   function showRecordings(id) {
     var d = state.docs[id];
-    state.recordings[id] = Core.releasedRecordings(rawRecordings[id] || [], Core.approvedMap(d), !!state.isAdmin);
+    state.recordings[id] = shownRecordings(rawRecordings[id] || [], d);
+  }
+  // ✂️ v1.34.0: an edited recording shows its edited length.
+  function shownRecordings(list, d) {
+    return Core.withEdits(Core.releasedRecordings(list, Core.approvedMap(d), !!state.isAdmin), d && d.recordingEdits);
   }
   function readRecordings(id, d) {
     if (!d) return;
     if (!d.annotationsPath) {
       rawRecordings[id] = Core.lessonRecordings(d.annotations || '[]');
-      state.recordings[id] = Core.releasedRecordings(rawRecordings[id], Core.approvedMap(d), !!state.isAdmin);
+      state.recordings[id] = shownRecordings(rawRecordings[id], d);
       annotationStamps[id] = 'inline';
       return;
     }
     var stamp = d.annotationsPath + '#' + (d.annotationsStamp || Core.editedMillis(d));
-    if (rawRecordings[id]) state.recordings[id] = Core.releasedRecordings(rawRecordings[id], Core.approvedMap(d), !!state.isAdmin);
+    if (rawRecordings[id]) state.recordings[id] = shownRecordings(rawRecordings[id], d);
     if (annotationStamps[id] === stamp) return;
     annotationStamps[id] = stamp;
     storage.ref(d.annotationsPath).getDownloadURL().then(function (url) {
@@ -547,6 +554,17 @@
       state.approvals = Core.waitingApprovals(rows);
       queueRender();
     }, function (err) { console.warn('Recordings waiting for approval could not be loaded', err); }));
+    // ✂️ v1.34.0: video edits still being saved, for the Saving… tag.
+    unsubscribers.push(db.collection(EDITS).where('state', '==', 'working').onSnapshot(function (snap) {
+      var map = {};
+      snap.forEach(function (doc) { map[doc.id] = doc.data(); });
+      var had = Object.keys(state.videoEdits).length, has = Object.keys(map).length;
+      var finished = Object.keys(state.videoEdits).filter(function (k) { return !map[k]; });
+      state.videoEdits = map;
+      // A save that finished changes the worksheets' recordingEdits: read them again.
+      if (finished.length) refreshEditedDocs(finished);
+      if (had || has) queueRender();
+    }, function (err) { console.warn('Video edits could not be followed', err); }));
     unsubscribers.push(db.collection(INVITES).onSnapshot(function (snap) {
       var list = [];
       snap.forEach(function (doc) { list.push(Object.assign({ id: doc.id }, doc.data())); });
@@ -1846,7 +1864,7 @@
   function adminHtml() {
     if (state.courseId && state.courses[state.courseId]) return courseDetailHtml(state.courses[state.courseId]);
     var pending = state.invites.filter(function (i) { return i.status !== 'joined' && i.status !== 'revoked'; }).length;
-    var tabs = [['overview', 'Overview', ''], ['classes', 'Classes', courseList().length], ['people', 'Students & parents', state.members.length + (pending ? ' · ' + pending + ' invited' : '')]];
+    var tabs = [['overview', 'Overview', ''], ['classes', 'Classes', courseList().length], ['videos', '🎥 Video recordings', ''], ['people', 'Students & parents', state.members.length + (pending ? ' · ' + pending + ' invited' : '')]];
     var html = '<div class="reveal"><section class="welcome"><div><div class="eyebrow">Admin</div>' +
       '<h1 class="page-title" style="margin-top:8px">Polymath Online</h1>' +
       '<p class="page-subtitle">Upload each class\'s worksheets once. The Ans Key app releases them as you teach.</p></div>' +
@@ -1857,6 +1875,7 @@
       }).join('') + '</nav></div>';
     html += approvalsHtml();
     if (state.adminTab === 'classes') html += classesTabHtml();
+    else if (state.adminTab === 'videos') html += videoRecordingsTabHtml();
     else if (state.adminTab === 'people') html += peopleTabHtml();
     else html += overviewHtml();
     return html;
@@ -1882,6 +1901,149 @@
         '</div></div>';
     }).join('');
     return html + '</div></div>';
+  }
+  /* ================= ✂️ 🎥 Video recordings and the editor (v1.34.0) =================
+     Zhi Kai: "In the Polymath Online interface … add a built-in editor under
+     Video Recording so I can edit recordings. Give the editor useful
+     video-editing functions. Once I click Save, automatically update the
+     edited recording for all students." The admin tab and each class's
+     section list every lesson recording with ✂️ Edit video; the editor is
+     video-editor.js (rules in video-edit-core.js), and Save is Ans Key's
+     ansKeyLessonEdit, which puts the edited video in place of the lesson file
+     so every link students have plays it. */
+  var editorAsked = {};
+  function loadEditorRecordings(ids) {
+    var want = (ids || []).filter(function (id) { return id && !editorAsked[id]; });
+    if (!want.length) return;
+    want.forEach(function (id) { editorAsked[id] = true; });
+    ensureDocs(want).then(function () {
+      want.forEach(function (id) { if (state.docs[id] && !state.docs[id].missing) readRecordings(id, state.docs[id]); });
+      queueRender();
+    });
+  }
+  // After a save: the worksheets' `recordingEdits` changed; read them again.
+  function refreshEditedDocs(keys) {
+    var ids = Object.keys(state.docs).filter(function (id) {
+      return (rawRecordings[id] || []).some(function (r) {
+        var f = window.PolymathVideoEditCore && window.PolymathVideoEditCore.lessonFile(r.url);
+        return f && keys.indexOf(f.key) >= 0;
+      });
+    });
+    return Promise.all(ids.map(function (id) {
+      return db.collection(WORKSHEETS).doc(id).get().then(function (snap) {
+        if (!snap.exists) return;
+        state.docs[id] = snap.data();
+        showRecordings(id);
+      }).catch(function () {});
+    })).then(function () { queueRender(); });
+  }
+  function videoTabCourses() {
+    var list = courseList().filter(function (c) { return !c.archived; });
+    if (state.videoTabClass && state.courses[state.videoTabClass]) list = list.filter(function (c) { return c.id === state.videoTabClass; });
+    return list;
+  }
+  // Every worksheet (and recording id) that holds the same lesson file:
+  // a live class video can be on more than one worksheet.
+  function sameFileEverywhere(url) {
+    var E = window.PolymathVideoEditCore, docIds = [], recIds = [];
+    Object.keys(rawRecordings).forEach(function (id) {
+      (rawRecordings[id] || []).forEach(function (r) {
+        if (E && E.sameFile(r.url, url)) {
+          if (docIds.indexOf(id) < 0) docIds.push(id);
+          if (recIds.indexOf(r.id) < 0) recIds.push(r.id);
+        }
+      });
+    });
+    return { docIds: docIds.slice(0, 12), recIds: recIds.slice(0, 24) };
+  }
+  function editKeyOf(url) {
+    var f = window.PolymathVideoEditCore && window.PolymathVideoEditCore.lessonFile(url);
+    return f ? f.key : '';
+  }
+  function recordingRowHtml(row, r, course) {
+    var when = r.at ? Core.formatDay(r.at) + ' · ' + Core.formatClock(r.at) : '';
+    var key = editKeyOf(r.url), saving = key && state.videoEdits[key];
+    var others = r.url ? sameFileEverywhere(r.url).docIds.length - 1 : 0;
+    var bits = [when, r.duration ? Core.formatDuration(r.duration) : ''].filter(Boolean).join(' · ');
+    var tags = '';
+    if (saving) tags += '<span class="chip chip-current" data-tooltip="The edited video is being made in the cloud">✂ Saving… ' + Math.max(0, Math.min(99, Math.round(Number(saving.pct) || 0))) + '%</span>';
+    else if (r.edited) tags += '<span class="chip chip-ok" data-tooltip="' + h('Students see the edited video. Recorded ' + Core.formatDuration(Math.round(r.edited.originalMs / 1000)) + '; edited ' + (r.edited.at ? Core.formatDay(r.edited.at) : '')) + '">✂ Edited</span>';
+    if (r.waiting) tags += '<span class="chip" data-tooltip="Students see it once you approve it">⏳ Waiting for approval</span>';
+    if (r.timed) tags += '<span class="chip" data-tooltip="Replays your writing in time with the sound: its length is kept">✍ Writing replay</span>';
+    if (others > 0) tags += '<span class="chip chip-outline" data-tooltip="The same video is on ' + others + ' other worksheet' + (others === 1 ? '' : 's') + '; an edit changes it there too">+' + others + ' worksheet' + (others === 1 ? '' : 's') + '</span>';
+    var title = String(r.title || 'Lesson recording').replace(/^⏳ Waiting for approval · /, '');
+    return '<div class="vr-row">' +
+      '<div class="vr-icon" aria-hidden="true">' + (r.live ? '🎥' : r.video ? '🎬' : '🎙') + '</div>' +
+      '<div class="vr-what"><div class="vr-title">' + h(title) + '</div><div class="small muted">' + h(bits) + '</div>' + (tags ? '<div class="vr-tags">' + tags + '</div>' : '') + '</div>' +
+      '<div class="vr-acts">' +
+        '<a class="btn btn-xs" href="' + h(watchHref(row.id, course, '', '')) + '" target="_blank" rel="noopener" data-tooltip="Play it as students do">▶ Watch</a>' +
+        (r.editable
+          ? '<button class="btn btn-xs btn-primary" type="button" data-action="edit-video" data-id="' + h(row.id) + '" data-rec="' + h(r.id) + '"' + (saving ? ' disabled' : '') + ' data-tooltip="Cut, trim, mute or hide parts, then save it for every student">✂️ Edit video</button>'
+          : '<span class="small muted" data-tooltip="Only lesson videos saved by Ans Key can be edited here">Not editable</span>') +
+      '</div></div>';
+  }
+  function videoRecordingsSectionHtml(course, inDetail) {
+    var rows = Core.editorRows(course, state.docs, state.recordings);
+    var loading = Core.courseIds(course).some(function (id) { return !state.docs[id] || state.docsLoading[id]; });
+    var count = rows.reduce(function (n, r) { return n + r.recordings.length; }, 0);
+    var html = '<div class="section' + (inDetail ? '' : ' reveal') + '" id="videoRecordings-' + h(course.id) + '"><div class="section-head"><div>' +
+      '<h2 class="section-heading">' + (inDetail ? '🎥 Video recordings' : h(Core.courseTitle(course))) + (count ? ' <span class="count-pill">' + count + '</span>' : '') + '</h2>' +
+      (inDetail ? '<div class="section-note">Every lesson recorded on this class\'s worksheets. ✂️ Edit video opens the editor; Save puts the edited video in place for every student, and the original is kept.</div>' : '<div class="section-note">' + levelChip(course.level) + ' ' + subjectChip(course.subject) + ' ' + dayChip(course) + '</div>') +
+      '</div></div>';
+    if (!rows.length) {
+      return html + '<div class="card empty"><p>' + (loading ? 'Reading the recordings…' : 'No lessons recorded on this class\'s worksheets yet.') + '</p></div></div>';
+    }
+    html += '<div class="card vr-list">' + rows.map(function (row) {
+      return '<div class="vr-ws"><div class="vr-ws-head"><span class="ws-num">' + (row.seq + 1) + '</span><b>' + h(row.name) + '</b>' +
+        '<span class="small muted">' + row.recordings.length + (row.recordings.length === 1 ? ' recording' : ' recordings') + '</span></div>' +
+        row.recordings.map(function (r) { return recordingRowHtml(row, r, course); }).join('') + '</div>';
+    }).join('') + '</div></div>';
+    return html;
+  }
+  function videoRecordingsTabHtml() {
+    var all = courseList().filter(function (c) { return !c.archived; });
+    var pick = '<div class="vr-filter" role="group" aria-label="Show the recordings of">' +
+      '<button class="choice" type="button" data-action="video-tab-class" data-value="" aria-pressed="' + !state.videoTabClass + '">All classes</button>' +
+      all.map(function (c) { return '<button class="choice" type="button" data-action="video-tab-class" data-value="' + h(c.id) + '" aria-pressed="' + (state.videoTabClass === c.id) + '">' + h(Core.courseTitle(c)) + '</button>'; }).join('') + '</div>';
+    var html = '<div class="section reveal"><div class="section-head"><div><h2 class="section-heading">🎥 Video recordings</h2>' +
+      '<div class="section-note">Every lesson recording, by class and worksheet. ✂️ Edit video lets you cut out, trim, mute or hide parts, and change the volume. When you press Save, every student sees the edited video wherever they watch it, and Restore original brings the recording back as it was.</div></div></div>' + pick + '</div>';
+    var list = videoTabCourses();
+    if (!list.length) return html + '<div class="card empty"><p>No classes yet.</p></div>';
+    return html + list.map(function (c) { return videoRecordingsSectionHtml(c, false); }).join('');
+  }
+  function openVideoEditor(docId, recId, button) {
+    if (!window.PolymathVideoEditor) { toast('The video editor did not load. Reload the page and try again.', { error: true }); return; }
+    var rec = (rawRecordings[docId] || []).filter(function (r) { return r.id === recId; })[0];
+    if (!rec || !rec.url) { toast('That recording could not be found. Reload the page and try again.', { error: true }); return; }
+    var shown = (state.recordings[docId] || []).filter(function (r) { return r.id === recId; })[0] || rec;
+    var where = sameFileEverywhere(rec.url);
+    if (where.docIds.indexOf(docId) < 0) where.docIds.unshift(docId);
+    if (where.recIds.indexOf(recId) < 0) where.recIds.unshift(recId);
+    var course = state.courseId ? state.courses[state.courseId] : null;
+    var marks = {};
+    // The AI's question marks, for the timeline (read once, best effort).
+    Promise.all(where.recIds.map(function (id) {
+      return db.collection('onlineVideoMarks').doc(id).get().then(function (snap) { if (snap.exists) marks[id] = snap.data(); }).catch(function () {});
+    })).then(function () {
+      var edited = shown.edited;
+      window.PolymathVideoEditor.open({
+        url: rec.url,
+        title: (docName(docId) || 'Worksheet') + ' · ' + String(rec.title || 'Lesson recording').replace(/^⏳ Waiting for approval · /, ''),
+        subtitle: [rec.at ? Core.formatDay(rec.at) + ' · ' + Core.formatClock(rec.at) : '', course ? Core.courseTitle(course) : '', where.docIds.length > 1 ? 'on ' + where.docIds.length + ' worksheets' : ''].filter(Boolean).join(' · '),
+        durationMs: (edited && edited.originalMs) || rec.duration * 1000,
+        timed: !!rec.timed,
+        recIds: where.recIds,
+        docIds: where.docIds,
+        db: db,
+        user: auth.currentUser,
+        canSave: Core.normalizeEmail(state.user && state.user.email) === TEACHER_EMAIL,
+        marks: marks,
+        onSaved: function (r) {
+          toast(r.restored ? '↺ The original recording is back for students.' : '✂ Saved. Students now see the edited video.');
+          refreshEditedDocs([editKeyOf(rec.url)]);
+        }
+      });
+    });
   }
   // Writes `liveClassApproved.<job>` on each worksheet the video is on, then
   // marks the request approved (so it leaves the list everywhere).
@@ -2161,6 +2323,8 @@
       html += '</div>';
     }
     html += '</div>';
+    // ✂️ v1.34.0: this class's lesson recordings, each with ✂️ Edit video.
+    html += videoRecordingsSectionHtml(course, true);
     // 📚 v1.29.0: one set of worksheets for every class of this level and subject.
     html += setSectionHtml(course);
     // 🔗 v1.17.0: answer keys and videos from another class.
@@ -2244,8 +2408,15 @@
     if (total) total.style.width = Core.uploadSummary(state.uploads).pct + '%';
   }
   function afterAdminRender() {
+    // ✂️ v1.34.0: the 🎥 Video recordings tab reads every class's recordings.
+    if (!state.courseId && state.adminTab === 'videos') {
+      var all = [];
+      videoTabCourses().forEach(function (c) { all = all.concat(Core.courseIds(c)); });
+      loadEditorRecordings(all);
+    }
     if (state.courseId && state.courses[state.courseId]) {
       ensureDocs(Core.courseIds(state.courses[state.courseId]));
+      loadEditorRecordings(Core.courseIds(state.courses[state.courseId]));
       // 🔗 v1.17.0: the Shared section counts both classes' videos and keys.
       loadShareRecordings(state.courses[state.courseId], Core.followedCourseId(state.courses[state.courseId]));
       // 📚 v1.29.0: the set section matches this class's worksheets with the other classes'.
@@ -3784,6 +3955,8 @@
       case 'remove-member': setMemberAccess(id, false); break;
       case 'restore-member': setMemberAccess(id, true); break;
       case 'approve-recording': approveRecording(id, el); break;
+      case 'edit-video': openVideoEditor(id, el.dataset.rec, el); break;
+      case 'video-tab-class': state.videoTabClass = el.dataset.value || ''; render(); break;
       case 'preview-start': state.preview = { level: 'P5', subjects: ['math', 'science'], name: 'Student', role: 'student' }; render(); break;
       case 'preview-course': {
         var c = state.courses[state.courseId];
