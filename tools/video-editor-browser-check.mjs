@@ -58,7 +58,15 @@ async function open({ user, docs, width = 1360, height = 900 }) {
   await page.route(/gstatic\.com\/firebasejs\/.*\/firebase-(auth|firestore|storage)-compat\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await page.route(/cdnjs\.cloudflare\.com\/.*pdf\.min\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.pdfjsLib={GlobalWorkerOptions:{},getDocument:function(){return{promise:Promise.resolve({numPages:3,destroy:function(){}})}}};' }));
   // The lesson file (and its kept original) in "Storage".
-  await page.route(/firebasestorage\.googleapis\.com\/.*lesson-.*\.webm/, (r) => r.fulfill({ status: 200, contentType: 'video/webm', headers: { 'Access-Control-Allow-Origin': '*', 'Accept-Ranges': 'none' }, body: video }));
+  // Byte ranges, as Cloud Storage serves them: a browser seeks a video by asking for one.
+  await page.route(/firebasestorage\.googleapis\.com\/.*lesson-.*\.webm/, (r) => {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges', 'Accept-Ranges': 'bytes' };
+    const m = /bytes=(\d*)-(\d*)/.exec(r.request().headers().range || '');
+    if (!m) return r.fulfill({ status: 200, contentType: 'video/webm', headers: cors, body: video });
+    const start = m[1] === '' ? Math.max(0, video.length - Number(m[2])) : Number(m[1]);
+    const end = m[1] !== '' && m[2] !== '' ? Math.min(video.length - 1, Number(m[2])) : video.length - 1;
+    return r.fulfill({ status: 206, contentType: 'video/webm', headers: Object.assign({ 'Content-Range': 'bytes ' + start + '-' + end + '/' + video.length }, cors), body: video.subarray(start, end + 1) });
+  });
   // Ans Key's ansKeyLessonEdit.
   await page.route(ENDPOINT, async (r) => {
     const req = r.request();
