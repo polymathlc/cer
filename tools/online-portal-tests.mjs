@@ -1757,7 +1757,9 @@ test('⏳ the glue: admins get the list on every tab, ✓ Approve marks each wor
   assert.match(portal, /db\.collection\(WORKSHEETS\)\.doc\(id\)\.set\(patch, \{ merge: true \}\)/);
   assert.match(portal, /state: 'approved', approvedAt: at, approvedBy: by/);
   // An approval changes no annotation, so what is shown is worked out on every update.
-  assert.match(portal, /if \(rawRecordings\[id\]\) state\.recordings\[id\] = Core\.releasedRecordings\(/);
+  // ✂️ v1.34.0: through shownRecordings, which also shows an edited recording's length.
+  assert.match(portal, /if \(rawRecordings\[id\]\) state\.recordings\[id\] = shownRecordings\(rawRecordings\[id\], d\);/);
+  assert.match(portal, /function shownRecordings\(list, d\) \{\n\s+return Core\.withEdits\(Core\.releasedRecordings\(list, Core\.approvedMap\(d\), !!state\.isAdmin\), d && d\.recordingEdits\);/);
   assert.match(watch, /var approved = admin \? null :/);
   assert.match(watch, /W\.lessonsOf\(annotations, openFor \? W\.archivedDaysIn\(openFor, query\.ws\) : \[\], isOpen, approved\)/);
 });

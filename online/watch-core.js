@@ -180,6 +180,17 @@
     var job = a.liveClassVideo.slice(3);
     return !approved[job];
   }
+  /* ✂️ portal v1.34.0: a recording edited in Polymath Online's video editor
+     plays the edited file (it replaced the lesson file, same link); its
+     length is the edited one, from the worksheet's `recordingEdits`. */
+  function applyEdits(lessons, edits) {
+    (lessons || []).forEach(function (l) {
+      var e = edits && typeof edits === 'object' && Object.prototype.hasOwnProperty.call(edits, l.id) ? edits[l.id] : null;
+      var ms = e && typeof e === 'object' ? Math.round(num(e.durationMs, 0)) : 0;
+      if (ms > 0 && ms <= MS_MAX) { l.durationMs = ms; l.edited = true; }
+    });
+    return lessons;
+  }
   function lessonsOf(annotations, skipDays, isOpen, approved) {
     var list = [], seen = {};
     var skip = Array.isArray(skipDays) ? skipDays : [];
@@ -741,7 +752,7 @@
   var api = {
     VERSION: VERSION, SPEEDS: SPEEDS, PAGE_DWELL_MS: PAGE_DWELL_MS,
     formatTime: formatTime, formatDay: formatDay, formatClock: formatClock, dayKey: dayKey,
-    storageUrlOk: storageUrlOk, parseAnnotations: parseAnnotations, lessonFrom: lessonFrom, isLiveClassVideo: isLiveClassVideo, heldBack: heldBack, lessonsOf: lessonsOf,
+    storageUrlOk: storageUrlOk, parseAnnotations: parseAnnotations, lessonFrom: lessonFrom, isLiveClassVideo: isLiveClassVideo, heldBack: heldBack, lessonsOf: lessonsOf, applyEdits: applyEdits,
     lessonName: lessonName, totalSeconds: totalSeconds, startIndex: startIndex, nextIndex: nextIndex, prevIndex: prevIndex,
     questionNumber: questionNumber, questionMarks: questionMarks, pageMarks: pageMarks, marksOf: marksOf, emptyMarks: emptyMarks,
     aiMarksOf: aiMarksOf, aiStatusText: aiStatusText, topicAt: topicAt, aiLabel: aiLabel,

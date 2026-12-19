@@ -1340,6 +1340,22 @@
 </style>
 <link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.0.0">
 <link rel="stylesheet" href="../assets/branding/learning.css?v=1.0.1">
+<link rel="stylesheet" href="video-editor.css?v=1.0.0">
+<style>
+  /* ✂️ 🎥 Video recordings (v1.34.0): the admin's list of lesson recordings, each with ✂️ Edit video. */
+  .vr-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-sm); }
+  .vr-list { padding: 6px 0; }
+  .vr-ws + .vr-ws { border-top: 1px solid var(--border-subtle); }
+  .vr-ws-head { display: flex; align-items: center; gap: 10px; padding: 12px var(--space-md) 6px; }
+  .vr-ws-head .ws-num { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--bg-tertiary); font-size: 0.78rem; font-weight: 700; }
+  .vr-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 8px var(--space-md) 10px 52px; }
+  .vr-row:hover { background: var(--bg-secondary); }
+  .vr-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-bg); }
+  .vr-title { font-weight: 700; }
+  .vr-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .vr-acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 720px) { .vr-row { grid-template-columns: 34px 1fr; padding-left: var(--space-md); } .vr-acts { grid-column: 1 / -1; justify-content: flex-start; } }
+</style>
 </head>
 <body class="pl-online-page">
 <header class="polymath-header">
@@ -1386,8 +1402,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="lesson-clock.js?v=1.29.0"></script>
-<script src="portal-core.js?v=1.31.0"></script>
-<script src="portal.js?v=1.31.0"></script>
+<script src="portal-core.js?v=1.34.0"></script>
+<script src="video-edit-core.js?v=1.0.0"></script>
+<script src="video-editor.js?v=1.0.0"></script>
+<script src="portal.js?v=1.34.0"></script>
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Worksheets" data-app-key="online" data-app-icon="assets/app-icons/icon-192.png" data-accent="#00695C" data-sw="sw.js" data-floating="auto"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:

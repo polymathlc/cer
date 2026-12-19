@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.7.1';  // ⏳ a live class video waiting for ✓ Approve in Polymath Online is not played to students. v1.7.0: Tap a lesson date to start at its first part. v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
+  var APP_VERSION = 'v1.8.0';  // ✂️ a recording edited in Polymath Online's video editor shows its edited length (the same link plays the edited file). v1.7.1: ⏳ a live class video waiting for ✓ Approve in Polymath Online is not played to students. v1.7.0: Tap a lesson date to start at its first part. v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
   var W = window.PolymathWatchCore;
   var Core = window.PolymathOnlineCore;
 
@@ -209,6 +209,8 @@
       isOpen = function (at) { return Core.sharedOpen(openFor, seq) && Core.recordingOpen(sharedFrom, at); };
     } else if (openFor) isOpen = function (at) { return Core.recordingOpen(openFor, at); };
     state.lessons = W.lessonsOf(annotations, openFor ? W.archivedDaysIn(openFor, query.ws) : [], isOpen, approved);
+    // ✂️ v1.8.0: a recording edited in Polymath Online plays (same link) and counts at its edited length.
+    W.applyEdits(state.lessons, approvedIn && approvedIn.recordingEdits);
     renderHead();
     if (!state.lessons.length) {
       message('videos', 'No lesson recorded yet', 'Lessons are recorded during class and appear here when the lesson is over. Come back after the lesson to watch it here.');

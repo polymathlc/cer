@@ -2,10 +2,10 @@ name: Polymath Online portal
 
 on:
   pull_request:
-    paths: ['online/**', 'tools/online-portal-*', '.github/workflows/online-portal.yml']
+    paths: ['online/**', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
   push:
     branches: [main]
-    paths: ['online/**', 'tools/online-portal-*', '.github/workflows/online-portal.yml']
+    paths: ['online/**', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
 
 permissions:
   contents: read
@@ -25,6 +25,9 @@ jobs:
           node --check online/watch-core.js
           node --check online/watch.js
           node --test tools/online-portal-tests.mjs
+          node --check online/video-edit-core.js
+          node --check online/video-editor.js
+          node --test tools/video-editor-tests.mjs
       - name: Install isolated browser runtime
         run: |
           npm install --prefix "$RUNNER_TEMP/online-browser" playwright@1.62.1
@@ -39,6 +42,11 @@ jobs:
           PW: ${{ runner.temp }}/online-browser/node_modules/playwright/index.mjs
           ONLINE_SCREENSHOTS: ${{ runner.temp }}/online-portal-qa
         run: node tools/online-portal-watch-check.mjs
+      - name: Check the lesson video editor (list, split, cut, mute, preview, Save, Restore original, phone)
+        env:
+          PW: ${{ runner.temp }}/online-browser/node_modules/playwright/index.mjs
+          ONLINE_SCREENSHOTS: ${{ runner.temp }}/online-portal-qa
+        run: node tools/video-editor-browser-check.mjs
       - name: Keep browser previews for review
         if: always()
         uses: actions/upload-artifact@v4
