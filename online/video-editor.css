@@ -30,9 +30,11 @@
 
 .ve-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; overflow: hidden; }
 .ve-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; padding: 14px 18px 10px; gap: 10px; }
+/* Nothing in the column is squeezed: on a short screen the column scrolls, the timeline keeps its height. */
+.ve-main > * { flex-shrink: 0; }
 .ve-side { border-left: 1px solid var(--border-subtle, #ECECE8); overflow: auto; padding: 14px 16px; background: var(--bg-secondary, #FAFAFA); display: flex; flex-direction: column; gap: 14px; }
 
-.ve-stage { position: relative; background: #111; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; max-height: 46vh; width: 100%; align-self: center; }
+.ve-stage { position: relative; background: #111; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; max-height: 38vh; width: 100%; align-self: center; }
 .ve-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #111; }
 .ve-stage.is-audio { aspect-ratio: auto; height: 120px; background: linear-gradient(135deg, #2b2b2b, #151515); }
 .ve-stage.is-audio::after { content: '🎙 Sound recording'; position: absolute; inset: 0; display: grid; place-items: center; color: #ddd; font-size: 0.95rem; }

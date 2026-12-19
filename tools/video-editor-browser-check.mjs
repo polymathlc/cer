@@ -101,6 +101,7 @@ async function seekTo(page, ms) {
 }
 async function trackX(page, ms) {
   return page.evaluate((t) => {
+    document.getElementById('veTl').scrollIntoView({ block: 'nearest' });
     const ed = window.__polymathVideoEditor, r = document.getElementById('veTrack').getBoundingClientRect();
     const v = ed.state.view;
     return { x: r.left + ((t - v.from) / (v.to - v.from)) * r.width, y: r.top + r.height / 2 };
@@ -126,6 +127,7 @@ async function trackX(page, ms) {
   check('✂️ the editor opens and reads the recording\u2019s length (20 s)', Math.abs(st.total - 20000) < 600);
   check('it plays the lesson file itself (nothing edited yet)', st.src === LIVE);
   check('the AI\u2019s question marks are on the timeline', (await page.locator('.ve-mark').count()) === 2 && (await page.locator('.ve-mark', { hasText: 'Q2(a)' }).count()) === 1);
+  check('the timeline keeps its full height (the column scrolls instead of squeezing it)', await page.evaluate(() => document.getElementById('veTl').getBoundingClientRect().height >= 150));
   check('Recorded and Students see both show 0:20', /0:20[\s\S]*0:20/.test(await page.locator('#veLengths').innerText()));
 
   /* ---- Split, pick a piece, cut it ---- */
