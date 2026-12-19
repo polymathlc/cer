@@ -136,8 +136,14 @@ async function trackX(page, ms) {
   st = await editorState(page);
   check('S splits at the playhead (5 s, then 8 s)', JSON.stringify(st.plan.splits) === '[5000,8000]');
   const mid = await trackX(page, 6500);
+  await page.evaluate(() => {
+    window.__veTrace = [];
+    ['pointerdown', 'pointermove', 'pointerup', 'click'].forEach((t) => document.addEventListener(t, (e) => window.__veTrace.push(t + ':' + (e.target && (e.target.id || e.target.className)) + ':' + e.button + ':' + Math.round(e.clientX)), true));
+  });
   await page.mouse.click(mid.x, mid.y);
   st = await editorState(page);
+  if (!(st.sel && st.sel.s === 5000)) console.log('debug', JSON.stringify({ mid, st, errors, trace: await page.evaluate(() => window.__veTrace),
+    at: await page.evaluate(({ x, y }) => { const n = document.elementFromPoint(x, y); return n && (n.id || n.className); }, mid) }));
   check('a click on a piece chooses it', st.sel && st.sel.s === 5000 && st.sel.e === 8000);
   await page.keyboard.press('x');
   st = await editorState(page);
