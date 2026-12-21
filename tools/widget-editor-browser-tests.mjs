@@ -123,7 +123,12 @@ try {
         await frame.locator('body[data-checked="true"]').waitFor();
         await frame.getByLabel('Oxygen used').fill('7');
         assert.equal(await frame.locator('#drop').textContent(), '7');
-        await frame.getByRole('button', { name: 'Reset', exact: true }).click();
+        // Chrome can still route the first pointer event to the outer
+        // iframe just after it scrolls into view. Move into the frame before
+        // pressing Reset, and keep the real click and resulting value check.
+        const reset = frame.getByRole('button', { name: 'Reset', exact: true });
+        await reset.hover();
+        await reset.click();
         assert.equal(await frame.locator('#drop').textContent(), '0');
         const checks = JSON.parse(await frame.locator('#checks').textContent());
         assert.deepEqual(checks, { parent: 'blocked', localStorage: 'blocked', sessionStorage: 'blocked', network: 'blocked' });

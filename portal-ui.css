@@ -1,0 +1,456 @@
+/* The shared interface controller applies arcade-ui only after sign-in.
+   Keep the print pipeline, embedded apps and game canvases independent. */
+.arcade-motion-control { display:none }
+@media screen {
+  body.arcade-ui {
+    --bg:#f5f7f9; --surface:#fff; --surface-alt:#f5f8fa; --border:#dce3e8;
+    --text:#192d3d; --text-muted:#546879; --text-light:#677c89;
+    --primary:#096e62; --primary-light:#e1f4ef; --primary-hover:#04584e;
+    --primary-dark:#064d48; --border-focus:#168579;
+    --radius-sm:9px; --radius-md:13px; --radius-lg:17px; --radius-xl:21px;
+    --shadow-sm:0 1px 3px #12243808,0 4px 12px #12243804;
+    --shadow-md:0 2px 4px #12243808,0 10px 26px #1224380c;
+    --shadow-lg:0 20px 70px #0d253626,0 3px 10px #0d253610;
+    background:var(--bg); color:var(--text);
+  }
+  body.arcade-ui[data-arcade-subject="science"], body .auth-page {
+    font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .portal-icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+  .portal-replaced { display:none }
+  body.arcade-ui :is(button,[role=button],a,summary,input,textarea,select,[contenteditable=true]):focus-visible {
+    outline:3px solid #278576; outline-offset:3px
+  }
+  body.arcade-ui .sidebar { background:#102834; color:#eff7f8; box-shadow:inset -1px 0 #0d25362b }
+  .arcade-ui .sidebar-brand { background:#fff; color:#192d3d; padding:17px 12px 17px 16px; gap:10px; margin-bottom:14px; border-bottom:1px solid #dce3e8; box-shadow:inset -1px 0 #e2e9ed }
+  .arcade-ui .sidebar-brand-logo { width:43px; height:39px; object-fit:contain; border-radius:0 }
+  .arcade-ui .sidebar-brand-text h1 { color:#192d3d; font-size:14px; font-weight:650; line-height:1.26 }
+  .arcade-ui .sidebar-brand-text span { font-weight:500; line-height:1.4; font-family:inherit; font-size:10px; color:#526979; text-transform:none; letter-spacing:0 }
+  .arcade-ui .sidebar-collapse-btn { flex-shrink:0; background:none; border:none; color:#536878 }
+  .arcade-ui .sidebar-collapse-btn:hover { background:#e9f5f2; color:#096e62 }
+  .arcade-ui .sidebar .sidebar-collapse-btn:focus-visible { outline-color:#096e62 }
+  .arcade-ui :is(.mobile-toggle,.topbar) { background:#fff; color:#192d3d }
+  .portal-search { background:#ffffff0c; border:1px solid #ffffff24; border-radius:9px; display:flex; align-items:center; gap:10px; color:#d0e0e6; margin:0 15px 12px; padding:10px 12px; font-weight:500; font-size:13px; font-family:inherit; cursor:pointer }
+  .portal-search:hover { background:#ffffff18 }
+  .portal-search kbd { font:11px system-ui; border:1px solid #ffffff38; padding:2px 5px; margin-left:auto; border-radius:5px }
+  .arcade-ui .sidebar-nav { padding:0 12px 20px; scrollbar-width:thin; scrollbar-color:#425963 transparent; min-height:70px }
+  .arcade-ui .sidebar :is(.nav-item,.nav-group-head) { padding:10px 12px; margin:1px 0; min-height:40px; gap:10px; color:#d9e5ea; line-height:1.35; font-size:14px; font-weight:550; background:none; border:0; border-radius:8px; box-shadow:none; letter-spacing:0; text-transform:none }
+  .arcade-ui .nav-group-head .portal-icon { color:#a4bfc7 }
+  .arcade-ui .nav-group-body { margin-left:20px; padding:1px 0 4px 8px; border-left-color:#68859255 }
+  .arcade-ui .sidebar .nav-group-body .nav-item { font-size:13px; min-height:35px; font-weight:450; padding:7px 9px; gap:7px; color:#c3d3dc }
+  .arcade-ui .nav-group:not(.nav-flat) .nav-group-body .nav-item > :is(.ico,svg) { display:none }
+  .arcade-ui .sidebar :is(.nav-item,.nav-group-head):hover { color:white; background:#ffffff12 }
+  .arcade-ui .sidebar .nav-item.active, .arcade-ui .sidebar .nav-group.has-active:not([open]) > .nav-group-head { color:#c0f8e8; background:#205050; font-weight:650 }
+  .arcade-ui .sidebar .nav-item.active svg { color:inherit }
+  .arcade-ui .sidebar .nav-item .badge, .arcade-ui .sidebar .nav-group-badge { font:600 11px/1.4 system-ui; background:#ffffff1c; color:#ceeee6; min-width:19px; padding:1px 5px }
+  .arcade-ui .sidebar :focus-visible { outline-color:#82ecde; outline-offset:-2px }
+  .arcade-ui .sidebar-footer { padding:13px 16px; gap:10px; background:#0c202b }
+  .arcade-ui .sidebar-footer .avatar { background:#c9ede4; color:#16423e }
+  .arcade-ui .sidebar-footer > div:nth-child(2) { min-width:0; overflow-wrap:anywhere }
+  .arcade-ui .sidebar-footer > div:nth-child(2) > div:last-child { color:#b0c7cd !important }
+  .arcade-ui .sidebar-logout-btn { min-width:30px; height:34px; padding:5px; color:#cde1e4; background:transparent }
+  .arcade-ui .rpg-side { margin:4px 14px 10px; padding:9px 11px; background:#ffffff0b }
+  .arcade-ui .arcade-motion-control { display:block; background:transparent; border:1px solid #ffffff2b; border-radius:8px; padding:7px 10px; color:#c8d9e2; font-size:12px; margin:15px 9px 0; cursor:pointer }
+  .arcade-ui .app-version-badge { color:#9db1bc; background:#0c202b; text-align:right; padding-right:18px }
+  .arcade-ui .portal-news { margin:4px 14px; color:#dcecef; font-size:13px }
+  .portal-news > summary { padding:8px; cursor:pointer }
+  .portal-news > summary::after { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#88e2c8; margin-left:9px }
+  .portal-news .portal-section-body > div { position:relative !important; inset:auto !important; transform:none !important; width:100% !important; padding:14px !important; max-height:32vh; overflow:auto; box-shadow:none !important }
+  .portal-news .portal-section-body > div > div:first-of-type { padding-right:20px }
+  .portal-finder { position:fixed; margin:min(12vh,100px) auto auto; width:min(540px,94vw); max-height:78dvh; color:var(--text); border:0; border-radius:18px; box-shadow:var(--shadow-lg); padding:0 }
+  .portal-finder::backdrop { background:rgba(9,27,40,.48); backdrop-filter:blur(4px) }
+  .finder-head,.finder-results button { display:flex; align-items:center; gap:12px; padding:16px 20px }
+  .finder-head { border-bottom:1px solid var(--border) }
+  .finder-head input { font:inherit; border:none; flex:1; min-width:0; color:inherit }
+  .arcade-ui .finder-head input:focus-visible { outline:0 }
+  .finder-head:focus-within { border-color:var(--primary) }
+  .portal-finder button { font-family:inherit; cursor:pointer; border:0; background:transparent; color:inherit; border-radius:8px }
+  .finder-head button { background:var(--bg); font-size:12px; padding:8px 12px }
+  .finder-results { max-height:55dvh; overflow:auto; padding:8px; overscroll-behavior:contain }
+  .finder-results button { width:100%; justify-content:space-between; padding:12px; text-align:left; font-size:14px }
+  .finder-results :is(p,small) { color:var(--text-muted) }
+  .finder-results p { padding:18px }
+  .finder-results button:is(:hover,:focus-visible) { background:var(--primary-light); color:var(--primary-dark); outline-offset:-2px }
+
+  /* Shared page frame, inputs, actions and dialogs. */
+  .arcade-ui .main-content { min-width:0 }
+  .arcade-ui .page-header { gap:14px; flex-wrap:wrap; padding-block:21px; border-bottom:1px solid var(--border); background:#fff }
+  .arcade-ui .page-header h2 { font:650 clamp(22px,2vw,28px)/1.22 'DM Sans',system-ui,sans-serif; letter-spacing:-.038em; color:var(--text) }
+  .arcade-ui .page-header .subtitle { font-size:13px; line-height:1.5; margin-top:5px }
+  .arcade-ui .page-body { margin-inline:auto; max-width:1220px; padding-bottom:110px }
+  .arcade-ui .subject-btn { border:1px solid var(--border); padding:10px 14px; box-shadow:var(--shadow-sm); border-radius:11px }
+  .arcade-ui .subject-menu { border-radius:16px; box-shadow:var(--shadow-lg) }
+  .arcade-ui :is(.card,.home-card,.block-card,.question-card,.bank-card,.stat-card,.modal-content,.modal-box,.dialog-box,.ws-question) {
+    border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm); background:var(--surface)
+  }
+  .arcade-ui :is(.modal-content,.modal-box,.dialog-box) { box-shadow:var(--shadow-lg) }
+  .arcade-ui .form-label { font-size:13px; font-weight:600; text-transform:none; letter-spacing:0; color:var(--text) }
+  .arcade-ui :is(.form-input,.form-select,.ws-title-input,.filter-bar select,.ws-filter-bar select,.ws-filter-bar input,.search-box input,.ms-toggle) {
+    border:1px solid #ced9df; border-radius:9px; min-width:0; min-height:41px; font-family:inherit; font-size:14px; color:var(--text); box-shadow:inset 0 1px 2px #162a3804
+  }
+  .arcade-ui :is(input,textarea)::placeholder { color:#70818e }
+  .arcade-ui .btn {
+    font-family:inherit; font-size:13px; font-weight:600; line-height:1.35; min-height:40px; gap:7px; padding:10px 15px;
+    border-radius:9px; border:1px solid transparent; box-shadow:none; transition:background-color .15s,border-color .15s,box-shadow .15s
+  }
+  .arcade-ui .btn-sm { min-height:34px; font-size:12px; padding:7px 11px }
+  .arcade-ui .btn-lg { min-height:46px; padding:13px 21px; font-size:15px }
+  .arcade-ui .btn-primary { color:white; background:var(--primary); box-shadow:0 2px 3px #064d4815 }
+  .arcade-ui .btn-primary:hover { background:var(--primary-hover) }
+  .arcade-ui .btn-outline { background:#fff; color:#2d4758; border-color:#d2dde2 }
+  .arcade-ui .btn-outline:hover { color:var(--primary-dark); background:#f2faf8; border-color:#9ecac0 }
+  .arcade-ui .btn-blue { color:#14534c; background:#e1f3ef }
+  .arcade-ui .btn-blue:hover { background:#c8e8e1 }
+  .arcade-ui .btn-danger { background:#fff2ef; color:#ab382e }
+  .arcade-ui .btn-danger:hover { background:#fce3de }
+  .arcade-ui .btn:disabled { opacity:.55; cursor:not-allowed }
+  .arcade-ui .btn:active { box-shadow:inset 0 1px 4px #12243820 }
+  .arcade-ui .empty-note { color:var(--text-muted); border:1px dashed #bdcdd5; border-radius:16px; padding:32px; background:var(--surface) }
+  .arcade-ui .toast-container { right:106px; max-width:calc(100vw - 125px); pointer-events:none }
+  .arcade-ui .toast-container .toast { box-shadow:0 3px 16px #173f501b; overflow-wrap:anywhere }
+  .arcade-ui .toast-container :is(a,button,input,select,textarea) { pointer-events:auto }
+  body.arcade-ui #ainsteinBubble { width:60px; height:60px; box-shadow:0 6px 22px #10283422; animation:none }
+  body.arcade-ui #ainsteinBubble.show::before { animation:none }
+
+  /* Give the app its own viewport. An explicit mascot drag wins via the
+     inline position, otherwise keep both assistants clear of the frame. */
+  .arcade-ui .app-embed-page .page-header { min-height:74px; padding-block:10px; padding-right:230px; gap:0 }
+  .arcade-ui .app-embed-page .app-embed-actions[hidden] { display:none }
+  .arcade-ui .app-embed-page .portal-menu { border:none; background:transparent; min-width:0 }
+  .arcade-ui .app-embed-page .portal-menu summary { padding:6px 4px; gap:12px }
+  .arcade-ui .app-embed-page .portal-menu summary h2 { font-size:20px; color:inherit }
+  .arcade-ui .app-embed-page .portal-menu .portal-section-body {
+    position:absolute; top:calc(100% + 7px); left:0; right:auto; width:290px; max-width:calc(100vw - 76px);
+    box-shadow:var(--shadow-lg)
+  }
+  .arcade-ui .app-embed-page .portal-menu .subtitle { padding:4px 12px 10px; color:var(--text-muted) }
+  body.arcade-ui:has(.app-embed-page.active) #ainsteinBubble { top:12px; right:163px; bottom:auto; height:50px; width:50px }
+  @media (max-width:900px) {
+    .arcade-ui .app-embed-page .page-header { padding-right:146px }
+    body.arcade-ui:has(.app-embed-page.active) #ainsteinBubble { right:90px }
+  }
+  @media (max-width:480px) {
+    .arcade-ui .app-embed-page .portal-menu summary h2 { font-size:17px }
+    .arcade-ui .app-embed-page .portal-menu summary { gap:8px }
+  }
+
+  /* Community and learner dashboard */
+  #page-community > :not(.page-header) { max-width:1040px; width:calc(100% - 72px); margin-inline:auto }
+  #page-community { padding-bottom:100px }
+  #page-community .comm-section-title { font-size:18px; font-weight:650; letter-spacing:-.02em; margin-bottom:12px }
+  #page-community .comm-post { padding:22px; border:1px solid var(--border); box-shadow:var(--shadow-sm); border-radius:16px; background:white; margin-bottom:14px }
+  #page-community .comm-post.pinned { background:linear-gradient(110deg,#fbfefd,white); border-color:#cfdfdd }
+  #page-community .comm-card { padding:20px; border:1px solid var(--border); border-radius:15px; background:white }
+  #page-community #commQuestArea:not(:empty) { margin-top:22px }
+  .portal-shortcuts:not(:empty) { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:12px; padding:26px 0 18px }
+  .portal-shortcuts button { display:grid; grid-template-columns:1fr auto; gap:18px; cursor:pointer; color:var(--text); background:white; padding:17px; text-align:left; font-family:inherit; font-size:14px; font-weight:600; border-radius:15px; border:1px solid var(--border); box-shadow:var(--shadow-sm); transition:box-shadow .18s,border-color .18s }
+  .portal-shortcuts button:hover { border-color:#99bfb9; box-shadow:var(--shadow-md) }
+  .portal-shortcuts button:first-child { background:#115953; color:white; border-color:#115953 }
+  .portal-shortcuts button .portal-icon:first-child { background:#e4f5f0; color:#107060; border-radius:11px; width:38px; height:38px; padding:9px }
+  .portal-shortcuts button:first-child .portal-icon:first-child { background:#ffffff20; color:#b8f9e2 }
+  .portal-shortcuts button:nth-child(3) .portal-icon:first-child { background:#fff2dd; color:#9e6515 }
+  .portal-shortcuts button:nth-child(4) .portal-icon:first-child { background:#eceafb; color:#6552a4 }
+  .portal-shortcuts button .portal-icon:last-child { grid-column:2; grid-row:1; opacity:.65 }
+  .portal-shortcuts span { grid-column:1/-1; overflow-wrap:anywhere }
+  .arcade-ui .home-grid { gap:16px }
+  .arcade-ui .home-card { padding:24px }
+  .arcade-ui .home-card h3 { font-size:17px; letter-spacing:-.025em }
+  .arcade-ui .home-card.wide:first-child { background:linear-gradient(115deg,#e3f5ee,#f8fcfb); border:1px solid #c8e3d9 }
+  .arcade-ui .home-big { color:var(--primary); font-size:36px; letter-spacing:-.03em }
+  .arcade-ui .home-bar { height:8px; border-radius:6px }
+
+  /* Disclosures preserve the original controls, including their role gates. */
+  .portal-section:not(.portal-news) { background:white; border:1px solid var(--border); border-radius:11px; margin-bottom:10px; min-width:0 }
+  .portal-section:not(.portal-news) > summary { list-style:none; display:flex; align-items:center; gap:8px; cursor:pointer; padding:13px 16px; color:#2c4653; font-size:14px; font-weight:550; line-height:1.4 }
+  .portal-section:not(.portal-news) > summary::-webkit-details-marker { display:none }
+  .portal-section:not(.portal-news) > summary::after { content:''; margin:-3px 2px 0 auto; width:7px; height:7px; border-bottom:1.5px solid currentColor; border-right:1.5px solid currentColor; transform:rotate(45deg); flex:none }
+  .portal-section[open]:not(.portal-news) > summary::after { transform:rotate(225deg); margin-top:4px }
+  .portal-section:not(.portal-news) > summary:hover, .portal-section[open]:not(.portal-news) > summary { color:var(--primary) }
+  .portal-section > summary small:not(:empty) { color:var(--primary-dark); padding:2px 8px; background:var(--primary-light); border-radius:8px }
+  .portal-section:not(.portal-news) > .portal-section-body { padding:8px 16px 14px }
+  .portal-section-body > .form-group:last-child { margin-bottom:0 }
+  .portal-compose .comm-card { border:none !important; margin:0; padding:0 !important }
+  .portal-section.portal-menu { display:block; position:relative; margin-bottom:0; border-color:#d2dde2; border-radius:9px }
+  .portal-section.portal-menu > summary { min-height:38px; padding:9px 13px; gap:13px; font-size:13px; font-weight:600 }
+  .portal-section.portal-menu > .portal-section-body { position:absolute; right:0; top:calc(100% + 6px); width:max-content; max-width:min(300px,85vw); z-index:61; padding:6px; border:1px solid var(--border); border-radius:13px; background:white; box-shadow:var(--shadow-lg) }
+  .arcade-ui .portal-menu .portal-section-body > button { width:100%; justify-content:flex-start; text-align:left; padding:12px; margin:0; background:white !important; color:var(--text) !important; border:none; box-shadow:none; font-size:13px }
+  .arcade-ui .portal-menu .portal-section-body > button:hover { background:var(--primary-light) !important }
+  #page-create .page-header > div:last-child { align-items:center }
+  #page-create .page-header .portal-menu { background:var(--primary); border-color:var(--primary) }
+  #page-create .page-header .portal-menu summary { color:white }
+  #page-create .qcmd-panel { margin:0; padding:0; border:none; max-width:none }
+  #page-create .qcmd-panel h4 { display:none }
+  #page-create .form-row-3 { margin:14px 0; padding:18px; background:white; border:1px solid var(--border); border-radius:14px; align-items:start }
+  #page-create .form-row-3 .form-group { min-width:0; margin:0 }
+  #page-create .form-row-3 .form-label { min-height:24px; line-height:24px }
+  .portal-block-title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:17px; font-weight:650; margin-bottom:12px; letter-spacing:-.02em }
+  .portal-block-title span { font-weight:400; color:var(--text-muted); font-size:13px; letter-spacing:0 }
+  .blocks-container:has(.block-card) .portal-block-title span { display:none }
+  #page-create .blocks-container { margin:16px 0; background:white; border:1px solid var(--border); padding:20px; border-radius:16px; box-shadow:var(--shadow-sm) }
+  #page-create #blocksList:not(.em-on) .block-header { flex-wrap:wrap; gap:8px }
+  #page-create #blocksList:not(.em-on) .block-header > div:first-child { flex-wrap:wrap; min-width:0 }
+  #page-create .block-header .block-actions { margin-left:auto }
+  #page-create .block-type-badge { font-family:inherit; font-weight:650; font-size:12px; line-height:1.5; letter-spacing:0; text-transform:none }
+  #page-create .qpart-bar { background:var(--surface-alt); border:none; padding:8px 12px }
+  #page-create .qpart-bar .btn { padding:6px 10px; font-size:12px; min-height:32px }
+  #page-create .add-block-row { margin-top:8px; padding-top:14px; gap:7px }
+  #page-create .add-block-row .add-block-btn { background:white; border:1px solid #d2dde2; color:var(--text); padding:9px 11px; min-height:40px; font-weight:550; font-size:13px; line-height:1.3; font-family:inherit; border-radius:9px }
+  #page-create .add-block-row .add-block-btn:hover { background:var(--primary-light); border-color:#9fcabe }
+  #page-create .action-row { gap:8px; margin-top:14px }
+  #page-create .action-row .btn:not(.btn-primary,.btn-danger,.btn-blue) { background:white !important; border-color:var(--border); color:var(--text) !important }
+  #page-create .action-row .btn-primary { background:var(--primary) !important; color:white }
+  #page-create .action-row .btn-danger { margin-right:auto }
+  #page-bank .filter-bar { margin-bottom:12px }
+  #page-bank .portal-options { margin:0 0 20px }
+  #page-bank .portal-section:is(.filter-bar,.portal-bulk) > .portal-section-body { display:flex; flex-wrap:wrap; gap:10px }
+  #page-bank .portal-section.filter-bar { display:block }
+  #page-bank .portal-section.filter-bar select { flex:1 1 145px; max-width:100% }
+  #page-bank .portal-bulk :is(.qbulk-bar,.akc-bar) { width:100%; margin:0 }
+  #page-bank .ai-search-card { border:none; margin:0; padding:0 }
+  #page-bank .qb-card-actions { align-items:center }
+  #page-bank .qb-card-actions > .qb-action-btn, #page-bank .qb-menu > summary {
+    width:auto; min-height:34px; gap:6px; padding:7px 10px; color:#2e4a59; font:600 13px/1.4 'DM Sans',system-ui,sans-serif
+  }
+  #page-bank .qb-card-actions > .qb-action-btn:hover { color:var(--primary); background:var(--primary-light) }
+  #page-bank .qb-menu .qb-action-btn { height:auto; width:100%; font:550 13px/1.4 'DM Sans',system-ui,sans-serif }
+  #page-bank .qb-menu .delete-qb { color:#ac313c !important }
+  #page-bank .qb-menu .delete-qb:hover { background:#fff2f2 !important }
+  #page-vetting .portal-bulk .qbulk-bar { padding:0; border:0; margin:0 0 12px }
+  #page-vetting .portal-bulk { margin-bottom:18px }
+  #page-vetting #vetDeleteAllBtn { color:#ab382e }
+  #page-usage .usage-card { box-shadow:var(--shadow-sm); border-radius:15px }
+  #page-usage .page-header > div:last-child { align-items:center }
+  #page-practice #practiceStudentSelect { flex:1 1 160px; width:auto; min-width:0 !important }
+  #page-checkq .cq-intro { display:flex; flex-direction:column; padding:16px 19px; gap:12px }
+  #page-checkq .cq-intro-row { order:-1 }
+  #page-checkq .cq-help { color:var(--text-muted); font-size:13px }
+  #page-checkq .cq-help summary { color:var(--primary); font-weight:600; cursor:pointer }
+  #page-checkq .cq-help p { margin:10px 0 0; line-height:1.6 }
+  #page-quickpractice .qp-level-bar { display:grid; grid-template-columns:.6fr 1fr 1fr 1.2fr; gap:15px 12px; align-items:center }
+  #page-quickpractice .qp-level-bar label { display:grid; min-width:0; gap:5px; font-size:13px }
+  #page-quickpractice .qp-level-bar select { min-width:0; width:100%; min-height:41px; color:var(--text); font-weight:450; text-overflow:ellipsis }
+  #page-quickpractice .qp-level-bar :is(.qp-progress,button) { grid-column:span 2 }
+  #page-quickpractice .qp-level-bar button { justify-self:start }
+  #page-quickpractice .qp-progress-text { font:550 13px/1.4 'DM Sans',system-ui,sans-serif }
+  #page-quickpractice #qpContainer .empty-state { padding-block:25px }
+  #page-worksheet .page-body { max-width:1220px !important }
+  #page-worksheet .ws-filter-bar { margin-block:0 12px }
+  #page-worksheet #wsSearch { min-width:min(100%,240px) }
+  #page-worksheet .ws-filter-bar select { flex:1 1 130px; max-width:100% }
+  #page-worksheet input[type="checkbox"]:not(:checked) { box-shadow:inset 0 0 0 1px #98abb4; border-radius:4px }
+  #page-worksheet .ws-title-input { margin-bottom:12px }
+  #page-worksheet .portal-print-options { margin:14px 0 }
+  #page-worksheet .portal-print-options .portal-section-body > div { margin:0 auto !important; border:none !important; max-width:none !important; padding:10px 0 !important; justify-content:flex-start !important }
+  body.arcade-ui .arcade-prize-details { margin-bottom: 20px; border: 2px solid #dbc45c; border-radius: 14px; background: #fff8d8; }
+  body.arcade-ui .arcade-prize-details > summary { cursor: pointer; padding: 15px 18px; color: #4a3b09; font-size: 14px; font-weight: 700; }
+  body.arcade-ui .arcade-prize-details > summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  body.arcade-ui .arcade-prize-details .rpg-prize-banner { border: 0; margin: 0; border-radius: 0 0 12px 12px; }
+  body.arcade-ui .rpg-board-row {
+    border: 2px solid var(--border); border-radius: 16px; background: #fff;
+    margin-bottom: 14px; padding: 16px; gap: 14px; box-shadow:var(--shadow-sm);
+    animation: arcade-rank-enter .45s cubic-bezier(.16,1,.3,1) var(--arcade-delay, 0ms) both;
+  }
+  body.arcade-ui .rpg-board-row[data-arcade-rank="1"] { background: #fff6cb; border-color: #cca528; box-shadow:var(--shadow-sm); }
+  body.arcade-ui .rpg-board-row[data-arcade-rank="2"] { background: #edf3ff; border-color: #95accb; }
+  body.arcade-ui .rpg-board-row[data-arcade-rank="3"] { background: #fff0e5; border-color: #d6a380; }
+  body.arcade-ui .rpg-board-row.me { outline: 3px solid var(--primary); outline-offset: 2px; }
+  body.arcade-ui .rpg-board-rank { font-family: 'Space Grotesk', sans-serif; font-size: 24px; width: 42px; }
+  body.arcade-ui .rpg-board-row[data-arcade-rank="1"] .rpg-board-rank { animation: arcade-medal-bounce .7s ease-in-out 2; }
+  body.arcade-ui .rpg-board-name { font-size: 16px; }
+  body.arcade-ui .rpg-board-meta { font-family: 'DM Sans', sans-serif; font-size: 13px; white-space: normal; }
+  body.arcade-ui .rpg-board-xp { font-family: 'Space Grotesk', sans-serif; font-size: 21px; color: #172542; }
+  body.arcade-ui .rpg-board-xp span { font-family: 'DM Sans', sans-serif; font-size: 12px; }
+  body.arcade-ui .rpg-board-prize { font-size: 12px; }
+  body.arcade-ui .rpg-houses { background: #fff; padding: 18px; border: 2px solid var(--border); border-radius: 16px; margin-bottom: 22px; }
+  body.arcade-ui :is(.rpg-house-bar, .home-bar) { height: 12px; border-radius: 6px; }
+  body.arcade-ui .rpg-house-bar > div { transform-origin: left; animation: arcade-score-fill .65s ease-out both; }
+  @media (min-width:1040px) {
+    .portal-options,.portal-settings { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; align-items:start }
+    :is(.portal-options,.portal-settings) > details[open] { grid-column:1/-1 }
+    :is(.portal-options,.portal-settings):has(details[open]) { display:block }
+  }
+  @media (max-width:980px) {
+    .arcade-ui .page-header { padding-block:15px }
+    #page-create .form-row-3 { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    #page-create .form-row-3 > div:nth-child(2) { grid-column:1/-1; grid-row:1 }
+    #page-create .page-header > div:last-child { justify-content:flex-start !important }
+    .portal-shortcuts:not(:empty) { grid-template-columns:1fr 1fr }
+  }
+  @media (max-width:768px) {
+    .arcade-ui .sidebar { max-width:90vw }
+    .arcade-ui .page-header h2 { font-size:21px }
+    .arcade-ui .page-header .subtitle { font-size:12px }
+    .arcade-ui .page-header > div { min-width:0; max-width:100% }
+    .arcade-ui .page-header > div:nth-child(n+2) { flex-wrap:wrap }
+    .arcade-ui .page-body { padding:16px 14px 95px }
+    .arcade-ui .btn { max-width:100%; white-space:normal; padding:9px 12px }
+    #page-community > :not(.page-header) { width:calc(100% - 28px) }
+    #page-community .comm-post { padding:14px }
+    .portal-shortcuts:not(:empty) { gap:9px; padding-block:16px }
+    .portal-shortcuts button { padding:13px; font-size:13px; gap:10px }
+    .portal-section.portal-menu > .portal-section-body { position:static; box-shadow:none; margin:0; max-width:100%; width:auto }
+    .arcade-ui .toast-container { bottom:max(12px,env(safe-area-inset-bottom)); left:12px; right:88px; gap:5px; max-width:100%; align-items:flex-start }
+    .arcade-ui .toast { max-width:100%; font-size:13px; padding:9px 12px }
+    .arcade-ui .toast svg { flex-shrink:0 }
+    #page-create :is(.form-row-3,.blocks-container) { gap:10px; padding:13px }
+    #page-create .page-header,#page-vetting .page-header { position:relative; padding-right:14px }
+    #page-create .page-header > div:first-child, #page-vetting .page-header > div:first-child { padding-right:53px }
+    #page-create .action-row .btn { flex:1 1 140px; justify-content:center }
+    #page-create .add-block-row { display:flex; flex-direction:row; flex-wrap:wrap }
+    #page-create .add-block-row > * { flex:1 1 125px; min-width:0 }
+    #page-create .add-block-row .add-block-btn { font-size:12px; padding:8px 6px }
+    #page-create .page-header > div:last-child .btn { min-height:36px; padding:8px 10px; font-size:12px }
+    #page-create .page-header > div:last-child .tl-create button { font-size:12px; padding:8px }
+    #page-create .page-header > div:last-child { gap:6px !important }
+    #page-create .page-header #aiAnswerBtn svg { display:none }
+    #page-create #blocksList:not(.em-on) .block-header { padding:9px 10px; column-gap:6px }
+    #page-create #blocksList:not(.em-on) .block-header > div:first-child { display:contents !important }
+    #page-create .block-header :is(.drag-handle,.block-type-badge,.block-actions) { order:-1 }
+    #page-create .block-header .block-actions { gap:1px }
+    #page-create .block-header .block-action-btn { width:32px; height:32px }
+    #page-create .block-header .block-type-badge { padding:3px 6px }
+    #page-create .block-header :is(.qpart-select,.qmarks-wrap) { margin:0; min-height:32px; flex:1 1 auto }
+    #page-worksheet .ws-actions-bar > div > * { flex:1 1 130px; justify-content:center }
+    #page-create .add-block-btn { width:100%; justify-content:center }
+    #page-create .add-block-row .portal-menu[open] { flex-basis:100% }
+    #page-worksheet .ws-actions-bar { --ws-gutter:14px }
+    #page-bank .filter-bar > * { max-width:100%; min-width:0 }
+    #page-bank .filter-bar .search-box { flex-basis:100% }
+    #page-bank .filter-bar :is(select,.ms-filter) { flex:1 1 128px }
+    #page-bank .qb-menu[open] { flex:1 1 100% }
+    #page-bank .qb-card-actions { width:100% }
+    #page-usage .usage-summary-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:20px }
+    #page-usage .usage-card { padding:12px }
+    #page-usage .usage-card-value { font-size:26px }
+    #page-usage .usage-card-icon { width:35px; height:35px; margin:0 auto 6px; border-radius:10px }
+    #page-usage .usage-card-icon svg { width:19px !important; height:19px !important }
+    #page-quickpractice .qp-level-bar { grid-template-columns:repeat(2,minmax(0,1fr)); padding:13px; gap:10px; margin-bottom:10px }
+    #page-quickpractice .qp-level-bar button { justify-self:stretch; justify-content:center }
+    #page-quickpractice .qp-progress { width:100% }
+    #page-quickpractice .qp-progress-bar { flex:1 }
+    #page-quickpractice #qpContainer .empty-state > svg { display:none }
+    .arcade-ui .home-card { padding:18px }
+  }
+  @media (max-height:600px) {
+    .arcade-ui .sidebar { overflow:auto; display:block }
+    .arcade-ui .sidebar-nav { overflow:visible }
+    .portal-search { width:calc(100% - 30px) }
+  }
+  .arcade-ui .arcade-motion-control:focus-visible { outline:3px solid #82ecde }
+  @keyframes arcade-rank-enter { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes arcade-medal-bounce { 0%,100% { transform: rotate(0); } 45% { transform: translateY(-5px) rotate(-10deg); } 70% { transform: rotate(8deg); } }
+  @keyframes arcade-score-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @media (max-width: 680px) {
+    body.arcade-ui :is(.card-pad, .worksheet-card, .home-card) { padding: 16px; }
+    body.arcade-ui .topbar { flex-wrap: wrap; padding: 14px; gap: 10px; }
+    body.arcade-ui .rpg-board-row { flex-wrap: wrap; padding: 12px; gap: 9px; }
+    body.arcade-ui .rpg-board-ava { width: 36px; }
+    body.arcade-ui .rpg-board-main { flex-basis: calc(100% - 115px); }
+    body.arcade-ui .rpg-board-xp { margin-left: auto; }
+    body.arcade-ui .rpg-board-prize { margin-left: 51px; }
+    body.arcade-ui .rpg-board-name { white-space: normal; overflow-wrap: anywhere; }
+    body.arcade-ui .btn { max-width: 100%; }
+  }
+  body.arcade-ui.arcade-calm *, body.arcade-ui.arcade-calm *::before, body.arcade-ui.arcade-calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  body.arcade-ui.arcade-calm :is(.btn, .nav-item, .rpg-tab):hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.arcade-ui *, body.arcade-ui *::before, body.arcade-ui *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  body.arcade-ui :is(.btn, .nav-item, .rpg-tab):hover { transform: none; }
+
+}
+@media print { .arcade-motion-control { display: none !important; } }
+
+@media screen {
+  .portal-secondary { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:14px; margin-bottom:16px }
+  .portal-secondary select { font-weight:400 }
+  .arcade-ui .portal-numbering { background:var(--surface-alt); border-color:transparent }
+  .arcade-ui .portal-numbering > summary { font-size:13px; padding:9px 13px }
+  .arcade-ui .portal-numbering .qpart-bar { margin:0 }
+  .arcade-ui .portal-menu .portal-section-body { max-height:55dvh; overflow:auto }
+  #page-create .portal-menu .portal-section-body .add-block-btn { border:0; display:flex; gap:9px }
+  .arcade-ui .sidebar .nav-group-body .nav-link-custom > .ico { display:inline }
+  .arcade-ui .rpg-side-credits { font-size:12px; line-height:1.5 }
+  .arcade-ui .home-card.wide:first-child { background:#e6f5f1 url(assets/branding/science-study.svg) no-repeat right 5% center / auto 83%; padding-right:40% }
+  .arcade-ui .home-card .home-big span { letter-spacing:0 }
+  #page-bank .qb-card-header { gap:12px }
+  #page-bank .qb-card-header > div:first-child { min-width:0; overflow-wrap:anywhere }
+  .arcade-ui .qb-card-actions { flex-wrap:wrap; flex-shrink:0 }
+  .arcade-ui .qb-tag { font-family:inherit; font-size:12px; font-weight:550; letter-spacing:0; border-radius:6px }
+  .arcade-ui .qb-card-title { font-weight:650 }
+  #printToolbar, #printToolbar > div { flex-wrap:wrap; min-width:0; row-gap:10px !important }
+  body .auth-page { background:radial-gradient(ellipse at 15% 4%,#d3eee6,transparent 52%),#f4f7f9; padding:22px 14px; color:#162e3e }
+  body .auth-page .auth-card { border:1px solid #dbe6e6; max-width:440px; border-radius:24px; box-shadow:0 22px 64px #142c3910; padding:36px }
+  body .auth-page .auth-card h2 { font-size:25px; letter-spacing:-.04em; margin-bottom:6px }
+  body .auth-page .auth-card .logo-icon { background:#e4f6ef; border-radius:16px }
+  body .auth-page .auth-card .logo-icon svg { color:#146259 }
+  .auth-card label.form-label { font-size:13px; text-transform:none; letter-spacing:0; color:#293e4c }
+  .auth-card :is(.btn,.form-input,.btn-google) { min-height:45px; border-radius:10px }
+  .auth-card .btn-primary { background:#096e62 }
+  body #landingPage .lp-header { background:#fff }
+  body #landingPage .lp-nav { min-height:74px }
+  body #landingPage .lp-login { color:#094d49; background:#e6f4f1; border-radius:10px; font-weight:650 }
+  body #landingPage .lp-hero { background:linear-gradient(122deg,#f7fcfb,#e8f5f3) }
+  body #landingPage .lp-hero-copy > p { line-height:1.7; max-width:490px }
+  body #landingPage .lp-hero h1 em { color:#096e62 }
+  body #landingPage .lp-button:not(.lp-button-secondary) { background:#096e62; border-radius:10px }
+  body #landingPage .lp-button:not(.lp-button-secondary):hover { background:#064d48 }
+  body #landingPage .lp-preview, body #landingPage .lp-feedback-float { transform:none; border-radius:16px }
+  body #landingPage .lp-preview-top { font-size:12px }
+  body #landingPage .lp-preview-label { font-size:10px; text-align:center }
+  body #landingPage .lp-preview-meta { font-size:11px }
+  body #landingPage .lp-cer-row { font-size:13px }
+  body #landingPage .lp-orbit { display:none }
+  @media (min-width:1050px) {
+    body #landingPage .lp-orbit { display:grid; width:66px; height:66px; top:-13px; right:-5px }
+    body #landingPage .lp-orbit .lp-icon { width:36px; height:36px }
+    body #landingPage .lp-preview-top { padding-right:55px }
+  }
+  body #landingPage .lp-nav-links .lp-explore { position:relative }
+  body #landingPage .lp-explore > summary { cursor:pointer; padding-block:12px }
+  body #landingPage .lp-explore > div { position:absolute; left:0; top:100%; border:1px solid #d8e3e3; background:white; border-radius:14px; padding:6px; box-shadow:0 12px 30px #10283415; z-index:5 }
+  body #landingPage .lp-nav-links .lp-explore a { display:flex; padding:8px 15px; border-radius:9px; min-width:165px; font-size:13px }
+  body #landingPage .lp-explore a:hover { background:#eff8f6 }
+  @media (max-width:1050px) {
+    .arcade-ui .home-card.wide:first-child { background-size:32% auto; padding-right:35% }
+  }
+  @media (max-width:880px) {
+    .arcade-ui .qb-card-header { flex-direction:column }
+    .arcade-ui .qb-card-actions { max-width:100%; flex-wrap:wrap }
+    #page-bank .qb-card { padding:15px }
+    #page-bank .qb-card-actions button { width:36px; height:36px }
+    #page-usage .page-header,#page-practice .page-header { position:relative }
+    #printToolbar { position:static }
+  }
+  @media (max-width:620px) {
+    .arcade-ui .home-card.wide:first-child { padding:18px; background-image:none }
+    .arcade-ui .portal-shortcuts { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    body .auth-page .auth-card { padding:26px 22px }
+    body #landingPage .lp-nav-links .lp-explore { font-size:11px }
+    body #landingPage .lp-nav { min-height:0 }
+  }
+}
+@media screen {
+  /* Employees can see both aliases for the same worksheet pages. */
+  .nav-flat[data-group="papers"] .admin-only[data-page="worksheet"]:not([style*="display: none"]) ~ .student-only:is([data-page="worksheet"],[data-page="whiteboards"],[data-page="myworksheets"]) { display:none }
+}
+
+/* The owner can release both apps from Community. */
+@media screen {
+  .portal-release { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-left:auto }
+  .portal-release span { color:#12665c; font-size:13px; font-weight:600 }
+  .portal-release span::before { content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:#129679; margin:0 7px 1px 0 }
+  .portal-publish { margin:auto; background:#fff; border:0; padding:26px; width:min(445px,92vw); max-height:90dvh; border-radius:19px; color:var(--text); box-shadow:var(--shadow-lg) }
+  .portal-publish::backdrop { background:#10263480; backdrop-filter:blur(3px) }
+  .portal-publish h2 { font-size:22px; letter-spacing:-.03em }
+  .portal-publish p { font-size:15px; line-height:1.55; color:var(--text-muted); margin:13px 0 }
+  .portal-publish p[role=status]:empty { display:none }
+  .portal-publish p[role=status] { color:#805500 }
+  .portal-publish > div { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin-top:24px }
+  @media (max-width:520px) {
+    .portal-release { margin-left:0; width:100%; justify-content:space-between; padding-top:5px }
+    .portal-publish .btn { flex:1 1 auto; justify-content:center }
+  }
+}
+@media print { .portal-release, .portal-publish { display:none !important } }

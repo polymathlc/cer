@@ -150,6 +150,12 @@ test('integration retains auth cleanup, role synchronization and subject-isolate
   const source = science ? readFileSync(new URL('../app.js', import.meta.url), 'utf8') : html;
   const sync = source.slice(source.indexOf('function syncInterfaceStudio()'), source.indexOf('interfaceStudio.setUser(currentUser);') + 'interfaceStudio.setUser(currentUser);'.length);
   assert.match(html, /href="arcade-ui\.css\?v=2"/);
+  assert.match(html, /<script defer src="interface-release\.js\?v=\d+"><\/script>/);
+  assert.doesNotMatch(html, /portal-ui\.(css|js)|class="lp-explore"/);
+  const gate = source.slice(source.indexOf('async function selectPortal('), source.indexOf('const epoch = ++portalAuthEpoch'));
+  assert.match(gate, /await interfaceRelease\.select[\s\S]*mode === 'classic'[\s\S]*portal-ui\.css[\s\S]*import\('\.\/portal-ui\.js/);
+  assert.match(gate, /mode === 'owner' && window.top === window.self/);
+  assert.match(gate, /!_practiceAs[\s\S]*currentUser\.uid === user\.uid/);
   assert.match(source, /import \{ mountInterfaceStudio \} from "\.\/interface-studio\.mjs\?v=2"/);
   assert.match(source, /interfaceStudio\?\.setUser\(null\)/);
   assert.match(source, /syncInterfaceStudio\(\);/);
@@ -159,13 +165,56 @@ test('integration retains auth cleanup, role synchronization and subject-isolate
   assert.match(source, /data-arcade-rank="\$\{rank\}"/);
 });
 
+test('the finder uses the current sidebar, excluding hidden parents, duplicate bookmarks and removed items', () => {
+  const source = readFileSync(new URL('../portal-ui.js', import.meta.url), 'utf8');
+  const start = source.indexOf('function available(');
+  const end = source.indexOf('function label(', start);
+  assert.ok(start > 0 && end > start);
+  const items = [];
+  const nav = { contains: el => items.includes(el), querySelectorAll: () => items };
+  function item(page, parentElement = nav, hidden = '') {
+    const el = { dataset: { page }, parentElement, closest: selector => hidden && selector.includes(hidden) };
+    items.push(el);
+    return el;
+  }
+  const { entries, available } = new Function('nav', 'getComputedStyle',
+    source.slice(start, end) + '\nreturn {entries, available};')(nav, el => el.style || {});
+  const role = { style: { display: 'none' }, parentElement: nav };
+  const staff = item('create', role);
+  item('bank', nav, '#navBookmarksList');
+  const bank = item('bank', { open: false, parentElement: nav });
+  item('bank');
+  item('off', nav, '.nav-layout-hidden');
+  item('private', nav, '[hidden]');
+  item('web', nav, '[data-pwa-hidden]');
+  item('disabled', nav, '[aria-hidden="true"]');
+  assert.deepEqual(entries(), [bank]);
+  role.style.display = 'block';
+  assert.deepEqual(entries(), [staff, bank]);
+  role.style.visibility = 'hidden';
+  assert.equal(available(staff), false);
+  items.splice(items.indexOf(bank), 1);
+  assert.equal(available(bank), false);
+});
+
+test('the admin sidebar restores its saved groups on the same page that opens after sign-in', () => {
+  const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  const configure = source.slice(source.indexOf('function configureSidebarForRole('), source.indexOf('// SIDEBAR BOOKMARKS'));
+  const admin = configure.slice(configure.indexOf("if (role === 'admin')"), configure.indexOf('// Set the Home page'));
+  assert.match(admin, /firstPage = portalTools \? 'community' : 'create'/);
+  assert.match(admin, /'page-' \+ firstPage/);
+  assert.match(configure, /navigateTo\(role === 'admin' \? 'community' : 'home'\)/);
+});
+
 test('rollout flags, subscriptions and rollback controls are absent from the shared module', () => {
   const source = readFileSync(new URL('../interface-studio.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /createReleaseController|isReleased|arcadeUiBar|arcade-release-dialog|subscribe|releaseRef|data-release|preview:/);
 });
 
 test('subject themes stay screen-only and motion and print preferences remain supported', () => {
-  const css = readFileSync(new URL('../arcade-ui.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../portal-ui.css', import.meta.url), 'utf8');
+  assert.match(css, /\.sidebar-brand \{ background:#fff/);
+  assert.match(css, /\.lp-header \{ background:#fff/);
   assert.match(css, /@media screen\s*\{\s*body\.arcade-ui/);
   assert.match(css, /data-arcade-subject="science"/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);

@@ -39,7 +39,7 @@ function harness() {
   return new Function(`
     let currentUser = {role:'admin', email:'chungzhikai@gmail.com'};
     let currentEditingQuestion = null, blocks = [{id:'b', type:'text', content:'Edited question'}];
-    let _cpbEdit = null;
+    let _cpbEdit = null, _editorImageSources = null;
     let selectedBlanks = {}, editorKeywords = {b:['energy']}, editorLos = [], editorMcqLabels = '';
     let questionBank = [], vettingList = [], saved = [], events = [], saveImpl = async () => true;
     let duplicateAllowed = true;
@@ -195,6 +195,10 @@ test('teacher practice and worksheets include held questions; student and practi
 function writerHarness() {
   return new Function('migrateDecisionsReviewState', `
     let currentUser={}, _wkSuppress=0, _inflightOps=0, _saveQuestionLastError='';
+    const questionBank=[], vettingList=[], _ownerUidByQuestionId={}, _ownerUidByVettingId={};
+    const _bankOwnerUid=()=>'test-owner';
+    ${cut('function qNoValid(', 'function qNoPlanBackfill(')}
+    ${cut('const _qnoReserved =', 'function qNoChipHtml(')}
     let failed=false; const db={}, records=new Map([['vetting/id',{id:'id'}]]), events=[];
     const _qRef=id=>'bank/'+id, _vRef=id=>'vetting/'+id, _setSaveStatus=()=>{};
     const _wkLogQuestion=()=>{}, styleHarvestQuestion=()=>{}, showToast=()=>{};

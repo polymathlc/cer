@@ -4840,7 +4840,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.501.0';
+const APP_VERSION = 'v1.502.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -5166,13 +5166,12 @@ function configureSidebarForRole(role) {
   if (role === 'admin') {
     adminItems.forEach(el => el.style.display = '');
     studentItems.forEach(el => el.style.display = 'none');
-    // Ensure create page is default active
+    // Keep the existing group restoration until the new interface is enabled.
+    const firstPage = portalTools ? 'community' : 'create';
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-    const createNav = document.querySelector('.nav-item[data-page="create"]');
-    if (createNav) createNav.classList.add('active');
+    document.querySelector('.nav-item[data-page="' + firstPage + '"]')?.classList.add('active');
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    const createPage = document.getElementById('page-create');
-    if (createPage) createPage.classList.add('active');
+    document.getElementById('page-' + firstPage)?.classList.add('active');
   } else {
     adminItems.forEach(el => el.style.display = 'none');
     studentItems.forEach(el => el.style.display = '');
@@ -6288,7 +6287,48 @@ async function loadAdminQuestions() {
   }
 }
 
-onAuthStateChanged(auth, (user) => {
+// Keep the classic stylesheet and DOM unless a server check authorises this
+// particular signed-in session or the owner has released the two interfaces.
+let portalTools = null;
+let portalAuthEpoch = 0;
+async function selectPortal(user, epoch) {
+  if (typeof interfaceRelease === 'undefined') return true;
+  const current = () => auth.currentUser;
+  const acting = () => !!_practiceAsLoad();
+  const active = () => portalAuthEpoch === epoch && current() === user;
+  const mode = await interfaceRelease.select(user, current, acting);
+  if (!mode || !active()) return false;
+  if (mode === 'classic' || portalTools) return true;
+  const theme = document.createElement('link');
+  theme.rel = 'stylesheet';
+  theme.media = 'not all';
+  theme.href = 'portal-ui.css?v=1.502.0';
+  try {
+    const loaded = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(Error('Theme timed out')), 8000);
+      theme.onload = () => { clearTimeout(timer); resolve(); };
+      theme.onerror = () => { clearTimeout(timer); reject(Error('Theme unavailable')); };
+      document.head.appendChild(theme);
+    });
+    const [ui] = await Promise.all([import('./portal-ui.js?v=1.502.0'), loaded]);
+    if (!active() || (mode === 'owner' && acting())) { theme.remove(); return active(); }
+    const canPublish = () => active() && !acting() && !_practiceAs &&
+      currentUser?.role === 'admin' && currentUser.uid === user.uid && user.email === SUPER_ADMIN_EMAIL;
+    portalTools = ui.mountPortal(mode === 'owner' && window.top === window.self
+      ? () => canPublish() && interfaceRelease.publish(user, current, () => !canPublish())
+      : null);
+    document.getElementById('portalTheme').disabled = true;
+    theme.media = 'all';
+  } catch (error) {
+    theme.remove();
+    console.warn('Keeping the existing portal interface.', error);
+  }
+  return active();
+}
+
+onAuthStateChanged(auth, async (user) => {
+  const epoch = ++portalAuthEpoch;
+  if (!await selectPortal(user, epoch)) return;
   _gameInsightsController?.reset();
   pirateRiftPortal.close();
   grandLinePortal.close();
@@ -25020,7 +25060,7 @@ function renderQuestionBank() {
     const qSource = questionSource(q);
     const aiScore = bankAiRanking ? bankAiRanking.get(q.id) : null;
     return `
-      <div${usageCardAttrs(q) || ' class="qb-card"'} ondblclick="editQuestion('${q.id}')">
+      <div${usageCardAttrs(q) || ' class="qb-card"'} data-qid="${escapeHtml(String(q.id)).replace(/"/g, '&quot;')}" ondblclick="editQuestion(this.dataset.qid)">
         <div class="qb-card-header">
           <div>
             <div class="qb-card-title">${qNoChipHtml(q)}${escapeHtml(q.title)}</div>
@@ -25039,18 +25079,18 @@ function renderQuestionBank() {
           </div>
           <div class="qb-card-actions">
             ${tlLightHtml(q, 'bank')}
-            ${_canAuthor() ? '<button type="button" class="qb-action-btn" title="Add to summary sheet" onclick="event.stopPropagation();' + escapeHtml('ssAddBankQuestion(' + JSON.stringify(String(q.id)) + ')') + '">▦</button>' : ''}
-            ${_canAuthor() ? '<button type="button" class="qb-action-btn" title="Add to whiteboard" onclick="event.stopPropagation();' + escapeHtml('wbAddBankQuestion(' + JSON.stringify(String(q.id)) + ')') + '">▧</button>' : ''}
-            <button class="qb-action-btn" title="Preview printed — exactly the PDF this question becomes on a worksheet" onclick="event.stopPropagation();previewOneQuestionPrint('${q.id}','bank')">
+            ${_canAuthor() ? '<button type="button" class="qb-action-btn" title="Add to summary sheet" onclick="event.stopPropagation();ssAddBankQuestion(this.closest(\'[data-qid]\').dataset.qid)">▦</button>' : ''}
+            ${_canAuthor() ? '<button type="button" class="qb-action-btn" title="Add to whiteboard" onclick="event.stopPropagation();wbAddBankQuestion(this.closest(\'[data-qid]\').dataset.qid)">▧</button>' : ''}
+            <button class="qb-action-btn" title="Preview printed — exactly the PDF this question becomes on a worksheet" onclick="event.stopPropagation();previewOneQuestionPrint(this.closest('[data-qid]').dataset.qid,'bank')">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             </button>
-            <button class="qb-action-btn" title="Edit" onclick="event.stopPropagation();editQuestion('${q.id}')">
+            <button class="qb-action-btn" title="Edit" onclick="event.stopPropagation();editQuestion(this.closest('[data-qid]').dataset.qid)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
-            <button class="qb-action-btn" title="Duplicate" onclick="event.stopPropagation();duplicateQuestion('${q.id}')">
+            <button class="qb-action-btn" title="Duplicate" onclick="event.stopPropagation();duplicateQuestion(this.closest('[data-qid]').dataset.qid)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </button>
-            <button class="qb-action-btn delete-qb" title="Delete" onclick="event.stopPropagation();deleteQuestion('${q.id}')">
+            <button class="qb-action-btn delete-qb" title="Delete" onclick="event.stopPropagation();deleteQuestion(this.closest('[data-qid]').dataset.qid)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
@@ -25058,6 +25098,7 @@ function renderQuestionBank() {
         <div class="qb-card-preview">${escapeHtml(preview)}</div>
       </div>`;
   }).join('');
+  if (portalTools) portalTools.groupBankActions(container);
   // Every light on the page is painted from the cache in ONE place, so a
   // verdict formed before this render is still on the card after it.
   tlRepaint();
@@ -25077,9 +25118,9 @@ function bankTileHtml(q) {
   const u = qUsage(q);
   const tint = u ? ` style="--u-ink:${usageColor(u.pct)};"` : '';
   return `
-    <div class="qb-tile${picked ? ' picked' : ''}${u ? ' has-usage' : ''}"${tint} data-qid="${escapeHtml(String(q.id))}"
-         onclick="toggleBankPick('${q.id}', event)" ondblclick="editQuestion('${q.id}')"
-         onmouseenter="qbTileHoverEnter(event,'${q.id}')" onmousemove="qbTileHoverMove(event)" onmouseleave="qbTileHoverLeave()"
+    <div class="qb-tile${picked ? ' picked' : ''}${u ? ' has-usage' : ''}"${tint} data-qid="${escapeHtml(String(q.id)).replace(/"/g, '&quot;')}"
+         onclick="toggleBankPick(this.dataset.qid, event)" ondblclick="editQuestion(this.dataset.qid)"
+         onmouseenter="qbTileHoverEnter(event,this.dataset.qid)" onmousemove="qbTileHoverMove(event)" onmouseleave="qbTileHoverLeave()"
          title="Click to add this question to your worksheet selection · double-click to edit · rest on it to read it">
       <div class="qb-tile-thumb">
         ${thumb
@@ -25087,12 +25128,12 @@ function bankTileHtml(q) {
           : `<div class="qb-tile-text">${escapeHtml(preview)}</div>`}
         <span class="qb-tile-check" aria-hidden="true">✓</span>
         ${tlLightHtml(q, 'bank', { small: true })}
-        ${_canAuthor() ? '<button type="button" class="qb-tile-edit qb-tile-summary" title="Add to summary sheet" onclick="event.stopPropagation();' + escapeHtml('ssAddBankQuestion(' + JSON.stringify(String(q.id)) + ')') + '">▦</button>' : ''}
-        ${_canAuthor() ? '<button type="button" class="qb-tile-edit qb-tile-whiteboard" title="Add to whiteboard" onclick="event.stopPropagation();' + escapeHtml('wbAddBankQuestion(' + JSON.stringify(String(q.id)) + ')') + '">▧</button>' : ''}
-        <button class="qb-tile-edit" title="Edit this question" onclick="event.stopPropagation();editQuestion('${q.id}')">
+        ${_canAuthor() ? '<button type="button" class="qb-tile-edit qb-tile-summary" title="Add to summary sheet" onclick="event.stopPropagation();ssAddBankQuestion(this.closest(\'[data-qid]\').dataset.qid)">▦</button>' : ''}
+        ${_canAuthor() ? '<button type="button" class="qb-tile-edit qb-tile-whiteboard" title="Add to whiteboard" onclick="event.stopPropagation();wbAddBankQuestion(this.closest(\'[data-qid]\').dataset.qid)">▧</button>' : ''}
+        <button class="qb-tile-edit" title="Edit this question" onclick="event.stopPropagation();editQuestion(this.closest('[data-qid]').dataset.qid)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         </button>
-        <button class="qb-tile-edit qb-tile-print" title="Preview printed — exactly the PDF this question becomes on a worksheet" onclick="event.stopPropagation();previewOneQuestionPrint('${q.id}','bank')">
+        <button class="qb-tile-edit qb-tile-print" title="Preview printed — exactly the PDF this question becomes on a worksheet" onclick="event.stopPropagation();previewOneQuestionPrint(this.closest('[data-qid]').dataset.qid,'bank')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
         </button>
       </div>
