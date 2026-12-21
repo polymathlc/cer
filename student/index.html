@@ -728,6 +728,8 @@
   }
   @media (prefers-reduced-motion: reduce) { .app-tile.is-locked.is-nudged, .locked-note { animation: none; } }
   /* ───────── Subjects (v1.5.0): a tile outside the approved subjects ───────── */
+  .child-switch { margin-top: var(--space-md, 16px); background: var(--bg-primary); border: 2px solid #B2DFDB; border-radius: var(--radius-lg, 16px); padding: 12px 14px; text-align: left; box-shadow: var(--shadow-sm); }
+  .child-switch[hidden] { display: none; }
   .subjects-note { margin: 0 0 var(--space-md, 16px); font-size: var(--font-size-sm, 0.875rem); color: var(--text-secondary); }
   .subjects-note[hidden] { display: none; }
   .subjects-note b { color: var(--text-primary); }
@@ -1009,6 +1011,9 @@
     <!-- 🔴 v1.11.0, reworded in v1.14.0: shown with the Live lesson and Zoom buttons -->
     <p class="join-note" id="joinNote" hidden><span class="pl-icon pl-live" aria-hidden="true"></span><span><b>Joining your lesson?</b> Tap the red <b>Live lesson</b> button at the top. It is the main way to attend class. You’ll see the worksheet and questions, and your parent will get a progress report. If Live lesson does not work, the small <b>Zoom (backup)</b> button next to it takes you into the same lesson. <a href="https://polymathlc.com.sg/live/" target="_blank" rel="noopener">More about Live lesson</a></span></p>
     <div class="account-card" id="accountCard" hidden aria-live="polite"></div>
+    <!-- 👨‍👩‍👧 v1.20.0: one parent login with two or more children picks which child the apps open for
+         (family-child.js; drawn by student-account.js only for such a family). -->
+    <div class="child-switch" id="childSwitch" hidden></div>
   </section>
 
   <section class="admin-view" id="adminView" hidden aria-labelledby="adminTitle"></section>
@@ -1241,14 +1246,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.19.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.20.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.19.0';  // v1.19.0: Poly Fruits rarity auras and a Western dragon Nidhogg (poly-art.js, poly-game.js/css ?v=5). v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.20.0';  // v1.20.0: 👨‍👩‍👧 one parent login with several children: a Viewing switcher picks the child (subject locks, Ans Key and Worksheets tiles follow; family-child.js, student-account.js v1.14.0). v1.19.0: Poly Fruits rarity auras and a Western dragon Nidhogg (poly-art.js, poly-game.js/css ?v=5). v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
@@ -1322,7 +1327,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="password-reset.js?v=1.1.0"></script>
-<script src="student-account.js?v=1.13.0"></script>
+<script src="family-child.js?v=1.0.0"></script>
+<script src="student-account.js?v=1.14.0"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->

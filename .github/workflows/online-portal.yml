@@ -2,10 +2,10 @@ name: Polymath Online portal
 
 on:
   pull_request:
-    paths: ['online/**', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
+    paths: ['online/**', 'student/family-child.js', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
   push:
     branches: [main]
-    paths: ['online/**', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
+    paths: ['online/**', 'student/family-child.js', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
 
 permissions:
   contents: read

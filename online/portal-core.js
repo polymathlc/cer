@@ -849,6 +849,23 @@
     delete base.revokedAt;
     return base;
   }
+  // 👨‍👩‍👧 v1.35.0: a family account looking at ONE child (family-child.js
+  // switcher): the member narrowed to that child's own level and subjects, and
+  // named after the child, so "Hello, Miya" and only Miya's classes. A child
+  // with no Online level (P1, secondary) gets no pairs: the page then says so.
+  // `child` is { name, level, subjects: 'math' | 'science' | 'both' }.
+  function memberForChild(member, child) {
+    if (!member || !child) return member;
+    var out = {};
+    Object.keys(member).forEach(function (key) { out[key] = member[key]; });
+    var access = accessPairs({ access: [{ level: child.level, subjects: child.subjects === 'both' ? ['both'] : [child.subjects] }] });
+    out.access = access;
+    out.level = access.length ? access[0].level : '';
+    out.subjects = access.length ? access[0].subjects.slice() : [];
+    out.name = child.name || out.name;
+    out.child = { key: child.key || '', name: child.name || '', level: child.level || '' };
+    return out;
+  }
   // Every level an approved account asked for, Online or not (for the "no
   // classes" note: a Secondary 1 child has no Online worksheets yet).
   function studentAccessLevels(record) {
@@ -2430,7 +2447,7 @@
     classWhen: classWhen, compareWhen: compareWhen, classLevel: classLevel, cleanAdminClassFilter: cleanAdminClassFilter,
     filterAdminClasses: filterAdminClasses, adminClassFacets: adminClassFacets, groupAdminClasses: groupAdminClasses,
     adminTimetable: adminTimetable, classShortName: classShortName,
-    accessPairs: accessPairs, studentAccessStatus: studentAccessStatus, studentTrialOver: studentTrialOver, accessFromStudentAccess: accessFromStudentAccess,
+    accessPairs: accessPairs, memberForChild: memberForChild, studentAccessStatus: studentAccessStatus, studentTrialOver: studentTrialOver, accessFromStudentAccess: accessFromStudentAccess,
     memberFromStudentAccess: memberFromStudentAccess, studentAccessLevels: studentAccessLevels,
     moveItem: moveItem, remapProgress: remapProgress,
     toMillis: toMillis, editedMillis: editedMillis, formatDay: formatDay, formatClock: formatClock, parseAnnotations: parseAnnotations,

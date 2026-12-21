@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.34.0';  // ✂️ 🎥 Video recordings (admin tab, and a section in each class): every lesson recording with ✂️ Edit video, a built-in editor (cut, keep only, trim, split, mute, hide the picture, volume, fades, preview, undo) whose Save puts the edited video in place of the recording for every student (Ans Key's ansKeyLessonEdit), with Restore original. v1.33.0: 🧩 A live class whose recording split (bad connection) is one video: Ans Key v1.265.0 joins the parts, and Recordings waiting for approval says "2 parts joined into one video". v1.32.0: 🖨 Every class has Print current worksheet, Print next worksheet and Print current worksheet with answers so far buttons under its day band, on every student tab. v1.31.0: ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.35.0';  // 👨‍👩‍👧 One parent login with two or more children: a "Viewing: Louis · Miya" switcher on the student view shows one child's classes, worksheets, answer keys, videos and summaries at a time (family-child.js, shared with My Polymath and Ans Key; remembered on this device; ?child= from the My Polymath tile). v1.34.0: ✂️ 🎥 Video recordings (admin tab, and a section in each class): every lesson recording with ✂️ Edit video, a built-in editor (cut, keep only, trim, split, mute, hide the picture, volume, fades, preview, undo) whose Save puts the edited video in place of the recording for every student (Ans Key's ansKeyLessonEdit), with Restore original. v1.33.0: 🧩 A live class whose recording split (bad connection) is one video: Ans Key v1.265.0 joins the parts, and Recordings waiting for approval says "2 parts joined into one video". v1.32.0: 🖨 Every class has Print current worksheet, Print next worksheet and Print current worksheet with answers so far buttons under its day band, on every student tab. v1.31.0: ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -354,6 +354,7 @@
     state.videoWeeks = Object.create(null);
     state.isAdmin = !!(state.user && isAdminEmail(state.user.email));
     state.member = null;
+    state.familyRecord = null;
     state.accessError = '';
     state.studentLevels = [];
     state.myClasses = {};
@@ -421,6 +422,15 @@
       if (state.inviteId) { setUrlWithout('invite'); state.inviteId = ''; }
       state.accessError = '';
       state.studentLevels = Core.studentAccessLevels(record);
+      // 👨‍👩‍👧 v1.35.0: the record's children drive the family switcher. A pick
+      // that came in the address (?child=, from the My Polymath tile) is kept.
+      state.familyRecord = record;
+      var FC = window.PolymathFamilyChild;
+      var wanted = FC ? FC.fromSearch(location.search) : '';
+      if (wanted) {
+        if (FC.byKey(FC.familyChildren(record), wanted)) FC.remember(user.uid, wanted);
+        setUrlWithout('child');
+      }
       if (existing) touchMember(user, existing);
       return Core.memberFromStudentAccess(record, existing, user);
     }
@@ -642,7 +652,7 @@
       afterAdminRender();
       return;
     }
-    if (state.member) { app.innerHTML = studentHtml(state.member, false); afterStudentRender(state.member); return; }
+    if (state.member) { var shown = viewedMember(); app.innerHTML = studentHtml(shown, false); afterStudentRender(shown); return; }
     if (state.accessError) { app.innerHTML = noAccessHtml(); return; }
     app.innerHTML = '<div class="loader"><div class="spinner" aria-hidden="true"></div><div>Finding your classes…</div></div>';
   }
@@ -696,6 +706,41 @@
       '<div class="actions"><button class="btn" type="button" data-action="reload">Try again</button><button class="btn btn-ghost" type="button" data-action="sign-out">Use another account</button></div></div>';
   }
 
+  /* ---- 👨‍👩‍👧 One login, several children (v1.35.0) ----
+     family-child.js (shared with My Polymath and Ans Key) lists the approved
+     record's children. With two or more, the student view shows ONE child at a
+     time, picked on the switcher and remembered on this device; a one-child
+     account is exactly as before. */
+  function familyNow() {
+    var FC = window.PolymathFamilyChild;
+    if (!FC || !state.user || state.isAdmin || !state.familyRecord) return null;
+    var children = FC.familyChildren(state.familyRecord);
+    if (!FC.isFamily(children)) return null;
+    return { children: children, active: FC.choose(children, FC.recall(state.user.uid)) };
+  }
+  function viewedMember() {
+    var fam = familyNow();
+    return fam ? Core.memberForChild(state.member, fam.active) : state.member;
+  }
+  function familySwitchHtml() {
+    var FC = window.PolymathFamilyChild;
+    var fam = familyNow();
+    if (!fam) return '';
+    FC.ensureStyle(document);
+    return '<div class="family-switch card">' + FC.switcherHtml(fam.children, fam.active.key, {
+      label: 'Viewing',
+      note: 'Showing {name}\'s classes, worksheets, answer keys and videos. Tap another name to switch.'
+    }) + '</div>';
+  }
+  if (window.PolymathFamilyChild && $('app')) {
+    window.PolymathFamilyChild.bind($('app'), function (key) {
+      if (!state.user) return;
+      window.PolymathFamilyChild.remember(state.user.uid, key);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
   /* ---- The student (and parent) view ---- */
   // 🔴 v1.28.0: how to join the lesson, first thing on the student view.
   function joinCardHtml() {
@@ -728,7 +773,7 @@
         '<h1 class="page-title" style="margin-top:8px">' + (preview ? 'What a ' + h(member.level) + ' student sees' : 'Hello' + (first ? ', ' + h(first) : '')) + '</h1>' +
         '<p class="page-subtitle">' + (parent ? 'Your child\'s worksheets and answer keys, released as the class goes.' : 'New worksheets appear here as your class progresses.') + '</p>' +
         '<div class="chips">' + chips + '</div></div>' +
-      '</section>' + joinCardHtml();
+      '</section>' + (preview ? '' : familySwitchHtml()) + joinCardHtml();
     if (!pairs.length && !preview) {
       var asked = (state.studentLevels || []).join(', ');
       html += '<div class="card section empty"><div class="big"><span class="pl-icon pl-books" aria-hidden="true"></span></div><h3>No online worksheets for your level yet</h3><p>Polymath Online has worksheets for Primary 3 to Primary 6' +

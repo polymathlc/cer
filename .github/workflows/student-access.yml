@@ -18,10 +18,10 @@ name: Student access approval
 
 on:
   pull_request:
-    paths: ['student/access-gate.js', 'student/student-account.js', 'student/index.html', 'online/portal.js', 'online/portal-core.js', 'tools/student-access*', 'tools/anskey-level-sync.mjs', '.github/workflows/student-access.yml']
+    paths: ['student/access-gate.js', 'student/student-account.js', 'student/family-child.js', 'student/index.html', 'online/portal.js', 'online/portal-core.js', 'tools/student-access*', 'tools/anskey-level-sync.mjs', '.github/workflows/student-access.yml']
   push:
     branches: [main]
-    paths: ['student/access-gate.js', 'student/student-account.js', 'student/index.html', 'online/portal.js', 'online/portal-core.js', 'tools/student-access*', 'tools/anskey-level-sync.mjs', '.github/workflows/student-access.yml']
+    paths: ['student/access-gate.js', 'student/student-account.js', 'student/family-child.js', 'student/index.html', 'online/portal.js', 'online/portal-core.js', 'tools/student-access*', 'tools/anskey-level-sync.mjs', '.github/workflows/student-access.yml']
   workflow_dispatch:
     inputs:
       apply:

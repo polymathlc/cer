@@ -442,6 +442,32 @@ await step('the waiting student\'s app unlocks (Check again), and opens at once 
   assert.equal(await studentPage.evaluate(() => !!document.getElementById('polymath-access-gate')?.isConnected), false);
 });
 
+/* ───────────── 7b. one login, two children (family-child.js, My Polymath v1.20.0) ───────────── */
+await step('a two-child family\'s My Polymath: "Viewing" picks the child, the tiles follow, and the pick is remembered', async () => {
+  const page = await newPage(USERS.student, { width: 390, height: 844 });
+  await page.goto(SITE + '/student/');
+  await page.waitForSelector('#childSwitch:not([hidden]) [data-pfc-child]');
+  assert.equal(await page.locator('#childSwitch [data-pfc-child]').count(), 2, 'one button per child');
+  assert.match(await page.textContent('#childSwitch'), /Tan Wei Ming[\s\S]*Tan Wei Ling/, 'siblings who share a family name are shown in full');
+  // The first child (P5, Both) is shown first: nothing is locked, and the Ans Key / Worksheets tiles carry the child.
+  assert.equal(await page.getAttribute('#childSwitch [data-pfc-child="tan-wei-ming"]', 'aria-checked'), 'true');
+  assert.equal(await page.locator('.app-tile.is-subject-locked').count(), 0);
+  assert.match(await page.getAttribute('.app-tile[data-app="anskey"]', 'href'), /\?child=tan-wei-ming$/);
+  assert.match(await page.getAttribute('.app-tile[data-app="online"]', 'href'), /^https:\/\/polymathlc\.com\.sg\/online\/\?child=tan-wei-ming$/);
+  // Wei Ling (P3, Maths only): Science and Science PSLE lock for her, and the note names her.
+  await page.click('#childSwitch [data-pfc-child="tan-wei-ling"]');
+  await page.waitForSelector('.app-tile[data-app="science"].is-subject-locked');
+  assert.equal(await page.getAttribute('#childSwitch [data-pfc-child="tan-wei-ling"]', 'aria-checked'), 'true');
+  assert.match(await page.textContent('#subjectsNote'), /Tan Wei Ling is enrolled for Math/);
+  assert.match(await page.getAttribute('.app-tile[data-app="anskey"]', 'href'), /\?child=tan-wei-ling$/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the switcher fits a phone');
+  if (shots) await page.screenshot({ path: path.join(shots, 'student-family-switch-phone.png'), fullPage: false });
+  await page.reload();
+  await page.waitForSelector('#childSwitch:not([hidden]) [data-pfc-child="tan-wei-ling"][aria-checked="true"]');
+  assert.ok(await page.locator('.app-tile[data-app="science"].is-subject-locked').count() === 1, 'the pick is remembered on this device');
+  await page.context().close();
+});
+
 /* ───────────── 8. the admin pauses access ───────────── */
 await step('the admin pauses access → the student is blocked again and may ask again', async () => {
   await adminPage.locator('.filter-chip[data-filter="approved"]').click();
@@ -501,6 +527,8 @@ await step('the Science-only family\'s My Polymath: the Math tile is locked and 
   assert.ok(await page.getAttribute('.app-tile[data-app="english"]', 'href'), 'English keeps its address');
   assert.match(await page.textContent('#subjectsNote'), /approved for Science/);
   assert.match(await page.textContent('#accountCard'), /Approved · Science/);
+  assert.equal(await page.isHidden('#childSwitch'), true, 'no child switcher for a one-child family');
+  assert.equal(await page.getAttribute('.app-tile[data-app="anskey"]', 'href'), 'https://polymathlc.github.io/anskey/', 'and no ?child= on its tiles');
   await page.evaluate(() => Promise.all([...document.querySelectorAll('.polymath-logo, .tile-icon')].map(img => img.decode())));
   assert.equal(await page.locator('.tile-icon').count(), 13);   // Pagewise joined on 17 Dec 2026
   assert.ok(await page.locator('.tile-icon').evaluateAll(icons => icons.every(img => img.naturalWidth && img.currentSrc.endsWith('.svg'))), 'every dashboard illustration loads locally');

@@ -410,9 +410,13 @@ test('dashboard helpers: usernames, sorting, search, counts and the admin edit',
 test('/student signs in, shows the admin dashboard and loads the very same gate as every app', () => {
   assert.ok(DASHBOARD.includes('<div class="account-card" id="accountCard" hidden aria-live="polite"></div>'));
   assert.ok(DASHBOARD.includes('<section class="admin-view" id="adminView" hidden aria-labelledby="adminTitle"></section>'));
-  assert.ok(DASHBOARD.includes('<script src="student-account.js?v=1.13.0"></script>'));
+  assert.ok(DASHBOARD.includes('<script src="student-account.js?v=1.14.0"></script>'));
+  // 👨‍👩‍👧 v1.14.0: the family switcher's shared rules load first, and its box sits under the account card.
+  assert.ok(DASHBOARD.includes('<script src="family-child.js?v=1.0.0"></script>'));
+  assert.ok(DASHBOARD.includes('<div class="child-switch" id="childSwitch" hidden></div>'));
   assert.ok(DASHBOARD.includes('<script defer src="access-gate.js?v=1.4.0" data-app="student"></script>'));
   const at = text => DASHBOARD.indexOf(text);
+  assert.ok(at('<script src="family-child.js') < at('<script src="student-account.js'), 'the switcher rules before the account script');
   assert.ok(at('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">') < at('<script src="student-account.js'), 'the SDK first');
   assert.ok(at('<script src="student-account.js') < at('<script defer src="access-gate.js'));
   assert.ok(/id="adminButton" href="#admin" hidden/.test(DASHBOARD), 'the admin button is hidden until an admin signs in');
