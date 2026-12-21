@@ -394,6 +394,8 @@ await step('an admin opens /student/#admin, sees the request waiting and approve
   adminPage = await newPage(USERS.admin);
   await adminPage.goto(SITE + '/student/#admin');
   await adminPage.waitForSelector('#adminView:not([hidden]) .record');
+  assert.equal(await adminPage.locator('#adminView #pfAdminLaunch').textContent(), 'Test Poly Fruits');
+  assert.equal(await adminPage.locator('.pf-admin-game [data-action=publish]').count(), 0, 'publishing requires an authenticated owner preview');
   const card = adminPage.locator('.record', { hasText: 'Mdm Tan Siew Ling' });
   await assert.doesNotReject(card.waitFor());
   const text = await card.textContent();
@@ -702,6 +704,17 @@ await step('admins and staff never get a subject lock', async () => {
     assert.equal(await page.locator('.app-tile.is-subject-locked').count(), 0);
     await page.context().close();
   }
+});
+
+await step('a non-admin cannot open the Poly Fruits preview by navigating to the admin page', async () => {
+  const page = await newPage(USERS.science);
+  const assets = [];
+  page.on('request', r => { if (new URL(r.url()).pathname.includes('/tidefall/')) assets.push(r.url()); });
+  await page.goto(SITE + '/student/#admin');
+  await page.getByRole('heading', { name: 'Admins only' }).waitFor({ timeout: 8000 });
+  assert.equal(await page.locator('#pfAdminLaunch').count(), 0);
+  assert.deepEqual(assets, []);
+  await page.context().close();
 });
 
 await step('/student for a signed-in student shows who they are and their status; signed out shows the sign-in card', async () => {

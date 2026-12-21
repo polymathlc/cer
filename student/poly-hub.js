@@ -44,8 +44,8 @@
       const node = document.createElement(css ? 'link' : 'script');
       node.onload = resolve;
       node.onerror = () => { modules.delete(file); node.remove(); reject(new Error('Could not load the game.')); };
-      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=6'; }
-      else node.src = file + '?v=6';
+      if (css) { node.rel = 'stylesheet'; node.href = file + '?v=7'; }
+      else node.src = file + '?v=7';
       document.head.appendChild(node);
     });
     modules.set(file, job);
@@ -74,13 +74,15 @@
       const i = wallet.equipped;
       cargo.innerHTML = [i === 22 ? 4 : 22, i, i === 23 ? 8 : 23].map(index => '<span>' + PolyArt.badge(index) + '</span>').join('');
     }
-    const text = wallet.lucky > 0 ? 'Top scorer! Your free lucky draw is waiting: Rare or better at twice the normal chance.' :
+    const text = wallet.tide?.published ? (wallet.live ? 'Tidefall · Earn attacks in class and take on your teacher’s boss.' :
+      'Tidefall · ' + wallet.hunt.kills + '/5 shores cleared. Answer a CER Science question between shores.') :
+      wallet.lucky > 0 ? 'Top scorer! Your free lucky draw is waiting: Rare or better at twice the normal chance.' :
       wallet.hunt ? 'Daily hunt · ' + wallet.hunt.kills + '/5 defeated. Answer CER Science questions to power your attacks.' :
       'Earn ' + wallet.reward + ' Beli per correct live lesson answer.';
     if (status.textContent !== text) status.textContent = text;
     balance.textContent = wallet.balance.toLocaleString() + ' Beli';
     balance.hidden = launch.hidden = false;
-    launch.firstChild.nodeValue = wallet.lucky > 0 ? 'Open lucky draw ' : wallet.live ? 'Open character ' : 'Play now ';
+    launch.firstChild.nodeValue = wallet.tide?.published ? 'Play Tidefall ' : wallet.lucky > 0 ? 'Open lucky draw ' : wallet.live ? 'Open character ' : 'Play now ';
   }
 
   function close() {
@@ -138,6 +140,7 @@
     return data;
   }
 
+  let polling;
   async function refresh(play = false) {
     if (!active || !uid || pending || document.hidden) return;
     const g = generation;
@@ -146,7 +149,7 @@
     try {
       if (play) await Promise.all([load('poly-game.css'), load('poly-game.js')]);
       if (g !== generation) return;
-      const data = await read('view');
+      const data = await (polling = read('view'));
       if (!data || g !== generation) return;
       if (play && !opened && !document.hidden) {
         opened = true;
@@ -154,6 +157,7 @@
           wallet: data, live: !!data.live,
           onClose() { opened = false; },
           async request(op, index) {
+            if (pending && polling) await polling;
             if (!opened || g !== generation || pending) throw new Error('Updating your balance. Try again in a moment.');
             pending = true;
             try {
@@ -169,11 +173,59 @@
     } catch {
       if (g === generation) reset('Could not check game access. Check your connection and try again.', {retry:true, plain:true});
     } finally {
-      if (g === generation) { pending = false; launch.disabled = false; }
+      if (g === generation) { pending = false; polling = null; launch.disabled = false; }
     }
   }
 
+  // A dashboard admin can test without changing the family theme. The
+  // server authenticates each preview request and chooses its own test wallet.
+  let testing = null;
+  function validTest(test) {
+    return location.hash === '#admin' && testing === test && gate?.isAdmin === true &&
+      test.user === user && account() === test.user.uid;
+  }
+  function stopTest(test) {
+    if (testing !== test) return;
+    testing = null;
+    if (test.open) window.PolyGame?.close();
+  }
+  async function testGame() {
+    const note = message => {
+      const node = element('pfAdminNote');
+      if (node) node.textContent = message;
+    };
+    if (testing) return;
+    if (!account() || !gate?.isAdmin || location.hash !== '#admin')
+      return note('Sign in with your verified admin account.');
+    const test = testing = {user, open:false};
+    note('Checking admin access…');
+    async function request(op, index) {
+      if (!validTest(test) || op !== 'tide') throw Error('Reopen the admin preview.');
+      const next = await PolyAPI.request('tide', {...index, preview:true, build:'tidefall-1'}, test.revision);
+      if (!validTest(test) || next?.tide?.preview !== true) throw Error('Admin preview is unavailable.');
+      test.revision = next.revision;
+      return next;
+    }
+    try {
+      await load('poly-api.js');
+      const wallet = await request('tide', {op:'view'});
+      await Promise.all([load('poly-game.css'), load('poly-game.js'), load('poly-art.js')]);
+      if (!validTest(test)) return stopTest(test);
+      test.open = true;
+      note('');
+      PolyGame.open({wallet, request, onClose(){ if (testing === test) testing = null; }});
+    } catch (error) {
+      if (testing === test) {
+        stopTest(test);
+        note(error?.message || 'Could not open the preview. Try again.');
+      }
+    }
+  }
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('#adminView #pfAdminLaunch')) testGame();
+  });
   function sync() {
+    if (testing && !validTest(testing)) stopTest(testing);
     const enabled = selector.value === 'poly' && location.hash !== '#admin';
     const who = enabled && account();
     if (enabled === active && who === uid) return;
@@ -200,7 +252,7 @@
   window.addEventListener('hashchange', sync);
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) close();
+    if (document.hidden && !wallet?.tide) close();
     else refresh();
   });
   sync();

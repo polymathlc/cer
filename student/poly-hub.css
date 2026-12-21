@@ -129,3 +129,10 @@ body.pf-sailing {
 @media print {
   .pf-selector, #pfBanner, .pf-token, dialog.pf-game { display: none !important; }
 }
+
+#adminView .pf-admin-game { display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; text-align:left }
+#adminView .pf-admin-game div { flex:1 1 280px }
+#adminView .pf-admin-game h3 { margin:0 0 5px; font-size:1.08rem }
+#adminView .pf-admin-game p { margin:0 }
+#pfAdminNote { flex:1 0 100%; font-size:.9rem }
+#pfAdminNote:empty { display:none }
