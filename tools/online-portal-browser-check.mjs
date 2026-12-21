@@ -625,6 +625,50 @@ for (const width of [1280, 390]) {
   check('/student approval: no script errors', errors.length === 0 && text.length > 0);
   await context.close();
 }
+/* ---- 👨‍👩‍👧 v1.35.0: one parent login, two children (family-child.js) ---- */
+{
+  const docs = JSON.parse(JSON.stringify(db));
+  docs['studentAccess/wenqi'] = { uid: 'wenqi', status: 'approved', parentName: 'Wen Qi', parentEmail: 'wenqi@example.com', childCount: 2,
+    children: [{ name: 'Louis Tan', level: 'P5', subjects: 'math' }, { name: 'Miya Tan', level: 'P4', subjects: 'science' }] };
+  const { page, context, errors } = await open({ user: { uid: 'wenqi', email: 'wenqi@example.com', displayName: 'Wen Qi' }, docs, width: 390 });
+  await page.waitForSelector('.family-switch [data-pfc-child]');
+  check('family: a Viewing switcher with one button per child', (await page.locator('.family-switch [data-pfc-child]').count()) === 2 && /Louis[\s\S]*Miya/.test(await page.textContent('.family-switch')));
+  check('family: the first child (Louis) is shown first, with his P5 Maths class only', (await page.getAttribute('[data-pfc-child="louis-tan"]', 'aria-checked')) === 'true'
+    && (await page.locator('.st-card').count()) >= 1 && /P5/.test(await page.textContent('.welcome .chips')) && !/P4/.test(await page.textContent('.welcome .chips')) && /Hello, Louis/.test(await page.textContent('.welcome')));
+  await page.screenshot({ path: path.join(shots, '40-family-louis.png'), fullPage: true });
+  await page.click('[data-pfc-child="miya-tan"]');
+  await page.waitForSelector('[data-pfc-child="miya-tan"][aria-checked="true"]');
+  check('family: tapping Miya shows Miya (P4 Science) and none of Louis\'s classes', /Hello, Miya/.test(await page.textContent('.welcome')) && /P4/.test(await page.textContent('.welcome .chips'))
+    && !/P5/.test(await page.textContent('.welcome .chips')) && (await page.locator('.st-card').count()) === 0 && !(await page.textContent('body')).includes('Worksheet 1'));
+  check('family: the switcher fits a phone', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: path.join(shots, '41-family-miya.png'), fullPage: true });
+  await page.reload();
+  await page.waitForSelector('[data-pfc-child="miya-tan"][aria-checked="true"]');
+  check('family: the pick is remembered on this device', /Hello, Miya/.test(await page.textContent('.welcome')));
+  check('family: no script errors', errors.length === 0);
+  await context.close();
+}
+{
+  // The My Polymath tile brings the pick in the address (?child=), and the address is tidied.
+  const docs = JSON.parse(JSON.stringify(db));
+  docs['studentAccess/wenqi2'] = { uid: 'wenqi2', status: 'approved', childCount: 2,
+    children: [{ name: 'Louis Tan', level: 'P5', subjects: 'math' }, { name: 'Miya Tan', level: 'P4', subjects: 'science' }] };
+  const { page, context, errors } = await open({ user: { uid: 'wenqi2', email: 'wenqi2@example.com', displayName: 'Wen Qi' }, docs, query: '?child=miya-tan', width: 390 });
+  await page.waitForSelector('[data-pfc-child="miya-tan"][aria-checked="true"]');
+  check('family: ?child=miya-tan opens on Miya, and leaves the address clean', !/child=/.test(page.url()));
+  check('family (?child=): no script errors', errors.length === 0);
+  await context.close();
+}
+{
+  // A one-child account never sees the switcher.
+  const docs = JSON.parse(JSON.stringify(db));
+  docs['studentAccess/solo'] = { uid: 'solo', status: 'approved', childCount: 1, children: [{ name: 'Ben Lee', level: 'P5', subjects: 'math' }] };
+  const { page, context, errors } = await open({ user: { uid: 'solo', email: 'solo@example.com', displayName: 'Ben' }, docs, width: 390 });
+  await page.waitForSelector('.st-card');
+  check('one child: no switcher, the class as before', (await page.locator('.family-switch').count()) === 0);
+  check('one child: no script errors', errors.length === 0);
+  await context.close();
+}
 {
   const docs = JSON.parse(JSON.stringify(db));
   // Invited for P5 Maths long ago, but now approved for P5 Science only: the Maths class closes.

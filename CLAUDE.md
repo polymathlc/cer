@@ -2,6 +2,17 @@
 
 Guidance for Claude when working in this repo.
 
+## 👨‍👩‍👧 One parent login, several children: the "Viewing" switcher (My Polymath v1.20.0, Polymath Online v1.35.0, Ans Key v1.269.0, 21 Dec 2026)
+
+- Zhi Kai, after Wen Qi (one account, Louis and Miya) could only see Louis's class: "Yeah build. Auto push and merge" (a child switcher so one parent login shows each child's classes, worksheets and recordings).
+- **One rule file**: `student/family-child.js` (`window.PolymathFamilyChild`, UMD), byte for byte the same as anskey `family-child.js` (`tools/family-child-tests.mjs` in both repos compares them when checked out side by side). `familyChildren(record)` = an APPROVED `studentAccess` record's named children `{key (from the name), name, first, label, mark, level, subjects, index}`; a family is 2+. `label` is the first name unless siblings share it ("Tan Wei Ming" / "Tan Wei Ling" show in full), `mark` the letter in the circle. The pick is per device per account (`localStorage 'polymath.child.v1.<uid>'`), and travels in the address as `?child=<key>`. `switcherHtml` / `ensureStyle` (`#pfc-css`) / `bind` draw and wire the same radio buttons everywhere. **One-child accounts see nothing new.**
+- **My Polymath** (`student-account.js` v1.14.0): `#childSwitch` under the account card (`familyView`, `renderChildSwitch`); the subject locks follow the picked child (`tileSubjects(user, gate, child)`, never more than the family's); the `anskey` and `online` tiles get `?child=` (`data-base-href` keeps the plain address). `ansKeyProfilePatch` keeps a picked child's own subject when the Ans Key row has `familyChildAt` (`pickedAnsKeyChild`).
+- **Polymath Online** (`online/portal.js`): `state.familyRecord` from `resolveMembership`; `viewedMember()` = `Core.memberForChild(member, child)` (that child's level/subjects and name) drives `studentHtml` / `afterStudentRender`; `.family-switch` card under the welcome (never in the admin preview). `?child=` is remembered and removed from the address. Loads `../student/family-child.js`.
+- **Ans Key** (polymathlc/anskey): header switcher (`.authFamily`), `level-sync.js pick(record, profile, child)` uses the picked child's own level and subject; the glue writes `name`, `familyNames` (each child's last name on the row, so a full name comes back) and `familyChildAt` to `studentProfiles/{uid}`, so the live class (server reads the profile name) joins as that child; the live class "Who are you?" has **Joining for** chips (`env.familyChildren` / `familyChild` / `pickChild`).
+- Progress, heroes, marks and done ticks stay on the ONE account (keyed by uid): a family that wants separate progress still needs a login per child.
+- No Firestore rules change (`studentProfiles` and `studentAccess` permissions are unchanged).
+- Run `node --test tools/family-child-tests.mjs tools/student-access-tests.mjs tools/online-portal-tests.mjs`; browser: `tools/student-access-browser.mjs` (step 7b), `tools/online-portal-browser-check.mjs` (👨‍👩‍👧 block).
+
 ## ✂️ /online: the lesson video editor under 🎥 Video recordings (online v1.34.0, watch v1.8.0, 19 Dec 2026)
 
 - Zhi Kai: "In the Polymath Online interface at https://polymathlc.com.sg/online, add a built-in editor under Video Recording so I can edit recordings. Give the editor useful video-editing functions. Once I click Save, automatically update the edited recording for all students."

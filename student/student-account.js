@@ -62,11 +62,19 @@
     the end they count as Paused everywhere, and the server's sweep (every 30 minutes)
     makes it so in the database too. Approve turns a trial family into a full student.
   The server side is the polymath-password-reset Cloud Function (trial.js).
+
+  👨‍👩‍👧 ONE LOGIN, SEVERAL CHILDREN (v1.14.0, Zhi Kai 21 Dec 2026, after Wen Qi could only
+  see Louis's class, not Miya's): an approved account whose record lists 2+ named
+  children gets a "Viewing: Louis · Miya" switcher under the account card
+  (family-child.js, the same file Polymath Online and Ans Key use). The pick is
+  remembered on this device; the subject locks follow that child, and the Ans Key
+  and Worksheets tiles carry ?child=<key> so those apps open on the same child.
+  A one-child account sees nothing new.
 */
 (function () {
   'use strict';
 
-  var VERSION = 'v1.13.0';
+  var VERSION = 'v1.14.0';
   // 🎁 Free trial links (v1.13.0): the centre's account service (same as Forgot password).
   var ACCOUNT_SERVICE = 'https://us-central1-mathgen--app.cloudfunctions.net/polymathPasswordReset';
   var TRIAL_KEY = 'polymath-trial-link-v1';   // shared with access-gate.js
@@ -319,10 +327,29 @@
    * enrolment pop-up is still deciding — the pop-up covers the page then), or the
    * approved list (possibly empty).
    */
-  function tileSubjects(signedIn, gate) {
+  function tileSubjects(signedIn, gate, child) {
     if (!signedIn || !signedIn.uid || isAdmin(signedIn)) return null;
     if (!gate || (gate.phase !== 'approved' && gate.phase !== 'subject')) return null;
+    // 👨‍👩‍👧 v1.14.0: a family looking at one child → that child's own subjects.
+    if (child && typeof child.subjects === 'string') {
+      var own = child.subjects === 'both' ? ['math', 'science'] : child.subjects ? [child.subjects] : [];
+      var fam = Array.isArray(gate.subjects) ? gate.subjects : [];
+      return own.filter(function (s) { return fam.indexOf(s) >= 0; }).sort();
+    }
     return Array.isArray(gate.subjects) ? gate.subjects.slice() : null;
+  }
+  /**
+   * 👨‍👩‍👧 v1.14.0 — the family child switcher (family-child.js). For an approved,
+   * non-admin account whose record lists 2 or more named children:
+   * { children, active } with the device's remembered pick (or the first child).
+   * null for everyone else, who sees the page exactly as before.
+   */
+  function familyView(signedIn, gate, FC, remembered) {
+    if (!FC || !signedIn || !signedIn.uid || isAdmin(signedIn)) return null;
+    if (!gate || (gate.phase !== 'approved' && gate.phase !== 'subject')) return null;
+    var children = FC.familyChildren(gate.record);
+    if (!FC.isFamily(children)) return null;
+    return { children: children, active: FC.choose(children, remembered) };
   }
   /** Is a tile for this subject locked? (A tile with no subject never is.) */
   function tileLocked(tileSubject, allowed) {
@@ -424,8 +451,29 @@
     if (!choices.length) return null;
     var level = levels[existing.level] ? existing.level : choices[0];
     var subject = levels[level];
+    // 👨‍👩‍👧 v1.14.0: a parent picked ONE child in Ans Key (the row has familyChildAt and
+    // that child's name): keep that child's own subject rather than the family's merge.
+    var picked = existing.familyChildAt ? pickedAnsKeyChild(record, existing.name) : null;
+    if (picked && picked.level === level) subject = picked.subject;
     if (existing.level === level && existing.subject === subject) return null;
     return { level: level, subject: subject, levelSource: 'student-access', levelSyncedAt: SERVER_TIME };
+  }
+
+  /** The child an Ans Key row's name is (the same name, or the one child with that first name). */
+  function pickedAnsKeyChild(record, name) {
+    var norm = function (v) { return String(v || '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+    var n = norm(name);
+    if (!n) return null;
+    var kids = ((record && record.children) || []).filter(Boolean);
+    var hits = kids.filter(function (c) { return norm(c.name) === n; });
+    if (hits.length !== 1) {
+      var first = n.split(' ')[0];
+      hits = kids.filter(function (c) { return norm(c.name).split(' ')[0] === first; });
+    }
+    if (hits.length !== 1) return null;
+    var level = String(hits[0].level || '').trim().toUpperCase();
+    var subject = ansKeySubject(level, hits[0].subjects);
+    return ANSKEY_LEVELS.indexOf(level) >= 0 && subject ? { level: level, subject: subject } : null;
   }
 
   /* ---------------------- classify and filter (v1.6.0) ---------------------- */
@@ -561,7 +609,7 @@
   var helpers = { CLASS_ZOOM_URL: CLASS_ZOOM_URL, LIVE_LESSON_URL: LIVE_LESSON_URL, canJoinZoom: canJoinZoom, esc: esc, isAdmin: isAdmin, statusOf: statusOf, loginCandidates: loginCandidates, accountLabel: accountLabel,
     toDate: toDate, sgTime: sgTime, matches: matches, sortRecords: sortRecords, counts: counts, editedRecord: editedRecord,
     subjectsOfChoice: subjectsOfChoice, approvedSubjects: approvedSubjects, appSubjectLabel: appSubjectLabel, subjectsWords: subjectsWords,
-    tileSubjects: tileSubjects, tileLocked: tileLocked, onlineAccessFor: onlineAccessFor, onlineMemberPatch: onlineMemberPatch,
+    tileSubjects: tileSubjects, familyView: familyView, tileLocked: tileLocked, onlineAccessFor: onlineAccessFor, onlineMemberPatch: onlineMemberPatch,
     ansKeyLevels: ansKeyLevels, ansKeyProfilePatch: ansKeyProfilePatch, ANSKEY_LEVELS: ANSKEY_LEVELS,
     SERVER_TIME: SERVER_TIME, DELETE_FIELD: DELETE_FIELD, ONLINE_LEVELS: ONLINE_LEVELS, APP_SUBJECTS: APP_SUBJECTS,
     childMatches: childMatches, recordMatchesClass: recordMatchesClass, matchingChildren: matchingChildren, classify: classify,
@@ -585,6 +633,7 @@
   var zoomButton = document.getElementById('zoomButton');
   var liveButton = document.getElementById('liveButton');
   var joinNote = document.getElementById('joinNote');
+  var childSwitch = document.getElementById('childSwitch');
 
   // 🎥 Join Zoom at the top: the link goes on only when the button shows.
   function renderZoom() {
@@ -641,8 +690,54 @@
       if (el.hasAttribute('data-was-hidden')) { el.hidden = el.getAttribute('data-was-hidden') === '1'; el.removeAttribute('data-was-hidden'); }
     });
   }
+  /* ---------------- 👨‍👩‍👧 the family child switcher (v1.14.0) ---------------- */
+  // The child picked on this device. Ans Key lives on another origin, so the
+  // Ans Key and Worksheets tiles carry it in the address (?child=<key>).
+  var CHILD_TILES = ['anskey', 'online'];
+  function currentFamily() {
+    var FC = window.PolymathFamilyChild;
+    if (!FC || !user) return null;
+    return familyView(user, gateState, FC, FC.recall(user.uid));
+  }
+  function renderChildSwitch() {
+    var FC = window.PolymathFamilyChild;
+    var fam = currentFamily();
+    if (childSwitch) {
+      if (fam && !wantsAdmin()) {
+        FC.ensureStyle(document);
+        childSwitch.hidden = false;
+        childSwitch.innerHTML = FC.switcherHtml(fam.children, fam.active.key, {
+          label: 'Viewing',
+          note: 'Worksheets, answer keys, lesson videos and Ans Key open for {name}. Tap another name to switch.'
+        });
+      } else {
+        childSwitch.hidden = true;
+        childSwitch.innerHTML = '';
+      }
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.app-tile[data-app]'), function (tile) {
+      if (CHILD_TILES.indexOf(tile.getAttribute('data-app')) < 0) return;
+      if (!tile.hasAttribute('data-base-href')) {
+        var href = tile.getAttribute('href');
+        if (!href) return;
+        tile.setAttribute('data-base-href', href);
+      }
+      var base = tile.getAttribute('data-base-href');
+      tile.setAttribute('href', fam && FC ? FC.withChild(base, fam.active.key) : base);
+    });
+  }
+  if (childSwitch && window.PolymathFamilyChild) {
+    window.PolymathFamilyChild.bind(childSwitch, function (key) {
+      if (!user) return;
+      window.PolymathFamilyChild.remember(user.uid, key);
+      renderChildSwitch();
+      applySubjectLocks();
+    });
+  }
+
   function applySubjectLocks() {
-    var allowed = tileSubjects(user, gateState);
+    var fam = currentFamily();
+    var allowed = tileSubjects(user, gateState, fam && fam.active);
     Array.prototype.forEach.call(document.querySelectorAll('.app-tile[data-subject]'), function (tile) {
       var subject = tile.getAttribute('data-subject');
       if (tileLocked(subject, allowed)) lockTile(tile, subject); else unlockTile(tile);
@@ -652,7 +747,8 @@
       if (allowed && missing.length) {
         var have = subjectsWords(allowed);
         subjectsNote.hidden = false;
-        subjectsNote.innerHTML = (have ? 'Your account is approved for <b>' + esc(have) + '</b>. ' : 'Your account has no subjects yet. ') +
+        subjectsNote.innerHTML = (fam ? (have ? esc(fam.active.label || fam.active.name) + ' is enrolled for <b>' + esc(have) + '</b>. ' : esc(fam.active.label || fam.active.name) + ' has no subjects yet. ')
+          : have ? 'Your account is approved for <b>' + esc(have) + '</b>. ' : 'Your account has no subjects yet. ') +
           esc(missing.map(function (p) { return p[1]; }).join(' and ')) + ' stays locked until the centre adds it — WhatsApp us on ' + esc(WHATSAPP_NUMBER) + '.';
       } else {
         subjectsNote.hidden = true;
@@ -1758,11 +1854,12 @@
     if (!user) { stopAdmin(); admin.records = []; admin.loaded = false; trials.links = []; trials.loaded = false; trials.fresh = null; trials.error = ''; }
     renderAccount();
     showView();
+    renderChildSwitch();
     applySubjectLocks();
     // Admins see how many are waiting, even from the apps view.
     if (isAdmin(user) && !admin.unsubscribe) startAdmin();
   });
-  window.addEventListener('hashchange', function () { renderAccount(); showView(); });
+  window.addEventListener('hashchange', function () { renderAccount(); showView(); renderChildSwitch(); });
 
   function watchGate() {
     if (!window.PolymathAccess || typeof window.PolymathAccess.onChange !== 'function') return false;
@@ -1773,7 +1870,7 @@
         trialVisit.secret = ''; trialVisit.info = null;
         if (loginMode === 'trial' || loginMode === 'trial-create') loginMode = 'google';
       }
-      renderAccount(); applySubjectLocks(); if (wantsAdmin()) renderAdmin();
+      renderAccount(); renderChildSwitch(); applySubjectLocks(); if (wantsAdmin()) renderAdmin();
     });
     return true;
   }

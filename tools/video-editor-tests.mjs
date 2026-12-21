@@ -196,7 +196,7 @@ test('the glue: the page loads the editor, the admin tab lists recordings, Save 
   const html = fs.readFileSync(new URL('../online/index.html', import.meta.url), 'utf8');
   const portal = fs.readFileSync(new URL('../online/portal.js', import.meta.url), 'utf8');
   const editor = fs.readFileSync(new URL('../online/video-editor.js', import.meta.url), 'utf8');
-  assert.match(html, /<script src="video-edit-core\.js\?v=[\d.]+"><\/script>\n<script src="video-editor\.js\?v=[\d.]+"><\/script>\n<script src="portal\.js\?v=1\.34\.0"><\/script>/);
+  assert.match(html, /<script src="video-edit-core\.js\?v=[\d.]+"><\/script>\n<script src="video-editor\.js\?v=[\d.]+"><\/script>\n<script src="portal\.js\?v=1\.3[4-9]\.0"><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="video-editor\.css\?v=[\d.]+">/);
   assert.match(portal, /\['videos', '🎥 Video recordings', ''\]/);
   assert.match(portal, /case 'edit-video': openVideoEditor\(id, el\.dataset\.rec, el\); break;/);
