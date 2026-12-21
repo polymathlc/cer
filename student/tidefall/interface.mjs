@@ -168,9 +168,9 @@ export function guide(w){
       <div>${art(27,0)}<div><h3>Move and aim</h3>Use WASD, arrow keys or the left stick. Click or tap a place to walk there, or an enemy to follow and attack. Hold Shift to aim with your pointer.</div></div>
       <div>${art(26,0)}<div><h3>Break the line</h3>Hold J or the blade for a three-hit combo. Hold Q, E, R, F or 1–4 for techniques. They aim at the nearest foe. Melee restores blue focus.</div></div>
       <div>${art(26,1)}<div><h3>Watch the ground</h3>Move out of red warnings. Press Space or the leap icon to dodge. Green wells heal once below 78% life. Walk over a gold chest (the gold diamond on your map) to refill focus and reset cooldowns. Escape pauses combat. Scroll to zoom.</div></div>
-      <div>${art(27,3)}<div><h3>Study between shores</h3>Clear every wave and answer a CER science question. Correct answers give 60 mastery and more relic choices. Other answers give 20 mastery. Skills open at 30, 90 and 180. Relics last one voyage.</div></div>
+      <div>${art(27,3)}<div><h3>Study between shores</h3>Clear every wave and answer a CER science question. Your strongest unlocked technique finishes the battle. A correct answer triples its damage and gives an extra relic choice. A wrong answer deals a quarter. Damage earns mastery. Skills open at 30, 90 and 180. Relics last one voyage.</div></div>
     </div>
-    <p>${w.live?'Each class raid needs one attack from your teacher’s lesson. Correct CER answers deal 105 class damage, other attempts deal 9.':'After five shores, answer ten extra questions to sail again or wait until midnight in Singapore.'}</p>
+    <p>${w.live?'Each class raid needs one attack from your teacher’s lesson. Your finishing strike deals damage to the class boss.':'After five shores, answer ten extra questions to sail again or wait until midnight in Singapore.'}</p>
     <div class="tf-pair">${button('bestiary','Bestiary','tf-black')}${button('home','To harbour','tf-gold')}</div>`,'tf-wide');
 }
 const tips=[
@@ -228,39 +228,27 @@ export function confirmAction(type,w,id) {
     `<p>${body}</p><div class="tf-pair">${button('back','Cancel','tf-black')}${button('confirm',ok,'tf-gold')}</div>`);
 }
 
-export function science(w,q,content) {
-  const extra=q.mode==='refresh';
-  return panel(esc(q.topic)||'Science',`CER Science &nbsp; · &nbsp; ${extra?`Extra study ${w.hunt.extra+1} of 10`:
-    q.mode==='raid'?'Class raid':`Shore ${w.hunt.kills+1} secured`}`,
-    `<div class="pfg-stem">${content.stem(q)||esc(q.stem)}</div>
-    <div class="pfg-choices">${content.choices(q)}</div>
-    <div class="tf-fine">${extra?'Complete ten answers to start a fresh voyage.':'Answer to claim your reward. You can return to this question later.'}</div>`,'tf-science');
-}
-export function receipt(w,result,q,content,choice){
-  const r=result,correct=r.correct;
-  const reward=[];
-  const extra=r.mode==='refresh';
-  if(r.mastery) reward.push(`${portrait(r.fruit)} +${r.mastery} ${FRUITS[r.fruit].name} mastery`);
-  for(const hit of r.hits)reward.push(icon('sword')+hit.damage+' class damage');
+// Use the student game's verdict and controls. Expedition rewards follow the
+// answer so they never displace the correction, picture or explanation.
+export function receipt(w,r,q,content,choice) {
+  const feedback={...r,choice,picture:content.picture(q,r.key)};
+  const extra=r.mode==='refresh',reward=[];
+  if(r.mastery)reward.push('+'+r.mastery+' '+FRUITS[r.fruit].name+' mastery');
+  for(const hit of r.hits)reward.push(hit.damage+' class damage');
   for(const d of r.drops){
-    reward.push(coin+'+'+d.beli+' Beli');
-    if(d.item!=null)reward.push(icon('chest')+esc(w.hunt.bag[d.item].name));
-    if(d.fruit!=null)reward.push(portrait(d.fruit)+'New '+FRUITS[d.fruit].name);
+    reward.push('+'+d.beli+' Beli');
+    if(d.item!=null)reward.push(esc(w.hunt.bag[d.item].name));
+    if(d.fruit!=null)reward.push(FRUITS[d.fruit].name+' unlocked!');
     if(d.duplicate!=null)reward.push('Duplicate '+FRUITS[d.duplicate].name+' converted');
   }
   if(extra)reward.push(w.hunt.kills===5?`${w.hunt.extra} / 10 extra answers`:'New voyage unlocked');
   const unlock=!extra&&FRUITS[r.fruit].skills.filter((_,i)=>GATES[i]>w.mastery[r.fruit]-r.mastery&&GATES[i]<=w.mastery[r.fruit]);
   const next=w.tide.phase==='relic'?'Choose relic':extra&&w.hunt.kills===5?'Next question':'To harbour';
-  return panel(correct?'Correct!':'Review the answer','CER Science · '+esc(q.topic),`
-    <div class="tf-review">
-      ${!correct?`<p>You chose option ${choice+1}.</p>`:''}
-      <div><b>Correct answer</b><div>${esc(r.solution)}</div>${content.picture(q,r.key)}</div>
-      ${r.explain?`<p>${esc(r.explain)}</p>`:''}
-    </div>
-    <div class="tf-tags">${reward.map(text=>`<span>${text}</span>`).join('')}</div>
-    ${unlock?.length?`<p class="tf-unlock">Skill unlocked &nbsp; · &nbsp; ${unlock.map(k=>k.name).join(' & ')}</p>`:''}
-    ${r.clear?`<small>${r.clear.kills} defeated &nbsp; · &nbsp; ${Math.ceil(r.clear.ticks/HZ)} seconds &nbsp; · &nbsp; ${r.clear.hp} life remaining</small>`:''}
-    ${button('continue',next+icon('go'),'tf-gold')}`,'tf-result');
+  return content.verdict(feedback)+`<div class="pfg-rewards">
+    <div class="pfg-loot">${reward.join(' · ')}</div>
+    ${unlock?.length?`<b>Skill unlocked · ${unlock.map(k=>k.name).join(' & ')}</b>`:''}
+    ${r.clear?`<small>${r.clear.kills} defeated · ${Math.ceil(r.clear.ticks/HZ)} seconds · ${r.clear.hp} life remaining</small>`:''}
+    ${content.button('continue',next,'pfg-gold')}</div>`;
 }
 export function relics(w) {
   return panel('Choose a relic','Shore '+w.hunt.kills+' complete',`<p>Carry one blessing to every remaining shore of this voyage.</p>

@@ -135,14 +135,49 @@
         (cols?cells(grid.rows[k]||[]):'<span>'+(rich?.options?.[k]?lines(rich.options[k]):esc(choice))+'</span>'),
         rich?'pfg-rich':'',busy,cols?'aria-label="'+attr('Option '+(k+1)+': '+choice)+'"':'')).join('');
   }
+  // Classic and Tidefall deliberately share one CER screen, including the
+  // game header, topic, move, zoomable figures, options, back button and mark.
+  function navigation(w,tab,busy=false) {
+    const tabs = [['fight','Battle'],['shop','Fruits'],['hero','Crew']];
+    return '<div class="pfg-title">'+win.PolyArt.wordmark('game')+'</div><div class="pfg-nav">'+
+      tabs.map(([k,name])=>button(k,icon(k)+name,'',busy,'aria-pressed="'+(k===tab||(k==='shop'&&tab==='reels'))+'"')).join('')+
+      '</div><div class="pfg-cash">'+coin+w.balance+' Beli</div>'+button('close',icon('close'),'pfg-close',false,'aria-label="Close Poly Fruits"');
+  }
+  function quiz(w,q,busy=false) {
+    const extra=q.mode==='refresh', n=w.hunt?.extra||0;
+    const parts=content.stem(q);
+    return '<div class="pfg-question"><div class="pfg-row"><strong>'+esc(q.topic)+'</strong><span>CER Science</span></div>'+
+      '<small>'+(extra?'New set · Question '+(n+1)+' of 10':fruit[w.tide?.fruit??w.equipped][q.move+1]+' · Correct ×3 / Incorrect ×¼')+'</small>'+
+      (parts?'<div class="pfg-stem" tabindex="-1">'+parts+'</div>':'<h3 tabindex="-1">'+esc(q.stem)+'</h3>')+
+      '<div class="pfg-choices">'+choices(q,busy)+'</div>'+button('back','Back to battle','',busy)+'</div>';
+  }
+  // Keep the verdict at the top, including during the attack and counter.
+  // For a picture choice keep the actual option next to its number.
+  function verdict(feedback) {
+    if(!feedback)return '';
+    const {correct,solution,explain,mode,picture,choice}=feedback;
+    return '<div class="pfg-result" data-correct="'+correct+'" role="status" aria-atomic="true" tabindex="-1">'+
+      '<div class="pfg-grade"><strong>'+(correct?'✓ Correct!':'✕ Wrong')+'</strong>'+
+      (mode==='refresh'?'':(correct?'3× damage':'¼ damage'))+'</div>'+
+      '<div>'+(correct?'':'You chose option '+(choice+1)+'. Correct answer · ')+esc(solution)+
+      (picture?'<div class="pfg-answer-art">'+picture+'</div>':'')+
+      (explain?'<small>'+esc(explain)+'</small>':'')+'</div></div>';
+  }
   const content = {
+    navigation, quiz, verdict, button, zoomPicture,
     stem(q) { return Array.isArray(q.rich?.parts) ? q.rich.parts.map(part).join('') : ''; },
-    choices,
     picture(q,k) {
       const rows=q.rich?.options?.[k];
       return rows?.some(row=>row.some(part=>part.img)) ? lines(rows) : '';
     }
   };
+  function zoomPicture(target) {
+    const zoom=target.closest('[data-zoom]');
+    if(!zoom)return false;
+    const big=zoom.closest('.pfg-fig').classList.toggle('pfg-big');
+    zoom.setAttribute('aria-label',big?'Shrink picture':'Enlarge picture');
+    return true;
+  }
   // Keep the existing page and the old service fully interoperable. No new
   // renderer, fonts, imagery or sound are requested without a server grant.
   const source=document.currentScript?.src || document.baseURI;
@@ -235,12 +270,7 @@
       const xp = skill(i), next = gates.find(g => g > xp);
       return '<div class="pfg-mastery">Mastery '+xp+'<span>'+(next?'Next move at '+next:'All moves unlocked')+'</span></div>'+bar(xp,next || xp || 1);
     };
-    function header() {
-      const tabs = [['fight','Battle'],['shop','Fruits'],['hero','Crew']];
-      top.innerHTML = '<div class="pfg-title">'+art.wordmark('game')+'</div><div class="pfg-nav">'+
-        tabs.map(([k,name])=>button(k,icon(k)+name,'',busy,'aria-pressed="'+(k===tab||(k==='shop'&&tab==='reels'))+'"')).join('')+
-        '</div><div class="pfg-cash">'+coin+w.balance+' Beli</div>'+button('close',icon('close'),'pfg-close',false,'aria-label="Close Poly Fruits"');
-    }
+    function header() { top.innerHTML=navigation(w,tab,busy); }
     function board() {
       return '<div class="pfg-scene"><canvas aria-hidden="true" width="1000" height="460"></canvas></div>';
     }
@@ -255,14 +285,6 @@
     function formButton(i) {
       return beast(i)?button('form',full?'Return to hybrid':'Transform into dragon','pfg-form',busy):'';
     }
-    function quiz() {
-      const q=question, extra=q.mode==='refresh', n=w.hunt?.extra||0;
-      const parts=content.stem(q);
-      return '<div class="pfg-question"><div class="pfg-row"><strong>'+esc(q.topic)+'</strong><span>CER Science</span></div>'+
-        '<small>'+(extra?'New set · Question '+(n+1)+' of 10':fruit[w.equipped][q.move+1]+' · Correct ×3 / Incorrect ×¼')+'</small>'+
-        (parts?'<div class="pfg-stem" tabindex="-1">'+parts+'</div>':'<h3 tabindex="-1">'+esc(q.stem)+'</h3>')+
-        '<div class="pfg-choices">'+choices(q,busy)+'</div>'+button('back','Back to battle','',busy)+'</div>';
-    }
     function moves() {
       const i=w.equipped, raid=w.raid;
       return gates.map((g,j)=>{
@@ -273,18 +295,6 @@
           (raid||!j?'':'<span class="pfg-cost" aria-label="'+j+' focus">'+'◆'.repeat(j)+'</span>'),
           'pfg-move',busy||locked||focus||!!(raid&&(!raid.hp||!raid.charges)));
       }).join('');
-    }
-    // Keep the verdict at the top, including during the attack and counter.
-    // For a picture choice keep the actual option next to its number.
-    function verdict() {
-      if(!feedback)return '';
-      const {correct,solution,explain,mode,picture,choice}=feedback;
-      return '<div class="pfg-result" data-correct="'+correct+'" role="status" aria-atomic="true" tabindex="-1">'+
-        '<div class="pfg-grade"><strong>'+(correct?'✓ Correct!':'✕ Wrong')+'</strong>'+
-        (mode==='refresh'?'':(correct?'3× damage':'¼ damage'))+'</div>'+
-        '<div>'+(correct?'':'You chose option '+(choice+1)+'. Correct answer · ')+esc(solution)+
-        (picture?'<div class="pfg-answer-art">'+picture+'</div>':'')+
-        (explain?'<small>'+esc(explain)+'</small>':'')+'</div></div>';
     }
     function resultCard() {
       if(!feedback||busy)return '';
@@ -299,9 +309,9 @@
         }).join('')+'</div>';
     }
     function arena() {
-      if(question)return quiz();
+      if(question)return quiz(w,question,busy);
       const h=w.hunt,raid=w.raid,i=w.equipped;
-      if(!raid&&!h)return verdict()+'<div class="pfg-empty">'+icon('helm')+'<b>'+(live?'Waiting for a class boss':'Battles are updating')+'</b>'+
+      if(!raid&&!h)return verdict(feedback)+'<div class="pfg-empty">'+icon('helm')+'<b>'+(live?'Waiting for a class boss':'Battles are updating')+'</b>'+
         (live?'Your teacher can start a battle.':'Please reopen Poly Fruits shortly.')+'</div>';
       if(!foes()[target]?.hp)target=alive();
       const done=h?.kills===5;
@@ -317,7 +327,7 @@
         '<p>Answer 10 extra CER questions. Every answer counts.</p>'+bar(h.extra,10)+
         button('refresh',(h.extra?'Continue':'Refresh')+' · '+h.extra+' / 10','pfg-gold',busy)+'</div>':
         '<div class="pfg-skills">'+moves()+'</div>';
-      return verdict()+'<div class="pfg-layout"><div class="pfg-stage"><div class="pfg-row"><strong>'+title+'</strong><span>'+score+'</span></div>'+
+      return verdict(feedback)+'<div class="pfg-layout"><div class="pfg-stage"><div class="pfg-row"><strong>'+title+'</strong><span>'+score+'</span></div>'+
         stats+board()+'<div class="pfg-brief">'+info+'</div>'+resultCard()+'</div>'+
         '<div class="pfg-side"><div class="pfg-current">'+art.badge(i)+'<span><strong>'+fruit[i][0]+'</strong>'+pill(i)+'</span>'+button('shop','Swap','',busy)+'</div>'+
         formButton(i)+mastery(i)+controls+
@@ -542,8 +552,7 @@
     dialog.addEventListener('click',event=>{
       event.stopPropagation();
       // Tap a diagram to see it full width, tap again to fit it back.
-      const zoom=event.target.closest('[data-zoom]');
-      if(zoom){const fig=zoom.closest('.pfg-fig');fig.classList.toggle('pfg-big');zoom.setAttribute('aria-label',fig.classList.contains('pfg-big')?'Shrink picture':'Enlarge picture');return;}
+      if(zoomPicture(event.target))return;
       const el=event.target.closest('[data-do]');
       if(!el||el.disabled)return;
       const [op,raw]=el.dataset.do.split('-'),index=Number(raw);

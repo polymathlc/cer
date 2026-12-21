@@ -31,6 +31,27 @@ export function open({modal,wallet,content,request,quit}){
     <div class="tf-loading" hidden><div>${ui.mark}<div role="status"></div></div></div>
     <div class="tf-toast" role="status" aria-live="polite" hidden></div>`;
   const root=modal.querySelector('.tf-root'),message=modal.querySelector('.tf-toast'),mask=modal.querySelector('.tf-loading');
+  const top=document.createElement('div'),status=document.createElement('div');
+  top.className='pfg-top';
+  status.className='pfg-notice';status.setAttribute('role','status');
+  // Use the same native dialog, DOM hierarchy and poly-game.css as /student/.
+  // Do not let any of the Tidefall theme reach a CER question or verdict.
+  function studentScreen(active){
+    if(active){
+      modal.className='pf-game';
+      modal.setAttribute('aria-label','Poly Fruits');
+      root.className='pfg-main';root.removeAttribute('tabindex');
+      top.innerHTML=content.navigation(w,'fight');
+      status.textContent='';
+      modal.replaceChildren(top,status,root);
+    }else if(modal.classList.contains('pf-game')){
+      modal.className='tf-shell';
+      modal.classList.toggle('tf-reduced',settings.reduced);
+      modal.setAttribute('aria-label','Poly Fruits · Tidefall');
+      root.className='tf-root';root.tabIndex=-1;
+      modal.replaceChildren(root,mask,message);
+    }
+  }
   modal.classList.toggle('tf-reduced',settings.reduced);
   function save(){
     const {quality,reduced,auto,dragon}=settings;
@@ -46,6 +67,10 @@ export function open({modal,wallet,content,request,quit}){
     mask.querySelector('[role=status]').textContent=text;
     root.setAttribute('aria-busy',String(busy));
     root.classList.toggle('tf-busy',busy);
+    if(modal.classList.contains('pf-game')){
+      status.textContent=busy?(tab==='science'?'Saving…':'Loading CER Science…'):'';
+      for(const button of modal.querySelectorAll('button[data-do]:not([data-do=close])'))button.disabled=busy;
+    }
   }
   function graphics(){
     return screen??=display(settings,notice,async()=>{
@@ -83,6 +108,7 @@ export function open({modal,wallet,content,request,quit}){
     const old=tab,scroll=keep?root.scrollTop:0;
     const focus=keep?document.activeElement?.dataset?.action:null;
     unload();tab=target;
+    studentScreen(tab==='science'||tab==='result');
     root.dataset.tab=tab;
     const page=html=>ui.section(w,settings,html);
     switch(tab) {
@@ -102,8 +128,8 @@ export function open({modal,wallet,content,request,quit}){
       case 'test':root.innerHTML=page(ui.testPanel(w,settings));break;
       case 'options':root.innerHTML=page(ui.options(settings));break;
       case 'confirm':root.innerHTML=page(ui.confirmAction(intent,w,i));break;
-      case 'science':root.innerHTML=page(ui.science(w,question,content));break;
-      case 'result':root.innerHTML=page(ui.receipt(w,result,question,content,choice));break;
+      case 'science':root.innerHTML=content.quiz(w,question);break;
+      case 'result':root.innerHTML=ui.receipt(w,result,question,content,choice);break;
       case 'relic':root.innerHTML=page(ui.relics(w));break;
       case 'reveal':root.innerHTML=page(ui.reveal(w,prize));break;
       case 'failed':root.innerHTML=page(ui.panel('Could not sync','Connection to Poly Fruits',
@@ -114,6 +140,8 @@ export function open({modal,wallet,content,request,quit}){
     root.scrollTop=scroll;
     let active;
     if(focus)active=[...root.querySelectorAll('button')].find(b=>b.dataset.action===focus&&!b.disabled);
+    if(tab==='science')active=root.querySelector('.pfg-stem,h3');
+    if(tab==='result')active=root.querySelector('.pfg-result');
     if(tab==='confirm')active=root.querySelector('.tf-pair button[data-action=back]');
     (active||root).focus({preventScroll:true});
     if(old!==tab&&tab==='atlas')audio.play('open');
@@ -252,15 +280,18 @@ export function open({modal,wallet,content,request,quit}){
     if(intent==='spin'||intent==='lucky')return act(intent);
     if(intent==='buy')return act('buy',{id:i});
   }
-  on(root,'click',e=>{
-    if(busy||closed)return;
+  on(modal,'click',e=>{
+    e.stopPropagation();
+    if(closed)return;
     const target=e.target.closest('button');
     if(!target||target.disabled)return;
-    if(target.hasAttribute('data-zoom')){
-      const big=target.closest('.pfg-fig').classList.toggle('pfg-big');
-      target.setAttribute('aria-label',big?'Shrink picture':'Enlarge picture');return;
+    if(target.dataset.do==='close'){quit();return;}
+    if(busy||content.zoomPicture(e.target))return;
+    let action=target.dataset.action||target.dataset.do;
+    if(target.dataset.do){
+      if(action==='fight')action='home';
+      if(action==='shop'||action==='hero')action='atlas';
     }
-    const action=target.dataset.action||target.dataset.do;
     if(!action)return;
     if(action!=='sound')audio.play('press');
     const [op,arg]=action.split('-');
@@ -273,7 +304,9 @@ export function open({modal,wallet,content,request,quit}){
       case 'sync':act('sync');break;
       case 'atlas':
         if(tab!=='reveal')i=w.equipped;
-        previous=tab==='bag'?'bag':'home';mode='hero';go('atlas');break;
+        previous=tab==='bag'?'bag':'home';mode='hero';go('atlas');
+        if(target.dataset.do==='hero')root.querySelector('.tf-crew')?.scrollIntoView({block:'nearest'});
+        break;
       case 'bag':previous=tab==='atlas'?'atlas':'home';go('bag');break;
       case 'test':if(admin)go('test');break;
       case 'options':

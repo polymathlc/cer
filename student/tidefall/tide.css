@@ -228,28 +228,9 @@ dialog.tf-shell {
 .tf-bestiary .tf-portrait{width:50px;filter:drop-shadow(0 3px 5px #05090e)}
 
 
-/* CER content stays selectable. Do not filter or crop diagrams or tables. */
-.tf-science{width:min(100%,850px);padding:clamp(22px,3vw,46px);font-size:18px;text-align:left}
-.tf-science :is(h2,.tf-over,.tf-fine){text-align:center}
-.tf-science h2{font-size:clamp(25px,2.27vw,36px)}
-.tf-science .pfg-stem{display:grid;gap:13px;grid-template-columns:minmax(0,1fr);line-height:1.52;color:#fbfcf3;overflow-wrap:anywhere}
-.tf-science .pfg-choices{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
-.tf-shell .pfg-choices button,.tf-shell .pfg-ohead{display:flex;align-items:center;gap:12px;width:100%;padding:12px 15px;
-  text-align:left;font:500 17px/1.42 var(--face);border:1px solid #75919582;background:#04121bd6;color:#ecf9f8;overflow-wrap:anywhere}
-.tf-shell .pfg-choices button:hover{background:#244146;border-color:var(--gold)}
-.tf-shell .pfg-ohead{background:none;border-color:transparent;padding-block:0;font-size:15px}
-.tf-shell .pfg-number{width:29px;flex:0 0 auto;height:29px;display:grid;place-items:center;border-radius:50%;background:#19303a;
-  border:1px solid #dcbd7b91;color:var(--light);font:600 18px var(--caps)}
-.tf-shell .pfg-choices button>span:last-child{min-width:0}
-.tf-result{width:min(100%,660px)}
-.tf-review{background:#040f17b3;border-left:2px solid var(--salt);padding:18px;display:grid;gap:14px;text-align:left;
-  overflow-wrap:anywhere;line-height:1.45}
-.tf-review b{color:var(--salt);text-transform:uppercase;font:600 15px var(--caps);letter-spacing:.09em}
-.tf-review p{white-space:pre-line;color:#cce0e3}
 .tf-tags,.tf-hints{display:flex;align-items:center;justify-content:center;gap:10px 20px;flex-wrap:wrap;font:500 18px var(--caps)}
 .tf-tags>span,.tf-hints>span{display:flex;gap:7px;align-items:center;color:var(--light)}
 .tf-tags .tf-portrait{width:37px}
-.tf-shell .tf-unlock{color:var(--salt)}
 .tf-cards{display:flex;align-items:stretch;justify-content:center;gap:14px}
 .tf-shell .tf-card{flex-direction:column;justify-content:start;flex:1 1 0;max-width:230px;
   background:linear-gradient(180deg,#c9a15616,#020d17a1);border:1px solid var(--wire);gap:16px;padding:24px 14px;
@@ -267,34 +248,6 @@ dialog.tf-shell {
 .tf-toast{position:absolute;bottom:max(15%,50px);left:50%;transform:translateX(-50%);z-index:16;
   width:max-content;max-width:90%;font:600 17px/1.32 var(--face);padding:13px 24px;text-align:center;pointer-events:none;
   background:#081c27f7;color:var(--light);border-block:1px solid var(--gold);box-shadow:0 5px 34px #0008}
-
-.tf-shell .pfg-stem :is(b,strong) { font-weight:800 }
-.tf-shell .pfg-stem sub,.tf-shell .pfg-stem sup,.tf-shell .pfg-choices sub,.tf-shell .pfg-choices sup { font-size:.72em; line-height:0 }
-.tf-shell .pfg-fig { display:grid; justify-items:center; gap:6px }
-.tf-shell .pfg-zoom { appearance:none; border:0; padding:6px; background:#fff; border-radius:10px; cursor:zoom-in; max-width:100%; display:flex; justify-content:center; font:inherit }
-.tf-shell .pfg-zoom:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
-.tf-shell .pfg-fig img { display:block; max-width:100%; max-height:46vh; max-height:46dvh; width:auto; height:auto; object-fit:contain }
-.tf-shell .pfg-fig.pfg-big .pfg-zoom { cursor:zoom-out; width:100% }
-.tf-shell .pfg-fig.pfg-big img { max-height:none; width:100%; max-width:100% !important }
-.tf-shell .pfg-fig figcaption { font-size:13px; color:var(--fog) }
-.tf-shell .pfg-inline { display:inline-block; vertical-align:middle; max-width:100%; max-height:9em; background:#fff; border-radius:6px; padding:2px }
-.tf-shell .pfg-tablewrap { overflow-x:auto; max-width:100%; border-radius:10px; outline:none }
-.tf-shell .pfg-tablewrap:focus-visible { outline:3px solid var(--gold) }
-.tf-shell .pfg-table { border-collapse:collapse; margin:auto; background:#fff; color:#10243c; font:600 15px/1.35 system-ui,sans-serif }
-.tf-shell .pfg-table td { border:1px solid #7d93a9; padding:7px 10px; vertical-align:middle; min-width:3.5em }
-.tf-shell .pfg-box { border-left:4px solid var(--gold); background:#07152bc9; border-radius:8px; padding:9px 12px; display:grid; gap:4px }
-.tf-shell .pfg-box b { color:var(--gold); font-size:14px }
-.tf-shell .pfg-choices button.pfg-rich { white-space:normal; line-height:1.45 }
-.tf-shell .pfg-choices button.pfg-rich img { max-height:150px }
-.tf-shell .pfg-cells { display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); gap:8px; flex:1; align-items:center }
-.tf-shell .pfg-ohead { display:flex; gap:8px; padding:0 14px; font-size:13px; font-weight:850; color:var(--gold) }
-.tf-shell .pfg-ohead .pfg-number { visibility:hidden; height:0 }
-@media (max-width:640px) {
-  .tf-shell .pfg-table { font-size:13px }
-  .tf-shell .pfg-table td { padding:5px 7px }
-  .tf-shell .pfg-fig img { max-height:38vh; max-height:38dvh }
-  .tf-shell .pfg-ohead { padding:0 10px; font-size:12px }
-}
 
 /* Combat */
 .tf-root[data-tab=fight]{overflow:hidden}
@@ -486,10 +439,6 @@ dialog.tf-shell {
   .tf-card .tf-art{grid-row:1/3;width:54px;margin-right:auto;margin-left:5px}
   .tf-card .tf-icon{display:none}
   .tf-card span{font-size:15px}
-  .tf-science{font-size:17px}
-  .tf-shell .pfg-choices button{padding:10px;gap:8px;font-size:16px}
-  .tf-shell .pfg-number{width:25px;height:25px;font-size:16px}
-  .tf-science .pfg-cells{gap:5px}
   .tf-shell .tf-items small{font-size:13px}
 }
 @media(max-width:386px){
