@@ -410,7 +410,7 @@ test('dashboard helpers: usernames, sorting, search, counts and the admin edit',
 test('/student signs in, shows the admin dashboard and loads the very same gate as every app', () => {
   assert.ok(DASHBOARD.includes('<div class="account-card" id="accountCard" hidden aria-live="polite"></div>'));
   assert.ok(DASHBOARD.includes('<section class="admin-view" id="adminView" hidden aria-labelledby="adminTitle"></section>'));
-  assert.ok(DASHBOARD.includes('<script src="student-account.js?v=1.14.0"></script>'));
+  assert.ok(DASHBOARD.includes('<script src="student-account.js?v=1.14.1"></script>'));
   // 👨‍👩‍👧 v1.14.0: the family switcher's shared rules load first, and its box sits under the account card.
   assert.ok(DASHBOARD.includes('<script src="family-child.js?v=1.0.0"></script>'));
   assert.ok(DASHBOARD.includes('<div class="child-switch" id="childSwitch" hidden></div>'));

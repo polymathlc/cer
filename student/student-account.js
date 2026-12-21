@@ -1437,6 +1437,11 @@
         '<a class="button" href="#">← Back to apps</a>' +
       '</div>' +
       protectionBanner() +
+      '<section class="admin-card pf-admin-game" aria-labelledby="pfAdminHeading">' +
+        '<div><h3 id="pfAdminHeading">Poly Fruits · Tidefall</h3>' +
+        '<p class="muted">Test the 3D game with a separate collection. Only the class owner can publish it to students.</p></div>' +
+        '<button type="button" class="button button-accent" id="pfAdminLaunch">Test Poly Fruits</button>' +
+        '<span id="pfAdminNote" role="status"></span></section>' +
       trialPanelHtml() +
       (admin.error ? '<div class="admin-banner is-error">' + esc(admin.error) + '</div>' : '') +
       (admin.notice ? '<div class="admin-banner is-warning">' + esc(admin.notice) + '</div>' : '') +

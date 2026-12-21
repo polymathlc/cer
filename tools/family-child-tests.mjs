@@ -149,7 +149,7 @@ test('Polymath Online: memberForChild narrows the member to one child, named aft
 });
 test('the pages load the shared file first, and the dashboard tiles stay plain links', () => {
   const dash = fs.readFileSync(path.join(root, 'student', 'index.html'), 'utf8');
-  assert.ok(dash.indexOf('<script src="family-child.js?v=1.0.0"></script>') < dash.indexOf('<script src="student-account.js?v=1.14.0"></script>'));
+  assert.ok(dash.indexOf('<script src="family-child.js?v=1.0.0"></script>') < dash.indexOf('<script src="student-account.js?v=1.14.1"></script>'));
   assert.match(dash, /<a class="app-tile" data-app="anskey" href="https:\/\/polymathlc\.github\.io\/anskey\/"/);
   const online = fs.readFileSync(path.join(root, 'online', 'index.html'), 'utf8');
   assert.ok(online.indexOf('<script src="../student/family-child.js?v=1.0.0"></script>') < online.indexOf('<script src="portal.js?v=1.35.0"></script>'));
