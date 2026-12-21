@@ -9,6 +9,7 @@
 // one, and pins the names against Study Buddy's own constants.
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const js = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
@@ -99,9 +100,27 @@ if (fs.existsSync(tutorFile)) {
   const grades = [...cut('const TSEND_GRADES = [', '];', 'TSEND_GRADES').matchAll(/key: '([a-z]+)'/g)].map(m => m[1]);
   const theirs = [...(t.match(/var GUIDANCE_GRADES = \[[\s\S]*?\];/) || [''])[0].matchAll(/key: '([a-z]+)'/g)].map(m => m[1]);
   ok('the help levels are Study Buddy\'s own keys, in order', grades.join() === theirs.join());
-  const levels = (js.match(/const TSEND_LEVELS = \[([^\]]+)\]/) || ['', ''])[1].replace(/['\s]/g, '');
-  ok('the levels are Study Buddy\'s LEVELS', levels === (t.match(/var LEVELS = \[([^\]]+)\]/) || ['', ''])[1].replace(/['\s]/g, ''));
-  ok('Study Buddy opens a worksheet named on its url (?ws=)', /URLSearchParams\(location\.search\)\.get\('ws'\)/.test(t));
+  // CER keeps the full vocabulary for old data and offers only live levels
+  // on a new export. Exercise the declarations the picker actually uses.
+  const levelCode = ['TOPIC_LEVELS', 'SEC1_RETIRED', 'LIVE_LEVELS', 'TSEND_LEVELS']
+    .map(name => js.match(new RegExp('^const ' + name + ' = [^;]+;', 'm'))[0]).join('\n');
+  const levels = vm.runInNewContext(levelCode + '\n({ all: TOPIC_LEVELS, retired: SEC1_RETIRED, sent: TSEND_LEVELS })');
+  const accepted = vm.runInNewContext(t.match(/^var LEVELS = \[[^\]]+\];/m)[0] + '\nLEVELS');
+  ok('both apps understand the same stored levels in order', accepted.length > 0 && levels.all.join() === accepted.join());
+  ok('exports offer exactly the levels still taught in CER',
+    levels.sent.join() === accepted.filter(lv => !levels.retired || lv !== 'S1').join());
+  // Parse the query and invoke the same lookup a signed-in student uses.
+  const opened = [], link = {
+    URLSearchParams, location: { search: '?ws=thermometers', pathname: '/tutor/', hash: '' },
+    history: { replaceState() {} }, currentUser: { uid: 'sample' }, wsEpoch: 0,
+    worksheets: [{ id: 'thermometers' }], assignments: [], openWorksheet(id) { opened.push(id); }
+  };
+  const start = t.indexOf('var OPEN_LINK_ID ='), end = t.indexOf("document.getElementById('versionTag')", start);
+  if (start < 0 || end <= start) throw new Error('Could not find the worksheet link handler');
+  vm.runInNewContext(t.slice(start, end), link);
+  await link.openFromLink();
+  await link.openFromLink();
+  ok('Study Buddy opens the worksheet named on its URL exactly once', opened.join() === 'thermometers');
   ok('Study Buddy reads the body fields this export writes', ['annotations', 'hints', 'marking', 'chat', 'key'].every(k => new RegExp('body\\.' + k + '\\b').test(t)));
   ok('Study Buddy\'s assignment card reads the fields the assignment carries', ['guidanceLocked', 'keyPages', 'keyRows', 'storagePath', 'pageCount', 'cover', 'active'].every(k => t.includes(k)));
   ok('Study Buddy carries the same tools table', /key: 'anskey'/.test(t) && /url: '\.\.\/anskey\/'/.test(t) && /key: 'tutor'/.test(t));

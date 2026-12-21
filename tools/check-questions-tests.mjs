@@ -13,6 +13,7 @@
 // page exists to catch never gets flagged at all. Neither throws.
 import { mcqLabelSrc } from './mcq-labels-src.mjs';
 import fs from 'fs';
+import optionTable from '../option-table.js';
 
 const APP = new URL('../app.js', import.meta.url);
 const src = fs.readFileSync(APP, 'utf8');
@@ -35,8 +36,9 @@ function questionHasMarkableAnswer(q) {
 }
 `;
 
-const M = new Function(preamble + mcqLabelSrc(src, { display: false }) + src.slice(a, b) +
-  '\nreturn { _cqTableRows, _cqTableCells, _cqOptsAreBareNumbers, _cqMcqFixable, _cqTableLabelsChoices, _cqWords, _cqLocalFindings };')();
+const optionText = src.slice(src.indexOf('function _otOptionTexts('), src.indexOf('function mcqOptionTable('));
+const M = new Function('_ot', preamble + optionText + mcqLabelSrc(src, { display: false }) + src.slice(a, b) +
+  '\nreturn { _cqTableRows, _cqTableCells, _cqOptsAreBareNumbers, _cqMcqFixable, _cqTableLabelsChoices, _cqWords, _cqLocalFindings };')(() => optionTable);
 
 const cases = [];
 const test = (name, fn) => cases.push({ name, fn });
