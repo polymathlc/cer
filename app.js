@@ -4634,6 +4634,7 @@ function _practiceAsClear() { try { sessionStorage.removeItem(PRACTICE_AS_KEY); 
 
 async function enterApp(user) {
   ainsteinStopAdminWork();
+  if (!await selectPortal(user, ++portalAuthEpoch)) return;
   const displayName = user.displayName || user.email.split('@')[0];
   const isAdmin = ADMIN_EMAILS.includes(user.email);
   // An employee is never also an admin — admin wins if an address is in both.
@@ -6326,9 +6327,7 @@ async function selectPortal(user, epoch) {
   return active();
 }
 
-onAuthStateChanged(auth, async (user) => {
-  const epoch = ++portalAuthEpoch;
-  if (!await selectPortal(user, epoch)) return;
+onAuthStateChanged(auth, (user) => {
   _gameInsightsController?.reset();
   pirateRiftPortal.close();
   grandLinePortal.close();
@@ -6339,6 +6338,9 @@ onAuthStateChanged(auth, async (user) => {
   if (_whiteboards) _whiteboards.resetForUser(user?.uid || '');
   wbStopAssignments();
   ainsteinStopAdminWork();
+  // Stop the previous account's listeners before any asynchronous work.
+  try { stopTeachingNotes(); } catch (e) {}
+  try { stopAnswerStyle(); } catch (e) {}
   if (user) {
     enterApp(user);
   } else {
@@ -6347,13 +6349,6 @@ onAuthStateChanged(auth, async (user) => {
     _hadesResetLearning("You signed out. Sign in again to start a new run.");
     interfaceStudio?.setUser(null);
     rpgOnSignOut();
-    // The notebook belongs to whoever was signed in — a live listener left
-    // running would go on feeding one account's notes to the next person to
-    // sign in on the same device.
-    try { stopTeachingNotes(); } catch (e) {}
-    // …or one account's corrections go on grounding the next person to sign in
-    // on this device, which is the rule the notes listener already follows.
-    try { stopAnswerStyle(); } catch (e) {}
     students = [];
     studentSetupSeen = false;
     // A revision deck and a mistake log belong to one account — never let a
@@ -6365,6 +6360,7 @@ onAuthStateChanged(auth, async (user) => {
     try { _fcGapSel.clear(); } catch (_) {}
     try { fcPaintDueBadge(); } catch (_) {}
     showPage(signedOutEntryPage());
+    if (typeof interfaceRelease !== 'undefined') void selectPortal(null, ++portalAuthEpoch);
   }
   // 🙋 Consults: the bridge follows THIS handler rather than keeping a listener of its own.
   try { if (window.ConsultBridge && window.ConsultBridge.authChanged) window.ConsultBridge.authChanged(user); } catch (e) {}

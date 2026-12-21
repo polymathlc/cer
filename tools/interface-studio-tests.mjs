@@ -152,7 +152,7 @@ test('integration retains auth cleanup, role synchronization and subject-isolate
   assert.match(html, /href="arcade-ui\.css\?v=2"/);
   assert.match(html, /<script defer src="interface-release\.js\?v=\d+"><\/script>/);
   assert.doesNotMatch(html, /portal-ui\.(css|js)|class="lp-explore"/);
-  const gate = source.slice(source.indexOf('async function selectPortal('), source.indexOf('const epoch = ++portalAuthEpoch'));
+  const gate = source.slice(source.indexOf('async function selectPortal('), source.indexOf('onAuthStateChanged(auth, (user)'));
   assert.match(gate, /await interfaceRelease\.select[\s\S]*mode === 'classic'[\s\S]*portal-ui\.css[\s\S]*import\('\.\/portal-ui\.js/);
   assert.match(gate, /mode === 'owner' && window.top === window.self/);
   assert.match(gate, /!_practiceAs[\s\S]*currentUser\.uid === user\.uid/);
