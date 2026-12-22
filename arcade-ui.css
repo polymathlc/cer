@@ -1,152 +1,210 @@
-/* Permanent approved interface. Theme changes remain screen-only. */
-.arcade-motion-control:focus-visible { outline: 3px solid #2563eb; outline-offset: 5px; }
+/* The signed-in look of Science and Math: sleek, minimalist, premium (22 Dec 2026).
+   White cards on a pale canvas, 1px lines, no ledge shadows, one accent per
+   subject and one filled button for the thing to do next. The same file lives in
+   polymathlc/cer and polymathlc/math: change both together. Screen-only; print
+   keeps its own styles. The class names (arcade-ui, arcade-calm …) are historic. */
+.arcade-motion-control:focus-visible { outline: 3px solid var(--primary, #1d5b9e); outline-offset: 3px; }
 .arcade-motion-control { display: none; }
 body:not(.arcade-ui) .arcade-prize-details > summary { display: none; }
 @media screen {
   body.arcade-ui {
-    --bg: #edf2ff; --surface: #fff; --surface-alt: #f2f6ff; --border: #c4d0e7;
-    --text: #172542; --text-muted: #4c5f7c; --text-light: #657795;
-    --primary: #365bd7; --primary-hover: #2947b1; --primary-light: #e6edff;
-    --border-focus: #365bd7; --accent-blue: #215ec2; --accent-blue-light: #e4efff;
-    --accent-green: #08744a; --accent-green-light: #dcf8eb;
-    --accent-orange: #9c5700; --accent-orange-light: #fff1d1;
-    --accent-red: #be2949; --accent-red-light: #fff0f3; --accent-purple: #7040b8;
-    --radius-sm: 9px; --radius-md: 14px; --radius-lg: 20px; --radius-xl: 26px;
-    --shadow-sm: 0 3px 0 #cad5ec; --shadow-md: 0 6px 0 #cad5ec;
-    --shadow-lg: 0 12px 30px #17254226; --arcade-highlight: #ffdb47;
-    font-size: 16px;
-    background-color: var(--bg);
-    background-image: radial-gradient(#b9c9ed 1px, transparent 1px);
-    background-size: 24px 24px;
+    /* Math */
+    --primary: #1f6b45; --primary-hover: #185638; --primary-dark: #185638; --primary-light: #e9f4ee;
+    --bg: #f7f8fa; --surface: #fff; --surface-alt: #f7f8fa; --border: #e5e9ee; --line-strong: #cfd6de;
+    --text: #16212f; --text-muted: #4a5768; --text-light: #637082;
+    --border-focus: var(--primary); --accent-blue: #1d5b9e; --accent-blue-light: #eaf2fb;
+    --accent-green: #1b6b47; --accent-green-light: #eaf5ef;
+    --accent-orange: #8a5a00; --accent-orange-light: #fbf4e2;
+    --accent-red: #b3322f; --accent-red-light: #fceeed; --accent-purple: #5a41a5;
+    --radius-sm: 9px; --radius-md: 11px; --radius-lg: 16px; --radius-xl: 20px;
+    --shadow-sm: none; --shadow-md: 0 1px 2px #16212f0a, 0 8px 24px #16212f12;
+    --shadow-lg: 0 2px 6px #16212f0f, 0 24px 64px #16212f29;
+    --arcade-highlight: var(--primary-light);
+    /* The side menu. A game's own dark theme swaps these, below. */
+    --side-bg: #fff; --side-line: #e5e9ee; --side-ink: #16212f; --side-ink-2: #4a5768; --side-ink-3: #637082;
+    --side-hover: #f1f3f6; --side-on: var(--primary-light); --side-on-ink: var(--primary);
+    font-size: 16px; background: var(--bg);
   }
   body.arcade-ui[data-arcade-subject="science"] {
-    --bg: #ecf8f8; --surface-alt: #f0faf8; --border: #bdd8d6;
-    --primary: #087762; --primary-hover: #055d4d; --primary-light: #dcf6ee;
-    --border-focus: #087762; --shadow-sm: 0 3px 0 #c2dcda; --shadow-md: 0 6px 0 #c2dcda;
-    background-image: radial-gradient(#b9dad7 1px, transparent 1px);
+    --primary: #1d5b9e; --primary-hover: #174a82; --primary-dark: #174a82; --primary-light: #eaf2fb;
   }
-  body.arcade-ui .sidebar {
-    background: #14213d; border-right: 3px solid #0a1429;
-    box-shadow: 8px 0 0 #14213d0a; color: #fff;
+  body.arcade-ui:is(.realm-embers, .nova-protocol) {
+    --side-bg: #0b1226; --side-line: #ffffff24; --side-ink: #f3f5fa; --side-ink-2: #c5cee2; --side-ink-3: #a3afc9;
+    --side-hover: #ffffff17; --side-on: #ffffff26; --side-on-ink: #fff;
   }
-  body.arcade-ui .sidebar-brand { min-height: 92px; background: #1d3155; padding-top: 22px; padding-bottom: 22px; border-bottom: 2px solid #30476d; }
-  body.arcade-ui .sidebar-brand :is(h1, .sidebar-brand-text h1) { color: #fff; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; line-height: 1.2; }
-  body.arcade-ui .sidebar-brand span { color: #becdea; letter-spacing: .05em; font-size: 11px; }
-  body.arcade-ui .sidebar-brand :is(img, .sidebar-brand-logo) { background: #fff; border-radius: 12px; padding: 3px; }
-  body.arcade-ui .sidebar-nav { padding: 16px 12px 26px; }
-  body.arcade-ui :is(.nav-section, .nav-section-label, .nav-bookmarks-title) { color: #b7c7e7; font-size: 12px; letter-spacing: .09em; padding-top: 20px; }
-  body.arcade-ui .nav-item {
-    color: #dfeaff; font-size: 14px; font-weight: 700; line-height: 1.4;
-    min-height: 46px; padding: 11px 12px; margin-bottom: 7px;
-    border: 2px solid transparent; border-radius: 12px;
-    transition: background .18s ease, transform .22s cubic-bezier(.2,1.7,.5,1), box-shadow .18s ease;
+
+  /* ---- side menu ---- */
+  body.arcade-ui:not(.realm-embers, .nova-protocol) .sidebar { background: var(--side-bg); border-right: 1px solid var(--side-line); }
+  body.arcade-ui .sidebar { color: var(--side-ink); }
+  body.arcade-ui .sidebar-brand { min-height: 76px; padding: 16px 18px; border-bottom: 1px solid var(--side-line); }
+  body.arcade-ui .sidebar-brand h1 { color: var(--side-ink); font-size: 16px; font-weight: 650; line-height: 1.25; letter-spacing: -.016em; }
+  body.arcade-ui .sidebar-brand span { font-family: inherit; color: var(--side-ink-3); letter-spacing: 0; text-transform: none; font-size: 12px; }
+  body.arcade-ui .sidebar-brand :is(img, .sidebar-brand-logo) { background: #fff; border-radius: 10px; }
+  body.arcade-ui .sidebar-collapse-btn { width: 36px; height: 36px; background: transparent; border-color: transparent; color: var(--side-ink-3); border-radius: 9px; }
+  body.arcade-ui .sidebar-collapse-btn:hover { background: var(--side-hover); color: var(--side-ink); }
+  body.arcade-ui .sidebar-nav { padding: 14px 12px 26px; scrollbar-color: var(--side-line) transparent; }
+  body.arcade-ui :is(.nav-section, .nav-section-label, .nav-bookmarks-title) {
+    font-family: inherit; color: var(--side-ink-3); font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 20px 12px 8px;
   }
-  body.arcade-ui .nav-item:hover { background: #263d65; color: #fff; transform: translateX(3px); }
-  body.arcade-ui .nav-item.active { background: #ffdb47; border-color: #07142b; color: #14213d; box-shadow: 0 4px 0 #07142b; }
-  body.arcade-ui .nav-item .ico { font-size: 19px; }
-  /* The collapsible group heads wear the same slab the items do, so a closed
-     group reads as one more button rather than as a stray heading. */
-  body.arcade-ui .nav-group-head {
-    color: #dfeaff; font-size: 14px; font-weight: 800; line-height: 1.4;
-    min-height: 46px; padding: 11px 12px; margin-bottom: 7px;
-    border: 2px solid #30476d; border-radius: 12px; background: #1d3155;
-    transition: background .18s ease, box-shadow .18s ease;
+  body.arcade-ui :is(.nav-item, .nav-consult-btn, .nav-group-head) {
+    color: var(--side-ink-2); font-size: 14.5px; font-weight: 520; line-height: 1.35;
+    min-height: 44px; padding: 9px 12px; margin-bottom: 2px; border: 0; border-radius: 10px;
+    transition: background-color .16s ease, color .16s ease;
   }
-  body.arcade-ui .nav-group-head:hover { background: #263d65; color: #fff; }
-  body.arcade-ui .nav-group[open] > .nav-group-head { border-color: #4a6a9e; }
-  body.arcade-ui .nav-group.has-active:not([open]) > .nav-group-head { border-color: #ffdb47; box-shadow: 0 3px 0 #07142b; }
-  body.arcade-ui .nav-group-head .ico { font-size: 19px; }
-  body.arcade-ui .nav-group-head:focus-visible { outline: 3px solid #74e1ff; outline-offset: 2px; }
-  body.arcade-ui .nav-group-body { border-left-color: #30476d; }
-  body.arcade-ui .nav-group-badge { background: #ffdb47; color: #14213d; font-weight: 700; }
-  body.arcade-ui .nav-item:focus-visible { outline: 3px solid #74e1ff; outline-offset: 2px; }
-  body.arcade-ui :is(.sidebar-footer, .sidebar-foot) { background: #10203b; border-top: 2px solid #30476d; }
-  body.arcade-ui :is(.sidebar-user, .sidebar-user b) { color: #dbe7ff; }
-  body.arcade-ui :is(.sidebar-logout-btn, .logout-btn) { background: #2d4367; color: #fff; min-height: 40px; border-radius: 10px; }
+  body.arcade-ui .nav-group-head { font-weight: 600; color: var(--side-ink); }
+  body.arcade-ui :is(.nav-item, .nav-consult-btn, .nav-group-head):hover { background: var(--side-hover); color: var(--side-ink); }
+  body.arcade-ui:not(.realm-embers, .nova-protocol) .nav-item.active { background: var(--side-on); color: var(--side-on-ink); font-weight: 620; }
+  body.arcade-ui .nav-group[open] > .nav-group-head { color: var(--side-ink); }
+  body.arcade-ui .nav-group.has-active:not([open]) > .nav-group-head { color: var(--side-on-ink); background: var(--side-on); }
+  /* emoji in the menu go quiet, so the page you are on is what stands out */
+  body.arcade-ui :is(.nav-item, .nav-group-head, .nav-consult-btn) .ico { font-size: 17px; filter: grayscale(1); opacity: .8; }
+  body.arcade-ui :is(.nav-item.active, .nav-item:hover) .ico { filter: none; opacity: 1; }
+  body.arcade-ui .nav-group-body, body.arcade-ui .nav-arcade-list { border-left: 1px solid var(--side-line); }
+  body.arcade-ui .nav-group-badge { font-family: inherit; background: var(--side-hover); color: var(--side-ink-2); font-weight: 600; }
+  body.arcade-ui :is(.nav-item, .nav-consult-btn, .nav-group-head):focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
+  body.arcade-ui:is(.realm-embers, .nova-protocol) :is(.nav-item, .nav-consult-btn, .nav-group-head):focus-visible { outline-color: #fff; }
+  body.arcade-ui :is(.sidebar-footer, .sidebar-foot) { background: transparent; border-top: 1px solid var(--side-line); }
+  body.arcade-ui .sidebar-user { color: var(--side-ink-3); }
+  body.arcade-ui .sidebar-user b { color: var(--side-ink); font-weight: 620; }
+  body.arcade-ui :is(.sidebar-logout-btn, .logout-btn) { background: transparent; color: var(--side-ink-2); border: 1px solid var(--side-line); min-height: 42px; border-radius: 10px; }
+  body.arcade-ui :is(.sidebar-logout-btn, .logout-btn):hover { background: var(--side-hover); color: var(--side-ink); }
+  body.arcade-ui .sidebar-level { background: transparent; border: 1px solid var(--side-line); }
+  body.arcade-ui .sidebar-level label { color: var(--side-ink-2); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+  body.arcade-ui .sidebar-level p { color: var(--side-ink-3); font-size: 12.5px; }
+
+  /* the pupil's level and points, and the version stamp */
+  body.arcade-ui .rpg-side { background: transparent; border: 1px solid var(--side-line); border-radius: 12px; }
+  body.arcade-ui .rpg-side:hover { background: var(--side-hover); }
+  body.arcade-ui :is(.rpg-side-level, .rpg-side-gold) { font-family: inherit; font-size: 13px; font-weight: 600; color: var(--side-ink); font-variant-numeric: tabular-nums; }
+  body.arcade-ui .rpg-side-credits { font-size: 12.5px; line-height: 1.45; margin-top: 6px; }
+  body.arcade-ui .rpg-side .rpg-bar { background: var(--side-hover); border: 0; }
+  body.arcade-ui .rpg-side :is(div, span):not(.rpg-bar, .rpg-bar *) { color: var(--side-ink-2); }
+  body.arcade-ui .sidebar-level :is(select, #studentLevelSelect) { color: var(--side-ink); background-color: var(--side-bg); border-color: var(--side-line); min-height: 42px; }
+  body.arcade-ui .sidebar-level :is(select, #studentLevelSelect) option { color: #16212f; background: #fff; }
+  body.arcade-ui .app-version { font-family: inherit; letter-spacing: 0; background: transparent; color: #637082; padding: 0 4px; }
+  body.arcade-ui:is(.realm-embers, .nova-protocol) .app-version { color: #a3afc9; }
+  body.arcade-ui .nav-star { width: 32px; height: 32px; }
+  body.arcade-ui .nav-star:not(.on) { color: var(--side-ink-3); }
+  body.arcade-ui .nav-star.on { color: #b27a00; }
+
+  /* ---- page ---- */
   body.arcade-ui :is(.main, .main-content) { min-width: 0; }
-  body.arcade-ui :is(.page-header, .topbar) { background: #fff; border-bottom: 3px solid var(--text); gap: 16px; }
+  body.arcade-ui :is(.page-header, .topbar) { background: #ffffffeb; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); gap: 14px; }
   body.arcade-ui :is(.page-header h2, .topbar h2, .page-head h3) {
-    font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: clamp(22px, 2.1vw, 30px);
-    font-weight: 700; line-height: 1.2; letter-spacing: -.04em;
+    font-size: clamp(20px, 1.8vw, 25px); font-weight: 650; line-height: 1.25; letter-spacing: -.022em;
   }
-  body.arcade-ui :is(.page-header .subtitle, .page-head p) { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
-  body.arcade-ui .page-body { max-width: 1260px; }
-  body.arcade-ui .page.active { animation: arcade-page-enter .28s ease-out both; }
+  body.arcade-ui :is(.page-header, .topbar) h2 { color: #16212f; }
+  body.arcade-ui :is(.page-header .subtitle, .page-head p) { color: var(--text-muted); font-size: 14.5px; line-height: 1.6; }
+  body.arcade-ui .page-body { max-width: 1220px; }
+  body.arcade-ui #page-home .page-body { max-width: 1140px !important; }
+  body.arcade-ui .ai-practice-bar:empty { display: none; }
+  /* small labels and counts read as words, not code */
+  body.arcade-ui :is(.chip, .ai-badge, .rpg-chip, .q-counter, .worksheet-working-label, .learning-stat span, .learning-list h5, .ai-hint-card h4, .feedback-block h4,
+    .block-badge, .rpg-fighter-lv, .rpg-fighter-hp, .rpg-bar-label, .rpg-bar-cap, .rpg-filter-chip, .rpg-stat-chip span, .rpg-hero-title, .rpg-mini-gold, .rpg-vs,
+    .syl-cover-num b, .syl-sub-key, .syl-lo-code, .rh-meta, .notify-count, .bt-run-line) { font-family: inherit; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  body.arcade-ui :is(.worksheet-working-label, .learning-stat span, .learning-list h5, .ai-hint-card h4, .feedback-block h4, .rpg-bar-cap) { text-transform: none; font-size: 13px; color: var(--text-muted); }
+  body.arcade-ui .rpg-battle :is(.rpg-bar-cap, .rpg-fighter-lv) { color: #d5dce7; }
+  body.arcade-ui .page.active { animation: arcade-page-enter .22s ease-out both; }
   body.arcade-ui :is(.card, .home-card, .block-card, .q-card, .bank-card, .question-card, .stat-card, .rpg-panel) {
-    border: 2px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px; box-shadow: none; background: var(--surface);
   }
   body.arcade-ui :is(.card-pad, .worksheet-card, .home-card) { padding: 24px; }
-  body.arcade-ui .home-grid { gap: 22px; }
-  body.arcade-ui .home-card h3 { color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 18px; }
-  body.arcade-ui .home-big { color: var(--primary); font-family: 'Space Grotesk', sans-serif; font-size: 40px; letter-spacing: -.04em; }
-  body.arcade-ui .home-card.wide { border-top: 6px solid var(--primary); }
-  body.arcade-ui :is(.section-label, .form-label, .field label) { color: var(--text-muted); font-size: 14px; font-weight: 700; }
+  body.arcade-ui .home-grid { gap: 18px; }
+  body.arcade-ui .home-card h3 { color: var(--text); font-size: 16px; font-weight: 640; letter-spacing: -.012em; }
+  body.arcade-ui .home-big { color: var(--text); font-size: 36px; font-weight: 650; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+  body.arcade-ui .home-card.wide { border-top: 1px solid var(--border); }
+  body.arcade-ui :is(.section-label, .form-label, .field label) { font-family: inherit; color: var(--text-muted); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
   body.arcade-ui :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea, select, .block-edit) {
-    border-color: var(--border); border-radius: 10px; color: var(--text);
+    border-color: var(--line-strong); border-width: 1px; border-radius: 10px; color: var(--text);
   }
-  body.arcade-ui :is(input, textarea, select, [contenteditable=true]):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-  body.arcade-ui :is(.block-head, .card-header) { background: var(--surface-alt); border-bottom: 2px solid var(--border); padding: 14px; }
-  body.arcade-ui .block-body { padding: 16px; }
+  body.arcade-ui :is(input, textarea, select, [contenteditable=true]):focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 32%, transparent); outline-offset: 0; border-color: var(--primary); }
+  body.arcade-ui :is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--primary); }
+  body.arcade-ui :is(input[type=checkbox], input[type=radio]):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  body.arcade-ui :is(.block-head, .card-header) { background: transparent; border-bottom: 1px solid var(--border); padding: 14px 18px; }
+  body.arcade-ui .block-body { padding: 18px; }
+
+  /* ---- buttons: one filled, the rest quiet ---- */
   body.arcade-ui .btn {
-    --button-face: #fff; --button-text: #172542; --button-base: #172542;
-    background: var(--button-face); color: var(--button-text);
-    border: 2px solid var(--button-base); border-radius: 12px;
-    box-shadow: 0 4px 0 var(--button-base), inset 0 2px 0 #ffffff55;
-    font-weight: 700; line-height: 1.35; min-height: 44px;
-    padding: 11px 17px; gap: 9px; position: relative;
-    transition: transform .18s cubic-bezier(.2,1.7,.5,1), box-shadow .18s ease, filter .18s ease;
+    --button-face: #fff; --button-text: var(--text); --button-line: var(--line-strong); --button-over: #f1f3f6;
+    background: var(--button-face); color: var(--button-text); border: 1px solid var(--button-line); border-radius: 11px;
+    box-shadow: none; font-weight: 590; line-height: 1.35; min-height: 44px; padding: 10px 17px; gap: 8px; position: relative;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
   }
-  body.arcade-ui .btn-primary { --button-face: #ffdb47; --button-text: #172542; }
-  body.arcade-ui :is(.btn-blue, .btn-check) { --button-face: var(--primary); --button-text: #fff; }
-  body.arcade-ui .btn-orange { --button-face: #ffb950; --button-text: #172542; }
-  body.arcade-ui .btn-danger { --button-face: #fff0f3; --button-base: #ae2744; --button-text: #a21e3a; }
-  body.arcade-ui .btn:not(:disabled):not([aria-disabled=true]):hover {
-    background: var(--button-face); color: var(--button-text); transform: translateY(-3px) rotate(-.6deg);
-    box-shadow: 0 7px 0 var(--button-base), inset 0 2px 0 #ffffff88; filter: brightness(1.02);
-  }
-  body.arcade-ui .btn:not(:disabled):not([aria-disabled=true]):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--button-base); }
-  body.arcade-ui .btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 5px; }
-  body.arcade-ui .btn:disabled { opacity: .5; filter: grayscale(.35); transform: none; box-shadow: 0 2px 0 var(--button-base); cursor: not-allowed; }
-  body.arcade-ui .btn-sm { min-height: 36px; padding: 7px 12px; font-size: 14px; }
-  body.arcade-ui :is(.icon-btn, .q-nav button) { border: 2px solid var(--text); border-radius: 10px; box-shadow: 0 3px 0 var(--text); min-height: 38px; }
-  body.arcade-ui .rpg-tabs { gap: 12px; padding-bottom: 5px; }
-  body.arcade-ui .rpg-tab { border: 2px solid var(--border); border-radius: 11px; min-height: 42px; font-size: 14px; color: var(--text); box-shadow: 0 3px 0 var(--border); transition: transform .18s ease; }
-  body.arcade-ui .rpg-tab.active { background: var(--primary); border-color: var(--text); color: #fff; box-shadow: 0 3px 0 var(--text); }
-  body.arcade-ui .rpg-tab:hover { transform: translateY(-2px); }
-  body.arcade-ui :is(.chip, .block-badge, .rpg-you-tag) { border-radius: 7px; font-size: 12px; font-weight: 700; }
-  body.arcade-ui :is(.modal-content, .modal-box, .dialog-box) { border: 2px solid var(--text); border-radius: 22px; box-shadow: 0 10px 0 #17254244; }
-  body.arcade-ui .empty-note { border: 2px dashed var(--border); border-radius: 16px; background: var(--surface-alt); color: var(--text-muted); line-height: 1.7; }
-  body.arcade-ui .arcade-prize-details { margin-bottom: 20px; border: 2px solid #dbc45c; border-radius: 14px; background: #fff8d8; }
-  body.arcade-ui .arcade-prize-details > summary { cursor: pointer; padding: 15px 18px; color: #4a3b09; font-size: 14px; font-weight: 700; }
+  body.arcade-ui :is(.btn-primary, .btn-check) { --button-face: var(--primary); --button-line: var(--primary); --button-text: #fff; --button-over: var(--primary-hover); }
+  body.arcade-ui .btn-blue { --button-face: var(--primary-light); --button-line: transparent; --button-text: var(--primary); --button-over: color-mix(in srgb, var(--primary) 16%, #fff); }
+  body.arcade-ui .btn-check { --button-face: var(--primary); --button-line: var(--primary); --button-text: #fff; --button-over: var(--primary-hover); }
+  body.arcade-ui .btn-green { --button-face: #1b6b47; --button-line: #1b6b47; --button-text: #fff; --button-over: #15563a; }
+  body.arcade-ui .btn-orange { --button-face: #fbf4e2; --button-line: transparent; --button-text: #7a5000; --button-over: #f6eacb; }
+  body.arcade-ui .btn-danger { --button-face: #fff; --button-line: #ecc9c7; --button-text: #b3322f; --button-over: #fceeed; }
+  body.arcade-ui .btn:not(:disabled):not([aria-disabled=true]):hover { background: var(--button-over); color: var(--button-text); transform: none; box-shadow: none; }
+  body.arcade-ui .btn:not(:disabled):not([aria-disabled=true]):active { transform: scale(.985); }
+  body.arcade-ui .btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  body.arcade-ui .btn:disabled { opacity: 1; background: #f1f3f6; border-color: #f1f3f6; color: #637082; transform: none; box-shadow: none; cursor: not-allowed; }
+  body.arcade-ui .btn-sm { min-height: 40px; padding: 7px 13px; font-size: 14px; border-radius: 10px; }
+  body.arcade-ui :is(.icon-btn, .q-nav button) { border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: none; min-height: 42px; background: #fff; }
+  body.arcade-ui .icon-btn { min-width: 42px; }
+  body.arcade-ui .q-nav button.btn-primary { background: var(--button-face); border-color: var(--button-line); }
+  body.arcade-ui .rpg-tabs { gap: 8px; padding-bottom: 4px; }
+  body.arcade-ui .rpg-tab { border: 1px solid var(--border); border-radius: 10px; min-height: 42px; font-size: 14px; font-weight: 560; color: var(--text-muted); background: #fff; box-shadow: none; transition: background-color .16s ease; }
+  body.arcade-ui .rpg-tab.active { background: var(--primary-light); border-color: transparent; color: var(--primary); }
+  body.arcade-ui .rpg-tab:hover { background: #f1f3f6; }
+  body.arcade-ui :is(.chip, .block-badge, .rpg-you-tag) { border-radius: 7px; font-size: 12.5px; font-weight: 600; }
+  body.arcade-ui :is(.modal-content, .modal-box, .dialog-box) { border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-lg); }
+  body.arcade-ui .empty-note { border: 1px solid var(--border); border-radius: 16px; background: #fff; color: var(--text-muted); line-height: 1.7; }
+
+  body.arcade-ui .home-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  /* PSLE papers: years and topics as plain cards */
+  body.arcade-ui .psle-pick { border: 1px solid var(--border); border-radius: 14px; box-shadow: none; transition: border-color .16s ease, background-color .16s ease; }
+  body.arcade-ui .psle-pick:not(.is-empty):hover { transform: none; box-shadow: none; border-color: var(--primary); background: var(--primary-light); }
+  body.arcade-ui .psle-pick-year { background: #fff; aspect-ratio: auto; min-height: 116px; }
+  body.arcade-ui .psle-pick-eyebrow { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+  body.arcade-ui .psle-pick-title { font-weight: 640; letter-spacing: -.014em; }
+  body.arcade-ui .psle-pick-year .psle-pick-title { font-weight: 650; font-variant-numeric: tabular-nums; }
+  body.arcade-ui .psle-pick-meta { font-size: 13px; }
+  body.arcade-ui .psle-pick.is-empty { opacity: 1; background: #f1f3f6; border-color: transparent; }
+  body.arcade-ui .psle-pick.is-empty :is(.psle-pick-title, .psle-pick-eyebrow, .psle-pick-meta) { color: #637082; }
+  body.arcade-ui .psle-group-head { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
+  /* the helper in the corner waits quietly: no bobbing, no ring, smaller on a phone */
+  body.arcade-ui #ainsteinBubble:not(.dragging) { animation: none; box-shadow: 0 2px 6px #16212f1f, 0 10px 28px #16212f24; }
+  body.arcade-ui #ainsteinBubble::before { display: none; }
+  body.arcade-ui #ainsteinBubble:not(.dragging):hover { transform: scale(1.03); }
+  body.arcade-ui #ainsteinBubble:hover img { animation: none; }
+  @media (max-width: 680px) { body.arcade-ui #ainsteinBubble { width: 56px; height: 56px; } }
+
+  /* ---- the game strip above a question: one flat ink card ---- */
+  body.arcade-ui .rpg-battle-card { background: #1b2736; border: 0; border-radius: 14px; box-shadow: none; }
+
+  /* ---- prizes and leaderboard ---- */
+  body.arcade-ui .arcade-prize-details { margin-bottom: 18px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
+  body.arcade-ui .arcade-prize-details > summary { cursor: pointer; padding: 15px 18px; color: var(--text); font-size: 14.5px; font-weight: 600; }
   body.arcade-ui .arcade-prize-details > summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-  body.arcade-ui .arcade-prize-details .rpg-prize-banner { border: 0; margin: 0; border-radius: 0 0 12px 12px; }
+  body.arcade-ui .arcade-prize-details .rpg-prize-banner { border: 0; margin: 0; border-radius: 0 0 13px 13px; }
   body.arcade-ui .rpg-board-row {
-    border: 2px solid var(--border); border-radius: 16px; background: #fff;
-    margin-bottom: 14px; padding: 16px; gap: 14px; box-shadow: 0 4px 0 var(--border);
-    animation: arcade-rank-enter .45s cubic-bezier(.16,1,.3,1) var(--arcade-delay, 0ms) both;
+    border: 1px solid var(--border); border-radius: 14px; background: #fff; margin-bottom: 8px; padding: 14px 16px; gap: 14px; box-shadow: none;
+    animation: arcade-rank-enter .3s ease-out var(--arcade-delay, 0ms) both;
   }
-  body.arcade-ui .rpg-board-row[data-arcade-rank="1"] { background: #fff6cb; border-color: #cca528; box-shadow: 0 5px 0 #cca528; }
-  body.arcade-ui .rpg-board-row[data-arcade-rank="2"] { background: #edf3ff; border-color: #95accb; }
-  body.arcade-ui .rpg-board-row[data-arcade-rank="3"] { background: #fff0e5; border-color: #d6a380; }
-  body.arcade-ui .rpg-board-row.me { outline: 3px solid var(--primary); outline-offset: 2px; }
-  body.arcade-ui .rpg-board-rank { font-family: 'Space Grotesk', sans-serif; font-size: 24px; width: 42px; }
-  body.arcade-ui .rpg-board-row[data-arcade-rank="1"] .rpg-board-rank { animation: arcade-medal-bounce .7s ease-in-out 2; }
-  body.arcade-ui .rpg-board-name { font-size: 16px; }
-  body.arcade-ui .rpg-board-meta { font-family: 'DM Sans', sans-serif; font-size: 13px; white-space: normal; }
-  body.arcade-ui .rpg-board-xp { font-family: 'Space Grotesk', sans-serif; font-size: 21px; color: #172542; }
-  body.arcade-ui .rpg-board-xp span { font-family: 'DM Sans', sans-serif; font-size: 12px; }
-  body.arcade-ui .rpg-board-prize { font-size: 12px; }
-  body.arcade-ui .rpg-houses { background: #fff; padding: 18px; border: 2px solid var(--border); border-radius: 16px; margin-bottom: 22px; }
-  body.arcade-ui :is(.rpg-house-bar, .home-bar) { height: 12px; border-radius: 6px; }
-  body.arcade-ui .rpg-house-bar > div { transform-origin: left; animation: arcade-score-fill .65s ease-out both; }
-  body.arcade-ui .arcade-motion-control { display: block; margin: 20px 10px 4px; background: #253f67; color: #e4eeff; padding: 10px 16px; border: 1px solid #7189ac; border-radius: 10px; font: 700 14px 'DM Sans', sans-serif; cursor: pointer; }
+  body.arcade-ui .rpg-board-row[data-arcade-rank="1"] { background: #fbf4e2; border-color: #ecdcb0; }
+  body.arcade-ui .rpg-board-row[data-arcade-rank="2"] { background: #f4f6f9; }
+  body.arcade-ui .rpg-board-row[data-arcade-rank="3"] { background: #fcf3ec; border-color: #efdccd; }
+  body.arcade-ui .rpg-board-row.me { outline: 2px solid var(--primary); outline-offset: 0; }
+  body.arcade-ui .rpg-board-rank { font-size: 20px; font-weight: 640; width: 42px; font-variant-numeric: tabular-nums; }
+  body.arcade-ui .rpg-board-name { font-size: 15.5px; }
+  body.arcade-ui .rpg-board-meta { font-family: inherit; font-size: 13px; white-space: normal; }
+  body.arcade-ui .rpg-board-xp { font-family: inherit; font-size: 19px; font-weight: 640; color: var(--text); font-variant-numeric: tabular-nums; }
+  body.arcade-ui .rpg-board-xp span { font-family: inherit; font-size: 12.5px; }
+  body.arcade-ui .rpg-board-prize { font-size: 12.5px; }
+  body.arcade-ui .rpg-houses { background: #fff; padding: 20px; border: 1px solid var(--border); border-radius: 16px; margin-bottom: 20px; }
+  body.arcade-ui :is(.rpg-house-bar, .home-bar) { height: 8px; border-radius: 6px; background: #eceff3; }
+  body.arcade-ui .rpg-house-bar > div { transform-origin: left; animation: arcade-score-fill .5s ease-out both; }
+  body.arcade-ui .arcade-motion-control { display: block; margin: 20px 4px 4px; background: transparent; color: var(--side-ink-3); padding: 10px 12px; border: 1px solid var(--side-line); border-radius: 10px; font: 560 13.5px 'DM Sans', sans-serif; cursor: pointer; }
+  body.arcade-ui .arcade-motion-control:hover { background: var(--side-hover); color: var(--side-ink); }
   @keyframes arcade-page-enter { from { opacity: .6; } to { opacity: 1; } }
-  @keyframes arcade-rank-enter { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
-  @keyframes arcade-medal-bounce { 0%,100% { transform: rotate(0); } 45% { transform: translateY(-5px) rotate(-10deg); } 70% { transform: rotate(8deg); } }
+  @keyframes arcade-rank-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes arcade-score-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @media (max-width: 680px) {
-    body.arcade-ui :is(.card-pad, .worksheet-card, .home-card) { padding: 16px; }
-    body.arcade-ui .topbar { flex-wrap: wrap; padding: 14px; gap: 10px; }
+    body.arcade-ui :is(.card-pad, .worksheet-card, .home-card) { padding: 18px 16px; }
+    body.arcade-ui .topbar { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+    body.arcade-ui .topbar .ai-badge { display: none; }
     body.arcade-ui .rpg-board-row { flex-wrap: wrap; padding: 12px; gap: 9px; }
     body.arcade-ui .rpg-board-ava { width: 36px; }
     body.arcade-ui .rpg-board-main { flex-basis: calc(100% - 115px); }
@@ -156,11 +214,8 @@ body:not(.arcade-ui) .arcade-prize-details > summary { display: none; }
     body.arcade-ui .btn { max-width: 100%; }
   }
   body.arcade-ui.arcade-calm *, body.arcade-ui.arcade-calm *::before, body.arcade-ui.arcade-calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  body.arcade-ui.arcade-calm :is(.btn, .nav-item, .rpg-tab):hover { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   body.arcade-ui *, body.arcade-ui *::before, body.arcade-ui *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  body.arcade-ui :is(.btn, .nav-item, .rpg-tab):hover { transform: none; }
-
 }
 @media print { .arcade-motion-control { display: none !important; } }
