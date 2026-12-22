@@ -771,6 +771,7 @@ for (const [size, viewport] of Object.entries({ 'small-phone': { width: 320, hei
         // On a 320px phone the header's own buttons are a separate matter: here only the Worksheets card is judged.
         if (size === 'small-phone') { if (wide.length) console.log('   wider than 320px: ' + wide.join(', ')); assert.deepEqual(wide.filter(w => w.startsWith('WORKSHEETS')), [], 'the card fits'); }
         else assert.deepEqual(wide, [], 'nothing scrolls sideways');
+        await holdAt(page, 1776);   // the button at its biggest
         const inside = await page.evaluate(card => {
           const c = document.querySelector(card).getBoundingClientRect();
           const parts = ['.tile-icon', '.ws-start', '.tile-name', '.tile-blurb', '.tile-cta'].map(q => [q, document.querySelector(card + ' ' + q)]).filter(([, el]) => el.getClientRects().length);
