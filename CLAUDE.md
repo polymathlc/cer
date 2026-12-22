@@ -18,6 +18,15 @@ Guidance for Claude when working in this repo.
 - `student/tour.js` v1.2.0: soft yellow Tutorial button; on a phone it folds to a "?" once its tip has been read, and hides under an open sheet.
 - `student/access-gate.js` and `student/email-sign-in.js` (v1.3.0) carry the same colours into every app that loads them.
 
+## 🔔 /products: every new order emails the centre, and admin@ sees Orders (products v1.9.0, 23 Dec 2026)
+
+- Zhi Kai: "add admin@polymathlc.com.sg as admin access to see orders. also whenever order is received send to chungzhikai@gmail.com and admin@polymathlc.com.sg a notification".
+- **Admins** = `ADMIN_EMAILS` in `products/index.html`, equal to `SHOP_ADMINS` in `shop-function/functions/service.js` (a test holds them equal). Google sign-in, verified email. Anyone else sees only the shop.
+- **Alert** = `shopOrderAlert` (`shop-function/functions/index.js`), started by Firestore when a document appears in `shop_orders`, so card and PayNow orders both send one, with the buyer's page closed or not. The email is `order-alert.js`: recipients fixed in `ALERT_EMAILS`, one per order code (fixed mail id), at most `LIMITS.alertDay` a day, everything from the order clipped and escaped (anyone can write a PayNow order). Never send this from the page.
+- An earlier version (Nov 2026) was merged only into `polymathlc/website` and the next sync erased it. Shop changes go in THIS repo.
+- Revision packs (also listed on /products) keep their own notice in `revision.js`.
+- Run `npm test --prefix shop-function/functions`, `node tools/shop-deploy-tests.mjs` and `node tools/products-admin-browser.mjs` (all in products-page.yml).
+
 ## 👨‍👩‍👧 One parent login, several children: the "Viewing" switcher (My Polymath v1.20.0, Polymath Online v1.35.0, Ans Key v1.269.0, 21 Dec 2026)
 
 - Zhi Kai, after Wen Qi (one account, Louis and Miya) could only see Louis's class: "Yeah build. Auto push and merge" (a child switcher so one parent login shows each child's classes, worksheets and recordings).

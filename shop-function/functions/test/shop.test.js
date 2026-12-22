@@ -113,6 +113,7 @@ function harness(seedRows = seed(), options = {}) {
   // Signed-in Firebase users by ID token, as getAuth().verifyIdToken would read them.
   const users = {
     'admin-token-0123456789': { email: 'chungzhikai@gmail.com', email_verified: true },
+    'centre-token-0123456789': { email: 'admin@polymathlc.com.sg', email_verified: true },
     'other-token-0123456789': { email: 'someone@example.test', email_verified: true },
     'unverified-token-01234': { email: 'chungzhikai@gmail.com', email_verified: false }
   };
@@ -555,6 +556,11 @@ test('only the signed-in admin may send a receipt', async () => {
   const preflight = await h.call(h.service.sendReceipt, null, { method: 'OPTIONS' });
   assert.equal(preflight.statusCode, 204);
   assert.match(preflight.headers['Access-Control-Allow-Headers'], /Authorization/);
+});
+
+test('admin@polymathlc.com.sg can send a receipt too', async () => {
+  const h = harness(Object.assign(seed(), { 'shop_orders/PAYN0W': payNowOrder() }));
+  assert.equal((await h.receipt('PAYN0W', 'centre-token-0123456789')).statusCode, 200);
 });
 
 test('marking a PayNow order paid emails its receipt; a resend waits a minute and says "again"', async () => {

@@ -42,13 +42,23 @@ Trigger Email extension sends, the same way Polymath Online invitations go out.
   goes out exactly once (`mail/polymath-shop-receipt-CODE-1`).
 - **PayNow:** when the admin presses **Mark paid**, the page calls
   `sendShopReceipt` with the admin's Google sign-in; the function checks the
-  token belongs to `chungzhikai@gmail.com` before sending.
+  token belongs to one of `SHOP_ADMINS` (`chungzhikai@gmail.com`,
+  `admin@polymathlc.com.sg`) before sending.
 - **Resend:** the **Email receipt / Resend receipt** button on any paid or collected
   order (at most one a minute per order). The order keeps `receiptCount`,
   `receiptSentAt` and `receiptSentTo`.
 
 Email is required at checkout; PayNow orders placed before v1.3.2 may have none,
 and the button is hidden for them.
+
+## New-order emails to the centre
+
+Every new order on /products, card or PayNow, emails `chungzhikai@gmail.com` and
+`admin@polymathlc.com.sg` (`ALERT_EMAILS` in `functions/order-alert.js`). Firestore
+starts `shopOrderAlert` when a document appears in `shop_orders`, so it does not
+depend on the buyer's page staying open, and orders already there are never emailed
+about. One email per order: the mail id is fixed (`mail/polymath-shop-order-CODE-admin`),
+so retries and repeated events add nothing. At most `LIMITS.alertDay` a day.
 
 ## Switching it on (no terminal needed)
 
@@ -104,9 +114,11 @@ because the deploy account cannot manage Cloud Scheduler jobs.)
 - `functions/stripe.js`: Stripe REST calls with `fetch` (no SDK) and webhook signature checks.
 - `functions/service.js`: validation, pricing and the four HTTP handlers.
 - `functions/receipt.js`: the receipt email (text and HTML).
+- `functions/order-alert.js`: the centre's new-order email.
 - `functions/booking.js`, `functions/booking-mail.js`: card-paid trials and enrolments on /schedule, and their emails.
 - `functions/test/booking.test.js`: the booking tests (`npm test` runs both).
 - `functions/repository.js`: Firestore reads and the transactions.
+- `functions/test/order-alert.test.js`: the new-order email and who the shop's admins are.
 - `functions/test/shop.test.js`: `npm test` (no network, no Firebase).
 - `../tools/shop-deploy-setup.mjs`, `../tools/shop-smoke.mjs`, `../tools/shop-deploy-tests.mjs`.
 - `../.github/workflows/deploy-shop.yml`.
