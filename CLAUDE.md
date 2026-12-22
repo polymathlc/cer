@@ -18,6 +18,13 @@ Guidance for Claude when working in this repo.
 - `student/tour.js` v1.2.0: soft yellow Tutorial button; on a phone it folds to a "?" once its tip has been read, and hides under an open sheet.
 - `student/access-gate.js` and `student/email-sign-in.js` (v1.3.0) carry the same colours into every app that loads them.
 
+## The Worksheets card on /student stands out (My Polymath v1.23.0, 23 Dec 2026)
+
+- Zhi Kai: "the worksheet button at /student should be more obvious. it should have animations and highlights so users don't miss it". This card is the ONE exception to the quiet look above: do not calm it down in a later restyle, and do not give another tile the same motion.
+- `student/index.html`: `.ws-edge` (gold rim, two lights running round it by `offset-path`), `.ws-face` (green face with the sheen), `.ws-start` ("Start here"), gold `.tile-cta`. One 4.8s cycle: `wsNod` icon, `wsSheen`, `wsSwell` + `wsPing` button, `wsNudge` arrow, `wsRing` round the card; `wsRun` 6s rim. The card itself never moves. Gold only, so it never reads as the red Live lesson button.
+- All motion sits inside `@media screen and (prefers-reduced-motion: no-preference)`; with less motion the rim, a still ring, the tag and the gold button stay. The Poly Fruits theme overrides are beside it in the same file.
+- Checks: `tools/student-dashboard-tests.mjs`; browser: step 9 of `tools/student-access-browser.mjs` (5 screen sizes, signed in and out, both themes, pictures in the `student-access-previews` artifact).
+
 ## 👨‍👩‍👧 One parent login, several children: the "Viewing" switcher (My Polymath v1.20.0, Polymath Online v1.35.0, Ans Key v1.269.0, 21 Dec 2026)
 
 - Zhi Kai, after Wen Qi (one account, Louis and Miya) could only see Louis's class: "Yeah build. Auto push and merge" (a child switcher so one parent login shows each child's classes, worksheets and recordings).
