@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../student/assets/app-icons/favicon-32.png">
 <link rel="apple-touch-icon" href="../student/assets/app-icons/apple-touch-icon.png">
 <!--
-  POLYMATH MIND MAP — polymathlc.com.sg/mindmap   (v1.5.0, November 2026)
+  POLYMATH MIND MAP — polymathlc.com.sg/mindmap   (v1.6.0, December 2026)
   v1.4.0 (30 Nov 2026): a yellow Tutorial (?) button in the top bar (../student/tour.js).
   ------------------------------------------------------------------------
   A mind-mapping tool for Polymath students and teachers, with four AI features:
@@ -38,6 +38,7 @@
   Files: index.html (this page and its styles), mindmap-app.js (the app),
   mindmap-core.mjs (pure logic, tested by tools/mindmap-tests.mjs).
 -->
+<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.1.0">
 <style>
 :root {
   --bg-primary: #FFFFFF;
@@ -559,6 +560,104 @@ button { cursor: pointer; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
 
+/* ------------------------------------------------------------------ the premium pass
+   v1.6.0 (22 Dec 2026): quiet white panels, hairlines, one plum accent and line icons,
+   the same tokens as every other student app. The colours of the map itself are the
+   student's own and stay as they were. */
+:root {
+  --bg-secondary: #F7F8FA; --bg-tertiary: #F1F3F6; --bg-canvas: #F7F8FA;
+  --border-subtle: #E5E9EE; --border-medium: #CFD6DE;
+  --text-primary: #16212F; --text-secondary: #4A5768; --text-tertiary: #637082;
+  --accent-light: #F5EDF9; --accent-base: #C9A9DD; --accent-dark: #6F3697; --accent-bg: #F5EDF9; --accent-ink: #6F3697;
+  --science-light: #EAF2FB; --science-ink: #1D5B9E;
+  --good: #1B6B47; --good-bg: #EAF5EF; --bad: #B3322F; --bad-bg: #FCEEED;
+  --shadow-xs: none;
+  --shadow-sm: 0 1px 2px rgba(22,33,47,0.04), 0 4px 14px rgba(22,33,47,0.05);
+  --shadow-md: 0 1px 2px rgba(22,33,47,0.05), 0 8px 24px rgba(22,33,47,0.08);
+  --shadow-lg: 0 2px 6px rgba(22,33,47,0.05), 0 20px 56px rgba(22,33,47,0.12);
+  --shadow-button: none; --shadow-button-hover: none;
+}
+body { letter-spacing: -0.005em; }
+.btn { border-radius: 11px; font-weight: 590; min-height: 44px; }
+.btn:hover { transform: none; background: var(--bg-tertiary); }
+.btn:active { transform: scale(0.985); }
+.btn:focus-visible, .tool:focus-visible, .chip:focus-visible, .zoom-bar button:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; }
+.btn-primary { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+.btn-primary:hover { background: #5A2B7B; }
+.btn-small { min-height: 40px; border-radius: 10px; font-size: 0.9rem; }
+.btn-icon { border-radius: 10px; width: 40px; padding: 0; }
+.btn-ghost, .mm-header .btn { border-color: transparent; background: transparent; }
+.mm-header .btn:hover { background: var(--bg-tertiary); }
+.btn .pl-icon { width: 1.2em; height: 1.2em; vertical-align: 0; }
+.btn.is-done { border-color: transparent; }
+.chip { border-radius: 9px; font-weight: 560; min-height: 36px; }
+.input:focus, .textarea:focus, .select:focus { border-color: var(--accent-dark); box-shadow: 0 0 0 3px rgba(111,54,151,0.16); }
+
+/* A card taller than the screen scrolls from its top (it used to be cut off). */
+.signin { align-items: flex-start; }
+.signin-card { margin: auto; padding: 32px 36px 24px; border-radius: 20px; box-shadow: none; border: 1px solid var(--border-subtle); }
+.signin-card .polymath-logo { height: 44px; }
+.signin-card h1 { font-size: 1.75rem; font-weight: 650; letter-spacing: -0.022em; }
+.feature-list { gap: 18px 20px; margin: var(--space-lg) 0; }
+.feature-list li { background: transparent; border: 0; padding: 0 0 0 34px; position: relative; color: var(--text-secondary); animation: none; }
+.feature-list li .pl-icon { position: absolute; left: 0; top: 1px; width: 22px; height: 22px; color: var(--accent-dark); }
+.feature-list b { font-weight: 620; color: var(--text-primary); }
+.google-btn svg { background: #fff; border-radius: 50%; padding: 3px; width: 26px; height: 26px; }
+
+.mm-header .polymath-logo { height: 32px; }
+.map-title { font-weight: 620; font-size: 1.08rem; letter-spacing: -0.014em; }
+.user-chip { border-color: transparent; background: transparent; }
+.menu-panel button { min-height: 42px; }
+.menu-panel .pl-icon { width: 1.2em; height: 1.2em; color: var(--text-tertiary); }
+.version-badge { border: 0; font-weight: 400; padding: 0; }
+
+.viewport { background-image: radial-gradient(circle, #DEE3E9 1px, transparent 1.2px); }
+.mm-node { border-width: 1.5px; box-shadow: 0 1px 2px rgba(22,33,47,0.05); }
+.mm-node.is-new { animation: scaleIn 0.22s ease both; }
+.tool-rail { border-radius: 16px; box-shadow: var(--shadow-sm); padding: 5px; }
+.tool { border-radius: 11px; color: var(--text-secondary); }
+.tool:hover { color: var(--text-primary); }
+.tool .pl-icon { width: 21px; height: 21px; vertical-align: 0; }
+.tool.is-on { background: var(--accent-light); color: var(--accent-ink); box-shadow: none; }
+.zoom-bar { border-radius: 12px; }
+.zoom-bar button { width: 40px; height: 40px; border-radius: 9px; font-weight: 500; color: var(--text-secondary); }
+.zoom-label { font-weight: 560; font-variant-numeric: tabular-nums; }
+.voice-dock { border-radius: 18px; }
+.mic-btn { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
+.mic-btn:hover { transform: none; background: #5A2B7B; }
+.mic-btn.is-live { background: #C23A36; border-color: #C23A36; }
+.mic-btn.is-thinking { color: var(--science-ink); }
+.voice-status, .inspector h3 { text-transform: none; letter-spacing: 0; font-weight: 560; }
+.inspector h3 { font-size: 0.86rem; }
+.inspector h2, .modal-head h2 { font-weight: 640; letter-spacing: -0.016em; }
+.inspector .card { background: transparent; }
+.seg { border-radius: 11px; }
+.seg button { border-radius: 9px; font-weight: 560; min-height: 36px; }
+.seg button.is-on { box-shadow: 0 1px 3px rgba(22,33,47,0.12); }
+.stat { border: 0; background: var(--bg-tertiary); }
+.stat b { font-weight: 640; font-variant-numeric: tabular-nums; }
+.modal { border-radius: 20px; }
+.modal-backdrop { background: rgba(14,20,30,0.42); }
+.modal-foot { background: var(--bg-primary); }
+.map-card:hover, .q-tile:hover { transform: none; box-shadow: none; border-color: var(--border-medium); background: var(--bg-secondary); }
+.map-card b { font-weight: 620; }
+.maps-section.is-published .map-card { background: var(--bg-primary); border-color: var(--border-subtle); }
+.map-card.is-current { border-color: var(--accent-dark); background: var(--accent-bg); }
+.map-card .pub-tag, .publish-chip { background: var(--accent-light); color: var(--accent-ink); border-radius: 7px; font-weight: 600; }
+.mm-node.type-question { border-color: #C9DBEF; }
+.q-head { background: #F3F7FC; border-bottom-color: #DCE8F5; font-weight: 600; }
+.q-tile.is-active { border-color: var(--science-ink); }
+.toast { background: var(--text-primary); border-radius: 12px; }
+.code-dots i, .code-dots i:nth-child(2), .code-dots i:nth-child(3) { background: var(--border-medium); }
+@media (max-width: 640px) {
+  .feature-list { grid-template-columns: 1fr; gap: 14px; }
+  .signin { padding: 16px; }
+  .signin-card { padding: 24px 20px; }
+  .mm-header .polymath-logo { height: 28px; }
+  .tool { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .mic-btn.is-live { animation: none; } }
+
 /* ------------------------------------------------------------------ print (A4, the whole map fitted) */
 @page { size: A4 landscape; margin: 12mm; }
 @media print {
@@ -579,14 +678,14 @@ button { cursor: pointer; }
 <!-- ============================================================ signed out -->
 <section class="signin" id="signinScreen" hidden>
   <div class="signin-card">
-    <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre">
+    <img class="polymath-logo" src="../assets/branding/polymath-logo-email.png" alt="Polymath Learning Centre">
     <h1>Mind Map</h1>
     <p class="lede">Map out what you are learning. Talk to build it, add pictures, run little learning apps and place real questions right inside your map.</p>
     <ul class="feature-list">
-      <li><b>🎙 Build by voice</b>Say “add the parts of a flower” and watch it appear.</li>
-      <li><b>🖼 AI pictures</b>Describe a picture and it is drawn into your map.</li>
-      <li><b>💻 App windows</b>Paste code or describe an app, and it runs in the map.</li>
-      <li><b>❓ Questions</b>Pick questions from the Polymath question bank.</li>
+      <li><span class="pl-icon pl-mic" aria-hidden="true"></span><b>Build by voice</b>Say “add the parts of a flower” and watch it appear.</li>
+      <li><span class="pl-icon pl-image" aria-hidden="true"></span><b>AI pictures</b>Describe a picture and it is drawn into your map.</li>
+      <li><span class="pl-icon pl-window" aria-hidden="true"></span><b>App windows</b>Paste code or describe an app, and it runs in the map.</li>
+      <li><span class="pl-icon pl-help" aria-hidden="true"></span><b>Questions</b>Pick questions from the Polymath question bank.</li>
     </ul>
     <button class="btn btn-primary google-btn" id="googleSignIn" type="button">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -606,36 +705,36 @@ button { cursor: pointer; }
 <!-- ============================================================ the app -->
 <div class="app" id="app" hidden>
   <header class="mm-header">
-    <a href="../student/" aria-label="My Polymath"><img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre"></a>
+    <a href="../student/" aria-label="My Polymath"><img class="polymath-logo" src="../assets/branding/polymath-logo-email.png" alt="Polymath Learning Centre"></a>
     <div class="title-wrap">
       <input class="map-title" id="mapTitle" value="My mind map" aria-label="Mind map title" maxlength="120">
-      <span class="save-status" id="saveStatus" aria-live="polite">Not saved yet</span><span class="publish-chip" id="publishChip" hidden title="Every student sees this map under Mr Chung's Maps">📌 Published</span>
+      <span class="save-status" id="saveStatus" aria-live="polite">Not saved yet</span><span class="publish-chip" id="publishChip" hidden title="Every student sees this map under Mr Chung's Maps"><span class="pl-icon pl-pin" aria-hidden="true"></span> Published</span>
     </div>
     <div class="header-actions">
-      <button class="btn btn-small" id="mapsBtn" type="button" data-tooltip="Open, start or delete your mind maps">📂 <span class="hide-narrow">My maps</span></button>
-      <button class="btn btn-small hide-narrow" id="shareBtn" type="button" data-tooltip="Copy a link others can open">🔗 Share</button>
+      <button class="btn btn-small" id="mapsBtn" type="button" data-tooltip="Open, start or delete your mind maps"><span class="pl-icon pl-folder" aria-hidden="true"></span> <span class="hide-narrow">My maps</span></button>
+      <button class="btn btn-small hide-narrow" id="shareBtn" type="button" data-tooltip="Copy a link others can open"><span class="pl-icon pl-link" aria-hidden="true"></span> Share</button>
       <div class="menu">
-        <button class="btn btn-small btn-icon" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="More">⋯</button>
+        <button class="btn btn-small btn-icon" id="moreBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="More"><span class="pl-icon pl-more" aria-hidden="true"></span></button>
         <div class="menu-panel" id="moreMenu" hidden>
-          <button type="button" data-action="new">✨ New mind map</button>
-          <button type="button" data-action="ai-map">🪄 Build a whole map with AI…</button>
-          <button type="button" data-action="duplicate">📄 Make a copy</button>
-          <button type="button" data-action="publish" id="publishMenuItem" hidden>📌 Publish to students</button>
+          <button type="button" data-action="new"><span class="pl-icon pl-plus" aria-hidden="true"></span> New mind map</button>
+          <button type="button" data-action="ai-map"><span class="pl-icon pl-spark" aria-hidden="true"></span> Build a whole map with AI…</button>
+          <button type="button" data-action="duplicate"><span class="pl-icon pl-copy" aria-hidden="true"></span> Make a copy</button>
+          <button type="button" data-action="publish" id="publishMenuItem" hidden><span class="pl-icon pl-pin" aria-hidden="true"></span> Publish to students</button>
           <hr>
-          <button type="button" data-action="share">🔗 Share link</button>
-          <button type="button" data-action="outline">📋 Copy as outline</button>
-          <button type="button" data-action="export">⬇️ Download (.json)</button>
-          <button type="button" data-action="import">⬆️ Open a file (.json or outline)</button>
-          <button type="button" data-action="print">🖨 Print</button>
+          <button type="button" data-action="share"><span class="pl-icon pl-link" aria-hidden="true"></span> Share link</button>
+          <button type="button" data-action="outline"><span class="pl-icon pl-summary" aria-hidden="true"></span> Copy as outline</button>
+          <button type="button" data-action="export"><span class="pl-icon pl-download" aria-hidden="true"></span> Download (.json)</button>
+          <button type="button" data-action="import"><span class="pl-icon pl-upload" aria-hidden="true"></span> Open a file (.json or outline)</button>
+          <button type="button" data-action="print"><span class="pl-icon pl-print" aria-hidden="true"></span> Print</button>
           <hr>
-          <button type="button" data-action="voice-panel">🎙 Voice panel: <b id="voicePanelState">off</b></button>
-          <button type="button" data-action="voice-speak">🔈 Read replies aloud: <b id="speakState">on</b></button>
-          <button type="button" data-action="help">⌨️ Shortcuts and help</button>
-          <button type="button" data-action="signout">↩︎ Sign out</button>
+          <button type="button" data-action="voice-panel"><span class="pl-icon pl-mic" aria-hidden="true"></span> Voice panel: <b id="voicePanelState">off</b></button>
+          <button type="button" data-action="voice-speak"><span class="pl-icon pl-speaker" aria-hidden="true"></span> Read replies aloud: <b id="speakState">on</b></button>
+          <button type="button" data-action="help"><span class="pl-icon pl-keyboard" aria-hidden="true"></span> Shortcuts and help</button>
+          <button type="button" data-action="signout"><span class="pl-icon pl-exit" aria-hidden="true"></span> Sign out</button>
         </div>
       </div>
-      <button class="btn btn-small btn-icon" id="printBtn" type="button" aria-label="Print the map" data-tooltip="Print (A4)">🖨</button>
-      <span class="version-badge" id="versionBadge" hidden>v1.5.0</span>
+      <button class="btn btn-small btn-icon" id="printBtn" type="button" aria-label="Print the map" data-tooltip="Print (A4)"><span class="pl-icon pl-print" aria-hidden="true"></span></button>
+      <span class="version-badge" id="versionBadge" hidden>v1.6.0</span>
       <span class="user-chip" id="userChip"><span id="userName"></span><span class="avatar" id="userAvatar"></span></span>
     </div>
   </header>
@@ -648,22 +747,22 @@ button { cursor: pointer; }
       </div>
 
       <nav class="tool-rail" aria-label="Tools">
-        <button class="tool" id="toolChild" type="button" data-tooltip="Add a sub-topic (Tab)">➕</button>
-        <button class="tool" id="toolSibling" type="button" data-tooltip="Add a topic beside this one (Enter)">↕️</button>
-        <button class="tool" id="toolNote" type="button" data-tooltip="Add a sticky note">📝</button>
+        <button class="tool" id="toolChild" type="button" data-tooltip="Add a sub-topic (Tab)"><span class="pl-icon pl-plus" aria-hidden="true"></span></button>
+        <button class="tool" id="toolSibling" type="button" data-tooltip="Add a topic beside this one (Enter)"><span class="pl-icon pl-sibling" aria-hidden="true"></span></button>
+        <button class="tool" id="toolNote" type="button" data-tooltip="Add a sticky note"><span class="pl-icon pl-note" aria-hidden="true"></span></button>
         <div class="sep"></div>
-        <button class="tool" id="toolImage" type="button" data-tooltip="AI picture (or upload one)">🖼</button>
-        <button class="tool" id="toolCode" type="button" data-tooltip="Code window: paste or build a learning app">💻</button>
-        <button class="tool" id="toolQuestion" type="button" data-tooltip="Add questions from the question bank">❓</button>
-        <button class="tool" id="toolExpand" type="button" data-tooltip="✨ AI ideas for the selected topic">✨</button>
-        <button class="tool" id="toolVoice" type="button" aria-pressed="false" aria-controls="voiceDock" data-tooltip="🎙 Voice and AI commands (show or hide)">🎙</button>
+        <button class="tool" id="toolImage" type="button" data-tooltip="AI picture (or upload one)"><span class="pl-icon pl-image" aria-hidden="true"></span></button>
+        <button class="tool" id="toolCode" type="button" data-tooltip="Code window: paste or build a learning app"><span class="pl-icon pl-window" aria-hidden="true"></span></button>
+        <button class="tool" id="toolQuestion" type="button" data-tooltip="Add questions from the question bank"><span class="pl-icon pl-help" aria-hidden="true"></span></button>
+        <button class="tool" id="toolExpand" type="button" data-tooltip="AI ideas for the selected topic"><span class="pl-icon pl-spark" aria-hidden="true"></span></button>
+        <button class="tool" id="toolVoice" type="button" aria-pressed="false" aria-controls="voiceDock" data-tooltip="Voice and AI commands (show or hide)"><span class="pl-icon pl-mic" aria-hidden="true"></span></button>
         <div class="sep"></div>
-        <button class="tool" id="toolConnect" type="button" data-tooltip="Connect two items (C)">🔗</button>
-        <button class="tool" id="toolTidy" type="button" data-tooltip="Tidy up the layout (T)">🧹</button>
-        <button class="tool" id="toolDelete" type="button" data-tooltip="Delete (Del)">🗑</button>
+        <button class="tool" id="toolConnect" type="button" data-tooltip="Connect two items (C)"><span class="pl-icon pl-link" aria-hidden="true"></span></button>
+        <button class="tool" id="toolTidy" type="button" data-tooltip="Tidy up the layout (T)"><span class="pl-icon pl-tidy" aria-hidden="true"></span></button>
+        <button class="tool" id="toolDelete" type="button" data-tooltip="Delete (Del)"><span class="pl-icon pl-trash" aria-hidden="true"></span></button>
         <div class="sep"></div>
-        <button class="tool" id="toolUndo" type="button" data-tooltip="Undo (Ctrl+Z)">↶</button>
-        <button class="tool" id="toolRedo" type="button" data-tooltip="Redo (Ctrl+Y)">↷</button>
+        <button class="tool" id="toolUndo" type="button" data-tooltip="Undo (Ctrl+Z)"><span class="pl-icon pl-undo" aria-hidden="true"></span></button>
+        <button class="tool" id="toolRedo" type="button" data-tooltip="Redo (Ctrl+Y)"><span class="pl-icon pl-redo" aria-hidden="true"></span></button>
       </nav>
 
       <div class="zoom-dock">
@@ -678,7 +777,7 @@ button { cursor: pointer; }
 
       <!-- v1.3.0: off and hidden until the 🎙 tool (or ⋯ menu) shows it; ⌄ folds it away again. -->
       <div class="voice-dock" id="voiceDock" hidden>
-        <button class="mic-btn" id="micBtn" type="button" aria-pressed="false" aria-label="Build by voice">🎙</button>
+        <button class="mic-btn" id="micBtn" type="button" aria-pressed="false" aria-label="Build by voice"><span class="pl-icon pl-mic" aria-hidden="true"></span></button>
         <div class="voice-middle">
           <div class="voice-status"><span id="voiceStatus">Tap the mic and talk to build your map</span><span class="level" id="voiceLevel" hidden><i></i><i></i><i></i><i></i><i></i></span></div>
           <div class="voice-transcript" id="voiceTranscript" aria-live="polite"></div>
@@ -707,11 +806,11 @@ button { cursor: pointer; }
 <input type="file" id="fileInput" accept=".json,.txt,.md,application/json,text/plain" hidden>
 <input type="file" id="imageFileInput" accept="image/*" hidden>
 
-<script type="module" src="mindmap-app.js?v=1.3.0"></script>
+<script type="module" src="mindmap-app.js?v=1.6.0"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.1.0"></script>
+<script defer src="../student/tour.js?v=1.2.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'mindmap',
@@ -724,24 +823,24 @@ button { cursor: pointer; }
       return !!(screen && screen.hidden && name && name.textContent.trim());
     },
     steps: [
-      { title: 'Welcome to Mind Map! 🧠', text: 'Build a mind map of a topic, with pictures, notes and practice questions. Here are the buttons you need.' },
+      { title: 'Welcome to Mind Map!', text: 'Build a mind map of a topic, with pictures, notes and practice questions. Here are the buttons you need.' },
       { target: '#googleSignIn', signIn: true, title: 'Sign in', text: 'Tap **Sign in with Google**. Use the same account as your other Polymath apps.' },
       { target: '#usernameForm', signIn: true, title: 'Or use your centre username', text: 'Got a username and password from the centre? Type them here and tap **Sign in**.', tapText: 'Tap the glowing box to type.' },
-      { afterSignIn: true, title: 'You are in! 🎉', text: 'Now let me show you how to build your map.' },
+      { afterSignIn: true, title: 'You are in!', text: 'Now let me show you how to build your map.' },
       { target: '#mapTitle', title: 'Name your map', text: 'Tap here and type the name of your topic, for example **Plants**.' },
       { target: '#mapsBtn', title: 'Your maps', text: 'Tap **My maps** to open a map you made before, or to start a new one.' },
       { target: '#nodes .node.is-selected', title: 'A topic box', text: 'Each box is one idea. Tap a box to choose it, then use the buttons on the left.' },
-      { target: '#toolChild', title: 'Add a sub-topic', text: 'Tap ➕ to add a smaller idea under the box you chose.' },
+      { target: '#toolChild', title: 'Add a sub-topic', text: 'Tap here to add a smaller idea under the box you chose.' },
       { target: '#toolSibling', title: 'Add a topic beside it', text: 'Tap this to add another idea next to the one you chose.' },
-      { target: '#toolNote', title: 'Sticky note', text: 'Tap 📝 to add a sticky note anywhere on your map.' },
-      { target: '#toolImage', title: 'Add a picture', text: 'Tap 🖼 to add a picture. The computer can draw one for you, or you can upload your own.' },
-      { target: '#toolQuestion', title: 'Practice questions', text: 'Tap ❓ to add practice questions about this topic. Answer them right on your map.' },
-      { target: '#toolExpand', title: 'Ideas from the computer', text: 'Tap ✨ and the computer suggests sub-topics for the box you chose.' },
-      { target: ['#micBtn', '#toolVoice'], title: 'Talk to build your map', text: 'Tap 🎙 and say what you want, like **"add a sub-topic called roots"**.' },
+      { target: '#toolNote', title: 'Sticky note', text: 'Tap here to add a sticky note anywhere on your map.' },
+      { target: '#toolImage', title: 'Add a picture', text: 'Tap here to add a picture. The computer can draw one for you, or you can upload your own.' },
+      { target: '#toolQuestion', title: 'Practice questions', text: 'Tap here to add practice questions about this topic. Answer them right on your map.' },
+      { target: '#toolExpand', title: 'Ideas from the computer', text: 'Tap here and the computer suggests sub-topics for the box you chose.' },
+      { target: ['#micBtn', '#toolVoice'], title: 'Talk to build your map', text: 'Tap here and say what you want, like **"add a sub-topic called roots"**.' },
       { target: '#toolUndo', title: 'Oops? Undo', text: 'Made a mistake? Tap ↶ to undo it.' },
       { target: '#zoomFit', title: 'See the whole map', text: 'Tap ⤢ to fit the whole map on your screen. Use − and + to zoom.' },
       { target: '#shareBtn', title: 'Share your map', text: 'Tap **Share** to copy a link to your map for your teacher or friends.' },
-      { target: '#printBtn', title: 'Print', text: 'Tap 🖨 to print your map on A4 paper.' }
+      { target: '#printBtn', title: 'Print', text: 'Tap here to print your map on A4 paper.' }
     ]
   });
 </script>

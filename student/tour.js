@@ -1,5 +1,5 @@
 /*
-  POLYMATH GUIDED TUTORIAL  (tour.js v1.1.0, 30 November 2026)
+  POLYMATH GUIDED TUTORIAL  (tour.js v1.2.0, 22 December 2026)
   =============================================================
   One script, shared by every student and parent page, exactly like
   access-gate.js and email-sign-in.js. It puts a "Tutorial" button on the page.
@@ -14,7 +14,7 @@
   students to click, to guide them how to use each website".
 
   HOW A PAGE USES IT
-      <script defer src="../student/tour.js?v=1.1.0"></script>
+      <script defer src="../student/tour.js?v=1.2.0"></script>
       <script>
         (window.polymathTours = window.polymathTours || []).push({
           id: 'homework',                 // remembers "seen" per page on this device
@@ -105,7 +105,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   if (window.PolymathTour && window.PolymathTour.version) {
     // Loaded twice (two tags, or a page and an embedded widget): keep the first copy.
     return;
@@ -253,17 +253,20 @@
     var css = [
       /* The Tutorial button */
       '.pt-button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;',
-      'min-height:42px;padding:9px 16px;border-radius:999px;background:#FFC93C;color:#3B2A00;',
-      'font:700 15px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:.01em;',
-      'cursor:pointer;box-shadow:0 2px 0 #D9A400,0 6px 16px rgba(60,40,0,.18);white-space:nowrap;-webkit-tap-highlight-color:transparent;',
-      'transition:transform .15s ease,box-shadow .15s ease}',
-      '.pt-button:hover{transform:translateY(-1px);box-shadow:0 3px 0 #D9A400,0 10px 22px rgba(60,40,0,.22)}',
-      '.pt-button:active{transform:translateY(1px);box-shadow:0 1px 0 #D9A400,0 4px 10px rgba(60,40,0,.18)}',
+      'min-height:40px;padding:8px 15px 8px 10px;border-radius:999px;background:#FFE08A;color:#3B2A00;',
+      'font:600 14px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:.01em;',
+      'cursor:pointer;box-shadow:0 1px 2px rgba(60,40,0,.12),0 4px 14px rgba(60,40,0,.10);white-space:nowrap;-webkit-tap-highlight-color:transparent;',
+      'transition:background .15s ease,box-shadow .15s ease}',
+      '.pt-button:hover{background:#FFD666;box-shadow:0 1px 2px rgba(60,40,0,.14),0 8px 20px rgba(60,40,0,.14)}',
+      '.pt-button:active{background:#FFCB45;box-shadow:0 1px 2px rgba(60,40,0,.16)}',
       '.pt-button:focus-visible{outline:3px solid #1A73E8;outline-offset:3px}',
-      '.pt-button .pt-button-icon{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#3B2A00;color:#FFC93C;font-size:14px;font-weight:800}',
-      '.pt-button.pt-inline{min-height:36px;padding:6px 12px;font-size:14px;box-shadow:0 2px 0 #D9A400}',
+      '.pt-button .pt-button-icon{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#3B2A00;color:#FFE08A;font-size:13px;font-weight:800}',
+      '.pt-button.pt-inline{min-height:36px;padding:6px 12px 6px 8px;font-size:14px;box-shadow:none}',
       '@media (max-width:' + (PHONE_WIDTH - 1) + 'px){.pt-button.pt-compact{padding:6px;min-width:36px}.pt-button.pt-compact .pt-button-words{display:none}}',
       '.pt-floating{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:' + Z_BUTTON + '}',
+      '@media (max-width:' + (PHONE_WIDTH - 1) + 'px){.pt-floating.pt-mini{width:44px;height:44px;min-height:44px;padding:0}.pt-floating.pt-mini .pt-button-words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.pt-floating.pt-mini .pt-button-icon{background:none;color:inherit;font-size:19px}}',
+      /* never over an open sheet or dialog */
+      'body.sheet-open .pt-floating,body:has(dialog[open]) .pt-floating{visibility:hidden}',
       '.pt-floating.pt-right{left:auto;right:max(14px,env(safe-area-inset-right))}',
       '.pt-floating.pt-top{bottom:auto;top:max(14px,env(safe-area-inset-top))}',
       '@media print{.pt-button,.pt-hint,.pt-layer,.pt-wait{display:none!important}}',
@@ -410,6 +413,9 @@
         var wanted = hintFor(tour);
         if (tour.hintEl && (!wanted || tour.hintEl.getAttribute('data-key') !== wanted.key)) removeHint(tour);
         maybeHint(tour, wanted);
+        // v1.2.0: once the tip has been read, a phone shows just the "?" (it was
+        // covering the page). The button keeps its name for screen readers.
+        tour.buttonEl.classList.toggle('pt-mini', !wanted);
       } else if (tour.buttonEl) {
         tour.buttonEl.hidden = true;
         removeHint(tour);

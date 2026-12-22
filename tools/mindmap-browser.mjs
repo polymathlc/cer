@@ -213,7 +213,7 @@ try {
     await page.click('#mapsBtn');
     await page.waitForSelector('#mmPublished .map-card');
     const sections = await page.$$eval('.maps-section h3', h => h.map(x => x.textContent.trim()));
-    assert.deepEqual(sections, ["📌 Mr Chung's Maps", '🗂 My maps'], 'Mr Chung\'s Maps come first, then the student\'s own');
+    assert.deepEqual(sections, ["Mr Chung's Maps", 'My maps'], 'Mr Chung\'s Maps come first, then the student\'s own');
     const pubTitles = await page.$$eval('#mmPublished .map-card b', b => b.map(x => x.textContent));
     assert.deepEqual(pubTitles, ['Forces (from class)'], 'only maps a publisher published are listed');
     assert.equal(await page.$$eval('#mmPublished [data-del], #mmPublished [data-pub]', b => b.length), 0, 'a student cannot delete or unpublish them');

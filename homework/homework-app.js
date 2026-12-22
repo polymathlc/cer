@@ -31,7 +31,7 @@ const el = (tag, attrs = {}, ...children) => {
   return node;
 };
 
-const SUBJECT_NAMES = { math: '➗ Maths', science: '🔬 Science', english: '📖 English', chinese: '🀄 Chinese', other: '📝 Homework' };
+const SUBJECT_NAMES = { math: 'Maths', science: 'Science', english: 'English', chinese: 'Chinese', other: 'Homework' };
 const TIPS = [
   'Tip: underline the important numbers and words in the question.',
   'Tip: in Maths, a bar model often makes the question much clearer.',
@@ -73,9 +73,9 @@ function renderRecent() {
   ul.textContent = '';
   for (const item of list) {
     const when = new Date(item.savedAtMs);
-    const meta = (item.solved ? '✅ Solved · ' : '') + (SUBJECT_NAMES[item.result.subject] || '') + ' · ' + when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const meta = (item.solved ? '✓ Solved · ' : '') + (SUBJECT_NAMES[item.result.subject] || '') + ' · ' + when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     ul.append(el('li', {}, el('button', { class: 'recent-item', type: 'button', onclick: () => openRecent(item) },
-      item.photoThumb ? el('img', { src: item.photoThumb, alt: '' }) : el('span', { class: 'n', 'aria-hidden': 'true' }, '📝'),
+      item.photoThumb ? el('img', { src: item.photoThumb, alt: '' }) : el('span', { class: 'n', 'aria-hidden': 'true' }, el('span', { class: 'pl-icon pl-worksheets' })),
       el('span', { class: 'words' }, el('span', { class: 'q', text: shortQuestion(item.result.question) }), el('span', { class: 'meta', text: meta }))
     )));
   }
@@ -301,12 +301,12 @@ function renderSteps() {
     ));
     if (shown) {
       li.append(el('ul', { class: 'hints' }, step.hints.slice(0, shown).map((hint, h) =>
-        el('li', { class: 'hint' }, el('span', { class: 'bulb', 'aria-hidden': 'true' }, '💡'), el('span', {}, el('b', {}, 'Hint ' + (h + 1) + ': '), hint)))));
+        el('li', { class: 'hint' }, el('span', { class: 'bulb', 'aria-hidden': 'true' }, el('span', { class: 'pl-icon pl-bulb' })), el('span', {}, el('b', {}, 'Hint ' + (h + 1) + ': '), hint)))));
     }
     if (!locked && !done) {
       const actions = el('div', { class: 'step-actions' });
       if (shown < step.hints.length) {
-        actions.append(el('button', { class: 'btn btn-small btn-hint', type: 'button', onclick: () => moreHint(i) }, shown ? '💡 Show another hint' : '💡 Show a hint'));
+        actions.append(el('button', { class: 'btn btn-small btn-hint', type: 'button', onclick: () => moreHint(i) }, el('span', { class: 'pl-icon pl-bulb', 'aria-hidden': 'true' }), shown ? 'Show another hint' : 'Show a hint'));
       }
       actions.append(el('button', { class: 'btn btn-small', type: 'button', onclick: () => stepDone(i) }, i === steps.length - 1 ? '✓ I have my answer' : '✓ I have done this step'));
       actions.append(el('span', { class: 'hint-count', text: shown + ' of ' + step.hints.length + ' hints' }));

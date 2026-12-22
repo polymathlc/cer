@@ -7,11 +7,15 @@
 <title>My Polymath — Student Dashboard | Polymath Learning Centre</title>
 <meta name="description" content="Every Polymath Learning Centre app in one place: Science, Science PSLE, Math, Answer Keys, Study Buddy, Rewards, Worksheets, Chinese, English, Mind Map and the Homework Helper.">
 <!--
-  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.21.0)
+  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.22.0)
   POLY FRUITS TIDEFALL (v1.21.0) • verified admins can preview the game in #admin. Students stay on Classic until a verified release.
   POLY FRUITS CER QUESTIONS (v1.18.0, 18 Dec 2026, Zhi Kai): bank questions now show with their diagrams, data tables and
   picture options (poly-game.js/css, same files as polymathlc/anskey; server: anskey functions/poly-cer-rich.js). Loaded ?v=4.
-  WORKSHEETS BUTTON (v1.17.0, 18 Dec 2026, Zhi Kai): the big Worksheets tile is a raised 3D button with an
+  PREMIUM LOOK (v1.22.0, 22 Dec 2026, Zhi Kai: "sleek and minimalist but premium"): one accent, white cards
+  with a hairline, no ledges or loops. Worksheets is the only filled card, with one white button on it, so it
+  still reads as the thing to press; on a phone the other apps sit three across like a home screen.
+
+  WORKSHEETS BUTTON (v1.17.0, 18 Dec 2026, Zhi Kai; replaced in v1.22.0): the big Worksheets tile is a raised 3D button with an
     "Open Worksheets" key, and a worksheet, an answer key and a lesson video pop out of its clipboard in turn.
   FORGOT PASSWORD (v1.15.0, 14 Dec 2026, Zhi Kai): the sign-in card has "Forgot password?". Any family, including
     accounts the centre made, centre usernames and Google accounts, types a username or email and admin@polymathlc.com.sg
@@ -304,284 +308,23 @@
   .page-title { font-size: clamp(1.6rem, 4.4vw, 2.2rem); font-weight: 700; letter-spacing: 0.01em; line-height: 1.2; }
   .page-subtitle { margin-top: 6px; color: var(--text-secondary); font-size: var(--font-size-md); max-width: 46ch; }
 
-  /* ───────── The tiles ───────── */
+  /* ───────── The apps (v1.22.0: one quiet card for every app, Zhi Kai 22 Dec 2026) ─────────
+     White cards, one hairline, no page tints and no ledges. The app's own colour lives in its picture and
+     shows on the edge when you point at it. Shared tokens (--ui-*) are in assets/branding/learning.css. */
   .tile-grid {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-    gap: var(--space-md);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
   }
-  @media (max-width: 420px) {
-    .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  }
-  .tile-grid > li { display: flex; }
-
-  /* ───────── Three groups of apps (v1.7.0) ───────── */
-  .app-section + .app-section { margin-top: var(--space-xl); }
-  .section-title { font-size: var(--font-size-lg); font-weight: 700; margin: 0; letter-spacing: 0.01em; }
-  .section-hint { margin: 2px 0 var(--space-md); color: var(--text-secondary); font-size: var(--font-size-sm); }
-  .app-section.is-top { padding: var(--space-lg); border-radius: var(--radius-xl); background: linear-gradient(135deg, #E0F2F1 0%, #F1F8F5 100%); border: 1.5px solid #B2DFDB; }
-  .tile-grid-top { grid-template-columns: 1fr; }
-  .app-tile.is-featured { aspect-ratio: auto; min-height: 150px; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-lg); padding: 22px 24px; border-color: #80CBC4; }
-  .app-tile.is-featured .tile-icon { width: 96px; flex: none; }
-  .app-tile.is-featured .tile-name { font-size: clamp(1.3rem, 4.6vw, 1.6rem); }
-  .app-tile.is-featured .tile-blurb { font-size: var(--font-size-md); font-weight: 600; color: var(--tile-ink); }
-  .app-tile.is-featured::before { width: 45%; }
-  .tile-more { margin-top: 4px; font-size: var(--font-size-sm); color: var(--text-secondary); line-height: 1.4; max-width: 52ch; }
-  @media (max-width: 420px) {
-    .app-section.is-top { padding: 14px; }
-    .app-tile.is-featured { gap: 14px; padding: 16px; min-height: 0; }
-    .app-tile.is-featured .tile-icon { width: 64px; }
-    .tile-more { display: none; }
-  }
-
-  /* ───────── 🎁 The Worksheets button: raised 3D, with what's inside popping out (v1.17.0) ─────────
-     Students missed that the big Worksheets tile is something to tap. It now stands on a solid teal ledge
-     like a physical key, rises a little on hover and presses down into the ledge when tapped. Its contents
-     (worksheets, answer keys, lesson videos) pop out of the clipboard on a slow loop, and the chip with the
-     same name lights up as each one appears. Only the pieces inside the tile move, never the tile itself,
-     so it is always still enough to tap. These rules come after .app-tile's own (further down), so they win. */
-  .app-section.is-top { padding-bottom: calc(var(--space-lg) + 4px); }
-  .app-tile.is-featured.is-featured {
-    --ledge: #3E9F94;
-    --ledge-dark: #2B7F75;
-    background:
-      radial-gradient(120% 140% at 0% 0%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 55%),
-      linear-gradient(180deg, #FFFFFF 0%, #F2FAF8 62%, #E6F4F1 100%);
-    border: 1.5px solid #6CC2B7;
-    box-shadow:
-      inset 0 1.5px 0 #FFFFFF,
-      inset 0 -3px 0 rgba(0,105,92,0.07),
-      0 6px 0 var(--ledge),
-      0 7px 0 var(--ledge-dark),
-      0 12px 22px rgba(0,105,92,0.20),
-      0 22px 40px rgba(0,105,92,0.12);
-    transform: translateY(0);
-    transition: transform 0.18s cubic-bezier(.3,.7,.4,1.4), box-shadow 0.18s ease, border-color var(--transition-base);
-    cursor: pointer;
-    margin-bottom: 7px;   /* room for the ledge, so the press has somewhere to go */
-  }
-  .app-tile.is-featured.is-featured:hover {
-    transform: translateY(-3px);
-    border-color: #4DB6AC;
-    box-shadow:
-      inset 0 1.5px 0 #FFFFFF,
-      inset 0 -3px 0 rgba(0,105,92,0.07),
-      0 9px 0 var(--ledge),
-      0 10px 0 var(--ledge-dark),
-      0 18px 30px rgba(0,105,92,0.24),
-      0 30px 50px rgba(0,105,92,0.14);
-  }
-  .app-tile.is-featured.is-featured:active {
-    transform: translateY(6px);
-    transition-duration: 0.06s;
-    box-shadow:
-      inset 0 1.5px 0 #FFFFFF,
-      inset 0 2px 6px rgba(0,105,92,0.10),
-      0 0 0 var(--ledge),
-      0 1px 0 var(--ledge-dark),
-      0 3px 8px rgba(0,105,92,0.18);
-  }
-  .app-tile.is-featured.is-featured:focus-visible { outline: 3px solid var(--tile-ink); outline-offset: 4px; }
-  .app-tile.is-featured .tile-go { display: none; }   /* the Open Worksheets button says it instead */
-
-  /* The clipboard, with three cards waiting behind it. Everything in here is sized in em of this box,
-     so the phone's smaller clipboard gets a smaller, matching fan. */
-  .tile-peek {
-    position: relative;
-    flex: none;
-    display: block;
-    font-size: 104px;
-    width: 1.42em;
-    height: 1.28em;
-  }
-  .app-tile.is-featured .tile-peek .tile-icon {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 0.92em;
-    margin-left: -0.46em;
-    z-index: 2;
-    filter: drop-shadow(0 3px 5px rgba(0,77,64,0.18));
-    transform-origin: 50% 100%;
-    animation: peekHop 6.4s ease-in-out infinite;
-  }
-  .peek-card {
-    position: absolute;
-    left: 50%;
-    bottom: 0.34em;
-    width: 0.38em;
-    height: 0.46em;
-    margin-left: -0.19em;
-    display: grid;
-    place-items: center;
-    border-radius: 0.07em;
-    background: linear-gradient(180deg, #FFFFFF 0%, #F7F7F4 100%);
-    border: 1.5px solid var(--card-edge);
-    box-shadow: 0 0.025em 0 var(--card-edge), 0 0.06em 0.1em rgba(0,0,0,0.14);
-    color: var(--card-ink);
-    z-index: 1;
-    opacity: 0;
-    transform: translate(0, 0.18em) rotate(0deg) scale(0.55);
-    animation: peekOut 6.4s cubic-bezier(.34,1.45,.55,1) infinite;
-    animation-delay: var(--card-delay);
-    will-change: transform, opacity;
-  }
-  .peek-card .pl-icon { width: 0.2em; height: 0.2em; vertical-align: 0; }
-  .peek-sheet { --card-ink: #00695C; --card-edge: #80CBC4; --dx: -0.43em; --dy: -0.24em;  --rot: -16deg; --card-delay: 0s; }
-  .peek-key   { --card-ink: #B26A00; --card-edge: #FFCC80; --dx: 0em;     --dy: -0.46em;  --rot: 0deg;   --card-delay: 0.32s; }
-  .peek-video { --card-ink: #C62828; --card-edge: #EF9A9A; --dx: 0.43em;  --dy: -0.24em;  --rot: 16deg;  --card-delay: 0.64s; }
-  @keyframes peekOut {
-    0%, 6%   { opacity: 0; transform: translate(0, 0.18em) rotate(0deg) scale(0.55); }
-    16%      { opacity: 1; }
-    22%, 66% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); }
-    78%      { opacity: 1; transform: translate(calc(var(--dx) * 0.3), 0.04em) rotate(calc(var(--rot) * 0.3)) scale(0.75); }
-    86%,100% { opacity: 0; transform: translate(0, 0.18em) rotate(0deg) scale(0.55); }
-  }
-  /* The clipboard gives a little hop as it lets the cards out, and another as they go back in. */
-  @keyframes peekHop {
-    0%, 4%, 14%, 74%, 84%, 100% { transform: none; }
-    8%  { transform: translateY(-0.05em) scale(1.04, 0.97); }
-    11% { transform: translateY(0) scale(0.98, 1.03); }
-    78% { transform: translateY(-0.03em); }
-  }
-  /* Hover or keyboard focus: the cards come out and stay out, so a student can see what is inside. */
-  .app-tile.is-featured:hover .peek-card,
-  .app-tile.is-featured:focus-visible .peek-card {
-    animation: none;
-    opacity: 1;
-    transform: translate(var(--dx), calc(var(--dy) - 0.04em)) rotate(var(--rot)) scale(1.04);
-    transition: transform 0.35s cubic-bezier(.34,1.45,.55,1), opacity 0.2s ease;
-    transition-delay: calc(var(--card-delay) * 0.25);
-  }
-  .app-tile.is-featured:hover .tile-peek .tile-icon,
-  .app-tile.is-featured:focus-visible .tile-peek .tile-icon { animation: none; }
-
-  /* The three chips, one per thing inside. Each lights up in its own colour as its card pops out. */
-  .tile-inside { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .inside-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px 4px 8px;
-    border-radius: var(--radius-full);
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: var(--chip-ink);
-    background: #FFFFFF;
-    border: 1.5px solid var(--chip-edge);
-    box-shadow: 0 1px 0 var(--chip-edge);
-    white-space: nowrap;
-    animation: chipLit 6.4s ease-in-out infinite;
-    animation-delay: var(--card-delay);
-  }
-  .chip-sheet { --chip-ink: #00695C; --chip-edge: #B2DFDB; --chip-lit: #E0F2F1; --card-delay: 0s; }
-  .chip-key   { --chip-ink: #9A5B00; --chip-edge: #FFE0B2; --chip-lit: #FFF3E0; --card-delay: 0.32s; }
-  .chip-video { --chip-ink: #B71C1C; --chip-edge: #FFCDD2; --chip-lit: #FFEBEE; --card-delay: 0.64s; }
-  @keyframes chipLit {
-    0%, 12%, 70%, 100% { background: #FFFFFF; transform: none; }
-    20%, 58% { background: var(--chip-lit); transform: translateY(-1px); box-shadow: 0 2px 0 var(--chip-edge); }
-  }
-
-  /* "Open Worksheets": a real-looking 3D button inside the tile, with a soft shine that sweeps across it. */
-  .tile-cta {
-    position: relative;
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 10px 18px 10px 20px;
-    border-radius: var(--radius-full);
-    font-size: var(--font-size-base);
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    color: #FFFFFF;
-    background: linear-gradient(180deg, #2BB3A3 0%, #00897B 100%);
-    border: 1px solid #00796B;
-    box-shadow:
-      inset 0 1px 0 rgba(255,255,255,0.35),
-      0 4px 0 #00695C,
-      0 7px 14px rgba(0,105,92,0.30);
-    text-shadow: 0 1px 0 rgba(0,77,64,0.35);
-    overflow: hidden;
-    isolation: isolate;
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
-  }
-  .tile-cta::after {
-    content: '';
-    position: absolute;
-    top: -20%;
-    bottom: -20%;
-    left: -60%;
-    width: 40%;
-    background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%);
-    transform: skewX(-18deg);
-    z-index: -1;
-    animation: ctaShine 6.4s ease-in-out infinite;
-    animation-delay: 1.4s;
-  }
-  @keyframes ctaShine {
-    0%, 30%  { left: -60%; }
-    48%, 100% { left: 130%; }
-  }
-  .cta-arrow { display: inline-block; transition: transform var(--transition-base); }
-  .app-tile.is-featured:hover .cta-arrow, .app-tile.is-featured:focus-visible .cta-arrow { transform: translateX(4px); }
-  .app-tile.is-featured:hover .tile-cta {
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 5px 0 #00695C, 0 9px 18px rgba(0,105,92,0.34);
-  }
-  .app-tile.is-featured:active .tile-cta {
-    transform: translateY(3px);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 0 #00695C, 0 2px 6px rgba(0,105,92,0.25);
-  }
-
-  .tile-cta { white-space: nowrap; }
-  /* Phone: the clipboard and its cards on the left, the name and the three chips beside it, and the
-     Open Worksheets button across the whole width underneath, a big easy thumb target. The words' box
-     steps aside (display: contents) so its pieces can sit on the tile's own grid. The blurb hides here
-     because the three chips already say the same thing. */
-  @media (max-width: 420px) {
-    .app-tile.is-featured.is-featured {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      column-gap: 12px;
-      row-gap: 0;
-      align-items: center;
-      padding: 16px 16px 18px;
+  .tile-grid > li { display: flex; min-width: 0; }
+  .app-section + .app-section { margin-top: 36px; }
+  .section-title { margin: 0 0 14px; font-size: 1.0625rem; line-height: 1.3; }
+  /* The one-line hints stay for screen readers and on paper; on screen the card names already say it. */
+  @media screen {
+    .section-hint, .app-section.is-top .section-title {
+      position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
     }
-    .app-tile.is-featured .tile-words { display: contents; }
-    .app-tile.is-featured .tile-peek { grid-column: 1; grid-row: 1 / span 2; font-size: 80px; }
-    .app-tile.is-featured .tile-name { grid-column: 2; grid-row: 1; align-self: end; }
-    .app-tile.is-featured .tile-blurb { display: none; }
-    .app-tile.is-featured .tile-inside { grid-column: 2; grid-row: 2; align-self: start; gap: 5px; margin-top: 6px; }
-    .inside-chip { font-size: 0.7rem; padding: 3px 9px 3px 7px; gap: 4px; }
-    .app-tile.is-featured .tile-cta {
-      grid-column: 1 / -1;
-      grid-row: 3;
-      justify-self: stretch;
-      justify-content: center;
-      margin-top: 14px;
-      padding: 12px 16px;
-    }
-  }
-  @media (max-width: 340px) {
-    .app-tile.is-featured .tile-peek { font-size: 64px; }
-  }
-
-  /* Reduced motion: nothing loops. The cards sit fanned out so the contents still show, and the press
-     still works (it is feedback for the tap, not decoration). */
-  @media (prefers-reduced-motion: reduce) {
-    .peek-card, .app-tile.is-featured .tile-peek .tile-icon, .inside-chip, .tile-cta::after { animation: none; }
-    .peek-card { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); }
-    .tile-cta::after { display: none; }
-    .app-tile.is-featured.is-featured, .tile-cta, .cta-arrow { transition: none; }
-  }
-  @media print {
-    .tile-peek .peek-card, .tile-inside, .tile-cta { display: none; }
-    .app-tile.is-featured .tile-peek .tile-icon { animation: none; position: static; margin: 0; }
-    .tile-peek { width: auto; height: auto; }
-    .app-tile.is-featured.is-featured { box-shadow: none; transform: none; margin: 0; }
   }
 
   .app-tile {
@@ -590,144 +333,133 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    gap: 22px;
     width: 100%;
-    aspect-ratio: 1 / 1;
+    min-height: 164px;
     padding: 18px;
-    border-radius: var(--radius-xl);
-    background: var(--bg-primary);
-    border: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius-card);
+    background: var(--ui-surface);
+    color: var(--ui-ink);
     text-decoration: none;
     overflow: hidden;
-    isolation: isolate;
-    transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
+    transition: border-color var(--ui-fast) ease, box-shadow var(--ui-base) var(--ui-ease), transform var(--ui-fast) var(--ui-ease);
     -webkit-tap-highlight-color: transparent;
   }
-  /* A soft wash of the app's own colour, from the top-right corner. */
-  .app-tile::before {
-    content: '';
-    position: absolute;
-    inset: auto -30% -45% auto;
-    width: 95%;
-    aspect-ratio: 1 / 1;
-    border-radius: 50%;
-    background: var(--tile-wash);
-    opacity: 0.55;
-    z-index: -1;
-    transition: transform 0.4s ease, opacity 0.4s ease;
-  }
-  .app-tile:hover { box-shadow: var(--shadow-lg); transform: translateY(-3px); border-color: var(--tile-wash); }
-  .app-tile:hover::before { transform: scale(1.12); opacity: 0.75; }
-  .app-tile:active { transform: translateY(0) scale(0.985); box-shadow: var(--shadow-sm); }
+  .app-tile:hover { border-color: var(--tile-wash); box-shadow: var(--ui-shadow-2); }
+  .app-tile:active { transform: scale(.985); }
   .app-tile:focus-visible { outline: 3px solid var(--tile-ink); outline-offset: 3px; }
-
-  .tile-icon {
-    width: clamp(56px, 40%, 84px);
-    height: auto;
-    aspect-ratio: 1 / 1;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.06));
-  }
-  .tile-words { display: flex; flex-direction: column; gap: 2px; }
-  .tile-name {
-    font-size: clamp(1.02rem, 3.6vw, 1.22rem);
-    font-weight: 700;
-    color: var(--text-primary);
-    letter-spacing: 0.01em;
-    line-height: 1.2;
-  }
-  .tile-blurb { font-size: var(--font-size-sm); color: var(--text-secondary); line-height: 1.35; }
-  @media (max-width: 420px) {
-    .app-tile { padding: 14px; border-radius: 18px; }
-    .tile-blurb { font-size: 0.78rem; }
-  }
+  .tile-icon { width: 46px; height: 46px; flex: none; }
+  .tile-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .tile-name { font-size: 1.0625rem; font-weight: 620; line-height: 1.22; letter-spacing: -.018em; color: var(--ui-ink); }
+  .tile-blurb { font-size: .8125rem; line-height: 1.4; color: var(--ui-ink-2); }
   .tile-go {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    color: var(--tile-ink);
-    background: rgba(255,255,255,0.85);
-    border: 1px solid var(--border-subtle);
-    font-size: 15px;
-    font-weight: 700;
-    opacity: 0;
-    transform: translateX(-6px);
-    transition: opacity var(--transition-base), transform var(--transition-base);
+    position: absolute; top: 20px; right: 18px;
+    color: var(--ui-ink-3); font-size: 17px; line-height: 1;
+    opacity: 0; transform: translateX(-4px);
+    transition: opacity var(--ui-fast) ease, transform var(--ui-base) var(--ui-ease);
   }
   .app-tile:hover .tile-go, .app-tile:focus-visible .tile-go { opacity: 1; transform: none; }
   .tile-badge {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--tile-ink);
-    background: rgba(255,255,255,0.9);
-    border: 1px solid var(--tile-wash);
-    padding: 3px 8px;
-    border-radius: var(--radius-full);
+    position: absolute; top: 16px; right: 14px;
+    padding: 3px 9px; border-radius: var(--ui-radius-pill);
+    font-size: .6875rem; font-weight: 570; line-height: 1.4;
+    color: var(--ui-accent); background: var(--ui-accent-wash);
   }
   .tile-badge[hidden] { display: none; }
   .app-tile:hover .tile-badge { opacity: 0; }
 
+  /* ───────── Worksheets: the one filled card on the page (v1.22.0) ─────────
+     It was a tile inside a tinted box, with a ledge, three chips and a loop of cards. Students still have to
+     see at once that it is something to press, so it is now the only solid block of colour here, with one
+     white button on it. The whole card is the link. */
+  .tile-grid-top { grid-template-columns: 1fr; }
+  .app-tile.is-featured {
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    min-height: 0;
+    padding: 26px 28px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--ui-accent);
+    color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(13,74,65,.18), 0 14px 34px -14px rgba(13,74,65,.5);
+  }
+  .app-tile.is-featured:hover { background: var(--ui-accent-hover); box-shadow: 0 2px 4px rgba(13,74,65,.2), 0 20px 42px -14px rgba(13,74,65,.58); }
+  .app-tile.is-featured:focus-visible { outline-color: var(--ui-accent); }
+  .app-tile.is-featured .tile-icon { width: 60px; height: 60px; }
+  .app-tile.is-featured .tile-words { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; row-gap: 3px; margin: 0; }
+  .app-tile.is-featured .tile-words > * { grid-column: 1; }
+  .app-tile.is-featured .tile-name { font-size: 1.5rem; font-weight: 650; color: #FFFFFF; }
+  .app-tile.is-featured .tile-blurb { font-size: .9375rem; color: #DDEFEB; }
+  .app-tile.is-featured .tile-go { display: none; }   /* the Open Worksheets button says it instead */
+  .app-tile.is-featured .tile-badge { display: none; }
+  .tile-cta {
+    grid-column: 2 !important; grid-row: 1 / span 2;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 48px; padding: 0 22px;
+    border-radius: 12px;
+    background: #FFFFFF; color: var(--ui-accent);
+    font-size: 1rem; font-weight: 620; letter-spacing: -.01em; white-space: nowrap;
+  }
+  .cta-arrow { display: inline-block; transition: transform var(--ui-base) var(--ui-ease); }
+  .app-tile.is-featured:hover .cta-arrow, .app-tile.is-featured:focus-visible .cta-arrow { transform: translateX(3px); }
+
   /* ───────── A locked tile (an app not open to students yet) ───────── */
-  .app-tile.is-locked { cursor: not-allowed; }
-  .app-tile.is-locked .tile-icon { filter: grayscale(0.85); opacity: 0.6; }
-  .app-tile.is-locked .tile-name, .app-tile.is-locked .tile-blurb { color: var(--text-tertiary); }
-  .app-tile.is-locked::before { opacity: 0.25; }
-  .app-tile.is-locked:hover { transform: none; box-shadow: var(--shadow-sm); border-color: var(--border-subtle); }
-  .app-tile.is-locked:hover::before { transform: none; opacity: 0.25; }
+  .app-tile.is-locked { cursor: not-allowed; background: transparent; }
+  .app-tile.is-locked .tile-icon { filter: grayscale(1); opacity: .5; }
+  .app-tile.is-locked .tile-name { color: var(--ui-ink-2); }
+  .app-tile.is-subject-locked .tile-blurb { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .app-tile.is-locked:hover { box-shadow: none; border-color: var(--ui-line); }
   .app-tile.is-locked:active { transform: none; }
   .app-tile.is-locked.is-nudged { animation: lockedNudge 0.4s ease; }
   @keyframes lockedNudge { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   .tile-lock {
-    align-self: flex-start;
-    margin-bottom: 4px;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border-subtle);
-    padding: 3px 8px;
-    border-radius: var(--radius-full);
-  }
-  /* On a narrow phone (two tiles across) the pill stays on ONE line, or it wraps and pushes the words out of the tile. */
-  @media (max-width: 420px) {
-    .tile-lock { white-space: nowrap; font-size: 0.6rem; letter-spacing: 0.02em; padding: 2px 7px; gap: 3px; }
-    .app-tile.is-locked .tile-icon { width: clamp(44px, 32%, 84px); }   /* the pill's line has to come from somewhere */
+    order: 3; align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-left: -3px; padding: 3px 9px; border-radius: var(--ui-radius-pill);
+    background: var(--ui-sunken); color: var(--ui-ink-2);
+    font-size: .6875rem; font-weight: 550; line-height: 1.35;
   }
   .locked-note {
-    position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: calc(24px + env(safe-area-inset-bottom));
-    z-index: 50;
-    width: fit-content;
-    max-width: 440px;
-    margin: 0 auto;
-    padding: 12px 18px;
-    border-radius: var(--radius-lg);
-    background: var(--text-primary);
-    color: #FFFFFF;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    text-align: center;
-    box-shadow: var(--shadow-lg);
+    position: fixed; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 50;
+    width: fit-content; max-width: 440px; margin: 0 auto; padding: 13px 18px;
+    border-radius: 14px; background: var(--ui-ink); color: #FFFFFF;
+    font-size: var(--font-size-sm); font-weight: 550; text-align: center;
+    box-shadow: var(--ui-shadow-3);
     animation: fadeUp 0.25s ease both;
   }
-  @media (prefers-reduced-motion: reduce) { .app-tile.is-locked.is-nudged, .locked-note { animation: none; } }
+
+  /* ───────── iPad: four across. Phone: three across, picture and name only, like a home screen ───────── */
+  @media (max-width: 1000px) { .tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tile-grid-top { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) {
+    .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .tile-grid-top { grid-template-columns: 1fr; }
+    .app-section + .app-section { margin-top: 28px; }
+    .app-tile:not(.is-featured) { align-items: center; justify-content: flex-start; gap: 10px; min-height: 116px; padding: 16px 6px 12px; text-align: center; }
+    .app-tile:not(.is-featured) .tile-words { margin: 0; align-items: center; }
+    .app-tile:not(.is-featured) .tile-name { font-size: .875rem; font-weight: 590; letter-spacing: -.01em; }
+    .app-tile:not(.is-featured) .tile-blurb { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .tile-go { display: none; }
+    .tile-badge { top: 7px; right: 7px; width: 9px; height: 9px; padding: 0; font-size: 0; background: var(--ui-accent); }
+    /* The lock keeps its words for a screen reader; tapping the tile says them to everyone. */
+    .tile-lock { position: absolute; top: 6px; right: 6px; margin: 0; width: 22px; height: 22px; max-width: none; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+    .tile-lock .pl-icon { width: 12px; height: 12px; margin: 0; }
+    .app-tile.is-featured { align-items: flex-start; gap: 14px; padding: 20px 18px 18px; flex-wrap: wrap; }
+    .app-tile.is-featured .tile-icon { width: 50px; height: 50px; }
+    .app-tile.is-featured .tile-words { display: contents; }
+    .app-tile.is-featured .tile-name { flex: 1; align-self: center; font-size: 1.3125rem; }
+    .app-tile.is-featured .tile-blurb { flex-basis: 100%; margin-top: -4px; font-size: .875rem; }
+    .tile-cta { flex: 1 0 100%; }
+  }
+  @media (max-width: 350px) { .app-tile:not(.is-featured) .tile-name { font-size: .78rem; } }
+  @media print {
+    .tile-cta { display: none; }
+    .app-tile.is-featured { box-shadow: none; background: #FFFFFF; }
+    .app-tile.is-featured .tile-name, .app-tile.is-featured .tile-blurb { color: #111111; }
+  }
+  @media (prefers-reduced-motion: reduce) { .app-tile.is-locked.is-nudged, .locked-note { animation: none; } .app-tile, .tile-go, .cta-arrow { transition: none; } .app-tile:active { transform: none; } }
   /* ───────── Subjects (v1.5.0): a tile outside the approved subjects ───────── */
   .child-switch { margin-top: var(--space-md, 16px); background: var(--bg-primary); border: 2px solid #B2DFDB; border-radius: var(--radius-lg, 16px); padding: 12px 14px; text-align: left; box-shadow: var(--shadow-sm); }
   .child-switch[hidden] { display: none; }
@@ -788,13 +520,7 @@
   }
 
   /* ───────── Arrival ───────── */
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  .reveal { animation: fadeUp 0.5s ease both; }
-  .tile-grid > li { animation: fadeUp 0.5s ease both; animation-delay: calc(var(--order, 0) * 70ms + 120ms); }
-  @media (prefers-reduced-motion: reduce) {
-    .reveal, .tile-grid > li { animation: none; }
-    .app-tile, .app-tile::before, .tile-go { transition: none; }
-  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
   /* ───────── 🔐 Sign-in card and the access admin dashboard (v1.4.0, subjects v1.5.0) ───────── */
   [hidden] { display: none !important; }
@@ -968,8 +694,8 @@
     .reveal { animation: none; }
   }
 </style>
-<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.0.0">
-<link rel="stylesheet" href="../assets/branding/learning.css?v=1.0.1">
+<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.1.0">
+<link rel="stylesheet" href="../assets/branding/learning.css?v=1.1.0">
 </head>
 <body class="pl-student-page">
 
@@ -1010,7 +736,7 @@
     <h1 class="page-title" id="pageTitle">Your Polymath apps</h1>
     <p class="page-subtitle">Sign in once, then tap an app to open it.</p>
     <!-- 🔴 v1.11.0, reworded in v1.14.0: shown with the Live lesson and Zoom buttons -->
-    <p class="join-note" id="joinNote" hidden><span class="pl-icon pl-live" aria-hidden="true"></span><span><b>Joining your lesson?</b> Tap the red <b>Live lesson</b> button at the top. It is the main way to attend class. You’ll see the worksheet and questions, and your parent will get a progress report. If Live lesson does not work, the small <b>Zoom (backup)</b> button next to it takes you into the same lesson. <a href="https://polymathlc.com.sg/live/" target="_blank" rel="noopener">More about Live lesson</a></span></p>
+    <p class="join-note" id="joinNote" hidden><span class="pl-icon pl-live" aria-hidden="true"></span><span><b>Joining your lesson?</b> Tap the red <b>Live lesson</b> button at the top. It is the main way to attend class. If it does not work, <b>Zoom (backup)</b> opens the same lesson. <a href="https://polymathlc.com.sg/live/" target="_blank" rel="noopener">More about Live lesson</a></span></p>
     <div class="account-card" id="accountCard" hidden aria-live="polite"></div>
     <!-- 👨‍👩‍👧 v1.20.0: one parent login with two or more children picks which child the apps open for
          (family-child.js; drawn by student-account.js only for such a family). -->
@@ -1035,28 +761,13 @@
              puts online/ at the domain root) — the address the class invitations send students to, so it
              stays absolute and on that domain, unlike the other tiles. -->
         <a class="app-tile is-featured" data-app="online" href="https://polymathlc.com.sg/online/" style="--tile-wash:#B2DFDB;--tile-ink:#00695C">
-          <!-- 🎁 What's inside (v1.17.0, Zhi Kai 18 Dec 2026): students did not see that this is a button, or what
-               it holds. The tile is now a raised 3D button (a solid ledge underneath that it presses into), and
-               three little cards, a worksheet, an answer key and a lesson video, pop out of the clipboard in turn,
-               fan out, then tuck back in, while the matching chip lights up. Hover or keyboard focus fans them
-               out and holds them. With reduced motion the cards simply sit fanned out and nothing moves. -->
-          <span class="tile-peek" aria-hidden="true">
-            <span class="peek-card peek-sheet"><span class="pl-icon pl-worksheets"></span></span>
-            <span class="peek-card peek-key"><span class="pl-icon pl-answers"></span></span>
-            <span class="peek-card peek-video"><span class="pl-icon pl-videos"></span></span>
-            <img class="tile-icon" src="assets/apps/online.png" srcset="assets/apps/online.svg 1x" alt="" width="84" height="84">
-          </span>
+          <!-- v1.22.0: one filled card with one white button on it (it was a raised 3D tile with a loop of cards). -->
+          <img class="tile-icon" src="assets/apps/online.png" srcset="assets/apps/online.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
             <span class="tile-name">Worksheets</span>
             <span class="tile-blurb">Worksheets, answer keys and lesson videos</span>
-            <span class="tile-inside" aria-hidden="true">
-              <span class="inside-chip chip-sheet"><span class="pl-icon pl-worksheets"></span>Worksheets</span>
-              <span class="inside-chip chip-key"><span class="pl-icon pl-answers"></span>Answer keys</span>
-              <span class="inside-chip chip-video"><span class="pl-icon pl-videos"></span>Lesson videos</span>
-            </span>
-            <span class="tile-more">Open this week’s worksheet or catch up on an earlier lesson.</span>
             <span class="tile-cta" aria-hidden="true">Open Worksheets<span class="cta-arrow">→</span></span>
             <span class="print-address">polymathlc.com.sg/online</span>
           </span>
@@ -1247,14 +958,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.21.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.22.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.21.0';  // v1.20.0: 👨‍👩‍👧 one parent login with several children: a Viewing switcher picks the child (subject locks, Ans Key and Worksheets tiles follow; family-child.js, student-account.js v1.14.0). v1.19.0: Poly Fruits rarity auras and a Western dragon Nidhogg (poly-art.js, poly-game.js/css ?v=5). v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.22.0';  // v1.22.0: the premium look: one filled Worksheets card, quiet white app cards, a phone home-screen grid (tokens in assets/branding/learning.css). v1.20.0: 👨‍👩‍👧 one parent login with several children: a Viewing switcher picks the child (subject locks, Ans Key and Worksheets tiles follow; family-child.js, student-account.js v1.14.0). v1.19.0: Poly Fruits rarity auras and a Western dragon Nidhogg (poly-art.js, poly-game.js/css ?v=5). v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
@@ -1333,7 +1044,7 @@
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="tour.js?v=1.1.3"></script>
+<script defer src="tour.js?v=1.2.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'student',

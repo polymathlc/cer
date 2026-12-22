@@ -1,19 +1,31 @@
 /* My Polymath, Worksheets, the player and Live. Local artwork and system
    type keep the pages usable without a font download or image service. */
 :root {
+  /* Premium tokens shared by every student app (22 Dec 2026). One accent per page: set --ui-accent,
+     --ui-accent-hover and --ui-accent-wash on the body. Every pair below is at least 4.5:1. */
+  --ui-canvas: #f7f8fa; --ui-surface: #fff; --ui-sunken: #f1f3f6;
+  --ui-line: #e5e9ee; --ui-line-strong: #cfd6de;
+  --ui-ink: #16212f; --ui-ink-2: #4a5768; --ui-ink-3: #637082;
+  --ui-accent: #135e53; --ui-accent-hover: #0d4a41; --ui-accent-wash: #ecf5f3;
+  --ui-radius: 10px; --ui-radius-card: 16px; --ui-radius-dialog: 20px; --ui-radius-pill: 999px;
+  --ui-shadow-1: 0 1px 2px rgba(22,33,47,.05);
+  --ui-shadow-2: 0 1px 2px rgba(22,33,47,.04), 0 8px 24px rgba(22,33,47,.07);
+  --ui-shadow-3: 0 2px 6px rgba(22,33,47,.06), 0 24px 64px rgba(22,33,47,.16);
+  --ui-ease: cubic-bezier(.2,.8,.2,1); --ui-fast: 140ms; --ui-base: 220ms;
+
   --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --font: var(--font-family);
-  --text-primary: #192434;
-  --text-secondary: #495768;
-  --text-tertiary: #5f6b7b;
-  --bg-secondary: #f6f7f9;
-  --bg-tertiary: #edf0f4;
-  --border-subtle: #dde3ea;
-  --border-medium: #c8d0db;
-  --shadow-xs: 0 1px 2px #1b304208;
-  --shadow-sm: 0 1px 2px #1b304209, 0 4px 16px #1b304206;
-  --shadow-md: 0 2px 4px #1b304209, 0 10px 26px #1b30420b;
-  --shadow-lg: 0 2px 4px #1b304207, 0 14px 36px #1b304211;
+  --text-primary: var(--ui-ink);
+  --text-secondary: var(--ui-ink-2);
+  --text-tertiary: var(--ui-ink-3);
+  --bg-secondary: var(--ui-canvas);
+  --bg-tertiary: var(--ui-sunken);
+  --border-subtle: var(--ui-line);
+  --border-medium: var(--ui-line-strong);
+  --shadow-xs: none;
+  --shadow-sm: var(--ui-shadow-1);
+  --shadow-md: var(--ui-shadow-2);
+  --shadow-lg: var(--ui-shadow-3);
   --shadow-button: 0 1px 2px #15263b10;
   --shadow-button-hover: 0 2px 5px #15263b1a;
   --primary: #254f87;
@@ -76,82 +88,68 @@ body .pt-hint, body .pt-layer { font-family: var(--font-family); }
 body .pt-hint b { color: #f4d589; }
 body polymath-email-button::part(button) { font-family: var(--font-family); font-weight: 580; border-color: var(--border-medium); color: var(--text-secondary); }
 
-/* The dashboard's three groups, including the large Worksheets tile. */
+/* My Polymath. The app cards themselves are in student/index.html. */
 .pl-student-page {
-  --accent-dark: #135e53;
+  --accent-dark: var(--ui-accent);
   --accent-base: #397568;
-  --accent-bg: #f0f7f5;
+  --accent-bg: var(--ui-accent-wash);
   --accent-light: #d4e9e3;
-  --radius-xl: 19px;
 }
-.pl-student-page .app-section.is-top { background: #e9f2f0; border: 1px solid #d6e5e1; }
-.pl-student-page .section-title { font-size: clamp(1.24rem,3.2vw,1.48rem); line-height: 1.25; }
-.pl-student-page .section-title .pl-books { color: var(--accent-dark); margin-inline-end: .38em; }
-.pl-student-page .section-hint { line-height: 1.45; color: var(--text-secondary); }
-.pl-student-page .app-tile { gap: 12px; border-radius: 17px; transition: border-color .18s ease, box-shadow .18s ease; }
-.pl-student-page .app-tile::before { content: none; }
-.pl-student-page .app-tile:hover { transform: none; box-shadow: var(--shadow-md); border-color: var(--tile-ink); }
-.pl-student-page .app-tile .tile-icon { width: clamp(44px, 36%, 66px); filter: none; }
-.pl-student-page .app-tile.is-featured { border: 1px solid #c4dcd6; gap: clamp(14px,2.5vw,24px); }
-.pl-student-page .is-featured .tile-icon { width: clamp(56px,10vw,80px); }
-.pl-student-page .is-featured .tile-blurb { font-size: 1rem; color: #196459; font-weight: 560; }
-.pl-student-page .tile-words { gap: 5px; }
-.pl-student-page .tile-name { font-size: clamp(1rem, 2vw, 1.145rem); letter-spacing: -.02em; }
-.pl-student-page .tile-more { margin-top: 0; }
-.pl-student-page .tile-blurb { line-height: 1.35; }
-.pl-student-page .app-tile.is-subject-locked { gap: 6px; aspect-ratio: auto; }
-.pl-student-page .app-tile.is-subject-locked .tile-icon { width: 43px; }
-.pl-student-page .tile-lock {
-  font-size: .72rem;
-  text-transform: none;
-  letter-spacing: -.008em;
-  font-weight: 570;
-  padding: 3px 7px;
-  border-radius: 7px;
-  margin: 0;
-  line-height: 1.25;
-  white-space: normal;
-}
-.pl-student-page .tile-grid > li { animation: none; }
-.pl-student-page .tile-badge { color: var(--accent-dark); background: var(--accent-bg); }
-.pl-student-page .help-card-icon { display: grid; place-items: center; color: var(--accent-dark); }
-.pl-student-page .is-featured .tile-go { opacity: 1; transform: none; inset: 50% 22px auto auto; margin-top: -16px; font-size: 20px; border: 0; background: var(--accent-bg); width: 34px; height: 34px; }
+.pl-student-page main { max-width: 1060px; padding-top: 32px; }
+.pl-student-page .greeting { margin-bottom: 24px; }
+.pl-student-page .greeting-eyebrow { margin-bottom: 4px; font-size: .9375rem; font-weight: 500; letter-spacing: -.005em; text-transform: none; color: var(--ui-ink-2); }
+.pl-student-page .page-title { font-size: clamp(1.625rem, 4.4vw, 2.125rem); }
+.pl-student-page .page-subtitle { font-size: .9375rem; }
+/* Theme sits with the header's other tools, as a picture only: the select inside it still says what it does. */
+.pl-student-page .pf-selector { order: 2; width: 42px; min-width: 42px; min-height: 42px; padding: 0; color: var(--ui-ink-2); background: none; border-color: transparent; border-radius: 12px; }
+.pl-student-page .pf-selector:hover { background: var(--ui-sunken); }
+.pl-student-page .pf-selector span { display: none; }
+.pl-student-page .pf-selector + .brand { margin-right: auto; }
+.pl-student-page .header-actions { order: 3; }
+.pl-student-page .polymath-header { gap: 8px; }
+.pl-student-page .header-actions .button { min-height: 42px; border-radius: 12px; box-shadow: none; }
+.pl-student-page .header-actions .button:hover { transform: none; box-shadow: none; }
+.pl-student-page .header-actions [data-pwa-install] { color: var(--ui-ink); background: var(--ui-surface); border-color: var(--ui-line-strong); }
+.pl-student-page .header-actions [data-pwa-install]:hover { background: var(--ui-sunken); }
+.pl-student-page #printButton { width: 42px; padding: 0; color: var(--ui-ink-2); background: none; border-color: transparent; }
+.pl-student-page #printButton:hover { background: var(--ui-sunken); }
+.pl-student-page .button { border-radius: 12px; min-height: 44px; border-color: var(--ui-line-strong); }
+.pl-student-page .button:hover { transform: none; }
+.pl-student-page .button-accent { border-color: var(--ui-accent); background: var(--ui-accent); }
+.pl-student-page .button-accent:hover { background: var(--ui-accent-hover); }
+.pl-student-page .button-live { border-color: transparent; }
+.pl-student-page .button-small { min-height: 38px; border-radius: 10px; }
+.pl-student-page .account-card { padding: 16px 18px; border-radius: var(--ui-radius-card); box-shadow: none; }
+.pl-student-page .account-row { flex-wrap: nowrap; }
+.pl-student-page .account-row .account-actions { flex: none; }
+.pl-student-page .account-actions .button { border-color: transparent; background: none; color: var(--ui-ink-2); box-shadow: none; }
+.pl-student-page .account-actions .button:hover { background: var(--ui-sunken); color: var(--ui-ink); }
+.pl-student-page .status-chip.is-approved { background: var(--ui-accent-wash); font-weight: 590; }
+.pl-student-page .join-note { max-width: 100%; margin-top: 18px; padding: 14px 16px; border: 0; border-radius: 14px; background: #fbf1f0; color: #5d3a39; }
+.pl-student-page .join-note b { color: #7c2725; }
+.pl-student-page .child-switch { border: 1px solid var(--ui-line); border-radius: var(--ui-radius-card); box-shadow: none; }
+.pl-student-page .help-card { margin-top: 36px; padding: 20px; border: 0; border-radius: var(--ui-radius-card); background: var(--ui-sunken); box-shadow: none; }
+.pl-student-page .help-card-icon { width: 40px; height: 40px; color: var(--ui-accent); background: var(--ui-surface); }
+.pl-student-page .help-card-icon .pl-icon { width: 20px; height: 20px; }
+.pl-student-page .help-card p { line-height: 1.5; }
 @media (max-width: 980px) {
   .pl-student-page .header-actions:has(#adminButton:not([hidden])) { min-width: 0; flex: 1; flex-wrap: wrap; justify-content: flex-end; }
   .pl-student-page .polymath-header:has(#adminButton:not([hidden])) .brand-words { display: none; }
 }
 @media (max-width: 790px) {
   .pl-student-page .polymath-header:has(#liveButton:not([hidden])) .brand-words { display: none; }
-  .pl-student-page .polymath-header { padding-inline: max(14px, env(safe-area-inset-left)); gap: 8px; }
-}
-@media (min-width: 521px) and (max-width: 640px) {
-  .pl-student-page .header-actions:has(#liveButton:not([hidden])) [data-pwa-install] { width: 40px; height: 40px; padding: 0; justify-content: center; }
-  .pl-student-page .header-actions:has(#liveButton:not([hidden])) [data-pwa-install] span:last-child { display: none; }
-}
-@media (min-width: 641px) {
-  .pl-student-page .app-tile.is-featured { padding-inline-end: 66px; }
-  .pl-student-page .join-note { max-width: 100%; }
-  .pl-student-page .tile-grid:not(.tile-grid-top) > li > .app-tile { height: 100%; min-height: 190px; aspect-ratio: auto; }
+  .pl-student-page .polymath-header { padding-inline: max(14px, env(safe-area-inset-left)); gap: 6px; }
 }
 @media (max-width: 640px) {
   body .polymath-logo { width: 62px; height: 40px; }
-  .pl-student-page .is-featured .tile-go { display: none; }
-  .pl-student-page .app-tile.is-featured { gap: 12px; padding: 16px; }
-  .pl-student-page .app-tile.is-featured .tile-name { font-size: 1.22rem; }
-  .pl-student-page .app-tile.is-featured .tile-blurb { font-size: .9rem; line-height: 1.38; }
-  .pl-student-page .app-tile { aspect-ratio: auto; min-height: 156px; height: 100%; padding: 14px; }
-  .pl-student-page .tile-icon { max-width: 52px; }
-  .pl-student-page .tile-badge { font-size: .65rem; top: 8px; right: 8px; }
-  .pl-student-page .tile-blurb { font-size: .825rem; }
-  .pl-student-page .app-section.is-top { padding: 14px; }
-  .pl-student-page .is-featured .tile-more { display: none; }
+  .pl-student-page main { padding: 22px 16px 40px; }
+  .pl-student-page .header-actions { gap: 6px; }
+  .pl-student-page .header-actions [data-pwa-install] { width: 42px; padding: 0; justify-content: center; }
+  .pl-student-page .header-actions [data-pwa-install] span:last-child { display: none; }
+  .pl-student-page #printButton { display: none; }
+  .pl-student-page .page-title { font-size: 1.625rem; }
   body .page-subtitle { font-size: .96rem; }
-}
-@media (max-width: 375px) {
-  .pl-student-page .app-tile { padding: 12px; }
-  .pl-student-page .app-tile.is-featured { padding: 12px; }
-  .pl-student-page .tile-name { overflow-wrap: anywhere; }
-  .pl-student-page .tile-badge { font-size: .6rem; padding: 3px 5px; }
+  .pl-student-page .help-card { padding: 18px 16px; }
 }
 
 /* Familiar subject colours and day bands. The day name, subject picture,
@@ -349,6 +347,132 @@ body polymath-email-button::part(button) { font-family: var(--font-family); font
   .video-day, .pl-watch-page .lesson-day { border: none; color: #111; }
 }
 
+/* ═══ Worksheets (/online), the premium pass (22 Dec 2026) ═══
+   Same places, names and day colours. The day's colour now sits in the day badge on a pale band, so a page
+   with several classes is calm; one accent does the primary actions; the rest are white with a hairline. */
+.pl-online-page, .pl-watch-page {
+  --accent-ink: var(--ui-accent);
+  --accent-base: #3f8a7c;
+  --accent-dark: var(--ui-accent);
+  --accent-light: #d9ebe7;
+  --accent-bg: var(--ui-accent-wash);
+}
+/* The player prints dark words on its question markers, so its middle tone is lighter. */
+.pl-watch-page { --accent-base: #8fcabd; }
+@media screen {
+  .pl-online-page :is(.btn, .button, .st-btn) { border-radius: 11px; box-shadow: none; border-color: var(--ui-line-strong); }
+  .pl-online-page :is(.btn, .button, .st-btn):hover { transform: none; box-shadow: none; }
+  .pl-online-page .btn-primary, .pl-online-page .btn-dark, .pl-online-page .st-btn-play { color: #fff; background: var(--ui-accent); border-color: var(--ui-accent); }
+  .pl-online-page .btn-primary:hover, .pl-online-page .btn-dark:hover, .pl-online-page .st-btn-play:hover { color: #fff; background: var(--ui-accent-hover); border-color: var(--ui-accent-hover); }
+  .pl-online-page :is(.btn-live, .button-live) { border-color: transparent; }
+  .pl-online-page .st-btn-main { color: var(--ui-accent); background: var(--ui-accent-wash); border-color: transparent; }
+  .pl-online-page .st-btn-main:hover { background: #dceeea; border-color: transparent; }
+  .pl-online-page .join-card { padding: 16px 18px; border: 0; border-radius: 14px; background: #fbf1f0; box-shadow: none; }
+  .pl-online-page .hero { border-radius: 24px; box-shadow: none; }
+  .pl-online-page .hero h1 em { color: var(--ui-accent); }
+
+  /* Tabs: a plain segmented control. */
+  .pl-online-page .st-tabs { padding: 4px; border-radius: 14px; background: #eceff3; box-shadow: none; }
+  .pl-online-page .st-tab { color: var(--ui-ink-2); border-radius: 11px; transition: color .2s ease, background-color .2s ease; }
+  .pl-online-page .st-tab[aria-selected=true] { color: var(--ui-ink); box-shadow: 0 1px 3px rgba(22,33,47,.12); }
+  .pl-online-page .st-tab[aria-selected=true]::after { content: none; }
+  .pl-online-page .st-tab[aria-selected=true] .st-tab-icon { color: var(--ui-accent); }
+  .pl-online-page .st-tab-count { background: transparent; color: var(--ui-ink-3); }
+  .pl-online-page .st-tab[aria-selected=true] .st-tab-count { color: var(--ui-accent); background: var(--ui-accent-wash); }
+
+  /* The class card and its day band. */
+  .pl-online-page :is(.st-card, .class-card, .card) { border-radius: 18px; border-color: var(--ui-line); box-shadow: none; }
+  .pl-online-page .day-band {
+    padding-block: 14px;
+    color: var(--ui-ink);
+    background: #f3f5f8;
+    background: color-mix(in srgb, var(--day) 7%, #fff);
+    border-bottom: 1px solid var(--ui-line);
+  }
+  .pl-online-page .day-pattern { display: none; }
+  .pl-online-page .day-badge { min-width: 116px; padding: 9px 14px; border-radius: 11px; background: var(--day); color: #fff; }
+  .pl-online-page .day-badge .day-name { font-size: 1.3rem; }
+  .pl-online-page .day-badge .day-time { font-size: .8125rem; opacity: 1; }
+  .pl-online-page .day-class { color: var(--ui-ink); font-size: 1.125rem; }
+  .pl-online-page .day-sub { color: var(--ui-ink-2); font-weight: 450; }
+  .pl-online-page .day-subject-medal { width: 42px; height: 42px; box-shadow: 0 0 0 1px var(--ui-line); }
+  .pl-online-page .day-subject-medal .subject-icon { width: 25px; height: 25px; }
+  .pl-online-page .day-subject-tag { padding: 6px 11px 6px 8px; font-size: .8125rem; letter-spacing: 0; box-shadow: 0 0 0 1px var(--ui-line); }
+  .pl-online-page .day-subject-tag .subject-icon { width: 17px; height: 17px; }
+  .pl-online-page .day-chips .chip { color: var(--ui-ink-2); background: #fff; box-shadow: 0 0 0 1px var(--ui-line); }
+  .pl-online-page .my-class-box { min-height: 44px; padding: 6px 13px 6px 9px; border: 1px solid var(--ui-line-strong); background: #fff; color: var(--ui-ink-2); font-size: .9375rem; }
+  .pl-online-page .my-class-box:hover { background: #fff; color: var(--ui-ink); border-color: var(--ui-ink-3); }
+  .pl-online-page .my-class-check { width: 24px; height: 24px; border-radius: 7px; box-shadow: inset 0 0 0 1.5px var(--ui-line-strong); }
+  .pl-online-page .my-class-check svg { width: 17px; height: 17px; }
+  .pl-online-page .my-class-box.is-on { color: var(--ui-ink); border-color: var(--ui-accent); box-shadow: none; }
+  .pl-online-page .my-class-box.is-on .my-class-check { background: var(--ui-accent); }
+  .pl-online-page .is-my-class { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+  .pl-online-page .is-other-class .day-badge { background: #6b7684; }
+  .pl-online-page .is-other-class .day-band { background: #f3f5f8; }
+  .pl-online-page .my-class-hint, .pl-online-page .my-class-hint.is-set { padding: 12px 15px; background: var(--ui-sunken); color: var(--ui-ink-2); }
+  .pl-online-page .other-classes-head { border-top: 1px solid var(--ui-line); font-weight: 620; }
+
+  /* Print shortcuts: three equal white buttons; only this lesson's carries the accent. */
+  .pl-online-page .print-bar { background: none; }
+  .pl-online-page .print-bar-btn { min-height: 56px; color: var(--ui-ink); background: #fff; border: 1px solid var(--ui-line-strong); }
+  .pl-online-page .print-bar-btn:hover { background: var(--ui-sunken); }
+  .pl-online-page .print-bar-btn .pl-icon { color: var(--ui-accent); }
+  .pl-online-page .print-bar-text b { font-size: .9375rem; font-weight: 600; letter-spacing: -.01em; }
+  .pl-online-page .print-bar-text small { opacity: 1; color: var(--ui-ink-2); }
+  .pl-online-page .print-bar-now { background: var(--ui-accent-wash); border-color: transparent; }
+  .pl-online-page .print-bar-now:hover { background: #dceeea; }
+  .pl-online-page .print-bar-now .print-bar-text small { color: var(--ui-accent); }
+
+  /* Rows: this lesson is the only tinted one. */
+  .pl-online-page .st-num { border-radius: 11px; font-weight: 620; background: var(--ui-sunken); color: var(--ui-ink-2); }
+  .pl-online-page .st-row.is-now { background: var(--ui-accent-wash); box-shadow: none; }
+  .pl-online-page .st-row.is-next { background: none; box-shadow: none; }
+  .pl-online-page .st-row.is-now .st-num, .pl-online-page .st-tag-now { background: var(--ui-accent); color: #fff; }
+  .pl-online-page .st-row.is-next .st-num { background: #fff; color: var(--ui-accent); box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
+  .pl-online-page .st-tag-next { background: var(--ui-accent-wash); color: var(--ui-accent); }
+  .pl-online-page .st-row.is-done .st-num { background: var(--ui-sunken); color: var(--ui-ink-3); }
+  .pl-online-page .st-row.is-now .st-btn:not(.st-btn-main, .st-btn-play) { background: #fff; }
+  .pl-online-page .st-row.is-now .st-btn-main { background: var(--ui-accent); color: #fff; }
+  .pl-online-page .st-row.is-now .st-btn-main:hover { background: var(--ui-accent-hover); }
+  .pl-online-page .st-group { font-size: .8125rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ui-ink-2); }
+  .pl-online-page .st-name { font-size: 1rem; }
+  .pl-online-page .st-jumps { background: var(--ui-canvas); border-color: var(--ui-line); }
+  .pl-online-page .st-jump { border-color: var(--ui-line); background: #fff; }
+  .pl-online-page .st-jump:hover { border-color: var(--ui-accent); background: var(--ui-accent-wash); }
+  .pl-online-page .st-jump-page { color: var(--ui-accent); }
+  .pl-online-page .st-empty-icon { color: var(--ui-ink-3); }
+
+  /* The admin side: same parts, quieter. */
+  .pl-online-page .seq-row.ak-current { background: var(--ui-accent-wash); box-shadow: none; border-bottom-color: var(--ui-line); }
+  .pl-online-page .seq-row.ak-next { background: none; box-shadow: none; border-bottom-color: var(--ui-line); }
+  .pl-online-page .seq-row.ak-current .ws-num { background: var(--ui-accent); color: #fff; }
+  .pl-online-page .seq-row.ak-next .ws-num { background: #fff; color: var(--ui-accent); box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
+  .pl-online-page .tabs { background: #eceff3; }
+  .pl-online-page .approvals { border-left: 1px solid var(--ui-line); }
+
+  /* Week and date links, here and in the player. */
+  .video-week, .st-more a.video-day, .tl-cday-date .video-day, .lesson-day { color: var(--ui-ink); border-color: var(--ui-line-strong); }
+  .video-week:hover, .st-more a.video-day:hover, .tl-cday-date .video-day:hover, .lesson-day:hover { color: var(--ui-accent); background: var(--ui-accent-wash); border-color: var(--ui-accent); }
+  .video-week[aria-pressed=true] { color: #fff; background: var(--ui-accent); border-color: var(--ui-accent); box-shadow: none; }
+  .video-older summary { color: var(--ui-accent); }
+  .pl-watch-page .lesson-day[aria-current] { color: var(--ui-accent); background: var(--ui-accent-wash); border-color: transparent; }
+  .pl-watch-page .lesson.is-current { background: var(--ui-accent-wash); border-color: transparent; }
+  .pl-watch-page .lesson.is-current .lesson-num,
+  .pl-watch-page .ctl-btn.play, .pl-watch-page .up-btns .btn-primary { color: #fff; background: var(--ui-accent); border-color: var(--ui-accent); }
+  .pl-watch-page .big { color: var(--ui-accent); }
+
+  @media (max-width: 640px) {
+    .pl-online-page .day-badge { min-width: 0; padding: 7px 10px; }
+    .pl-online-page .day-badge .day-name { font-size: .9375rem; }
+    .pl-online-page .day-subject-medal { width: 34px; height: 34px; }
+    .pl-online-page .day-subject-medal .subject-icon { width: 21px; height: 21px; }
+    .pl-online-page .day-class { font-size: .9375rem; }
+    .pl-online-page .my-class-box { min-width: 52px; min-height: 50px; padding: 5px 6px 4px; font-size: .6875rem; }
+    .pl-online-page .print-bar { gap: 8px; }
+    .pl-online-page .print-bar-btn { min-height: 50px; }
+  }
+}
+
 /* The same Join button, PIN and Zoom fallback on the Live lesson entry page. */
 .pl-live-page .hero { background: var(--bg-card); border: 1px solid var(--line); box-shadow: var(--shadow-md); }
 .pl-live-page .eyebrow { color: var(--live-ink); }
@@ -360,6 +484,43 @@ body polymath-email-button::part(button) { font-family: var(--font-family); font
 .pl-live-page .card .ico { color: #305982; background: #edf2f9; display: grid; place-items: center; }
 .pl-live-page .card .ico .pl-icon { width: 22px; height: 22px; }
 .pl-live-page .join .dot { animation: none; }
+/* /live, the premium pass (v1.6.0, 22 Dec 2026): one clear red action, the rest quiet. */
+@media not all and (prefers-color-scheme: dark) {
+.pl-live-page {
+  --bg-soft: var(--ui-canvas); --line: var(--ui-line); --line-strong: var(--ui-line-strong); --bg-tint: var(--ui-sunken);
+  --ink: var(--ui-ink); --ink-soft: var(--ui-ink-2); --ink-faint: var(--ui-ink-3);
+  --live: #C23A36; --live-ink: #A8302C; --live-wash: #FCEEED; --green: #1B6B47; --green-wash: #EAF5EF;
+}
+}
+.pl-live-page { --shadow: none; --shadow-big: none; --shadow-md: none; }
+.pl-live-page main { max-width: 720px; padding: 32px 18px 72px; }
+.pl-live-page .top { min-height: 60px; padding-block: 8px; }
+.pl-live-page .brand img { height: 30px; }
+.pl-live-page .brand-name { font-weight: 640; letter-spacing: -.01em; }
+.pl-live-page .status { font-weight: 590; border-radius: 10px; }
+.pl-live-page .hero { border-radius: 20px; padding: 38px 28px 32px; }
+.pl-live-page .eyebrow { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: .92rem; }
+.pl-live-page .hero h1 { font-weight: 650; letter-spacing: -.026em; }
+.pl-live-page h2 { font-weight: 640; letter-spacing: -.016em; margin-top: 44px; }
+.pl-live-page .join { border-radius: 14px; min-height: 60px; font-weight: 620; font-size: 1.12rem; box-shadow: none; transition: background-color .18s ease; }
+.pl-live-page .join:hover { transform: none; box-shadow: none; background: #A8302C; }
+.pl-live-page .join.is-wait { background: var(--ink-faint); }
+.pl-live-page .chip { min-height: 44px; border-radius: 11px; border-color: var(--line); }
+.pl-live-page .grid { gap: 26px 28px; margin-top: 20px; }
+.pl-live-page .card { background: transparent; border: 0; padding: 0; }
+.pl-live-page .card b { font-weight: 620; }
+.pl-live-page .card .ico { width: 42px; height: 42px; border-radius: 12px; color: var(--ink-soft); background: var(--bg-tint); }
+.pl-live-page .compare { border-radius: 16px; border-collapse: separate; border-spacing: 0; }
+.pl-live-page .compare thead th { text-transform: none; letter-spacing: 0; background: transparent; font-size: .9rem; font-weight: 600; }
+.pl-live-page .compare tbody th { font-weight: 500; }
+.pl-live-page .steps { gap: 0; background: var(--bg-card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.pl-live-page .steps li { border: 0; border-radius: 0; padding: 15px 18px 15px 56px; }
+.pl-live-page .steps li + li { border-top: 1px solid var(--line); }
+.pl-live-page .steps li::before { left: 18px; top: 14px; background: var(--bg-tint); color: var(--ink-soft); font-weight: 620; }
+.pl-live-page details { border-radius: 14px; padding: 0 18px; }
+.pl-live-page summary { font-weight: 590; padding: 14px 0; }
+.pl-live-page details p { margin: 0; padding-bottom: 16px; }
+
 @media (max-width: 420px) {
   .pl-live-page .compare th, .pl-live-page .compare td { padding: 10px 8px; overflow-wrap: anywhere; }
   .pl-live-page .brand { gap: 6px; }

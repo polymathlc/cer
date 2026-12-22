@@ -79,7 +79,7 @@ try {
     same(startCall.photo, 'data:image/jpeg;base64,', 'a JPEG is sent');
     ok(startCall.length < 6 * 1024 * 1024, 'well under the server limit');
     ok((await page.textContent('#questionText')).includes('4 boxes of pencils'), 'the question as read is shown');
-    same(await page.textContent('#subjectChip'), '➗ Maths');
+    same(await page.textContent('#subjectChip'), 'Maths');
     same(await page.$$eval('.step', els => els.length), 2, 'two steps');
     same(await page.$$eval('.step[data-step="1"] .hint', els => els.length), 1, 'the first hint is open straight away, only one');
     ok((await page.textContent('.step[data-step="2"] .step-goal')).startsWith('Opens when you finish step 1'), 'step 2 waits its turn');
@@ -113,7 +113,7 @@ try {
     // Back to the start: the question waits in "recent questions".
     await page.click('#solvedNext');
     await page.waitForSelector('#recentCard:not([hidden])');
-    ok((await page.textContent('#recentList')).includes('✅ Solved'), 'the solved question is in the recent list');
+    ok((await page.textContent('#recentList')).includes('✓ Solved'), 'the solved question is in the recent list');
     await page.click('.recent-item');
     await page.waitForSelector('#coachView:not([hidden])');
     same(await page.$$eval('.turn', els => els.length), 6, 'the conversation comes back');
