@@ -149,7 +149,7 @@ test('integration retains auth cleanup, role synchronization and subject-isolate
   const science = html.includes('id="appWrapper"');
   const source = science ? readFileSync(new URL('../app.js', import.meta.url), 'utf8') : html;
   const sync = source.slice(source.indexOf('function syncInterfaceStudio()'), source.indexOf('interfaceStudio.setUser(currentUser);') + 'interfaceStudio.setUser(currentUser);'.length);
-  assert.match(html, /href="arcade-ui\.css\?v=2"/);
+  assert.match(html, /href="arcade-ui\.css\?v=3"/);
   assert.match(html, /<script defer src="interface-release\.js\?v=\d+"><\/script>/);
   assert.doesNotMatch(html, /portal-ui\.(css|js)|class="lp-explore"/);
   const gate = source.slice(source.indexOf('async function selectPortal('), source.indexOf('onAuthStateChanged(auth, (user)'));
