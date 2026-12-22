@@ -735,6 +735,83 @@ await step('/student for a signed-in student shows who they are and their status
   await out.context().close();
 });
 
+/* ───────────── 9. the Worksheets card nobody can miss (My Polymath v1.23.0) ───────────── */
+// Every moving part is held at the same moment, so a picture or a measurement never depends on timing.
+const holdAt = (page, ms) => page.evaluate(t => {
+  document.getAnimations().forEach(a => { if (/^ws/.test(a.animationName || '')) { a.pause(); a.currentTime = t; } });
+}, ms);
+const wsNames = page => page.evaluate(() => [...new Set(document.getAnimations().map(a => a.animationName || '').filter(n => /^ws/.test(n)))].sort());
+const luminance = rgb => { const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+const CARD = '.app-tile[data-app="online"]';
+for (const [size, viewport] of Object.entries({ 'small-phone': { width: 320, height: 640 }, phone: { width: 390, height: 844 }, ipad: { width: 820, height: 1180 }, 'ipad-wide': { width: 1180, height: 820 }, laptop: { width: 1366, height: 768 } })) {
+  for (const [who, user] of [['signed-in', USERS.science], ['signed-out', null]]) {
+    await step(`the Worksheets card moves, stays put and stays readable: ${size}, ${who}`, async () => {
+      const page = await newPage(user, viewport);
+      await page.goto(SITE + '/student/');
+      await page.waitForSelector(user ? '#accountCard .account-who' : '#accountCard [data-account="google"]');
+      await page.waitForFunction(() => document.getElementById('pfTheme') && document.querySelector('link[href^="poly-hub.css"]')?.sheet);
+      if (user) assert.equal(await page.isVisible('#liveButton'), true, 'the Live lesson button still shows');
+      assert.deepEqual(await wsNames(page), ['wsNod', 'wsNudge', 'wsPing', 'wsRing', 'wsRun', 'wsSheen', 'wsSwell'], 'all the motion runs');
+      for (const theme of ['default', 'poly']) {
+        await page.evaluate(on => document.body.classList.toggle('pf-sailing', on), theme === 'poly');
+        const boxes = [];
+        for (const ms of [0, 400, 960, 1776, 2400]) {
+          await holdAt(page, ms);
+          boxes.push(await page.$eval(CARD, el => { const r = el.getBoundingClientRect(), up = el.closest('.app-section').getBoundingClientRect(); return [r.left - up.left, r.top - up.top, r.width, r.height].map(Math.round).join(); }));   // within its section: the header above may still be settling
+          if (shots && (ms === 1776 || ms === 960)) {
+            const box = await page.locator(CARD).boundingBox();
+            const pad = Math.min(16, box.x);
+            await page.screenshot({ path: path.join(shots, `worksheets-card-${size}-${who}-${theme}-${ms}.png`), fullPage: true, clip: { x: box.x - pad, y: box.y - 20, width: box.width + pad * 2, height: box.height + 40 } });
+          }
+        }
+        assert.equal(new Set(boxes).size, 1, 'the card never moves under a finger: ' + boxes.join(' | '));
+        const wide = await page.evaluate(() => (document.documentElement.scrollWidth <= innerWidth ? [] : [...document.body.querySelectorAll('*')].filter(el => el.getClientRects().length && el.getBoundingClientRect().right > innerWidth + .5)
+          .map(el => (el.closest('.is-top') ? 'WORKSHEETS ' : '') + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + '.' + String(el.className.baseVal ?? el.className).trim().replace(/\s+/g, '.') + ' to ' + Math.round(el.getBoundingClientRect().right))));
+        // On a 320px phone the header's own buttons are a separate matter: here only the Worksheets card is judged.
+        if (size === 'small-phone') { if (wide.length) console.log('   wider than 320px: ' + wide.join(', ')); assert.deepEqual(wide.filter(w => w.startsWith('WORKSHEETS')), [], 'the card fits'); }
+        else assert.deepEqual(wide, [], 'nothing scrolls sideways');
+        const inside = await page.evaluate(card => {
+          const c = document.querySelector(card).getBoundingClientRect();
+          const parts = ['.tile-icon', '.ws-start', '.tile-name', '.tile-blurb', '.tile-cta'].map(q => [q, document.querySelector(card + ' ' + q)]).filter(([, el]) => el.getClientRects().length);
+          const boxes = parts.map(([q, el]) => [q, el.getBoundingClientRect()]);
+          const out = boxes.filter(([, r]) => r.left < c.left + 4 || r.right > c.right - 4 || r.top < c.top + 4 || r.bottom > c.bottom - 4).map(([q]) => q + ' leaves the card');
+          boxes.forEach(([q, r], i) => boxes.slice(i + 1).forEach(([p, o]) => { if (r.left < o.right - 1 && o.left < r.right - 1 && r.top < o.bottom - 1 && o.top < r.bottom - 1) out.push(q + ' over ' + p); }));
+          return out;
+        }, CARD);
+        assert.deepEqual(inside, [], 'nothing overlaps or leaves the card');
+        const ink = await page.evaluate(card => {
+          const css = q => getComputedStyle(document.querySelector(card + ' ' + q));
+          return { name: css('.tile-name').color, blurb: css('.tile-blurb').color, start: css('.ws-start').color, startBack: css('.ws-start').backgroundColor, cta: css('.tile-cta').color };
+        }, CARD);
+        const back = theme === 'poly' ? 'rgb(255,243,204)' : 'rgb(57,120,111)';   // the face at its lightest (sheen) or its darkest (cream)
+        for (const part of ['name', 'blurb']) assert.ok(contrast(ink[part], back) >= 4.5, `${part} is readable (${contrast(ink[part], back).toFixed(1)}:1)`);
+        assert.ok(contrast(ink.start, ink.startBack) >= 4.5, 'Start here is readable');
+        assert.ok(contrast(ink.cta, 'rgb(255,171,43)') >= 4.5, 'the gold button is readable');
+        if (shots && (size !== 'small-phone')) {
+          await holdAt(page, 1776);
+          await page.screenshot({ path: path.join(shots, `worksheets-page-${size}-${who}-${theme}.png`), fullPage: false });
+        }
+      }
+      await page.evaluate(() => document.body.classList.remove('pf-sailing'));
+      // The lights really run: the top rim is drawn differently a moment later (offset-path follows the edge).
+      const rim = async ms => { await holdAt(page, ms); const box = await page.locator(CARD).boundingBox(); return page.screenshot({ fullPage: true, clip: { x: box.x + 24, y: box.y, width: box.width - 48, height: 4 } }); };
+      const looks = [];
+      for (const ms of [0, 700, 1400, 2100]) looks.push((await rim(ms)).toString('base64'));
+      // (Not on the 320px phone: the signed-in page is wider than the screen there, so a full-page picture is laid out differently.)
+      if (size !== 'small-phone') assert.ok(new Set(looks).size >= 3, 'the light on the rim travels');
+      // A device set to "reduce motion": nothing moves, and the gold rim, ring, tag and button are all still there.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      assert.deepEqual(await wsNames(page), [], 'no motion when the device asks for less');
+      const still = await page.evaluate(card => ({ ring: getComputedStyle(document.querySelector(card).parentElement, '::before').boxShadow, rim: getComputedStyle(document.querySelector(card)).backgroundColor }), CARD);
+      assert.match(still.ring, /6px/, 'a still gold ring');
+      assert.equal(still.rim, 'rgb(240, 174, 27)', 'and the gold rim');
+      if (shots && size === 'phone') await page.locator(CARD).screenshot({ path: path.join(shots, `worksheets-card-${size}-${who}-reduced.png`) });
+      await page.context().close();
+    });
+  }
+}
+
 await browser.close();
 if (failures) { console.log(failures + ' check(s) failed'); process.exit(1); }
 console.log('All student access checks passed.');

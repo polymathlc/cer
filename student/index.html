@@ -7,7 +7,10 @@
 <title>My Polymath — Student Dashboard | Polymath Learning Centre</title>
 <meta name="description" content="Every Polymath Learning Centre app in one place: Science, Science PSLE, Math, Answer Keys, Study Buddy, Rewards, Worksheets, Chinese, English, Mind Map and the Homework Helper.">
 <!--
-  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.22.1)
+  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.23.0)
+  WORKSHEETS STANDS OUT (v1.23.0, 23 Dec 2026, Zhi Kai: "the worksheet button at /student should be more obvious. it should
+  have animations and highlights so users don't miss it"): a gold rim with a light running round it, a "Start here" tag,
+  a gold Open Worksheets button that pulses, and a gold ring that spreads from the card. Reduced motion keeps the gold, still.
   POLY FRUITS TIDEFALL (v1.21.0) • verified admins can preview the game in #admin. Students stay on Classic until a verified release.
   POLY FRUITS CER QUESTIONS (v1.18.0, 18 Dec 2026, Zhi Kai): bank questions now show with their diagrams, data tables and
   picture options (poly-game.js/css, same files as polymathlc/anskey; server: anskey functions/poly-cer-rich.js). Loaded ?v=4.
@@ -369,42 +372,108 @@
   .tile-badge[hidden] { display: none; }
   .app-tile:hover .tile-badge { opacity: 0; }
 
-  /* ───────── Worksheets: the one filled card on the page (v1.22.0) ─────────
-     It was a tile inside a tinted box, with a ledge, three chips and a loop of cards. Students still have to
-     see at once that it is something to press, so it is now the only solid block of colour here, with one
-     white button on it. The whole card is the link. */
+  /* ───────── Worksheets: the card nobody can miss (v1.23.0) ─────────
+     The only filled card on the page, and the only one that moves. Everything that moves is gold, so it never
+     looks like the red Live lesson button. One 4.8s cycle leads the eye from left to right: the clipboard nods,
+     a sheen crosses the card, the gold button swells and its arrow nudges while a ring spreads from the card.
+     A light also runs round the gold rim all the time. The card itself never moves, so it is easy to tap.
+       .ws-edge  the rim: the tile's own gold background, with two lights running round it
+       .ws-face  the green face, 4px in from the edge, with the sheen on it
+     The words sit above both and are never covered. */
   .tile-grid-top { grid-template-columns: 1fr; }
+  .tile-grid-top > li { position: relative; }
   .app-tile.is-featured {
+    --ws-gold: #FFCB3D; --ws-rim: #F0AE1B; --ws-cycle: 4.8s;
+    isolation: isolate;
     flex-direction: row;
     align-items: center;
-    gap: 20px;
+    gap: 24px;
     min-height: 0;
-    padding: 26px 28px;
+    padding: 28px 32px;
     border: 0;
-    border-radius: 20px;
-    background: var(--ui-accent);
+    border-radius: 22px;
+    background: var(--ws-rim);
     color: #FFFFFF;
-    box-shadow: 0 1px 2px rgba(13,74,65,.18), 0 14px 34px -14px rgba(13,74,65,.5);
+    box-shadow: 0 1px 2px rgba(13,74,65,.18), 0 18px 40px -14px rgba(13,74,65,.55);
   }
-  .app-tile.is-featured:hover { background: var(--ui-accent-hover); box-shadow: 0 2px 4px rgba(13,74,65,.2), 0 20px 42px -14px rgba(13,74,65,.58); }
+  .ws-edge, .ws-face { position: absolute; overflow: hidden; pointer-events: none; }
+  .ws-edge { inset: 0; z-index: -2; border-radius: inherit; }
+  .ws-face { inset: 4px; z-index: -1; border-radius: 18px; background: var(--ui-accent); transition: background var(--ui-fast) ease; }
+  .app-tile.is-featured:hover { box-shadow: 0 2px 4px rgba(13,74,65,.2), 0 22px 46px -14px rgba(13,74,65,.65); }
+  .app-tile.is-featured:hover .ws-face { background: var(--ui-accent-hover); }
   .app-tile.is-featured:focus-visible { outline-color: var(--ui-accent); }
-  .app-tile.is-featured .tile-icon { width: 60px; height: 60px; }
-  .app-tile.is-featured .tile-words { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; row-gap: 3px; margin: 0; }
+  .app-tile.is-featured .tile-icon { width: 72px; height: 72px; }
+  .app-tile.is-featured .tile-words { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; row-gap: 4px; margin: 0; }
   .app-tile.is-featured .tile-words > * { grid-column: 1; }
-  .app-tile.is-featured .tile-name { font-size: 1.5rem; font-weight: 650; color: #FFFFFF; }
-  .app-tile.is-featured .tile-blurb { font-size: .9375rem; color: #DDEFEB; }
+  .app-tile.is-featured .tile-name { font-size: 1.75rem; font-weight: 680; color: #FFFFFF; }
+  .app-tile.is-featured .tile-blurb { font-size: 1rem; color: #F0FAF7; }
   .app-tile.is-featured .tile-go { display: none; }   /* the Open Worksheets button says it instead */
   .app-tile.is-featured .tile-badge { display: none; }
+  .ws-start {
+    justify-self: start; margin-bottom: 3px; padding: 3px 11px;
+    border-radius: var(--ui-radius-pill);
+    background: #0B443C; color: #FFDC7A;
+    font-size: .8125rem; font-weight: 650; line-height: 1.5; white-space: nowrap;
+  }
   .tile-cta {
-    grid-column: 2 !important; grid-row: 1 / span 2;
-    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-    min-height: 48px; padding: 0 22px;
-    border-radius: 12px;
-    background: #FFFFFF; color: var(--ui-accent);
-    font-size: 1rem; font-weight: 620; letter-spacing: -.01em; white-space: nowrap;
+    grid-column: 2 !important; grid-row: 1 / span 3;
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 56px; padding: 0 26px;
+    border-radius: 14px;
+    background: var(--ws-gold); color: #14302A;
+    font-size: 1.0625rem; font-weight: 680; letter-spacing: -.01em; white-space: nowrap;
   }
   .cta-arrow { display: inline-block; transition: transform var(--ui-base) var(--ui-ease); }
   .app-tile.is-featured:hover .cta-arrow, .app-tile.is-featured:focus-visible .cta-arrow { transform: translateX(3px); }
+
+  /* The motion. Only for people who have not asked their device for less of it. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .tile-grid-top > li::before {
+      content: ''; position: absolute; inset: 0; border-radius: 22px; pointer-events: none;
+      animation: wsRing 4.8s ease-out infinite;
+    }
+    .app-tile.is-featured .tile-icon { animation: wsNod var(--ws-cycle) ease-in-out infinite; }
+    .ws-face::after {
+      content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 100%;
+      background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.16) 50%, transparent 58%);
+      transform: translateX(-70%);
+      animation: wsSheen var(--ws-cycle) ease-in-out infinite;
+    }
+    .tile-cta { animation: wsSwell var(--ws-cycle) ease-in-out infinite; }
+    .tile-cta::after {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      animation: wsPing var(--ws-cycle) ease-out infinite;
+    }
+    .cta-arrow { animation: wsNudge var(--ws-cycle) ease-in-out infinite; }
+    /* An older browser that cannot follow the rim simply keeps the plain gold rim. */
+    @supports (offset-path: rect(0 100% 100% 0 round 22px)) {
+      .ws-edge::before, .ws-edge::after {
+        content: ''; position: absolute; width: 190px; height: 190px;
+        background: radial-gradient(closest-side, #FFFFFF 25%, rgba(255,255,255,0));
+        offset-path: rect(0 100% 100% 0 round 22px); offset-rotate: 0deg;
+        animation: wsRun 6s linear infinite;
+      }
+      .ws-edge::after { animation-delay: -3s; }
+    }
+  }
+  @media screen and (prefers-reduced-motion: reduce) {
+    .tile-grid-top > li::before { content: ''; position: absolute; inset: 0; border-radius: 22px; pointer-events: none; box-shadow: 0 0 0 6px rgba(240,174,27,.32); }
+  }
+  @keyframes wsRun { to { offset-distance: 100%; } }
+  @keyframes wsNod { 0%, 16%, 100% { transform: none; } 4% { transform: rotate(-9deg) scale(1.08); } 8% { transform: rotate(8deg) scale(1.1); } 12% { transform: rotate(-4deg) scale(1.04); } }
+  @keyframes wsSheen { 0%, 6% { transform: translateX(-70%); } 34%, 100% { transform: translateX(70%); } }
+  @keyframes wsSwell { 0%, 30%, 46%, 100% { transform: none; } 37% { transform: scale(1.07); } }
+  @keyframes wsPing { 0%, 34% { box-shadow: 0 0 0 0 rgba(255,203,61,.75); } 62%, 100% { box-shadow: 0 0 0 16px rgba(255,203,61,0); } }
+  @keyframes wsNudge { 0%, 44%, 54%, 64%, 100% { transform: none; } 49%, 59% { transform: translateX(6px); } }
+  @keyframes wsRing { 0%, 34% { box-shadow: 0 0 0 0 rgba(240,174,27,.7); } 72%, 100% { box-shadow: 0 0 0 15px rgba(240,174,27,0); } }
+
+  /* The Poly Fruits theme (poly-hub.css) keeps its cream card; the rim, lights and ring are the same. */
+  .pf-sailing .app-tile.is-featured.is-featured.is-featured { border: 0; background: var(--ws-rim); }
+  .pf-sailing .app-tile.is-featured .ws-face { background: linear-gradient(110deg,#fff3cc,#fffdf6 60%,#d3f5ef); }
+  .pf-sailing .app-tile.is-featured .ws-face::after { background: linear-gradient(105deg, transparent 42%, rgba(255,190,60,.4) 50%, transparent 58%); }
+  .pf-sailing .app-tile.is-featured .tile-blurb { color: #2F4A66; }
+  .pf-sailing .ws-start { background: #132F51; }
 
   /* ───────── A locked tile (an app not open to students yet) ───────── */
   .app-tile.is-locked { cursor: not-allowed; background: transparent; }
@@ -446,16 +515,17 @@
     /* The lock keeps its words for a screen reader; tapping the tile says them to everyone. */
     .tile-lock { position: absolute; top: 6px; right: 6px; margin: 0; width: 22px; height: 22px; max-width: none; padding: 0; gap: 0; justify-content: center; font-size: 0; }
     .tile-lock .pl-icon { width: 12px; height: 12px; margin: 0; }
-    .app-tile.is-featured { align-items: flex-start; gap: 14px; padding: 20px 18px 18px; flex-wrap: wrap; }
-    .app-tile.is-featured .tile-icon { width: 50px; height: 50px; }
+    .app-tile.is-featured { align-items: center; gap: 14px 12px; padding: 22px 20px 20px; flex-wrap: wrap; }
+    .app-tile.is-featured .tile-icon { width: 52px; height: 52px; }
     .app-tile.is-featured .tile-words { display: contents; }
-    .app-tile.is-featured .tile-name { flex: 1; align-self: center; font-size: 1.3125rem; }
-    .app-tile.is-featured .tile-blurb { flex-basis: 100%; margin-top: -4px; font-size: .875rem; }
-    .tile-cta { flex: 1 0 100%; }
+    .app-tile.is-featured .tile-name { flex: 1; font-size: 1.375rem; }
+    .ws-start { order: 1; margin: 0; padding: 3px 10px; font-size: .75rem; }
+    .app-tile.is-featured .tile-blurb { order: 2; flex-basis: 100%; margin-top: -4px; font-size: .9375rem; }
+    .tile-cta { order: 3; flex: 1 0 100%; min-height: 54px; }
   }
-  @media (max-width: 350px) { .app-tile:not(.is-featured) .tile-name { font-size: .78rem; } }
+  @media (max-width: 350px) { .app-tile:not(.is-featured) .tile-name { font-size: .78rem; } .ws-start { display: none; } }
   @media print {
-    .tile-cta { display: none; }
+    .tile-cta, .ws-edge, .ws-face, .ws-start { display: none; }
     .app-tile.is-featured { box-shadow: none; background: #FFFFFF; }
     .app-tile.is-featured .tile-name, .app-tile.is-featured .tile-blurb { color: #111111; }
   }
@@ -764,11 +834,13 @@
              puts online/ at the domain root) — the address the class invitations send students to, so it
              stays absolute and on that domain, unlike the other tiles. -->
         <a class="app-tile is-featured" data-app="online" href="https://polymathlc.com.sg/online/" style="--tile-wash:#B2DFDB;--tile-ink:#00695C">
-          <!-- v1.22.0: one filled card with one white button on it (it was a raised 3D tile with a loop of cards). -->
+          <!-- v1.23.0: the gold rim and the green face are drawn by these two; the words and the button sit above them. -->
+          <span class="ws-edge" aria-hidden="true"></span><span class="ws-face" aria-hidden="true"></span>
           <img class="tile-icon" src="assets/apps/online.png" srcset="assets/apps/online.svg 1x" alt="" width="84" height="84">
           <span class="tile-badge" hidden>Last opened</span>
           <span class="tile-go" aria-hidden="true">→</span>
           <span class="tile-words">
+            <span class="ws-start" aria-hidden="true">Start here</span>
             <span class="tile-name">Worksheets</span>
             <span class="tile-blurb">Worksheets, answer keys and lesson videos</span>
             <span class="tile-cta" aria-hidden="true">Open Worksheets<span class="cta-arrow">→</span></span>
@@ -961,14 +1033,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.22.1</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.23.0</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.22.1';  // v1.22.0: the premium look: one filled Worksheets card, quiet white app cards, a phone home-screen grid (tokens in assets/branding/learning.css). v1.20.0: 👨‍👩‍👧 one parent login with several children: a Viewing switcher picks the child (subject locks, Ans Key and Worksheets tiles follow; family-child.js, student-account.js v1.14.0). v1.19.0: Poly Fruits rarity auras and a Western dragon Nidhogg (poly-art.js, poly-game.js/css ?v=5). v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.23.0';  // v1.23.0: the Worksheets card stands out: gold rim with a running light, Start here tag, pulsing gold button. v1.22.0: the premium look: one filled Worksheets card, quiet white app cards, a phone home-screen grid (tokens in assets/branding/learning.css). v1.20.0: 👨‍👩‍👧 one parent login with several children: a Viewing switcher picks the child (subject locks, Ans Key and Worksheets tiles follow; family-child.js, student-account.js v1.14.0). v1.19.0: Poly Fruits rarity auras and a Western dragon Nidhogg (poly-art.js, poly-game.js/css ?v=5). v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');

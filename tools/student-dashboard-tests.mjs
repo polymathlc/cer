@@ -392,9 +392,9 @@ test('the greeting reads Singapore time, and the version is on the page', () => 
   };
   vm.runInNewContext(script[1], sandbox);
   const api = sandbox.window.MyPolymath;
-  assert.equal(api.version, 'v1.22.1');
-  assert.equal(elements.versionBadge.textContent, 'v1.22.1', 'the badge shows the version');
-  assert.ok(page.includes('id="versionBadge" aria-hidden="true">v1.22.1<'), 'the badge is right before script runs too');
+  assert.equal(api.version, 'v1.23.0');
+  assert.equal(elements.versionBadge.textContent, 'v1.23.0', 'the badge shows the version');
+  assert.ok(page.includes('id="versionBadge" aria-hidden="true">v1.23.0<'), 'the badge is right before script runs too');
   assert.equal(api.singaporeHour(new Date(Date.UTC(2026, 9, 25, 0, 0))), 8, '00:00 UTC is 8 am in Singapore');
   assert.equal(api.greetingFor(8), 'Good morning');
   assert.equal(api.greetingFor(14), 'Good afternoon');
@@ -728,4 +728,17 @@ test('v1.7.0: three groups — Worksheets on top for parents, then learning port
   assert.ok(/class="app-tile is-featured"/.test(online.tag), 'the Worksheets tile is the big one');
   assert.ok(/\shref="https:\/\/polymathlc\.com\.sg\/online\/"/.test(online.tag), 'and a real link to polymathlc.com.sg/online/');
   assert.ok(page.indexOf('data-app="online"') < page.indexOf('data-app="science"'), 'above every other tile');
+});
+
+test('v1.23.0: the Worksheets card stands out, and holds still for anyone who asked for less motion', () => {
+  const online = page.match(/<a class="app-tile is-featured"[\s\S]*?<\/a>/)[0];
+  assert.match(online, /<span class="ws-edge" aria-hidden="true"><\/span><span class="ws-face" aria-hidden="true"><\/span>/);
+  assert.match(online, /<span class="ws-start" aria-hidden="true">Start here<\/span>/, 'the tag is decoration: the link still reads "Worksheets…" first');
+  const css = page.slice(0, page.indexOf('</head>'));
+  const from = css.indexOf('@media screen and (prefers-reduced-motion: no-preference) {');
+  const until = css.indexOf('@media screen and (prefers-reduced-motion: reduce) {', from);
+  assert.ok(from > 0 && until > from, 'the motion sits in its own block');
+  const uses = [...css.matchAll(/animation: ws\w+/g)].map(m => m.index);
+  assert.equal(uses.length, 7, 'rim, icon, sheen, button, its ring, arrow and the card ring');
+  assert.ok(uses.every(at => at > from && at < until), 'and none of it runs under reduced motion');
 });
