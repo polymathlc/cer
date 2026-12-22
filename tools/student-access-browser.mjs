@@ -758,7 +758,7 @@ for (const [size, viewport] of Object.entries({ 'small-phone': { width: 320, hei
         const boxes = [];
         for (const ms of [0, 400, 960, 1776, 2400]) {
           await holdAt(page, ms);
-          boxes.push(await page.$eval(CARD, el => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }));
+          boxes.push(await page.$eval(CARD, el => { const r = el.getBoundingClientRect(), up = el.closest('.app-section').getBoundingClientRect(); return [r.left - up.left, r.top - up.top, r.width, r.height].map(Math.round).join(); }));   // within its section: the header above may still be settling
           if (shots && (ms === 1776 || ms === 960)) {
             const box = await page.locator(CARD).boundingBox();
             const pad = Math.min(16, box.x);
@@ -790,14 +790,11 @@ for (const [size, viewport] of Object.entries({ 'small-phone': { width: 320, hei
         }
       }
       await page.evaluate(() => document.body.classList.remove('pf-sailing'));
-      if (shots && who === 'signed-in' && (size === 'laptop' || size === 'phone')) {
-        const box = await page.locator(CARD).boundingBox();
-        const pad = Math.min(16, box.x);
-        for (let i = 0; i < 48; i += 1) {   // one whole 4.8s cycle, ten pictures a second
-          await holdAt(page, i * 100);
-          await page.screenshot({ path: path.join(shots, `frames-${size}-${String(i).padStart(2, '0')}.png`), fullPage: true, clip: { x: box.x - pad, y: box.y - 20, width: box.width + pad * 2, height: box.height + 40 } });
-        }
-      }
+      // The lights really run: the top rim is drawn differently a moment later (offset-path follows the edge).
+      const rim = async ms => { await holdAt(page, ms); const box = await page.locator(CARD).boundingBox(); return page.screenshot({ fullPage: true, clip: { x: box.x + 24, y: box.y, width: box.width - 48, height: 4 } }); };
+      const looks = [];
+      for (const ms of [0, 700, 1400, 2100]) looks.push((await rim(ms)).toString('base64'));
+      assert.ok(new Set(looks).size >= 3, 'the light on the rim travels');
       // A device set to "reduce motion": nothing moves, and the gold rim, ring, tag and button are all still there.
       await page.emulateMedia({ reducedMotion: 'reduce' });
       assert.deepEqual(await wsNames(page), [], 'no motion when the device asks for less');
