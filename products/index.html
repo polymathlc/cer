@@ -685,7 +685,7 @@ label.lbl { display: block; font-size: 12px; font-weight: 700; color: var(--gray
    PayNow SGQR built in the browser, or by card through Stripe Checkout
    (shop-function/: createShopCheckout prices the cart on the server and
    the order is written as paid by shopCheckoutStatus or the Stripe webhook,
-   never by this page). The admin (ADMIN_EMAIL, Google sign-in
+   never by this page). The admins (ADMIN_EMAILS, Google sign-in
    via /products/#admin) adds products with SKU, quantity and pictures, and
    works through the orders.
 
@@ -723,7 +723,11 @@ const db = firebase.firestore();
 const storageService = firebase.storage();
 const auth = firebase.auth();
 
-const ADMIN_EMAIL = 'chungzhikai@gmail.com';
+// Who opens Manage products and Orders (Google sign-in). Keep equal to SHOP_ADMINS in
+// shop-function/functions/service.js, which checks the same list before emailing a
+// receipt (a test holds them equal).
+const ADMIN_EMAILS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg'];
+const isAdminUser = user => !!(user && user.emailVerified === true && ADMIN_EMAILS.includes(String(user.email || '').toLowerCase()));
 const PAYNOW_UEN = 'T16LL2365E';
 const MERCHANT_NAME = 'POLYMATH LEARNING';
 const PRODUCTS = db.collection('shop_products');
@@ -735,7 +739,8 @@ let deliveryFee = 0;
 // shop_settings/config.cardPayments: false hides "Pay by card"; missing means on.
 // createShopCheckout refuses card checkouts too while it is false.
 let cardEnabled = true;
-const PRODUCTS_PAGE_VERSION = 'v1.8.0';  // v1.8.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+const PRODUCTS_PAGE_VERSION = 'v1.9.0';  // v1.9.0: admin@polymathlc.com.sg is an admin too, and every new order emails the centre (shopOrderAlert)
+//   v1.8.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
 //   v1.7.0: the yellow Tutorial button (../student/tour.js)
 const WHATSAPP_NUMBER = '6596450588';
 // Card payments (shop-function/, codebase polymath-shop). Prices are always worked
@@ -996,8 +1001,11 @@ function downloadDataUrl(url, name) {
 /* ═══ Admin auth — the same Google sign-in the schedule page uses ═══ */
 async function adminSignIn() {
   try {
-    const res = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
-    if (!res.user || res.user.email !== ADMIN_EMAIL) {
+    // Always asks which Google account, because the centre has more than one admin.
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const res = await auth.signInWithPopup(provider);
+    if (!isAdminUser(res.user)) {
       const who = res.user ? res.user.email : 'unknown';
       await auth.signOut();
       alert('Access denied. ' + who + ' is not an admin account.');
@@ -1036,7 +1044,7 @@ function requireAdmin() {
   return true;
 }
 auth.onAuthStateChanged(user => {
-  isAdmin = !!(user && user.email === ADMIN_EMAIL);
+  isAdmin = isAdminUser(user);
   $('admin-tabs').classList.toggle('hidden', !isAdmin);
   const chip = $('admin-chip');
   if (isAdmin) {

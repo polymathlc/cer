@@ -18,6 +18,15 @@ Guidance for Claude when working in this repo.
 - `student/tour.js` v1.2.0: soft yellow Tutorial button; on a phone it folds to a "?" once its tip has been read, and hides under an open sheet.
 - `student/access-gate.js` and `student/email-sign-in.js` (v1.3.0) carry the same colours into every app that loads them.
 
+## 🔔 /products: every new order emails the centre, and admin@ sees Orders (products v1.9.0, 23 Dec 2026)
+
+- Zhi Kai: "add admin@polymathlc.com.sg as admin access to see orders. also whenever order is received send to chungzhikai@gmail.com and admin@polymathlc.com.sg a notification".
+- **Admins** = `ADMIN_EMAILS` in `products/index.html`, equal to `SHOP_ADMINS` in `shop-function/functions/service.js` (a test holds them equal). Google sign-in, verified email. Anyone else sees only the shop.
+- **Alert** = `shopOrderAlert` (`shop-function/functions/index.js`), started by Firestore when a document appears in `shop_orders`, so card and PayNow orders both send one, with the buyer's page closed or not. The email is `order-alert.js`: recipients fixed in `ALERT_EMAILS`, one per order code (fixed mail id), at most `LIMITS.alertDay` a day, everything from the order clipped and escaped (anyone can write a PayNow order). Never send this from the page.
+- An earlier version (Nov 2026) was merged only into `polymathlc/website` and the next sync erased it. Shop changes go in THIS repo.
+- Revision packs (also listed on /products) keep their own notice in `revision.js`.
+- Run `npm test --prefix shop-function/functions`, `node tools/shop-deploy-tests.mjs` and `node tools/products-admin-browser.mjs` (all in products-page.yml).
+
 ## The Worksheets card on /student stands out (My Polymath v1.23.0, 23 Dec 2026)
 
 - Zhi Kai: "the worksheet button at /student should be more obvious. it should have animations and highlights so users don't miss it". This card is the ONE exception to the quiet look above: do not calm it down in a later restyle, and do not give another tile the same motion.

@@ -2,6 +2,7 @@
 const { ShopError, CHECKOUT_COLLECTION, LIMIT_COLLECTION, ORDER_COLLECTION, PRODUCT_COLLECTION, SETTINGS_DOC,
   unlimited } = require('./service');
 const { MAIL_COLLECTION, mailId, receiptMail } = require('./receipt');
+const { alertMailId, orderAlertMail } = require('./order-alert');
 const { BOOKING_COLLECTION, SCHEDULE_DOC } = require('./booking');
 const { bookingMailId, adminBookingMail, parentBookingMail } = require('./booking-mail');
 const { DIAGNOSTIC_COLLECTION, diagnosticMailId, adminDiagnosticMail, parentDiagnosticMail } = require('./diagnostic');
@@ -236,6 +237,26 @@ function createRepository(db, Timestamp) {
         transaction.create(orderRef, order);
         transaction.update(checkoutRef, { status: 'paid', paidAt: at });
         return { order };
+      });
+    },
+
+    // The centre's "new order" email (order-alert.js), started by Firestore when an
+    // order appears. The mail id is fixed per order code, so a repeated event sends
+    // nothing more. The daily quota bounds what junk orders could cause, since anyone
+    // can place a PayNow order. Says what it did: 'sent', 'already', 'not-an-order'
+    // or 'daily-limit'.
+    async alertOrder(code, order, now, quota) {
+      const notice = orderAlertMail(code, order, { now });
+      if (!notice) return 'not-an-order';
+      const mailRef = mail.doc(alertMailId(code)), quotaRef = db.collection(LIMIT_COLLECTION).doc(quota.id);
+      return db.runTransaction(async transaction => {
+        const [mailSnapshot, quotaSnapshot] = await transaction.getAll(mailRef, quotaRef);
+        if (mailSnapshot.exists) return 'already';
+        const count = quotaSnapshot.exists ? Number(quotaSnapshot.data().count) || 0 : 0;
+        if (count >= quota.maximum) return 'daily-limit';
+        transaction.set(quotaRef, { count: count + 1, expiresAt: timestamp(quota.expiresAt) });
+        transaction.create(mailRef, notice);
+        return 'sent';
       });
     },
 

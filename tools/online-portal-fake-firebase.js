@@ -77,6 +77,8 @@
     }
     return {
       where: function (field, op, value) { return query(name, filters.concat([{ field: field && field.__documentId ? '__name__' : field, op: op, value: value }]), limitN); },
+      // Sorted by the page itself in these tests; the products page asks for newest first.
+      orderBy: function () { return query(name, filters, limitN); },
       limit: function (n) { return query(name, filters, n); },
       get: function () { return Promise.resolve(run()); },
       onSnapshot: function (next) {

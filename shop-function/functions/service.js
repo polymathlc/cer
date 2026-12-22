@@ -18,6 +18,10 @@
 //                        sign-in) to email a paid order's receipt: a PayNow order's
 //                        when it is marked paid, or any paid order's again.
 //
+//   shopOrderAlert       not a web address: Firestore starts it when a new order
+//                        appears in shop_orders, card or PayNow, and it emails the
+//                        centre about it once (order-alert.js).
+//
 // A card order's receipt is emailed by finalize() itself (see receipt.js), from
 // Polymath Learning Centre <admin@polymathlc.com.sg>.
 //
@@ -39,6 +43,8 @@ const ORDER_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const LIMITS = Object.freeze({
   bodyBytes: 16384, lines: 50, qtyPerLine: 99,
   perIpHour: 20, globalDay: 400,
+  // "New order" emails to the centre in one day, across every buyer.
+  alertDay: 200,
   // Stripe refuses SGD charges under $0.50, and the shop has no business above this.
   minimumCents: 50, maximumCents: 1000000
 });
@@ -54,8 +60,9 @@ const ORDER_COLLECTION = 'shop_orders';
 const PRODUCT_COLLECTION = 'shop_products';
 const SETTINGS_DOC = ['shop_settings', 'config'];
 const PAID_EVENTS = Object.freeze(['checkout.session.completed', 'checkout.session.async_payment_succeeded']);
-// Only this Google account may send receipts; it is the products page's ADMIN_EMAIL.
-const ADMIN_EMAIL = 'chungzhikai@gmail.com';
+// Only these Google accounts may send receipts; keep equal to ADMIN_EMAILS in
+// products/index.html (a test holds them equal).
+const SHOP_ADMINS = Object.freeze(['chungzhikai@gmail.com', 'admin@polymathlc.com.sg']);
 // Pressing "Email receipt" twice by accident sends one email.
 const RECEIPT_GAP_MS = 60000;
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -259,14 +266,15 @@ const SWEEP_EVERY_MS = HOUR;
 const SWEEP_PAGES = 2;
 
 // The Firebase ID token from "Authorization: Bearer …", checked by verifyIdToken
-// (firebase-admin in production). Anyone but the signed-in admin is refused.
+// (firebase-admin in production). Anyone but a signed-in shop admin is refused.
 async function adminFrom(req, verifyIdToken) {
   const match = /^Bearer ([A-Za-z0-9._-]{20,4096})$/.exec(req.get('authorization') || '');
   if (!match) throw new ShopError(401, 'sign-in-required');
   let claims;
   try { claims = await verifyIdToken(match[1]); } catch { throw new ShopError(401, 'sign-in-required'); }
-  if (!claims || claims.email !== ADMIN_EMAIL || claims.email_verified !== true) throw new ShopError(403, 'admin-only');
-  return claims.email;
+  const email = String(claims && claims.email || '').toLowerCase();
+  if (!SHOP_ADMINS.includes(email) || claims.email_verified !== true) throw new ShopError(403, 'admin-only');
+  return email;
 }
 
 // The CORS gate and error answers every browser-facing endpoint shares, the shop's
@@ -429,11 +437,21 @@ function createService({ repository, stripe, webhookSecret, verifyIdToken = asyn
     }
   }
 
-  return { createCheckout, checkoutStatus, webhook, sendReceipt, cleanup: () => repository.cleanup(now()), sweep };
+  // Tells the centre about one new shop_orders document. A storage failure is thrown
+  // on, so Firestore tries the event again; the fixed mail id keeps it to one email.
+  async function orderPlaced(code, order) {
+    const at = now(), day = Math.floor(at / DAY);
+    const outcome = await repository.alertOrder(code, order, at,
+      { id: 'order-alert-' + day, maximum: LIMITS.alertDay, expiresAt: (day + 2) * DAY });
+    if (outcome === 'daily-limit' || outcome === 'not-an-order') report('shop-order-alert-' + outcome);
+    return outcome;
+  }
+
+  return { createCheckout, checkoutStatus, webhook, sendReceipt, orderPlaced, cleanup: () => repository.cleanup(now()), sweep };
 }
 
 module.exports = {
-  ORIGINS, RETURN_PATH, ADMIN_EMAIL, RECEIPT_GAP_MS, SWEEP_EVERY_MS, SWEEP_PAGES, CURRENCY, SOURCE, LIMITS, SESSION_MS, CHECKOUT_RETENTION_MS, ORDER_CODE_CHARS, PAID_EVENTS,
+  ORIGINS, RETURN_PATH, SHOP_ADMINS, RECEIPT_GAP_MS, SWEEP_EVERY_MS, SWEEP_PAGES, CURRENCY, SOURCE, LIMITS, SESSION_MS, CHECKOUT_RETENTION_MS, ORDER_CODE_CHARS, PAID_EVENTS,
   CHECKOUT_COLLECTION, LIMIT_COLLECTION, ORDER_COLLECTION, PRODUCT_COLLECTION, SETTINGS_DOC,
   ShopError, createHttp, hash, validateCheckout, priceCheckout, buildCheckout, sessionParams, publicOrder, paymentFromSession,
   newOrderCode, validCode, referenceFor, toCents, unlimited, createService

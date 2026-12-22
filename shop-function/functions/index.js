@@ -4,7 +4,7 @@ const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
 const { onRequest } = require('firebase-functions/v2/https');
-const { onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
 const { createService, createHttp, hash } = require('./service');
@@ -120,6 +120,13 @@ exports.createShopCheckout = onRequest(web, service.createCheckout);
 exports.shopCheckoutStatus = onRequest(web, service.checkoutStatus);
 exports.stripeShopWebhook = onRequest(web, service.webhook);
 exports.sendShopReceipt = onRequest(web, service.sendReceipt);
+// 🔔 Emails the centre about every new order on /products, card or PayNow (order-alert.js).
+// Started by the order itself appearing, so it works even if the buyer closes the page.
+// retry: a failed run is tried again; the fixed mail id means one email per order.
+exports.shopOrderAlert = onDocumentCreated({ document: 'shop_orders/{code}', region: 'us-central1', timeoutSeconds: 60,
+  memory: '256MiB', maxInstances: 3, retry: true }, async event => {
+  if (event.data) await service.orderPlaced(event.params.code, event.data.data());
+});
 exports.createScheduleCheckout = onRequest(web, bookings.createCheckout);
 exports.scheduleCheckoutStatus = onRequest(web, bookings.checkoutStatus);
 exports.bookDiagnostic = onRequest(web, diagnostics.bookDiagnostic);

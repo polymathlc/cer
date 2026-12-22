@@ -293,7 +293,7 @@ try {
   {
     const context = await browser.newContext(DESK);
     await wire(context, shop);
-    await context.addInitScript(() => { window.__initialUser = { uid: 'admin-1', email: 'chungzhikai@gmail.com', displayName: 'Zhi Kai' }; });
+    await context.addInitScript(() => { window.__initialUser = { uid: 'admin-1', email: 'chungzhikai@gmail.com', emailVerified: true, displayName: 'Zhi Kai' }; });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
