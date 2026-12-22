@@ -751,7 +751,7 @@ for (const [size, viewport] of Object.entries({ 'small-phone': { width: 320, hei
       await page.goto(SITE + '/student/');
       await page.waitForSelector(user ? '#accountCard .account-who' : '#accountCard [data-account="google"]');
       await page.waitForFunction(() => document.getElementById('pfTheme') && document.querySelector('link[href^="poly-hub.css"]')?.sheet);
-      if (user) assert.equal(await page.isVisible('#liveButton'), true, 'the Live lesson button still shows');
+      if (user) await page.waitForSelector('#liveButton:not([hidden])', { state: 'visible', timeout: 8000 });   // the Live lesson button still shows (once the approval has been read)
       assert.deepEqual(await wsNames(page), ['wsNod', 'wsNudge', 'wsPing', 'wsRing', 'wsRun', 'wsSheen', 'wsSwell'], 'all the motion runs');
       for (const theme of ['default', 'poly']) {
         await page.evaluate(on => document.body.classList.toggle('pf-sailing', on), theme === 'poly');
