@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Offline checks (this tool and the tools it lives beside)
         run: node --test tools/products-rules-tests.mjs tools/office-rules-tests.mjs tools/private-data-rules-tests.mjs tools/student-access-tests.mjs
       - name: A buyer orders, the admins see it, a stranger does not (Firestore emulator)
