@@ -744,7 +744,7 @@ const wsNames = page => page.evaluate(() => [...new Set(document.getAnimations()
 const luminance = rgb => { const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
 const CARD = '.app-tile[data-app="online"]';
-for (const [size, viewport] of Object.entries({ 'small-phone': { width: 320, height: 640 }, phone: { width: 390, height: 844 }, ipad: { width: 820, height: 1180 }, 'ipad-wide': { width: 1180, height: 820 }, laptop: { width: 1366, height: 768 } })) {
+for (const [size, viewport] of Object.entries({ 'small-phone': { width: 320, height: 640 }, phone: { width: 390, height: 844 }, 'split-screen': { width: 690, height: 900 }, ipad: { width: 820, height: 1180 }, 'ipad-wide': { width: 1180, height: 820 }, laptop: { width: 1366, height: 768 } })) {
   for (const [who, user] of [['signed-in', USERS.science], ['signed-out', null]]) {
     await step(`the Worksheets card moves, stays put and stays readable: ${size}, ${who}`, async () => {
       const page = await newPage(user, viewport);
