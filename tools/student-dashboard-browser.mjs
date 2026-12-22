@@ -135,7 +135,7 @@ const same = (actual, expected, message) => { assert.equal(actual, expected, mes
   const { context, page, errors } = await open();
   await page.goto(SITE + '/student/');
   await page.waitForSelector('.tile-grid .app-tile');
-  same(await page.textContent('#versionBadge'), 'v1.22.0', 'the dashboard is the new version');
+  same(await page.textContent('#versionBadge'), 'v1.22.1', 'the dashboard is the new version');
   await shot(page, 'dashboard-computer');
   await (await import('./tour-check.mjs')).tourCheck(page, { id: 'student', label: 'student', minTargets: 3, shots: process.env.TOUR_SHOTS || '' });
 

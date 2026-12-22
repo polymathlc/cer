@@ -4841,7 +4841,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.503.0';
+const APP_VERSION = 'v1.503.1';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -6303,7 +6303,7 @@ async function selectPortal(user, epoch) {
   const theme = document.createElement('link');
   theme.rel = 'stylesheet';
   theme.media = 'not all';
-  theme.href = 'portal-ui.css?v=1.503.0';
+  theme.href = 'portal-ui.css?v=1.503.1';
   try {
     const loaded = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('Theme timed out')), 8000);
@@ -6311,7 +6311,7 @@ async function selectPortal(user, epoch) {
       theme.onerror = () => { clearTimeout(timer); reject(Error('Theme unavailable')); };
       document.head.appendChild(theme);
     });
-    const [ui] = await Promise.all([import('./portal-ui.js?v=1.503.0'), loaded]);
+    const [ui] = await Promise.all([import('./portal-ui.js?v=1.503.1'), loaded]);
     if (!active() || (mode === 'owner' && acting())) { theme.remove(); return active(); }
     const canPublish = () => active() && !acting() && !_practiceAs &&
       currentUser?.role === 'admin' && currentUser.uid === user.uid && user.email === SUPER_ADMIN_EMAIL;
