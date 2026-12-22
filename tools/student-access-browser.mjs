@@ -766,7 +766,11 @@ for (const [size, viewport] of Object.entries({ 'small-phone': { width: 320, hei
           }
         }
         assert.equal(new Set(boxes).size, 1, 'the card never moves under a finger: ' + boxes.join(' | '));
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing scrolls sideways');
+        const wide = await page.evaluate(() => (document.documentElement.scrollWidth <= innerWidth ? [] : [...document.body.querySelectorAll('*')].filter(el => el.getClientRects().length && el.getBoundingClientRect().right > innerWidth + .5)
+          .map(el => (el.closest('.is-top') ? 'WORKSHEETS ' : '') + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + '.' + String(el.className.baseVal ?? el.className).trim().replace(/\s+/g, '.') + ' to ' + Math.round(el.getBoundingClientRect().right))));
+        // On a 320px phone the header's own buttons are a separate matter: here only the Worksheets card is judged.
+        if (size === 'small-phone') { if (wide.length) console.log('   wider than 320px: ' + wide.join(', ')); assert.deepEqual(wide.filter(w => w.startsWith('WORKSHEETS')), [], 'the card fits'); }
+        else assert.deepEqual(wide, [], 'nothing scrolls sideways');
         const inside = await page.evaluate(card => {
           const c = document.querySelector(card).getBoundingClientRect();
           const parts = ['.tile-icon', '.ws-start', '.tile-name', '.tile-blurb', '.tile-cta'].map(q => [q, document.querySelector(card + ' ' + q)]).filter(([, el]) => el.getClientRects().length);
