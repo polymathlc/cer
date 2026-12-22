@@ -25,6 +25,7 @@ Guidance for Claude when working in this repo.
 - **Alert** = `shopOrderAlert` (`shop-function/functions/index.js`), started by Firestore when a document appears in `shop_orders`, so card and PayNow orders both send one, with the buyer's page closed or not. The email is `order-alert.js`: recipients fixed in `ALERT_EMAILS`, one per order code (fixed mail id), at most `LIMITS.alertDay` a day, everything from the order clipped and escaped (anyone can write a PayNow order). Never send this from the page.
 - An earlier version (Nov 2026) was merged only into `polymathlc/website` and the next sync erased it. Shop changes go in THIS repo.
 - Revision packs (also listed on /products) keep their own notice in `revision.js`.
+- **Order privacy rules** = `tools/products-rules.mjs` (+ `products-rules.yml`): `shop_orders` create by anyone, read and change by `SHOP_ADMINS` only; `shop_checkouts` / `shop_checkout_limits` server-only; `mail/polymath-shop-*` readable by the admins only. Live only after a *Products order privacy rules* run with **apply** ticked, on Zhi Kai's own yes; **undo** takes it out. `tools/products-rules-emulator.mjs` runs a PayNow order, a card order and both admins against it in the Firestore emulator.
 - Run `npm test --prefix shop-function/functions`, `node tools/shop-deploy-tests.mjs` and `node tools/products-admin-browser.mjs` (all in products-page.yml).
 
 ## The Worksheets card on /student stands out (My Polymath v1.23.0, 23 Dec 2026)
