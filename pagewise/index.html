@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pagewise · My Polymath</title>
 <link rel="icon" href="../student/assets/apps/pagewise.svg">
-<link rel="stylesheet" href="../assets/branding/learning.css?v=1.0.1">
-<link rel="stylesheet" href="pagewise.css">
+<link rel="stylesheet" href="../assets/branding/learning.css?v=1.1.0">
+<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.1.0">
+<link rel="stylesheet" href="pagewise.css?v=1.1.0">
 </head>
 <body>
 <header class="polymath-header">
   <div class="row wrap">
-    <a class="row" href="../student/"><img class="polymath-logo" src="../assets/branding/polymath-learning-centre.png" alt="Polymath Learning Centre">‹ All apps</a>
+    <a class="row" href="../student/"><img class="polymath-logo" src="../assets/branding/polymath-logo-email.png" alt="Polymath Learning Centre">My Polymath</a>
     <h1 class="row"><img width="40" height="40" src="../student/assets/apps/pagewise.svg" alt="">Pagewise</h1>
   </div>
 </header>
@@ -19,10 +20,10 @@
   <noscript>Pagewise needs JavaScript to work.</noscript>
   <section class="paper" aria-label="Worksheet scanner">
     <div class="row toolbar">
-      <button id="camera" class="primary">Camera</button>
-      <button id="import">Import image</button>
+      <button id="camera" class="primary"><span class="pl-icon pl-camera" aria-hidden="true"></span> Camera</button>
+      <button id="import"><span class="pl-icon pl-image" aria-hidden="true"></span> Import image</button>
       <input hidden id="file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/avif">
-      <button id="paste">Paste image</button>
+      <button id="paste"><span class="pl-icon pl-copy" aria-hidden="true"></span> Paste image</button>
       <button id="clear" hidden>Clear</button>
     </div>
     <div id="stage">
@@ -50,9 +51,9 @@
     </div>
     <div id="pageTools" class="row toolbar" hidden>
       <button id="crop">Adjust crop</button>
-      <button id="left" aria-label="Rotate left">↶ Left</button>
-      <button id="right" aria-label="Rotate right">↷ Right</button>
-      <button id="save">Save A4 PDF</button>
+      <button id="left" aria-label="Rotate left"><span class="pl-icon pl-undo" aria-hidden="true"></span> Left</button>
+      <button id="right" aria-label="Rotate right"><span class="pl-icon pl-redo" aria-hidden="true"></span> Right</button>
+      <button id="save"><span class="pl-icon pl-download" aria-hidden="true"></span> Save A4 PDF</button>
     </div>
     <p id="status" role="status">Camera, import and crop work on this device.</p>
   </section>

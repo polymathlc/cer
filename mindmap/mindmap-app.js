@@ -242,7 +242,7 @@ async function announcePublished() {
     const fresh = list.filter(x => !seen.has(x.id));
     local(key, list.map(x => x.id).join(','));
     if (!fresh.length) return;
-    toast(fresh.length === 1 ? '📌 New in Mr Chung\'s Maps: “' + fresh[0].title.slice(0, 50) + '”' : '📌 ' + fresh.length + ' new maps in Mr Chung\'s Maps', '',
+    toast(fresh.length === 1 ? 'New in Mr Chung\'s Maps: “' + fresh[0].title.slice(0, 50) + '”' : fresh.length + ' new maps in Mr Chung\'s Maps', '',
       { action: 'Show me', onAction: openMapsModal, ms: 9000 });
   } catch (e) { console.warn('[mindmap] published maps', e); }
 }
@@ -392,10 +392,10 @@ function fillNodeEl(el, n) {
     case 'image': {
       const w = n.image.width || 260;
       let pic;
-      if (job && job.status === 'working') pic = `<div class="pic-loading" style="width:${w}px;height:${Math.round(w * 0.75)}px"><span>🎨</span>${escapeHtml(job.message || 'Drawing your picture…')}</div>`;
+      if (job && job.status === 'working') pic = `<div class="pic-loading" style="width:${w}px;height:${Math.round(w * 0.75)}px"><span><span class="pl-icon pl-pencil" aria-hidden="true"></span> </span>${escapeHtml(job.message || 'Drawing your picture…')}</div>`;
       else if (job && job.status === 'error') pic = `<div class="pic-error" style="width:${w}px;min-height:${Math.round(w * 0.6)}px"><span>${escapeHtml(job.message || 'The picture could not be drawn.')}</span><button class="btn btn-small" type="button" data-act="retry-job">Try again</button></div>`;
       else if (n.image.url) pic = `<img class="pic" src="${escapeHtml(n.image.url)}" alt="${escapeHtml(n.image.alt || n.text || 'Picture')}" style="width:${w}px" draggable="false">`;
-      else pic = `<div class="pic-error" style="width:${w}px;min-height:${Math.round(w * 0.6)}px;background:var(--bg-tertiary);color:var(--text-secondary)"><span>No picture yet</span>${S.readOnly ? '' : '<button class="btn btn-small" type="button" data-act="draw-image">🎨 Draw it</button>'}</div>`;
+      else pic = `<div class="pic-error" style="width:${w}px;min-height:${Math.round(w * 0.6)}px;background:var(--bg-tertiary);color:var(--text-secondary)"><span>No picture yet</span>${S.readOnly ? '' : '<button class="btn btn-small" type="button" data-act="draw-image"><span class="pl-icon pl-pencil" aria-hidden="true"></span> Draw it</button>'}</div>`;
       el.innerHTML = `${pic}${n.text ? `<div class="pic-caption mm-text">${escapeHtml(n.text)}</div>` : ''}${addBtn}${fold}`;
       break;
     }
@@ -413,7 +413,7 @@ function fillNodeEl(el, n) {
           <div class="code-console" hidden></div>
           ${S.readOnly ? '' : '<div class="resize-grip" data-act="resize" aria-hidden="true"></div>'}${fold}`;
       }
-      $('.code-title', el).textContent = '💻 ' + (n.code.title || 'Learning app');
+      $('.code-title', el).textContent = '' + (n.code.title || 'Learning app');
       const wrap = $('.code-frame-wrap', el);
       wrap.style.width = n.code.width + 'px';
       wrap.style.height = n.code.height + 'px';
@@ -434,7 +434,7 @@ function fillNodeEl(el, n) {
       // v1.1.0: the ▾ / ▸ button folds the card down to its headline and opens it again (anyone may, even on a shared map).
       const foldBtn = `<button class="q-fold" type="button" data-act="q-fold" aria-expanded="${q.folded ? 'false' : 'true'}" title="${q.folded ? 'Open the question' : 'Fold the question away'}" aria-label="${q.folded ? 'Open the question' : 'Fold the question away'}">${q.folded ? '▸' : '▾'}</button>`;
       const freeTag = isFree(S.map, n) ? '<span class="q-badge q-free" title="Not attached to any topic">On its own</span>' : '';
-      const head = `<div class="q-head" data-drag-handle>${foldBtn}❓ <span class="q-topic">${escapeHtml(q.topic || 'Question')}</span>${q.level ? `<span class="q-badge">${escapeHtml(q.level)}</span>` : ''}${q.marks ? `<span class="q-badge">${escapeHtml(q.marks)}m</span>` : ''}${freeTag}</div>`;
+      const head = `<div class="q-head" data-drag-handle>${foldBtn}<span class="pl-icon pl-help" aria-hidden="true"></span> <span class="q-topic">${escapeHtml(q.topic || 'Question')}</span>${q.level ? `<span class="q-badge">${escapeHtml(q.level)}</span>` : ''}${q.marks ? `<span class="q-badge">${escapeHtml(q.marks)}m</span>` : ''}${freeTag}</div>`;
       if (q.folded) {
         el.innerHTML = `${head}<button class="q-mini" type="button" data-act="q-fold" style="width:${Math.min(q.width, 300)}px" title="Open the question">${escapeHtml(questionHeadlineOf(q))}</button>${addBtn}${fold}`;
       } else {
@@ -1526,20 +1526,20 @@ function linksListHtml(n) {
 function readOnlyNote() { return S.readOnly ? '<p class="hint">This is a shared map. Make your own copy (top of the map) to change it.</p>' : ''; }
 
 function inspectMap() {
-  return `<h2>🗺 This mind map</h2>${readOnlyNote()}
+  return `<h2><span class="pl-icon pl-branch" aria-hidden="true"></span> This mind map</h2>${readOnlyNote()}
     <div class="stat-grid" id="mapStats">${statsHtml()}</div>
     ${S.readOnly ? '' : `
     <h3>Build with AI</h3>
     <div class="card">
       <label class="field">What is the map about?<input class="input" id="iAiTopic" placeholder="e.g. Plant transport system" maxlength="200"></label>
       <label class="field">For<select class="select" id="iAiLevel"><option value="">Any level</option>${['P3', 'P4', 'P5', 'P6'].map(l => `<option>${l}</option>`).join('')}</select></label>
-      <button class="btn btn-primary" type="button" data-i="ai-map">🪄 Build the branches</button>
+      <button class="btn btn-primary" type="button" data-i="ai-map"><span class="pl-icon pl-spark" aria-hidden="true"></span> Build the branches</button>
       <p class="hint">Adds main branches and ideas around the centre. You can undo it.</p>
     </div>
-    <h3>❓ Questions</h3>
+    <h3><span class="pl-icon pl-help" aria-hidden="true"></span> Questions</h3>
     <div class="card">
       <div class="row">
-        <button class="btn btn-small" type="button" data-i="add-free-question">❓ Add questions on their own</button>
+        <button class="btn btn-small" type="button" data-i="add-free-question"><span class="pl-icon pl-help" aria-hidden="true"></span> Add questions on their own</button>
       </div>
       ${S.map.nodes.some(n => n.type === 'question') ? `<div class="row">
         <button class="btn btn-small" type="button" data-i="fold-all-q">▾ Fold all questions</button>
@@ -1554,48 +1554,48 @@ function inspectMap() {
     </div>`}
     <h3>Tips</h3>
     <div class="card hint">
-      <div>🎙 Turn on the voice panel with 🎙 in the toolbar, then tap the mic and say things like “add three sub-topics to Roots”, “draw a labelled diagram of a flower”, “build an app where I drag a magnet”, or “add two P4 questions about light”.</div>
+      <div><span class="pl-icon pl-mic" aria-hidden="true"></span> Turn on the voice panel with the microphone button in the toolbar, then tap the mic and say things like “add three sub-topics to Roots”, “draw a labelled diagram of a flower”, “build an app where I drag a magnet”, or “add two P4 questions about light”.</div>
       <div>⌨️ Tab adds a sub-topic, Enter adds one beside it, double-click to rename, drag one topic onto another to move it. Press ? for all shortcuts.</div>
     </div>`;
 }
 function inspectTopic(n) {
   const isRoot = n.id === S.map.rootId;
   const kids = childrenOf(S.map, n.id).length;
-  return `<h2>${isRoot ? '🎯 Centre' : '🔹 Topic'}</h2>${readOnlyNote()}
+  return `<h2>${isRoot ? 'Centre' : 'Topic'}</h2>${readOnlyNote()}
     <label class="field">Text<textarea class="textarea" id="iText" rows="2" ${S.readOnly ? 'readonly' : ''}>${escapeHtml(n.text)}</textarea></label>
     ${S.readOnly ? '' : `<h3>Colour</h3>${swatchesHtml(n.color)}<h3>Shape</h3>${shapesHtml(n.shape)}
     <div class="row">
-      <button class="btn btn-small" type="button" data-i="child">➕ Sub-topic</button>
+      <button class="btn btn-small" type="button" data-i="child"><span class="pl-icon pl-plus" aria-hidden="true"></span> Sub-topic</button>
       ${isRoot ? '' : '<button class="btn btn-small" type="button" data-i="sibling">↕️ Beside</button>'}
       ${kids && !isRoot ? `<button class="btn btn-small" type="button" data-i="fold">${n.collapsed ? 'Show' : 'Hide'} ${kids} sub-topic${kids === 1 ? '' : 's'}</button>` : ''}
-      ${isRoot ? '' : '<button class="btn btn-small btn-danger" type="button" data-i="delete">🗑 Delete</button>'}
+      ${isRoot ? '' : '<button class="btn btn-small btn-danger" type="button" data-i="delete"><span class="pl-icon pl-trash" aria-hidden="true"></span> Delete</button>'}
     </div>
-    <h3>✨ AI ideas</h3>
+    <h3><span class="pl-icon pl-spark" aria-hidden="true"></span> AI ideas</h3>
     <div class="card">
       <div class="range-row"><span class="hint">How many</span><input type="range" min="2" max="8" value="5" id="iIdeaCount"><output id="iIdeaCountOut">5</output></div>
       <label class="row hint"><input type="checkbox" id="iIdeaNotes"> Add a short explanation note to each</label>
-      <button class="btn btn-primary" type="button" data-i="expand">✨ Suggest sub-topics</button>
+      <button class="btn btn-primary" type="button" data-i="expand"><span class="pl-icon pl-spark" aria-hidden="true"></span> Suggest sub-topics</button>
     </div>
     <h3>Add to this topic</h3>
     <div class="row">
-      <button class="btn btn-small" type="button" data-i="add-image">🖼 Picture</button>
-      <button class="btn btn-small" type="button" data-i="add-code">💻 App</button>
-      <button class="btn btn-small" type="button" data-i="add-question">❓ Questions</button>
-      <button class="btn btn-small" type="button" data-i="add-note">📝 Note</button>
+      <button class="btn btn-small" type="button" data-i="add-image"><span class="pl-icon pl-image" aria-hidden="true"></span> Picture</button>
+      <button class="btn btn-small" type="button" data-i="add-code"><span class="pl-icon pl-window" aria-hidden="true"></span> App</button>
+      <button class="btn btn-small" type="button" data-i="add-question"><span class="pl-icon pl-help" aria-hidden="true"></span> Questions</button>
+      <button class="btn btn-small" type="button" data-i="add-note"><span class="pl-icon pl-note" aria-hidden="true"></span> Note</button>
     </div>`}
     ${linksListHtml(n)}`;
 }
 function inspectNote(n) {
-  return `<h2>📝 Note</h2>${readOnlyNote()}
+  return `<h2><span class="pl-icon pl-note" aria-hidden="true"></span> Note</h2>${readOnlyNote()}
     <label class="field">Title<input class="input" id="iText" value="${escapeHtml(n.text)}" ${S.readOnly ? 'readonly' : ''}></label>
     <label class="field">Note<textarea class="textarea" id="iNote" rows="7" ${S.readOnly ? 'readonly' : ''}>${escapeHtml(n.note || '')}</textarea></label>
     ${S.readOnly ? '' : `<h3>Colour</h3>${swatchesHtml(n.color)}
-    <div class="row"><button class="btn btn-small" type="button" data-i="note-ai">✨ Explain it for me</button><button class="btn btn-small btn-danger" type="button" data-i="delete">🗑 Delete</button></div>`}
+    <div class="row"><button class="btn btn-small" type="button" data-i="note-ai"><span class="pl-icon pl-spark" aria-hidden="true"></span> Explain it for me</button><button class="btn btn-small btn-danger" type="button" data-i="delete"><span class="pl-icon pl-trash" aria-hidden="true"></span> Delete</button></div>`}
     ${linksListHtml(n)}`;
 }
 function inspectImage(n) {
   const job = S.jobs.get(n.id);
-  return `<h2>🖼 Picture</h2>${readOnlyNote()}
+  return `<h2><span class="pl-icon pl-image" aria-hidden="true"></span> Picture</h2>${readOnlyNote()}
     ${n.image.url ? `<div class="pic-preview"><img src="${escapeHtml(n.image.url)}" alt=""></div>` : ''}
     <label class="field">Caption<input class="input" id="iText" value="${escapeHtml(n.text)}" placeholder="Optional" ${S.readOnly ? 'readonly' : ''}></label>
     ${S.readOnly ? '' : `
@@ -1604,12 +1604,12 @@ function inspectImage(n) {
     <div class="card">
       <textarea class="textarea" id="iImgPrompt" rows="3" placeholder="Describe the picture">${escapeHtml(n.image.prompt || '')}</textarea>
       <div class="seg" id="iImgStyle">${['illustration', 'diagram', 'sketch', 'photo', 'icon'].map(s => `<button type="button" data-style="${s}" class="${(n.image.style || 'illustration') === s ? 'is-on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('')}</div>
-      <button class="btn btn-primary" type="button" data-i="redraw" ${job && job.status === 'working' ? 'disabled' : ''}>🎨 ${n.image.url ? 'Draw again' : 'Draw it'}</button>
+      <button class="btn btn-primary" type="button" data-i="redraw" ${job && job.status === 'working' ? 'disabled' : ''}><span class="pl-icon pl-pencil" aria-hidden="true"></span> ${n.image.url ? 'Draw again' : 'Draw it'}</button>
     </div>
     <div class="row">
-      <button class="btn btn-small" type="button" data-i="upload">⬆️ Use my own picture</button>
+      <button class="btn btn-small" type="button" data-i="upload"><span class="pl-icon pl-upload" aria-hidden="true"></span> Use my own picture</button>
       ${n.image.url ? `<a class="btn btn-small" href="${escapeHtml(n.image.url)}" target="_blank" rel="noopener">↗ Full size</a>` : ''}
-      <button class="btn btn-small btn-danger" type="button" data-i="delete">🗑 Delete</button>
+      <button class="btn btn-small btn-danger" type="button" data-i="delete"><span class="pl-icon pl-trash" aria-hidden="true"></span> Delete</button>
     </div>`}
     ${linksListHtml(n)}`;
 }
@@ -1618,13 +1618,13 @@ function inspectCode(n) {
   const job = S.jobs.get(n.id);
   const has = !!(n.code.html || n.code.css || n.code.js);
   const lines = (S.consoles.get(n.id) || []).slice(-6);
-  return `<h2>💻 Code window</h2>${readOnlyNote()}
+  return `<h2><span class="pl-icon pl-window" aria-hidden="true"></span> Code window</h2>${readOnlyNote()}
     <label class="field">Title<input class="input" id="iCodeTitle" value="${escapeHtml(n.code.title)}" ${S.readOnly ? 'readonly' : ''}></label>
-    <div class="seg" id="iCodeTabs">${[['ai', '✨ AI'], ['html', 'HTML'], ['css', 'CSS'], ['js', 'JS']].map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'is-on' : ''}">${l}</button>`).join('')}</div>
+    <div class="seg" id="iCodeTabs">${[['ai', 'AI'], ['html', 'HTML'], ['css', 'CSS'], ['js', 'JS']].map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'is-on' : ''}">${l}</button>`).join('')}</div>
     ${tab === 'ai' ? `
       <div class="card">
         <label class="field">${has ? 'What should change?' : 'Describe the app'}<textarea class="textarea" id="iCodeAsk" rows="5" placeholder="${has ? 'e.g. add a reset button and make the numbers bigger' : 'e.g. a slider for the number of batteries that shows how bright the bulb gets'}" ${S.readOnly ? 'readonly' : ''}>${has ? '' : escapeHtml(n.code.prompt || '')}</textarea></label>
-        ${S.readOnly ? '' : `<button class="btn btn-primary" type="button" data-i="code-ai" ${job && job.status === 'working' ? 'disabled' : ''}>${has ? '✨ Change the app' : '✨ Build the app'}</button>`}
+        ${S.readOnly ? '' : `<button class="btn btn-primary" type="button" data-i="code-ai" ${job && job.status === 'working' ? 'disabled' : ''}>${has ? 'Change the app' : 'Build the app'}</button>`}
         <p class="hint">${job && job.status === 'working' ? escapeHtml(job.message || 'Working…') : 'The AI writes a complete HTML page. Building takes about a minute. You can also speak the change with the mic.'}</p>
       </div>`
     : `<textarea class="textarea code-area" id="iCode" spellcheck="false" placeholder="${{ html: 'Paste HTML here (a whole page works too)', css: 'Paste CSS here', js: 'Paste JavaScript here' }[tab]}" ${S.readOnly ? 'readonly' : ''}>${escapeHtml(n.code[tab] || '')}</textarea>
@@ -1634,19 +1634,19 @@ function inspectCode(n) {
       </div>`}
     <div class="row">
       <button class="btn btn-small" type="button" data-i="studio">⤢ Big editor</button>
-      ${has ? '<button class="btn btn-small" type="button" data-i="download-code">⬇ .html</button><button class="btn btn-small" type="button" data-i="copy-code">📋 Copy</button>' : ''}
-      ${S.readOnly ? '' : '<button class="btn btn-small btn-danger" type="button" data-i="delete">🗑 Delete</button>'}
+      ${has ? '<button class="btn btn-small" type="button" data-i="download-code"><span class="pl-icon pl-download" aria-hidden="true"></span> .html</button><button class="btn btn-small" type="button" data-i="copy-code"><span class="pl-icon pl-copy" aria-hidden="true"></span> Copy</button>' : ''}
+      ${S.readOnly ? '' : '<button class="btn btn-small btn-danger" type="button" data-i="delete"><span class="pl-icon pl-trash" aria-hidden="true"></span> Delete</button>'}
     </div>
     ${S.readOnly ? '' : `<h3>Window size</h3>
     <div class="range-row"><span class="hint">Width</span><input type="range" min="240" max="1200" step="10" value="${n.code.width}" id="iCodeW"><output id="iCodeWOut">${n.code.width}</output></div>
     <div class="range-row"><span class="hint">Height</span><input type="range" min="160" max="1000" step="10" value="${n.code.height}" id="iCodeH"><output id="iCodeHOut">${n.code.height}</output></div>`}
     ${lines.length ? `<h3>Console</h3><div class="card code-console" style="max-height:140px">${lines.map(l => `<div class="${l.kind}">${escapeHtml(l.text)}</div>`).join('')}</div>` : ''}
-    <p class="hint">🔒 The app runs in a sealed sandbox: it cannot see your account, this page or your saved maps.</p>
+    <p class="hint"><span class="pl-icon pl-lock" aria-hidden="true"></span> The app runs in a sealed sandbox: it cannot see your account, this page or your saved maps.</p>
     ${linksListHtml(n)}`;
 }
 function inspectQuestion(n) {
   const q = n.question;
-  return `<h2>❓ Question</h2>
+  return `<h2><span class="pl-icon pl-help" aria-hidden="true"></span> Question</h2>
     <div class="row">${q.level ? `<span class="chip science is-on">${escapeHtml(q.level)}</span>` : ''}${q.topic ? `<span class="chip">${escapeHtml(q.topic)}</span>` : ''}${q.marks ? `<span class="chip">${escapeHtml(q.marks)} marks</span>` : ''}</div>
     <div class="card">${renderQuestionHtml(q, { showAnswers: S.staff })}</div>
     ${S.staff ? '' : '<p class="hint">Tap an option on the map to check your answer.</p>'}
@@ -1656,19 +1656,19 @@ function inspectQuestion(n) {
       <button class="btn btn-small" type="button" data-i="q-fold">${q.folded ? '▸ Open the card' : '▾ Fold the card'}</button>
       ${isFree(S.map, n) ? '' : '<button class="btn btn-small" type="button" data-i="detach">↗ Stand on its own</button>'}
     </div>
-    <p class="hint">${isFree(S.map, n) ? '📦 This question stands on its own, attached to no topic. Drag it by its blue bar onto a topic to attach it.' : '🔗 Attached to “' + escapeHtml(nodeLabel(nodeById(S.map, n.parentId)).slice(0, 40)) + '”. “Stand on its own” unhooks it so it is its own container.'}</p>
+    <p class="hint">${isFree(S.map, n) ? 'This question stands on its own, attached to no topic. Drag it by its blue bar onto a topic to attach it.' : 'Attached to “' + escapeHtml(nodeLabel(nodeById(S.map, n.parentId)).slice(0, 40)) + '”. “Stand on its own” unhooks it so it is its own container.'}</p>
     <div class="row">
-      <button class="btn btn-small" type="button" data-i="more-questions">➕ More on ${escapeHtml(q.topic || 'this topic')}</button>
-      <button class="btn btn-small btn-danger" type="button" data-i="delete">🗑 Remove</button>
+      <button class="btn btn-small" type="button" data-i="more-questions"><span class="pl-icon pl-plus" aria-hidden="true"></span> More on ${escapeHtml(q.topic || 'this topic')}</button>
+      <button class="btn btn-small btn-danger" type="button" data-i="delete"><span class="pl-icon pl-trash" aria-hidden="true"></span> Remove</button>
     </div>`}
     ${linksListHtml(n)}`;
 }
 function inspectLink(l) {
   const a = nodeById(S.map, l.from), b = nodeById(S.map, l.to);
-  return `<h2>🔗 Connection</h2>${readOnlyNote()}
+  return `<h2><span class="pl-icon pl-link" aria-hidden="true"></span> Connection</h2>${readOnlyNote()}
     <p class="hint">${escapeHtml(nodeLabel(a))} → ${escapeHtml(nodeLabel(b))}</p>
     <label class="field">Label<input class="input" id="iLinkLabel" value="${escapeHtml(l.label)}" placeholder="e.g. causes, is part of" maxlength="80" ${S.readOnly ? 'readonly' : ''}></label>
-    ${S.readOnly ? '' : `<div class="row"><button class="btn btn-small" type="button" data-i="swap-link">⇄ Swap direction</button><button class="btn btn-small btn-danger" type="button" data-i="delete-link">🗑 Delete</button></div>`}`;
+    ${S.readOnly ? '' : `<div class="row"><button class="btn btn-small" type="button" data-i="swap-link"><span class="pl-icon pl-swap" aria-hidden="true"></span> Swap direction</button><button class="btn btn-small btn-danger" type="button" data-i="delete-link"><span class="pl-icon pl-trash" aria-hidden="true"></span> Delete</button></div>`}`;
 }
 
 function bindInspector(n, link) {
@@ -1884,7 +1884,7 @@ async function jobQuestions(job) {
   } catch (e) { toast('The question bank could not be loaded: ' + e.message, 'error'); return; }
   const onMap = S.map.nodes.filter(n => n.type === 'question').map(n => n.question.qid);
   const qs = findQuestions({ search: job.search, topic: job.topic, level: job.level, count: job.count, exclude: onMap, staff: S.staff, levels: S.levels });
-  if (!qs.length) { toast('No questions matched “' + (job.topic || job.search) + '”. Try the ❓ button to browse.'); return; }
+  if (!qs.length) { toast('No questions matched “' + (job.topic || job.search) + '”. Tap the question mark button to browse.'); return; }
   placeQuestions(qs, job.parentId, { free: !!job.free || !job.parentId, folded: local('mindmap-q-folded') === 'on' });
 }
 
@@ -1953,12 +1953,12 @@ function openImageStudio({ parentId = '', nodeId = '' } = {}) {
   let result = null;
   let style = target ? (target.image.style || 'illustration') : 'illustration';
   const m = openModal({
-    title: '🖼 Add a picture', size: 'mid',
+    title: 'Add a picture', size: 'mid',
     body: `<label class="field">Describe the picture<textarea class="textarea" id="imPrompt" rows="3" placeholder="e.g. a labelled diagram of the parts of a flower">${escapeHtml(target ? target.image.prompt : (context && parent !== S.map.rootId ? context : ''))}</textarea></label>
       <div class="seg" id="imStyle">${['illustration', 'diagram', 'sketch', 'photo', 'icon'].map(s => `<button type="button" data-style="${s}" class="${s === style ? 'is-on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('')}</div>
       <div class="pic-preview" id="imPreview"><span class="hint" style="padding:20px;text-align:center">Your picture appears here.<br>Drawing takes about 20 to 40 seconds.</span></div>`,
-    foot: `<button class="btn" type="button" id="imUpload">⬆️ Upload instead</button><span class="grow"></span>
-      <button class="btn" type="button" id="imDraw">🎨 Draw</button><button class="btn btn-primary" type="button" id="imPlace" disabled>Place in map</button>`
+    foot: `<button class="btn" type="button" id="imUpload"><span class="pl-icon pl-upload" aria-hidden="true"></span> Upload instead</button><span class="grow"></span>
+      <button class="btn" type="button" id="imDraw"><span class="pl-icon pl-pencil" aria-hidden="true"></span> Draw</button><button class="btn btn-primary" type="button" id="imPlace" disabled>Place in map</button>`
   });
   $$('[data-style]', m.body).forEach(b => b.addEventListener('click', () => { style = b.dataset.style; $$('[data-style]', m.body).forEach(x => x.classList.toggle('is-on', x === b)); }));
   $('#imUpload', m.foot).addEventListener('click', () => { S.uploadTarget = nodeId ? { nodeId } : { parentId: parent }; closeModal(); $('#imageFileInput').click(); });
@@ -1967,13 +1967,13 @@ function openImageStudio({ parentId = '', nodeId = '' } = {}) {
     if (!prompt) { toast('Describe the picture first.'); return; }
     const btn = $('#imDraw', m.foot);
     busy(btn, true);
-    $('#imPreview', m.body).innerHTML = '<div class="pic-loading" style="width:100%;height:260px">🎨 Drawing…</div>';
+    $('#imPreview', m.body).innerHTML = '<div class="pic-loading" style="width:100%;height:260px"><span class="pl-icon pl-pencil" aria-hidden="true"></span> Drawing…</div>';
     try {
       result = { ...(await aiImage(imagePrompt(prompt, style), { size: '1024x1024', quality: 'medium' })), prompt, style };
       if (!ui.modal || ui.modal !== m) return;
       $('#imPreview', m.body).innerHTML = `<img src="${result.dataUrl}" alt="">`;
       $('#imPlace', m.foot).disabled = false;
-      btn.innerHTML = '🎨 Draw again';
+      btn.innerHTML = '<span class="pl-icon pl-pencil" aria-hidden="true"></span> Draw again';
     } catch (e) {
       if (ui.modal === m) $('#imPreview', m.body).innerHTML = `<div class="pic-error" style="width:100%;min-height:200px">${escapeHtml(e.message)}</div>`;
     } finally { busy(btn, false); }
@@ -2025,11 +2025,11 @@ function openQuestionPicker(parentId, { topic = '', free } = {}) {
   if (S.readOnly) return;
   readAccess();
   if (!S.levels.length) {
-    openModal({ title: '❓ Questions', body: '<p>Questions come from the Polymath Science question bank, so they are only for students approved for Science.</p><p class="hint">If you should have Science, ask the centre to update your subjects at My Polymath.</p>', foot: '<button class="btn btn-primary" type="button" data-close>OK</button>' });
+    openModal({ title: 'Questions', body: '<p>Questions come from the Polymath Science question bank, so they are only for students approved for Science.</p><p class="hint">If you should have Science, ask the centre to update your subjects at My Polymath.</p>', foot: '<button class="btn btn-primary" type="button" data-close>OK</button>' });
     $('.modal-foot [data-close]').addEventListener('click', closeModal);
     return;
   }
-  const m = openModal({ title: '❓ Add questions from the question bank', size: 'wide', body: '', foot: '' });
+  const m = openModal({ title: 'Add questions from the question bank', size: 'wide', body: '', foot: '' });
   m.body.style.padding = '0';
   m.body.style.overflow = 'hidden';
   m.body.style.flex = '1';
@@ -2137,7 +2137,7 @@ function setMicState() {
   b.classList.toggle('is-live', voice.active && !voice.busy);
   b.classList.toggle('is-thinking', voice.busy);
   b.setAttribute('aria-pressed', String(voice.active));
-  b.textContent = voice.active ? (voice.busy ? '💭' : '⏹') : '🎙';
+  b.innerHTML = '<span class="pl-icon pl-' + (voice.active ? (voice.busy ? 'chat' : 'pause') : 'mic') + '" aria-hidden="true"></span>';
   b.setAttribute('aria-label', voice.active ? 'Stop listening' : 'Build by voice');
   $('#voiceModeBtn').textContent = voice.mode === 'live' ? 'Live' : 'Recorder';
   $('#voiceLevel').hidden = !(voice.active && voice.mode === 'record');
@@ -2498,7 +2498,7 @@ function openCodeStudio(id) {
   let tab = n.code.html || !(n.code.css || n.code.js) ? 'html' : (n.code.js ? 'js' : 'css');
   const ro = S.readOnly;
   const m = openModal({
-    title: '💻 ' + (n.code.title || 'Learning app'), size: 'wide',
+    title: '' + (n.code.title || 'Learning app'), size: 'wide',
     body: `<div class="code-studio">
         <div class="editor-side">
           <div class="seg" id="csTabs">${[['html', 'HTML'], ['css', 'CSS'], ['js', 'JavaScript']].map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'is-on' : ''}">${l}</button>`).join('')}</div>
@@ -2509,9 +2509,9 @@ function openCodeStudio(id) {
           <div class="code-console" id="csConsole" style="max-height:110px"></div>
         </div>
       </div>
-      ${ro ? '' : `<div class="ai-row"><input class="input" id="csAsk" placeholder="✨ Ask the AI to change it: e.g. add a score counter" autocomplete="off"><button class="btn btn-primary" type="button" id="csAskBtn">✨ Change</button></div>`}`,
-    foot: `<span class="grow">Ctrl+Enter runs it. 🔒 Sandboxed: the app cannot reach this page or your account.</span>
-      <button class="btn" type="button" id="csDownload">⬇ Download .html</button><button class="btn btn-primary" type="button" id="csRun">▶ Run</button>`,
+      ${ro ? '' : `<div class="ai-row"><input class="input" id="csAsk" placeholder="Ask the AI to change it: e.g. add a score counter" autocomplete="off"><button class="btn btn-primary" type="button" id="csAskBtn"><span class="pl-icon pl-spark" aria-hidden="true"></span> Change</button></div>`}`,
+    foot: `<span class="grow">Ctrl+Enter runs it. Sandboxed: the app cannot reach this page or your account.</span>
+      <button class="btn" type="button" id="csDownload"><span class="pl-icon pl-download" aria-hidden="true"></span> Download .html</button><button class="btn btn-primary" type="button" id="csRun">▶ Run</button>`,
     onClose: () => { ui.studio = null; endField(); rerunCode(id); }
   });
   m.body.style.padding = '0';
@@ -2648,7 +2648,7 @@ function updatePublishUi() {
   const item = $('#publishMenuItem');
   if (item) {
     item.hidden = !S.publisher || S.readOnly;
-    item.textContent = S.published ? '📌 Unpublish (hide from students)' : '📌 Publish to students';
+    item.innerHTML = '<span class="pl-icon pl-pin" aria-hidden="true"></span> ' + (S.published ? 'Unpublish (hide from students)' : 'Publish to students');
   }
 }
 /** Publish or unpublish one of the publisher's own maps. Students see it (read-only) under Mr Chung's Maps. */
@@ -2688,7 +2688,7 @@ function useMap(raw, { readOnly = false } = {}) {
   $('#mapTitle').readOnly = readOnly;
   $('#readonlyBanner').hidden = !readOnly;
   $('#readonlyText').textContent = !readOnly ? '' : fromMrChung
-    ? '📌 “' + S.map.title + '” is one of Mr Chung\'s Maps. You can look, fold and try the questions; make your own copy to change it.'
+    ? '“' + S.map.title + '” is one of Mr Chung\'s Maps. You can look, fold and try the questions; make your own copy to change it.'
     : 'You are viewing “' + S.map.title + '”, shared by ' + S.sharedOwner + '.';
   updatePublishUi();
   setStatus(readOnly ? 'Read-only' : (raw.updatedAtMs ? 'Saved · ' + timeLabel(raw.updatedAtMs) : 'Not saved yet'), readOnly ? 'readonly' : '');
@@ -2763,8 +2763,8 @@ function offerBackup() {
 }
 
 async function openMapsModal() {
-  const m = openModal({ title: '📂 Mind maps', size: 'mid', body: '<div class="loading-bar"><i></i></div>',
-    foot: `<button class="btn" type="button" id="mmImport">⬆️ Open a file</button><span class="grow"></span><button class="btn" type="button" id="mmAi">🪄 Build one with AI</button><button class="btn btn-primary" type="button" id="mmNew">✨ New mind map</button>` });
+  const m = openModal({ title: 'Mind maps', size: 'mid', body: '<div class="loading-bar"><i></i></div>',
+    foot: `<button class="btn" type="button" id="mmImport"><span class="pl-icon pl-upload" aria-hidden="true"></span> Open a file</button><span class="grow"></span><button class="btn" type="button" id="mmAi"><span class="pl-icon pl-spark" aria-hidden="true"></span> Build one with AI</button><button class="btn btn-primary" type="button" id="mmNew"><span class="pl-icon pl-spark" aria-hidden="true"></span> New mind map</button>` });
   $('#mmNew', m.foot).addEventListener('click', () => { closeModal(); newBlankMap(); });
   $('#mmAi', m.foot).addEventListener('click', () => { closeModal(); openAiMapModal(); });
   $('#mmImport', m.foot).addEventListener('click', () => { closeModal(); $('#fileInput').click(); });
@@ -2779,19 +2779,19 @@ async function openMapsModal() {
     const card = (x, { mine, fromMrChung }) => `<div class="map-card${S.map && x.id === S.map.id ? ' is-current' : ''}" role="button" tabindex="0" data-open="${x.id}" data-from="${fromMrChung ? 'published' : 'mine'}">
         <b>${escapeHtml(x.title)}</b>
         ${fromMrChung ? '<span class="by">by Mr Chung</span>' : ''}
-        ${mine && x.raw.published && S.publisher ? '<span class="pub-tag">📌 Published to students</span>' : ''}
+        ${mine && x.raw.published && S.publisher ? '<span class="pub-tag"><span class="pl-icon pl-pin" aria-hidden="true"></span> Published to students</span>' : ''}
         <small>${x.nodeCount} item${x.nodeCount === 1 ? '' : 's'} · ${escapeHtml(timeLabel(fromMrChung ? (x.publishedAtMs || x.updatedAtMs) : x.updatedAtMs))}</small>
-        ${mine && S.publisher ? `<button class="map-pub${x.raw.published ? ' is-on' : ''}" type="button" data-pub="${x.id}" aria-label="${x.raw.published ? 'Unpublish' : 'Publish'} ${escapeHtml(x.title)}" title="${x.raw.published ? 'Published: tap to hide it from students' : 'Publish to students (Mr Chung\'s Maps)'}">📌</button>` : ''}
-        ${mine ? `<button class="map-del" type="button" data-del="${x.id}" aria-label="Delete ${escapeHtml(x.title)}" title="Delete">🗑</button>` : ''}</div>`;
+        ${mine && S.publisher ? `<button class="map-pub${x.raw.published ? ' is-on' : ''}" type="button" data-pub="${x.id}" aria-label="${x.raw.published ? 'Unpublish' : 'Publish'} ${escapeHtml(x.title)}" title="${x.raw.published ? 'Published: tap to hide it from students' : 'Publish to students (Mr Chung\'s Maps)'}"><span class="pl-icon pl-pin" aria-hidden="true"></span> </button>` : ''}
+        ${mine ? `<button class="map-del" type="button" data-del="${x.id}" aria-label="Delete ${escapeHtml(x.title)}" title="Delete"><span class="pl-icon pl-trash" aria-hidden="true"></span> </button>` : ''}</div>`;
     m.body.innerHTML = `<input class="input" id="mmSearch" placeholder="Search maps" autocomplete="off" style="margin-bottom:14px">
       <section class="maps-section is-published" id="mmPublishedWrap" ${published.length ? '' : 'hidden'}>
-        <h3>📌 Mr Chung's Maps</h3>
-        <p>${S.publisher ? 'Every student sees these. Tap 📌 on one of your maps below to add or remove it.' : 'From your teacher, for reference. Open one to look, or make your own copy to change it.'}</p>
+        <h3><span class="pl-icon pl-pin" aria-hidden="true"></span> Mr Chung's Maps</h3>
+        <p>${S.publisher ? 'Every student sees these. Tap the pin on one of your maps below to add or remove it.' : 'From your teacher, for reference. Open one to look, or make your own copy to change it.'}</p>
         <div class="maps-list" id="mmPublished"></div>
       </section>
       <section class="maps-section">
-        <h3>🗂 My maps</h3>
-        ${S.publisher ? '<p>Tap 📌 on a map to publish it to every student, or tap it again to hide it.</p>' : ''}
+        <h3>My maps</h3>
+        ${S.publisher ? '<p>Tap the pin on a map to publish it to every student, or tap it again to hide it.</p>' : ''}
         <div class="maps-list" id="mmList"></div>
       </section>`;
     const draw = q => {
@@ -2854,11 +2854,11 @@ async function openMapsModal() {
   }
 }
 function openAiMapModal() {
-  const m = openModal({ title: '🪄 Build a whole map with AI',
+  const m = openModal({ title: 'Build a whole map with AI',
     body: `<label class="field">What is it about?<input class="input" id="amTopic" placeholder="e.g. The water cycle" maxlength="200"></label>
       <label class="field">For<select class="select" id="amLevel"><option value="">Any level</option>${['P3', 'P4', 'P5', 'P6'].map(l => `<option>${l}</option>`).join('')}</select></label>
       <label class="row hint"><input type="checkbox" id="amNew" checked> Start a new map (untick to add to this one)</label>`,
-    foot: `<button class="btn" type="button" data-close-x>Cancel</button><button class="btn btn-primary" type="button" id="amGo">🪄 Build</button>` });
+    foot: `<button class="btn" type="button" data-close-x>Cancel</button><button class="btn btn-primary" type="button" id="amGo"><span class="pl-icon pl-spark" aria-hidden="true"></span> Build</button>` });
   $('[data-close-x]', m.foot).addEventListener('click', closeModal);
   const go = async () => {
     const topic = $('#amTopic', m.body).value.trim();
@@ -2877,10 +2877,10 @@ function openAiMapModal() {
 async function shareMap() {
   if (S.dirty) await saveNow();
   const url = location.origin + location.pathname + '?map=' + encodeURIComponent(S.map.id);
-  const m = openModal({ title: '🔗 Share this mind map',
+  const m = openModal({ title: 'Share this mind map',
     body: `<p>Anyone at Polymath who signs in can open this link and see the map. They cannot change yours, but they can make their own copy.</p>
       <input class="input" id="shUrl" readonly value="${escapeHtml(url)}">`,
-    foot: `<button class="btn" type="button" data-close-x>Close</button><button class="btn btn-primary" type="button" id="shCopy">📋 Copy link</button>` });
+    foot: `<button class="btn" type="button" data-close-x>Close</button><button class="btn btn-primary" type="button" id="shCopy"><span class="pl-icon pl-copy" aria-hidden="true"></span> Copy link</button>` });
   $('[data-close-x]', m.foot).addEventListener('click', closeModal);
   $('#shCopy', m.foot).addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(url); flashDone($('#shCopy', m.foot), '✓ Copied'); }
@@ -2993,12 +2993,12 @@ function openHelp() {
     ['T', 'Tidy up'], ['F / Ctrl+0', 'Fit the map'], ['Ctrl+scroll / pinch', 'Zoom'], ['M', 'Mic on / off'], ['Ctrl+S', 'Save now'], ['Esc', 'Cancel / deselect']];
   const m = openModal({ title: '⌨️ Shortcuts and help', size: 'mid',
     body: `<div style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:0.9rem">${keys.map(([k, v]) => `<b>${escapeHtml(k)}</b><span>${escapeHtml(v)}</span>`).join('')}</div>
-      <h3 style="font-size:1rem;margin-top:8px">🎙 Building by voice</h3>
+      <h3 style="font-size:1rem;margin-top:8px"><span class="pl-icon pl-mic" aria-hidden="true"></span> Building by voice</h3>
       <p class="hint">Tap the mic and just talk: “make a mind map about the digestive system”, “add mouth, stomach and intestines under organs”, “draw a picture of the small intestine”, “build an app that lets me drag food through the gut”, “make the app's buttons bigger”, “add three P5 questions about digestion”, “connect stomach to enzymes”. Say “undo” or “stop” any time. In Chrome, Edge and Safari your words appear as you speak (Live); the Recorder mode works everywhere.</p>
-      <h3 style="font-size:1rem">💻 Code windows</h3>
+      <h3 style="font-size:1rem"><span class="pl-icon pl-window" aria-hidden="true"></span> Code windows</h3>
       <p class="hint">Paste any HTML / CSS / JavaScript (or a whole web page) into a code window, or paste code straight onto the map. Each app runs sealed off in a sandbox, so it can never see your account or this page. Select a window to use the app; drag it by its top bar; resize it from the corner.</p>
-      <h3 style="font-size:1rem">💾 Saving</h3>
-      <p class="hint">Everything saves by itself to your Polymath account. Share a read-only link with 🔗 Share.</p>`,
+      <h3 style="font-size:1rem">Saving</h3>
+      <p class="hint">Everything saves by itself to your Polymath account. Share a read-only link with Share.</p>`,
     foot: `<span class="grow">Polymath Mind Map v${MINDMAP_VERSION}</span><button class="btn btn-primary" type="button" data-close-x>Got it</button>` });
   $('[data-close-x]', m.foot).addEventListener('click', closeModal);
 }
@@ -3007,7 +3007,7 @@ function openHelp() {
 function onboarding() {
   if (S.readOnly || local('mindmap-onboarded') || S.map.nodes.length > 1) return;
   local('mindmap-onboarded', '1');
-  setTimeout(() => toast('Welcome! Rename the centre and press Tab to add ideas. For voice and AI commands, tap 🎙 in the toolbar.', '', { ms: 9000, action: 'Help', onAction: openHelp }), 900);
+  setTimeout(() => toast('Welcome! Rename the centre and press Tab to add ideas. For voice and AI commands, tap the microphone in the toolbar.', '', { ms: 9000, action: 'Help', onAction: openHelp }), 900);
 }
 
 window.addEventListener('resize', () => { scheduleMinimap(); });

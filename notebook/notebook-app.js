@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   📒 MY MISTAKE NOTEBOOK — the page (notebook-app.js v1.0.0, 20 Nov 2026)
+   📒 MY MISTAKE NOTEBOOK — the page (notebook-app.js v1.1.0, 22 Dec 2026; v1.0.0 20 Nov)
 
    polymathlc.com.sg/notebook. Every question a student got wrong in a
    worksheet (marked by Study Buddy) or in a live lesson (marked by the
@@ -18,7 +18,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/mistakeNotebook';
   var STUDENT_HOME = 'https://polymathlc.com.sg/student/';
   var STUDENT_USERNAME_DOMAIN = 'students.sciencequest.app';
@@ -33,7 +33,9 @@
     appId: '1:165654161198:web:16c8bd60eb3a2aa7edbcbf'
   };
   var STATUS_WORDS = { open: 'To redo', fixed: 'Fixed', mastered: 'Mastered' };
-  var STATUS_ICON = { open: '✏️', fixed: '✅', mastered: '🏆' };
+  // Line icons from ../assets/branding/learning-icons.css, in the colour of the words beside them.
+  function icon(name) { return '<span class="pl-icon pl-' + name + '" aria-hidden="true"></span>'; }
+  var STATUS_ICON = { open: icon('pencil'), fixed: icon('check'), mastered: icon('trophy') };
   var VERDICT_WORDS = { wrong: 'Got it wrong', partial: 'Partly right', skipped: 'Left it blank' };
   var SOURCE_WORDS = { live: 'Live lesson', worksheet: 'Worksheet' };
   var KIND_WORDS = { mcq: 'Multiple choice', blank: 'Short answer', cloze: 'Fill in the keywords', open: 'Written answer' };
@@ -303,7 +305,7 @@
     }
     function heroHtml(small) {
       return '<section class="hero' + (small ? ' is-small' : '') + '">' +
-        '<div class="hero-icon" aria-hidden="true">📒</div>' +
+        '<div class="hero-icon" aria-hidden="true">' + icon('notebook') + '</div>' +
         '<div><p class="eyebrow">Polymath Learning Centre</p><h1>My Mistake Notebook</h1>' +
         '<p class="lead">Every question you get wrong in your worksheets and live lessons comes here by itself. ' +
         'Redo them in a short quiz every week, so the same mistake never happens twice.</p></div></section>';
@@ -325,7 +327,7 @@
     }
     function errorHtml() {
       var waiting = S.error === 'not-approved' || S.error === 'access-paused';
-      return heroHtml(true) + '<section class="card center"><div class="big-emoji" aria-hidden="true">' + (waiting ? '⏳' : '⚠️') + '</div>' +
+      return heroHtml(true) + '<section class="card center"><div class="big-emoji" aria-hidden="true">' + icon(waiting ? 'time' : 'alert') + '</div>' +
         '<h2>' + (waiting ? 'Not open yet' : 'The notebook could not open') + '</h2>' +
         '<p class="muted">' + esc(friendlyError(S.error)) + '</p>' +
         '<div class="row center-row">' + (waiting ? '<a class="btn btn-main" href="' + STUDENT_HOME + '">Go to My Polymath</a>' : '<button type="button" class="btn btn-main" data-act="retry">Try again</button>') +
@@ -367,7 +369,7 @@
         tile(st.open, 'To redo', 'is-open', '') +
         tile(st.fixed, 'Fixed', 'is-fixed', st.fixed ? 'check-up later' : '') +
         tile(st.mastered, 'Mastered', 'is-mastered', st.mastered ? 'for good' : '') +
-        tile(st.streak, 'Week streak', 'is-streak', st.streak ? '🔥' : '') + '</section>';
+        tile(st.streak, 'Week streak', 'is-streak', '') + '</section>';
     }
     function weekHtml() {
       var d = S.data, nb = d.notebook, st = nb.stats;
@@ -386,7 +388,7 @@
         return '<span class="dot ' + (r === 1 ? 'is-right' : r === 0 ? 'is-wrong' : '') + '" title="' + (r === 1 ? 'Right' : r === 0 ? 'Not yet' : 'To do') + '"></span>';
       }).join('');
       var btn = q.finished
-        ? '<p class="done-line">🎉 Done! ' + q.right + ' of ' + q.size + ' right' + (q.right === q.size ? '. Perfect week!' : '. The ones you missed come back next week.') + '</p>'
+        ? '<p class="done-line">' + icon('check') + 'Done! ' + q.right + ' of ' + q.size + ' right' + (q.right === q.size ? '. Perfect week!' : '. The ones you missed come back next week.') + '</p>'
         : '<button type="button" class="btn btn-main btn-big" data-act="quiz">' + (q.done ? 'Continue the quiz' : 'Start the quiz') + ' <span aria-hidden="true">→</span></button>';
       return '<section class="card week">' + head +
         '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + q.size + '" aria-valuenow="' + q.done + '" aria-label="Quiz progress"><span style="width:' + pct + '%"></span></div>' +
@@ -396,14 +398,14 @@
     function chipsHtml() {
       var items = S.data.notebook.items;
       var c = counts(items);
-      var chip = function (group, value, label, n) {
+      var chip = function (group, value, label, n, iconName) {
         var on = S.filter[group] === value;
         return '<button type="button" class="chip' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" data-act="filter" data-group="' + group + '" data-value="' + value + '">' +
-          esc(label) + (n != null ? ' <span class="chip-n">' + n + '</span>' : '') + '</button>';
+          (iconName ? icon(iconName) : '') + esc(label) + (n != null ? ' <span class="chip-n">' + n + '</span>' : '') + '</button>';
       };
       var out = '<div class="chips" aria-label="Show">' + chip('status', 'open', 'To redo', c.open) + chip('status', 'fixed', 'Fixed', c.fixed) +
         chip('status', 'mastered', 'Mastered', c.mastered) + chip('status', 'all', 'All', c.all) + (c.removed ? chip('status', 'removed', 'Removed', c.removed) : '') + '</div>';
-      var src = (c.live && c.worksheet) ? chip('src', 'all', 'Everywhere') + chip('src', 'worksheet', '📄 Worksheets', c.worksheet) + chip('src', 'live', '🔴 Live lessons', c.live) : '';
+      var src = (c.live && c.worksheet) ? chip('src', 'all', 'Everywhere') + chip('src', 'worksheet', 'Worksheets', c.worksheet, 'worksheets') + chip('src', 'live', 'Live lessons', c.live, 'live') : '';
       var sub = (c.math && c.science) ? chip('sub', 'all', 'Both subjects') + chip('sub', 'math', 'Math', c.math) + chip('sub', 'science', 'Science', c.science) : '';
       if (src || sub) out += '<div class="chips chips-2">' + src + (src && sub ? '<span class="chip-gap"></span>' : '') + sub + '</div>';
       return out;
@@ -414,7 +416,7 @@
         ? '<img class="q-img" alt="The question as it was printed" src="' + esc(S.images[it.id]) + '">'
         : S.images[it.id] === 'failed' ? '<p class="muted small">The picture could not be loaded.</p>'
         : S.images[it.id] === 'loading' ? '<p class="muted small">Loading the picture…</p>'
-        : '<button type="button" class="btn btn-small btn-quiet" data-act="img" data-id="' + esc(it.id) + '">🖼 Show the question\'s picture</button>') : '';
+        : '<button type="button" class="btn btn-small btn-quiet" data-act="img" data-id="' + esc(it.id) + '">' + icon('image') + 'Show the question\'s picture</button>') : '';
       var text = it.kind === 'cloze' ? '<p class="q-text">' + esc(it.text) + '</p><p class="q-text cloze-read">' + clozeRead(it.parts) + '</p>' : (it.text ? '<p class="q-text">' + escLines(it.text) + '</p>' : '');
       var opts = it.kind === 'mcq' && it.options ? '<ol class="opts-read">' + it.options.map(function (o, i) {
         var right = key && key.answer === i;
@@ -435,7 +437,7 @@
             : '<button type="button" class="link small" data-act="hide-ask" data-id="' + esc(it.id) + '">Remove</button>');
       return '<article class="item is-' + it.status + (it.hidden ? ' is-hidden' : '') + '" id="item-' + esc(it.id) + '">' +
         '<header class="item-head"><span class="badge badge-' + it.status + '">' + STATUS_ICON[it.status] + ' ' + STATUS_WORDS[it.status] + '</span>' +
-        '<span class="src">' + (it.src === 'live' ? '🔴 ' : '📄 ') + esc(it.where || SOURCE_WORDS[it.src]) + '</span>' +
+        '<span class="src">' + icon(it.src === 'live' ? 'live' : 'worksheets') + ' ' + esc(it.where || SOURCE_WORDS[it.src]) + '</span>' +
         '<span class="when">' + esc(whenWords(it.at, now())) + '</span></header>' +
         (it.topic ? '<p class="topic">' + esc(it.topic) + '</p>' : '') + text + img + opts + yours + ans +
         '<footer class="item-foot">' + actions + '<span class="item-meta">' + tries + checkup + '</span></footer></article>';
@@ -448,7 +450,7 @@
       var c = counts(S.data.notebook.items);
       var empty = '';
       if (!items.length) {
-        empty = '<div class="empty"><div class="big-emoji" aria-hidden="true">' + (c.all ? '🌟' : '📭') + '</div><p>' +
+        empty = '<div class="empty"><div class="big-emoji" aria-hidden="true">' + icon(c.all ? 'star' : 'notebook') + '</div><p>' +
           (!c.all ? 'Your notebook is empty for now. Mistakes from Study Buddy worksheets and live lessons will appear here by themselves.'
             : S.filter.status === 'open' ? 'Nothing left to redo. Every mistake here is fixed!' : 'Nothing here with these choices.') + '</p></div>';
       }
@@ -464,7 +466,7 @@
     }
     function notebookHtml() {
       var d = S.data;
-      var who = d.viewing ? '<p class="viewing">👀 Viewing <b>' + esc((d.children[0] || {}).name || 'a student') + '</b>\'s notebook as an admin. Redoing here counts for them.</p>' : '';
+      var who = d.viewing ? '<p class="viewing">Viewing <b>' + esc((d.children[0] || {}).name || 'a student') + '</b>\'s notebook as an admin. Redoing here counts for them.</p>' : '';
       return heroHtml(true) + pickerHtml() + who + statsHtml(d.notebook.stats) + weekHtml() + sourcesNote() + listHtml() + howHtml() +
         '<p class="signed-in muted small">Signed in' + (d.me && d.me.signedInAs ? ' as ' + esc(d.me.signedInAs) : '') + ' · <button type="button" class="link" data-act="sign-out">Sign out</button></p>';
     }
@@ -500,7 +502,7 @@
       var head = '<div class="sheet-top"><span class="muted small">' + (Q.how === 'quiz' ? 'Question ' + (Q.i + 1) + ' of ' + Q.ids.length : 'Redo') + '</span>' +
         '<button type="button" class="x" data-q="close" aria-label="Close">✕</button></div>' +
         (Q.how === 'quiz' ? '<div class="progress thin"><span style="width:' + Math.round(Q.i / Q.ids.length * 100) + '%"></span></div>' : '');
-      var meta = '<p class="q-where">' + (it.src === 'live' ? '🔴 ' : '📄 ') + esc(it.where) + (isCheckup ? ' <span class="badge badge-fixed">Check-up</span>' : '') + '</p>';
+      var meta = '<p class="q-where">' + icon(it.src === 'live' ? 'live' : 'worksheets') + ' ' + esc(it.where) + (isCheckup ? ' <span class="badge badge-fixed">Check-up</span>' : '') + '</p>';
       var img = it.image ? '<div class="img-slot" data-img-slot="' + esc(it.id) + '">' + sheetImgHtml(it.id) + '</div>' : '';
       var done = !!Q.result;
       var input = '';
@@ -547,7 +549,7 @@
       var last = it.yours ? '<p class="muted small">Last time you wrote: ' + escLines(it.yours) + '</p>' : '';
       var nextBtn = '<button type="button" class="btn btn-main btn-big" data-q="next">' + (Q.i + 1 < Q.ids.length ? 'Next question →' : (Q.how === 'quiz' ? 'Finish' : 'Done')) + '</button>';
       if (r.right === true) {
-        var words = r.status === 'mastered' ? '🏆 Mastered! You got it right at the check-up too.' : r.before === 'open' ? '✅ Fixed! That mistake will not happen again.' : '✅ Right again!';
+        var words = r.status === 'mastered' ? icon('trophy') + ' Mastered! You got it right at the check-up too.' : r.before === 'open' ? icon('check') + ' Fixed! That mistake will not happen again.' : icon('check') + ' Right again!';
         return '<div class="result is-right" role="status"><p class="result-title">' + words + '</p>' + (ans ? '<p><b>Answer:</b> ' + escLines(ans) + '</p>' : '') + explain + '</div><div class="sheet-foot">' + nextBtn + '</div>';
       }
       if (r.right === false) {
@@ -557,7 +559,7 @@
       }
       if (r.self) {
         return '<div class="result ' + (r.self === 'right' ? 'is-right' : 'is-wrong') + '" role="status"><p class="result-title">' +
-          (r.self === 'right' ? (r.status === 'mastered' ? '🏆 Mastered!' : '✅ Fixed! Well done.') : 'Thanks for being honest. It comes back next week.') + '</p></div><div class="sheet-foot">' + nextBtn + '</div>';
+          (r.self === 'right' ? (r.status === 'mastered' ? icon('trophy') + ' Mastered!' : icon('check') + ' Fixed! Well done.') : 'Thanks for being honest. It comes back next week.') + '</p></div><div class="sheet-foot">' + nextBtn + '</div>';
       }
       // Compare with the answer and say.
       return '<div class="result is-compare" role="status"><p class="result-title">Compare with the answer</p>' +
@@ -569,12 +571,12 @@
     function finishHtml() {
       var Q = S.quiz, nb = S.data.notebook;
       var q = quizState(nb.week, nb.items);
-      var title = Q.how === 'quiz' ? (q.finished ? '🎉 Quiz finished!' : 'Good work!') : 'Done';
+      var title = Q.how === 'quiz' ? (q.finished ? 'Quiz finished!' : 'Good work!') : 'Done';
       var line = Q.how === 'quiz'
         ? (q.finished ? 'You got ' + q.right + ' of ' + q.size + ' right this week.' + (q.right < q.size ? ' The ones you missed come back next week.' : ' A perfect week!') : q.done + ' of ' + q.size + ' done. Come back to finish the rest any time this week.')
         : '';
       return '<div class="sheet-top"><span></span><button type="button" class="x" data-q="close" aria-label="Close">✕</button></div>' +
-        '<div class="finish"><div class="big-emoji" aria-hidden="true">' + (q.finished && q.right === q.size ? '🏆' : '📒') + '</div><h2>' + title + '</h2><p>' + esc(line) + '</p>' +
+        '<div class="finish"><div class="big-emoji" aria-hidden="true">' + icon(q.finished && q.right === q.size ? 'trophy' : 'notebook') + '</div><h2>' + title + '</h2><p>' + esc(line) + '</p>' +
         '<p class="muted">' + esc(encouragement(nb.stats)) + '</p>' +
         '<button type="button" class="btn btn-main btn-big" data-q="close">Back to my notebook</button></div>';
     }

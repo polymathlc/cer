@@ -1,23 +1,27 @@
 * { box-sizing:border-box }
 [hidden] { display:none !important }
-body { margin:0; color:var(--ink); background:var(--bg-secondary); line-height:1.5 }
+body { margin:0; letter-spacing:-.005em; color:var(--ink); background:var(--bg-secondary); line-height:1.5 }
 .wrap { width:min(1200px,94%); margin:auto }
 .row { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
-header .wrap { justify-content:space-between; padding:10px 0 }
+header .wrap { justify-content:space-between; padding:8px 0; min-height:60px }
+header a { min-height:44px; text-decoration:none; font-weight:590; color:var(--ink-soft) }
+header a:hover { color:var(--ink) }
+header h1 img { width:32px; height:32px }
 h1,h2,p { margin:0 }
-h1 { font-size:1.4rem }
-h2 { font-size:1.24rem }
+h1 { font-size:1.12rem; font-weight:640; letter-spacing:-.016em }
+h2 { font-size:1.2rem; font-weight:640; letter-spacing:-.018em }
 a { color:var(--green); font-weight:650; text-underline-offset:4px }
-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,34%); align-items:start; gap:20px; padding:22px 0 48px }
-section,dialog { border-radius:18px; background:white; border:1px solid var(--line); box-shadow:var(--shadow-sm); min-width:0 }
+main { display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,34%); align-items:start; gap:20px; padding:28px 0 64px }
+section,dialog { border-radius:18px; background:white; border:1px solid var(--line); min-width:0 }
 button,textarea { color:inherit; background:white; font:inherit; border:1px solid var(--line-strong); border-radius:11px; padding:9px 14px }
-button { font-weight:600; font-size:.94rem; cursor:pointer; min-height:44px; box-shadow:var(--shadow-button) }
-button:hover:enabled { background:var(--green-wash); border-color:var(--green) }
-button.primary { background:var(--green); border-color:var(--green); color:white }
-button.primary:hover:enabled { background:#104439 }
-button:disabled { cursor:default; background:#eff2f5; border-color:var(--line); color:#566373; box-shadow:none }
+button { font-weight:590; font-size:.94rem; cursor:pointer; min-height:46px; transition:background .18s ease,border-color .18s ease }
+button:hover:enabled { background:var(--bg-tertiary,#f1f3f6) }
+button:focus-visible,textarea:focus-visible,a:focus-visible { outline:3px solid var(--green); outline-offset:2px }
+button.primary { background:#17604f; border-color:#17604f; color:white }
+button.primary:hover:enabled { background:#114b3e; border-color:#114b3e }
+button:disabled, button.primary:disabled { cursor:default; background:#f1f3f6; border-color:#f1f3f6; color:#637082 }
 .toolbar { padding:16px }
-#stage { position:relative; display:grid; place-items:center; background:radial-gradient(#d5dde3 .9px,transparent 1px) 0 0/18px 18px,#edf1f4; padding:24px; min-height:360px }
+#stage { position:relative; display:grid; place-items:center; background:#f1f3f6; padding:24px; min-height:360px }
 #intro { text-align:center; max-width:330px; padding:52px 0 }
 #intro p { margin-top:10px; color:var(--ink-soft) }
 #frame { position:relative; width:100%; box-shadow:var(--shadow-big) }
@@ -30,12 +34,12 @@ canvas,svg { display:block; width:100%; height:100% }
 #tips { margin-bottom:12px }
 #status { margin:0 16px 16px; color:var(--ink-soft) }
 #stage:has(#intro:not([hidden])) + [hidden] ~ #status { margin-top:16px }
-.panel { padding:22px }
+.panel { padding:24px }
 .panel p, #tips, #status { font-size:.9rem }
 .panel p:not(:empty) { margin-top:10px }
 .note { color:var(--ink-soft) }
-#access,#payload { padding:10px 12px; background:var(--green-wash); border-radius:10px; color:#174b44 }
-label { display:block; font-weight:650; margin:18px 0 7px }
+#access,#payload { padding:11px 14px; background:#ebf5f1; border-radius:11px; color:#17604f }
+label { display:block; font-weight:600; margin:18px 0 7px }
 small { font-weight:400; color:var(--ink-soft) }
 textarea { width:100%; resize:vertical; display:block; margin-bottom:9px }
 #answer,#reopen,#stop { width:100%; margin-top:12px }
@@ -48,6 +52,9 @@ video { display:block; width:100%; max-height:60dvh; margin:14px 0; background:#
 #result[open] { display:flex; flex-direction:column; width:96vw; height:94dvh }
 #answerTitle { margin-right:auto }
 #solution { overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.25; margin:18px 0 6px; flex:1; padding:6px }
+textarea { line-height:1.5; border-radius:11px; padding:12px 14px }
+.panel .note { color:#637082 }
+@media(prefers-reduced-motion:reduce) { button { transition:none } }
 @media(max-width:800px) {
   main { grid-template-columns:100%; gap:14px; padding-top:14px }
   #stage { min-height:210px }

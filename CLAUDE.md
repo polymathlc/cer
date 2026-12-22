@@ -2,6 +2,15 @@
 
 Guidance for Claude when working in this repo.
 
+## The premium look of the student apps (22 Dec 2026)
+
+- Zhi Kai: "look though all the apps on polymathlc.com.sg/student and improve UI, make everything sleek and minimalist but premium".
+- One set of tokens for every student page: `--ui-*` at the top of `assets/branding/learning.css`. White cards on `#F7F8FA`, 1px `#E5E9EE` lines, no ledge shadows, no gradients, one accent per app (Polymath/Worksheets `#135E53`, Notebook `#A5461B`, Homework `#0F665E`, Mind Map `#6F3697`, Pagewise `#17604F`, live red `#C23A36`). Text pairs are at least 4.5:1, main buttons 44px or taller.
+- Line icons, never emoji, in student controls: `<span class="pl-icon pl-name">` from `assets/branding/learning-icons.css` (they take the text colour).
+- Day colours on Worksheets live only in the small day badge. The one filled button on a card is the thing to tap next.
+- `student/tour.js` v1.2.0: soft yellow Tutorial button; on a phone it folds to a "?" once its tip has been read, and hides under an open sheet.
+- `student/access-gate.js` and `student/email-sign-in.js` (v1.3.0) carry the same colours into every app that loads them.
+
 ## 👨‍👩‍👧 One parent login, several children: the "Viewing" switcher (My Polymath v1.20.0, Polymath Online v1.35.0, Ans Key v1.269.0, 21 Dec 2026)
 
 - Zhi Kai, after Wen Qi (one account, Louis and Miya) could only see Louis's class: "Yeah build. Auto push and merge" (a child switcher so one parent login shows each child's classes, worksheets and recordings).

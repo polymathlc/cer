@@ -80,7 +80,7 @@
   var root = typeof window !== 'undefined' ? window : this;
   if (root.PolymathEmailSignIn && root.PolymathEmailSignIn.version) return;   // loaded twice: the first one wins
 
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
   // v1.2.0: the confirmation link comes from admin@polymathlc.com.sg too; "Continue without confirming".
   // v1.1.0: the centre's reset service (emails from admin@polymathlc.com.sg); Firebase's own email only as a fallback.
   var RESET_SERVICE = 'https://us-central1-mathgen--app.cloudfunctions.net/polymathPasswordReset';
@@ -523,55 +523,55 @@
     ':host{all:initial}',
     '.veil{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;',
     '  padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));box-sizing:border-box;',
-    "  background:rgba(26,26,26,0.55);font-family:'Century Gothic',CenturyGothic,AppleGothic,'Segoe UI',Roboto,Arial,sans-serif;",
-    '  color:#1A1A1A;-webkit-font-smoothing:antialiased;line-height:1.5;font-size:16px}',
+    "  background:rgba(14,20,30,0.44);font-family:'Century Gothic',CenturyGothic,AppleGothic,'Segoe UI',Roboto,Arial,sans-serif;",
+    '  color:#16212F;-webkit-font-smoothing:antialiased;line-height:1.5;font-size:16px}',
     '.veil.enter{animation:fade .2s ease}',
     '@keyframes fade{from{opacity:0}to{opacity:1}}',
     '*{box-sizing:border-box}',
-    '.card{position:relative;width:100%;max-width:440px;margin:6vh auto 24px;background:#FFFFFF;border:1px solid #E8E8E4;border-radius:22px;',
-    '  box-shadow:0 4px 6px rgba(0,0,0,0.05),0 18px 40px rgba(0,0,0,0.18);padding:26px 22px 22px}',
-    '.enter .card{animation:rise .35s cubic-bezier(.34,1.56,.64,1)}',
+    '.card{position:relative;width:100%;max-width:440px;margin:6vh auto 24px;background:#FFFFFF;border:1px solid #E5E9EE;border-radius:20px;',
+    '  box-shadow:0 2px 6px rgba(22,33,47,0.06),0 24px 64px rgba(22,33,47,0.16);padding:26px 22px 22px}',
+    '.enter .card{animation:rise .35s cubic-bezier(.2,.8,.2,1)}',
     '@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}',
     '@media (prefers-reduced-motion:reduce){.card,.veil{animation:none}}',
-    '.close{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#5C5C5C;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;min-height:0}',
-    '.close:hover{background:#F2F2EF;color:#1A1A1A}',
+    '.close{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#4A5768;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;min-height:0}',
+    '.close:hover{background:#F1F3F6;color:#16212F}',
     '.brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}',
-    '.mark{width:40px;height:40px;border-radius:12px;background:#2E8B6B;color:#FFFFFF;display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}',
-    '.brand b{display:block;font-size:15px}.brand span{display:block;font-size:13px;color:#5C5C5C}',
-    'h1{font-size:22px;line-height:1.25;margin:0 0 6px;letter-spacing:-0.01em}',
-    'p{margin:0 0 12px;color:#3D3D3D}',
-    '.muted{color:#5C5C5C;font-size:14px}',
-    '.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#F2F2EF;border-radius:999px;padding:4px;margin:4px 0 14px}',
-    '.tab{border:0;background:transparent;border-radius:999px;padding:9px 10px;font:inherit;font-weight:700;font-size:14px;color:#5C5C5C;cursor:pointer;min-height:40px}',
-    '.tab[aria-selected=true]{background:#FFFFFF;color:#0B6B4F;box-shadow:0 1px 3px rgba(0,0,0,0.12)}',
+    '.mark{width:40px;height:40px;border-radius:12px;background:#135E53;color:#FFFFFF;display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}',
+    '.brand b{display:block;font-size:15px}.brand span{display:block;font-size:13px;color:#4A5768}',
+    'h1{font-size:22px;line-height:1.25;margin:0 0 8px;font-weight:650;letter-spacing:-0.02em}',
+    'p{margin:0 0 12px;color:#4A5768}',
+    '.muted{color:#4A5768;font-size:14px}',
+    '.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#F1F3F6;border-radius:12px;padding:4px;margin:4px 0 14px}',
+    '.tab{border:0;background:transparent;border-radius:9px;padding:9px 10px;font:inherit;font-weight:700;font-size:14px;color:#4A5768;cursor:pointer;min-height:40px}',
+    '.tab[aria-selected=true]{background:#FFFFFF;color:#135E53;box-shadow:0 1px 3px rgba(0,0,0,0.12)}',
     'label.field{display:block;margin:12px 0 0;font-weight:600;font-size:15px}',
-    '.hint{display:block;font-weight:400;font-size:13px;color:#5C5C5C;margin-top:2px}',
+    '.hint{display:block;font-weight:400;font-size:13px;color:#4A5768;margin-top:2px}',
     '.pw{position:relative;margin-top:6px}',
-    'input{display:block;width:100%;margin-top:6px;padding:11px 12px;border:1.5px solid #D4D4CF;border-radius:10px;font:inherit;font-weight:400;color:#1A1A1A;background:#FFFFFF;min-height:46px}',
+    'input{display:block;width:100%;margin-top:6px;padding:11px 12px;border:1px solid #CFD6DE;border-radius:10px;font:inherit;font-weight:400;color:#16212F;background:#FFFFFF;min-height:46px}',
     '.pw input{margin-top:0;padding-right:72px}',
-    'input:focus{outline:none;border-color:#2E8B6B;box-shadow:0 0 0 3px #DCEFE7}',
-    'input[aria-invalid=true]{border-color:#B3261E}',
-    '.peek{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#F2F2EF;border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;color:#3D3D3D;cursor:pointer;min-height:0}',
-    '.error{color:#B3261E;font-size:14px;margin-top:6px}',
+    'input:focus{outline:none;border-color:#135E53;box-shadow:0 0 0 3px #D3E7E2}',
+    'input[aria-invalid=true]{border-color:#B3322F}',
+    '.peek{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:#F1F3F6;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;color:#4A5768;cursor:pointer;min-height:0}',
+    '.error{color:#B3322F;font-size:14px;margin-top:6px}',
     '.banner{border-radius:12px;padding:10px 12px;margin-top:14px;font-size:14px}',
-    '.banner.bad{background:#FDECEA;color:#8C1D18}',
-    '.banner.good{background:#F1F8F5;color:#0B6B4F;border:1px solid #DCEFE7}',
+    '.banner.bad{background:#FCEEED;color:#8C2320}',
+    '.banner.good{background:#ECF5F3;color:#135E53;border:1px solid #D3E7E2}',
     '.banner .inline{margin-top:8px}',
     '.actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}',
-    'button.primary,button.ghost,a.button{font:inherit;font-weight:700;border-radius:999px;padding:12px 20px;border:1.5px solid transparent;cursor:pointer;',
+    'button.primary,button.ghost,a.button{font:inherit;font-weight:600;border-radius:12px;padding:12px 20px;border:1px solid transparent;cursor:pointer;',
     '  text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%}',
-    '.primary{background:#2E8B6B;color:#FFFFFF}.primary:hover{background:#0B6B4F}',
+    '.primary{background:#135E53;color:#FFFFFF}.primary:hover{background:#0D4A41}',
     '.primary[disabled]{opacity:.6;cursor:progress}',
-    '.ghost{background:#FFFFFF;color:#1A1A1A;border-color:#D4D4CF}.ghost:hover{border-color:#2E8B6B}',
+    '.ghost{background:#FFFFFF;color:#16212F;border-color:#CFD6DE}.ghost:hover{border-color:#135E53}',
     '.small{font-size:14px;min-height:40px;padding:8px 14px;width:auto;display:inline-flex}',
     '.links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:14px;font-size:14px}',
-    '.link{background:none;border:0;padding:6px 2px;color:#0B6B4F;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;min-height:0}',
-    '.who{display:inline-block;background:#F1F8F5;color:#0B6B4F;border-radius:999px;padding:2px 10px;font-size:14px;word-break:break-all}',
-    '.big{font-size:44px;line-height:1;margin:4px 0 10px}',
-    '.steps{margin:6px 0 12px;padding-left:20px;color:#3D3D3D}',
+    '.link{background:none;border:0;padding:6px 2px;color:#135E53;text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;min-height:0}',
+    '.who{display:inline-block;background:#ECF5F3;color:#135E53;border-radius:999px;padding:2px 10px;font-size:14px;word-break:break-all}',
+    '.big{font-size:30px;line-height:1;margin:4px 0 12px;width:58px;height:58px;border-radius:16px;background:#ECF5F3;color:#135E53;display:grid;place-items:center}',
+    '.steps{margin:6px 0 12px;padding-left:20px;color:#4A5768}',
     '.steps li{margin:4px 0}',
-    '.help{margin-top:16px;font-size:13px;color:#5C5C5C}',
-    '.help a{color:#0B6B4F}',
+    '.help{margin-top:16px;font-size:13px;color:#4A5768}',
+    '.help a{color:#135E53}',
     '.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
   ].join('\n');
 
@@ -698,7 +698,7 @@
 
   function verifyHtml() {
     var email = currentUser && currentUser.email ? currentUser.email : dialog.values.email;
-    return brand() + '<div class="big" aria-hidden="true">✉️</div><h1 id="pe-title">Confirm your email address</h1>' +
+    return brand() + '<div class="big" aria-hidden="true"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4ZM4.5 7L12 13l7.5-6"/></svg></div><h1 id="pe-title">Confirm your email address</h1>' +
       '<p>Welcome! We have sent a link to <span class="who">' + escapeHtml(email) + '</span>. Open it to confirm this is your email.</p>' +
       '<ol class="steps"><li>Open the email from Polymath Learning Centre, admin@polymathlc.com.sg (look in Spam, Junk or Promotions too).</li><li>Tap the button in it.</li><li>Come back to this page: it carries on by itself.</li></ol>' +
       bannerHtml() +
@@ -952,13 +952,13 @@
     ':host([data-block]){display:block}',
     'button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;',
     "  font-family:'Century Gothic',CenturyGothic,AppleGothic,'Segoe UI',Roboto,Arial,sans-serif;font-weight:700;font-size:15px;line-height:1.2;",
-    '  color:#1A1A1A;background:#FFFFFF;border:1.5px solid #D4D4CF;border-radius:999px;padding:10px 18px;min-height:44px;white-space:nowrap;',
+    '  color:#16212F;background:#FFFFFF;border:1px solid #CFD6DE;border-radius:11px;padding:10px 18px;min-height:44px;white-space:nowrap;',
     '  transition:border-color .15s ease,box-shadow .15s ease}',
     ':host([data-block]) button{display:flex;width:100%}',
     ':host([data-compact]) button{font-size:13px;padding:4px 12px;min-height:var(--pe-height,34px);height:var(--pe-height,34px)}',
-    'button:hover{border-color:#2E8B6B;box-shadow:0 2px 8px rgba(46,139,107,.15)}',
+    'button:hover{background:#F1F3F6}',
     '.short{display:none}:host([data-short]) .long{display:none}:host([data-short]) .short{display:inline}',
-    'button:focus-visible{outline:none;box-shadow:0 0 0 3px #DCEFE7;border-color:#2E8B6B}'
+    'button:focus-visible{outline:none;box-shadow:0 0 0 3px #D3E7E2;border-color:#135E53}'
   ].join('\n');
 
   function autoAttachOff() {
@@ -984,7 +984,7 @@
     var holder = document.createElement('polymath-email-button');
     holder.setAttribute('data-polymath-email', VERSION);
     var inner = holder.attachShadow ? holder.attachShadow({ mode: 'open' }) : holder;
-    inner.innerHTML = '<style>' + BUTTON_STYLE + '</style><button type="button" part="button"><span aria-hidden="true">✉️</span><span class="long">Sign in with email</span><span class="short">Email</span></button>';
+    inner.innerHTML = '<style>' + BUTTON_STYLE + '</style><button type="button" part="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4ZM4.5 7L12 13l7.5-6"/></svg><span class="long">Sign in with email</span><span class="short">Email</span></button>';
     var button = inner.querySelector('button');
     button.setAttribute('aria-label', 'Sign in with email');
     button.addEventListener('click', function (event) {

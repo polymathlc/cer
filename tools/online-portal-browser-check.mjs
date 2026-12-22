@@ -1174,10 +1174,10 @@ for (const width of [1280, 390]) {
   // first read could land between two renders; it failed that way on main on 10 Dec 2026).
   const greyBands = await s.page.waitForFunction(() => {
     const bands = [...document.querySelectorAll('.is-other-class .day-band')].map((el) => getComputedStyle(el).backgroundColor);
-    return bands.length === 3 && bands.every((c) => c === 'rgb(98, 109, 123)') && bands;
+    return bands.length === 3 && bands.every((c) => c === 'rgb(243, 245, 248)') && bands;
   }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(async () => s.page.$$eval('.is-other-class .day-band', (els) => els.map((el) => el.className + ' ' + getComputedStyle(el).backgroundColor)));
-  if (!(greyBands.length === 3 && greyBands.every((c) => c === 'rgb(98, 109, 123)'))) console.log('grey bands:', JSON.stringify(greyBands));
-  check('my class: other classes have a grey band', greyBands.length === 3 && greyBands.every((c) => c === 'rgb(98, 109, 123)'));
+  if (!(greyBands.length === 3 && greyBands.every((c) => c === 'rgb(243, 245, 248)'))) console.log('grey bands:', JSON.stringify(greyBands));
+  check('my class: other classes have a grey band', greyBands.length === 3 && greyBands.every((c) => c === 'rgb(243, 245, 248)'));
 
   await s.page.click('[data-action="my-class"][data-id="ssat"]');
   await s.page.waitForFunction(() => document.querySelector('#studentPanel [data-action="my-class"]').dataset.id === 'ssat');

@@ -11,6 +11,7 @@
 <!--
   POLYMATH HOMEWORK HELPER — polymathlc.com.sg/homework  (v1.2.0, November 2026)
   v1.2.0 (30 Nov 2026): the tutorial waits through sign-in, then shows the signed-in page (tour.js v1.1.0).
+  v1.2.0 (22 Dec 2026, Zhi Kai): the premium look (assets/branding/learning-icons.css line icons, shared colours).
   v1.1.0 (30 Nov 2026): the yellow Tutorial button, bottom left (../student/tour.js).
   ------------------------------------------------------------------------------
   "Stuck on a question?" for enrolled students, opened from the Homework Helper
@@ -38,42 +39,45 @@
 -->
 <style>
 :root {
-  --font: 'Century Gothic', CenturyGothic, AppleGothic, 'Segoe UI', sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
+  /* The premium look shared by every student app (22 Dec 2026): white cards, one hairline, one accent. */
   --bg-primary: #FFFFFF;
-  --bg-secondary: #F7F7F5;
-  --bg-tint: #F1F8F7;
-  --text-primary: #1A1A1A;
-  --text-secondary: #555555;
-  --text-tertiary: #8A8A8A;
-  --border-subtle: #ECECEC;
-  --accent: #B2DFDB;
-  --accent-strong: #80CBC4;
-  --accent-ink: #00695C;
-  --hint: #FFF3CD;
-  --hint-ink: #8A5A00;
-  --good: #2E7D32;
-  --good-wash: #E8F5E9;
-  --warn: #B26A00;
-  --warn-wash: #FFF4E5;
-  --bad: #C62828;
-  --bad-wash: #FDECEA;
-  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
-  --shadow-md: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
-  --shadow-lg: 0 4px 6px rgba(0,0,0,0.05), 0 10px 30px rgba(0,0,0,0.1);
-  --shadow-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --bg-secondary: #F7F8FA;
+  --bg-sunken: #F1F3F6;
+  --bg-tint: #E9F5F3;
+  --text-primary: #16212F;
+  --text-secondary: #4A5768;
+  --text-tertiary: #637082;
+  --border-subtle: #E5E9EE;
+  --border-strong: #CFD6DE;
+  --accent: #0F665E;
+  --accent-strong: #0B524B;
+  --accent-ink: #0F665E;
+  --hint: #FBF4E2;
+  --hint-ink: #7A5000;
+  --good: #1B6B47;
+  --good-wash: #EAF5EF;
+  --warn: #8A5A00;
+  --warn-wash: #FBF4E2;
+  --bad: #B3322F;
+  --bad-wash: #FCEEED;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 2px 6px rgba(22,33,47,0.05), 0 20px 56px rgba(22,33,47,0.1);
+  --shadow-hover: 0 1px 2px rgba(22,33,47,0.04), 0 8px 24px rgba(22,33,47,0.07);
   --radius: 18px;
   --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 36px; --space-2xl: 56px;
-  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: var(--font); color: var(--text-primary); background: var(--bg-secondary); line-height: 1.55; font-size: 1rem; }
+body { margin: 0; font-family: var(--font); color: var(--text-primary); background: var(--bg-secondary); line-height: 1.55; font-size: 1rem; -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 button, input, textarea, select { font: inherit; color: inherit; }
 img { max-width: 100%; display: block; }
 a { color: var(--accent-ink); }
 
-@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
 @keyframes pulseDot { 0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
 @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -84,22 +88,23 @@ a { color: var(--accent-ink); }
 /* ───────── buttons ───────── */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 46px; padding: 10px 20px; border-radius: 14px; border: 1px solid var(--border-subtle);
-  background: var(--bg-primary); box-shadow: var(--shadow-sm); cursor: pointer; font-weight: 700; font-size: 0.98rem;
+  min-height: 46px; padding: 10px 20px; border-radius: 11px; border: 1px solid var(--border-strong);
+  background: var(--bg-primary); box-shadow: var(--shadow-sm); cursor: pointer; font-weight: 590; font-size: 0.97rem; letter-spacing: -0.008em;
   transition: box-shadow 0.25s ease, transform 0.25s ease, background 0.2s ease; text-decoration: none; color: var(--text-primary);
 }
-.btn:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
-.btn:active { transform: translateY(0.5px); box-shadow: var(--shadow-sm); }
+.btn:hover { background: var(--bg-sunken); }
+.btn:active { transform: scale(0.985); }
 .btn:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
 .btn[disabled] { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
-.btn-primary { background: var(--accent); border-color: var(--accent-strong); color: #00352E; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
 .btn-primary:hover { background: var(--accent-strong); }
-.btn-big { min-height: 64px; font-size: 1.1rem; padding: 14px 24px; border-radius: 18px; }
+.btn-big { min-height: 64px; font-size: 1.06rem; padding: 14px 24px; border-radius: 14px; }
 .btn-quiet { background: transparent; box-shadow: none; border-color: transparent; color: var(--text-secondary); font-weight: 600; }
 .btn-quiet:hover { background: var(--bg-primary); box-shadow: var(--shadow-sm); }
-.btn-hint { background: var(--hint); border-color: #FFE08A; color: var(--hint-ink); }
-.btn-hint:hover { background: #FFE9A8; }
-.btn-small { min-height: 38px; padding: 6px 14px; font-size: 0.9rem; border-radius: 12px; }
+.btn-hint { background: var(--hint); border-color: transparent; color: var(--hint-ink); }
+.btn-hint:hover { background: #F5EACB; }
+.btn-small { min-height: 38px; padding: 6px 14px; font-size: 0.9rem; border-radius: 10px; }
+.btn .pl-icon { width: 1.25em; height: 1.25em; }
 .btn.is-busy { pointer-events: none; }
 .btn.is-busy .btn-label { opacity: 0.5; }
 
@@ -115,19 +120,19 @@ a { color: var(--accent-ink); }
   border-bottom: 1px solid var(--border-subtle);
 }
 .hw-header .polymath-logo { height: 46px; width: auto; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.hw-header .app-name { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.01em; }
+.hw-header .app-name { font-weight: 650; font-size: 1.05rem; letter-spacing: -0.018em; }
 .hw-header .app-name small { display: block; font-weight: 400; font-size: 0.78rem; color: var(--text-tertiary); letter-spacing: 0; }
 .hw-header .spacer { flex: 1; }
 .user-chip { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-secondary); }
 .user-chip .who { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.icon-btn { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--bg-primary); box-shadow: var(--shadow-sm); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: box-shadow 0.25s ease, transform 0.25s ease; }
-.icon-btn:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
+.icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 0; background: transparent; color: var(--text-secondary); box-shadow: var(--shadow-sm); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; transition: box-shadow 0.25s ease, transform 0.25s ease; }
+.icon-btn:hover { background: var(--bg-sunken); }
 
 /* ───────── sign in ───────── */
 .signin { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: var(--space-lg) 16px; }
 .signin-card { width: min(500px, 100%); background: var(--bg-primary); border-radius: 24px; box-shadow: var(--shadow-lg); padding: var(--space-xl); animation: scaleIn 0.4s ease both; }
 .signin-card .polymath-logo { height: 60px; width: auto; margin: 0 auto var(--space-md); }
-.signin-card h1 { text-align: center; font-size: 1.9rem; margin: 0; letter-spacing: 0.01em; line-height: 1.2; }
+.signin-card h1 { text-align: center; font-size: 1.75rem; font-weight: 650; margin: 0; letter-spacing: -0.03em; line-height: 1.2; }
 .signin-card .lede { text-align: center; color: var(--text-secondary); margin: var(--space-sm) 0 var(--space-lg); }
 .google-btn { width: 100%; }
 .google-btn svg { width: 20px; height: 20px; }
@@ -135,8 +140,8 @@ a { color: var(--accent-ink); }
 .or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }
 .signin-form { display: grid; gap: 10px; }
 .field { display: grid; gap: 4px; font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; }
-.input, .textarea, .select { width: 100%; border: 1px solid #DDDDDD; border-radius: 12px; padding: 11px 13px; background: var(--bg-primary); font-size: 1rem; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
-.input:focus, .textarea:focus, .select:focus { outline: none; border-color: var(--accent-ink); box-shadow: 0 0 0 3px rgba(0,105,92,0.12); }
+.input, .textarea, .select { width: 100%; border: 1px solid var(--border-strong); border-radius: 11px; min-height: 46px; padding: 11px 13px; background: var(--bg-primary); font-size: 1rem; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.input:focus, .textarea:focus, .select:focus { outline: none; border-color: var(--accent-ink); box-shadow: 0 0 0 3px var(--bg-tint); }
 .textarea { resize: vertical; min-height: 54px; line-height: 1.45; }
 .signin-error { color: var(--bad); font-size: 0.88rem; min-height: 1.2em; text-align: center; margin: 6px 0 0; }
 .signin-foot { text-align: center; color: var(--text-tertiary); font-size: 0.8rem; margin: var(--space-md) 0 0; }
@@ -145,18 +150,21 @@ a { color: var(--accent-ink); }
 main.hw-main { width: min(760px, 100%); margin: 0 auto; padding: var(--space-lg) 16px var(--space-2xl); }
 .card { background: var(--bg-primary); border-radius: var(--radius); box-shadow: var(--shadow-md); padding: var(--space-lg); border: 1px solid var(--border-subtle); }
 .card + .card, .card + .stack, .stack + .card { margin-top: var(--space-lg); }
+.steps { margin: 0; }
 .stack > * + * { margin-top: var(--space-md); }
-.eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; font-weight: 700; color: var(--accent-ink); margin: 0 0 4px; }
-h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing: 0.01em; line-height: 1.15; }
+.eyebrow { font-size: 0.875rem; font-weight: 550; color: var(--accent-ink); margin: 0 0 4px; }
+h1.hero-title { font-size: clamp(1.75rem, 6vw, 2.25rem); font-weight: 650; margin: 0; letter-spacing: -0.034em; line-height: 1.14; }
+h2 { font-weight: 640; letter-spacing: -0.02em; }
 .hero-lede { color: var(--text-secondary); font-size: 1.05rem; margin: var(--space-sm) 0 0; max-width: 56ch; }
 .promise { display: flex; gap: 10px; align-items: flex-start; background: var(--bg-tint); border-radius: 14px; padding: 12px 14px; margin-top: var(--space-md); font-size: 0.92rem; color: #24534D; }
+.promise .pl-icon { width: 20px; height: 20px; margin-top: 2px; color: var(--accent-ink); }
 .promise b { color: var(--accent-ink); }
 
 /* the photo picker */
 .snap-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: var(--space-lg); }
 .snap-row .btn { width: 100%; }
 .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.drop-zone { margin-top: 12px; border: 2px dashed #D6E9E6; border-radius: 16px; padding: 14px; text-align: center; color: var(--text-tertiary); font-size: 0.85rem; transition: background 0.2s ease, border-color 0.2s ease; }
+.drop-zone { margin-top: 12px; border: 1.5px dashed var(--border-strong); border-radius: 14px; padding: 14px; text-align: center; color: var(--text-tertiary); font-size: 0.85rem; transition: background 0.2s ease, border-color 0.2s ease; }
 .drop-zone.is-over { background: var(--bg-tint); border-color: var(--accent-strong); color: var(--accent-ink); }
 .preview { margin-top: var(--space-lg); display: grid; grid-template-columns: 180px 1fr; gap: var(--space-lg); align-items: start; animation: scaleIn 0.35s ease both; }
 .preview-photo { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--border-subtle); background: #FAFAFA; box-shadow: var(--shadow-sm); }
@@ -164,22 +172,22 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 .preview-photo .retake { position: absolute; right: 8px; bottom: 8px; }
 .preview-form { display: grid; gap: 12px; }
 .child-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid var(--border-subtle); background: var(--bg-primary); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 0.9rem; font-weight: 600; box-shadow: var(--shadow-sm); transition: background 0.2s ease, transform 0.2s ease; }
-.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent-strong); color: #00352E; }
-.chip:hover { transform: translateY(-1px); }
+.chip { min-height: 40px; border: 1px solid var(--border-strong); background: var(--bg-primary); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 0.9rem; font-weight: 600; box-shadow: var(--shadow-sm); transition: background 0.2s ease, transform 0.2s ease; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
 .allowance { font-size: 0.85rem; color: var(--text-tertiary); margin: 0; }
 .allowance.is-empty { color: var(--warn); font-weight: 600; }
 
 .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: var(--space-lg); }
-.how-item { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 14px; box-shadow: var(--shadow-md); }
-.how-item .n { font-size: 1.5rem; }
-.how-item b { display: block; margin-top: 4px; }
-.how-item span { font-size: 0.86rem; color: var(--text-secondary); }
+.how-item { padding: 6px 4px; }
+.how-item .n { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--bg-tint); color: var(--accent-ink); flex: none; }
+.how-item .n .pl-icon { width: 21px; height: 21px; }
+.how-item b { display: block; margin-top: 10px; font-weight: 620; letter-spacing: -0.012em; }
+.how-item div > span { display: block; font-size: 0.86rem; color: var(--text-secondary); }
 
 .recent h2 { font-size: 1.05rem; margin: 0 0 10px; }
 .recent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .recent-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--border-subtle); background: var(--bg-primary); border-radius: 14px; padding: 10px 12px; cursor: pointer; transition: box-shadow 0.25s ease, transform 0.25s ease; }
-.recent-item:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
+.recent-item:hover { box-shadow: var(--shadow-hover); border-color: var(--border-strong); }
 .recent-item img { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; flex: none; background: #F2F2F2; }
 .recent-item .words { flex: 1; min-width: 0; }
 .recent-item .q { display: block; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -187,7 +195,8 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 
 /* the thinking card */
 .thinking { text-align: center; padding: var(--space-xl) var(--space-lg); }
-.thinking .big { font-size: 2.6rem; }
+.thinking .big { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 4px; border-radius: 18px; background: var(--bg-tint); color: var(--accent-ink); }
+.thinking .big .pl-icon { width: 30px; height: 30px; }
 .thinking h2 { margin: 8px 0 4px; font-size: 1.3rem; }
 .thinking p { color: var(--text-secondary); margin: 0 auto; max-width: 42ch; }
 .thinking .dots { color: var(--accent-ink); margin-top: 14px; }
@@ -196,29 +205,31 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 /* the coaching view */
 .coach-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .coach-top .spacer { flex: 1; }
-.topic-chip { background: var(--bg-tint); color: var(--accent-ink); border-radius: 999px; padding: 4px 12px; font-size: 0.82rem; font-weight: 700; }
-.subject-chip { background: #EEF2FF; color: #3949AB; border-radius: 999px; padding: 4px 12px; font-size: 0.82rem; font-weight: 700; }
+.topic-chip { background: var(--bg-tint); color: var(--accent-ink); border-radius: 999px; padding: 5px 12px; font-size: 0.82rem; font-weight: 570; }
+.subject-chip { background: var(--bg-sunken); color: var(--text-secondary); border-radius: 999px; padding: 5px 12px; font-size: 0.82rem; font-weight: 570; }
 .question-card { display: grid; grid-template-columns: 120px 1fr; gap: var(--space-md); align-items: start; }
 .question-card img { width: 120px; max-height: 160px; object-fit: contain; border-radius: 12px; border: 1px solid var(--border-subtle); background: #FAFAFA; cursor: zoom-in; }
 .question-text { white-space: pre-wrap; margin: 4px 0 0; font-size: 1.02rem; }
 .question-card .small { font-size: 0.8rem; color: var(--text-tertiary); margin: 8px 0 0; }
 .encourage { display: flex; gap: 12px; align-items: flex-start; }
-.encourage .face { font-size: 1.8rem; line-height: 1; }
+.encourage .face { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--bg-tint); color: var(--accent-ink); }
+.encourage .face .pl-icon { width: 20px; height: 20px; }
 .encourage p { margin: 0; font-size: 1.02rem; }
 
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.steps { list-style: none; padding: 0; display: grid; gap: 14px; }
 .step { background: var(--bg-primary); border: 1px solid var(--border-subtle); border-radius: var(--radius); box-shadow: var(--shadow-md); padding: 18px 18px 16px; transition: opacity 0.3s ease, border-color 0.3s ease; animation: fadeUp 0.45s ease both; }
-.step.is-current { border-color: var(--accent-strong); box-shadow: 0 0 0 3px rgba(128,203,196,0.25), var(--shadow-md); }
-.step.is-locked { opacity: 0.55; }
-.step.is-done { background: #FBFEFD; }
+.step.is-current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.step.is-locked { background: transparent; }
+.step.is-locked .step-num { background: var(--bg-sunken); color: var(--text-tertiary); }
+.step.is-done { background: var(--bg-primary); }
 .step-head { display: flex; align-items: flex-start; gap: 12px; }
-.step-num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--bg-tint); color: var(--accent-ink); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.step-num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--bg-tint); color: var(--accent-ink); font-weight: 620; display: inline-flex; align-items: center; justify-content: center; }
 .step.is-done .step-num { background: var(--good-wash); color: var(--good); }
-.step-goal { margin: 4px 0 0; font-weight: 700; }
+.step-goal { margin: 4px 0 0; font-weight: 620; letter-spacing: -0.012em; }
 .step-goal.is-hidden-goal { color: var(--text-tertiary); font-weight: 600; }
 .hints { list-style: none; margin: 12px 0 0 46px; padding: 0; display: grid; gap: 8px; }
-.hint { background: var(--hint); border-radius: 12px; padding: 10px 12px; color: #4A3700; animation: fadeUp 0.35s ease both; display: flex; gap: 8px; }
-.hint .bulb { flex: none; }
+.hint { background: var(--hint); border-radius: 12px; padding: 12px 14px; color: #4A3700; animation: fadeUp 0.35s ease both; display: flex; gap: 8px; }
+.hint .bulb { flex: none; color: var(--hint-ink); }
 .step-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0 46px; }
 .hint-count { font-size: 0.8rem; color: var(--text-tertiary); align-self: center; }
 
@@ -227,12 +238,12 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 .chat .sub { margin: 4px 0 0; color: var(--text-secondary); font-size: 0.9rem; }
 .turns { list-style: none; margin: var(--space-md) 0 0; padding: 0; display: grid; gap: 10px; }
 .turn { max-width: 88%; padding: 10px 14px; border-radius: 16px; animation: fadeUp 0.35s ease both; white-space: pre-wrap; }
-.turn.student { justify-self: end; background: var(--accent); color: #00352E; border-bottom-right-radius: 6px; }
+.turn.student { justify-self: end; background: var(--accent); color: #FFFFFF; border-bottom-right-radius: 6px; }
 .turn.coach { justify-self: start; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-bottom-left-radius: 6px; }
 .turn .verdict { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.85rem; margin-bottom: 4px; }
-.turn.coach.v-correct { background: var(--good-wash); border-color: #C8E6C9; }
+.turn.coach.v-correct { background: var(--good-wash); border-color: transparent; }
 .turn.coach.v-correct .verdict { color: var(--good); }
-.turn.coach.v-not-yet { background: var(--warn-wash); border-color: #FFE0B2; animation: fadeUp 0.35s ease both, shake 0.35s ease 0.35s; }
+.turn.coach.v-not-yet { background: var(--warn-wash); border-color: transparent; animation: fadeUp 0.35s ease both, shake 0.35s ease 0.35s; }
 .turn.coach.v-not-yet .verdict { color: var(--warn); }
 .turn.coach.v-on-track .verdict { color: var(--accent-ink); }
 .turn.coach.is-thinking { color: var(--text-tertiary); }
@@ -255,7 +266,7 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 .notice p { margin: 0; }
 .notice .actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
 
-.photo-view { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+.photo-view { position: fixed; inset: 0; z-index: 50; background: rgba(16,26,38,0.82); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
 .photo-view img { max-width: 100%; max-height: 100%; border-radius: 8px; }
 
 .footnote { text-align: center; color: var(--text-tertiary); font-size: 0.8rem; margin-top: var(--space-xl); }
@@ -272,6 +283,7 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
   .preview-photo img { max-height: 220px; }
   .how { grid-template-columns: 1fr; }
   .how-item { display: flex; gap: 12px; align-items: center; }
+  .how { gap: 14px; }
   .how-item b { margin-top: 0; }
   .question-card { grid-template-columns: 64px 1fr; gap: 12px; }
   .question-card img { width: 64px; max-height: 88px; }
@@ -294,13 +306,14 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
   .hint { background: #FFFFFF; border: 1px dashed #CCCCCC; }
 }
 </style>
+<link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.1.0">
 </head>
 <body>
 
 <!-- ============================================================ signed out -->
 <section class="signin" id="signinScreen" hidden>
   <div class="signin-card">
-    <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre">
+    <img class="polymath-logo" src="../assets/branding/polymath-logo-email.png" alt="Polymath Learning Centre">
     <h1>Homework Helper</h1>
     <p class="lede">Stuck on a question? Snap a photo and get hints, one step at a time, so you can solve it yourself. Any time, any day.</p>
     <button class="btn btn-primary google-btn" id="googleSignIn" type="button">
@@ -321,16 +334,16 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 <!-- ============================================================ the app -->
 <div id="app" hidden>
   <header class="hw-header">
-    <a href="../student/" aria-label="Back to My Polymath"><img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre"></a>
+    <a href="../student/" aria-label="Back to My Polymath"><img class="polymath-logo" src="../assets/branding/polymath-logo-email.png" alt="Polymath Learning Centre"></a>
     <div class="app-name">Homework Helper<small>Hints, not answers</small></div>
     <span class="spacer"></span>
     <div class="user-chip"><span class="who" id="whoAmI"></span><button class="btn btn-small" id="signOutButton" type="button">Sign out</button></div>
-    <button class="icon-btn print-btn" type="button" onclick="window.print()" title="Print" aria-label="Print">🖨</button>
+    <button class="icon-btn print-btn" type="button" onclick="window.print()" title="Print" aria-label="Print"><span class="pl-icon pl-print" aria-hidden="true"></span></button>
   </header>
 
   <main class="hw-main">
     <!-- a refusal (not approved / paused) or a problem reaching the helper -->
-    <div class="notice bad reveal" id="accessNotice" role="alert" hidden><span aria-hidden="true">🔒</span><div><p id="accessNoticeText"></p><div class="actions"><a class="btn btn-small" href="../student/">Go to My Polymath</a></div></div></div>
+    <div class="notice bad reveal" id="accessNotice" role="alert" hidden><span class="pl-icon pl-lock" aria-hidden="true"></span><div><p id="accessNoticeText"></p><div class="actions"><a class="btn btn-small" href="../student/">Go to My Polymath</a></div></div></div>
 
     <!-- ============ 1. ask ============ -->
     <section id="askView">
@@ -338,11 +351,11 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
         <p class="eyebrow">Polymath Homework Helper</p>
         <h1 class="hero-title">Stuck on a question?</h1>
         <p class="hero-lede">Snap a photo of <b>one</b> question. I will give you hints, one step at a time, so you can solve it yourself.</p>
-        <div class="promise"><span aria-hidden="true">🤝</span><span>I will <b>not</b> tell you the answer. I will help you <b>find</b> it. When you think you have it, type it in and I will check it.</span></div>
+        <div class="promise"><span class="pl-icon pl-heart" aria-hidden="true"></span><span>I will <b>not</b> tell you the answer. I will help you <b>find</b> it. When you think you have it, type it in and I will check it.</span></div>
 
         <div class="snap-row" id="snapRow">
-          <button class="btn btn-primary btn-big" type="button" id="takePhotoButton"><span aria-hidden="true">📷</span><span>Take a photo</span></button>
-          <button class="btn btn-big" type="button" id="choosePhotoButton"><span aria-hidden="true">🖼️</span><span>Choose a photo</span></button>
+          <button class="btn btn-primary btn-big" type="button" id="takePhotoButton"><span class="pl-icon pl-camera" aria-hidden="true"></span><span>Take a photo</span></button>
+          <button class="btn btn-big" type="button" id="choosePhotoButton"><span class="pl-icon pl-image" aria-hidden="true"></span><span>Choose a photo</span></button>
         </div>
         <input class="file-input" type="file" accept="image/*" capture="environment" id="cameraInput" tabindex="-1" aria-hidden="true">
         <input class="file-input" type="file" accept="image/*" id="fileInput" tabindex="-1" aria-hidden="true">
@@ -366,16 +379,16 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
             <label class="field">Which question, and what have you tried? <span style="font-weight:400;color:var(--text-tertiary)">(optional)</span>
               <textarea class="textarea" id="noteInput" maxlength="600" rows="2" placeholder="e.g. Question 5. I drew a bar model but got stuck."></textarea>
             </label>
-            <button class="btn btn-primary btn-big" type="submit" id="getHintsButton"><span aria-hidden="true">💡</span><span class="btn-label">Get my first hint</span></button>
+            <button class="btn btn-primary btn-big" type="submit" id="getHintsButton"><span class="pl-icon pl-bulb" aria-hidden="true"></span><span class="btn-label">Get my first hint</span></button>
             <p class="allowance" id="allowanceLine"></p>
           </form>
         </div>
       </div>
 
       <div class="how reveal" style="animation-delay:0.1s">
-        <div class="how-item"><span class="n" aria-hidden="true">📷</span><div><b>Snap it</b><span>One question, clear and flat, in good light.</span></div></div>
-        <div class="how-item"><span class="n" aria-hidden="true">💡</span><div><b>Hints, step by step</b><span>Open one hint at a time, only when you need it.</span></div></div>
-        <div class="how-item"><span class="n" aria-hidden="true">✅</span><div><b>Check your answer</b><span>Type your working or answer and I will tell you if you are on track.</span></div></div>
+        <div class="how-item"><span class="n"><span class="pl-icon pl-camera" aria-hidden="true"></span></span><div><b>Snap it</b><span>One question, clear and flat, in good light.</span></div></div>
+        <div class="how-item"><span class="n"><span class="pl-icon pl-bulb" aria-hidden="true"></span></span><div><b>Hints, step by step</b><span>Open one hint at a time, only when you need it.</span></div></div>
+        <div class="how-item"><span class="n"><span class="pl-icon pl-check" aria-hidden="true"></span></span><div><b>Check your answer</b><span>Type your working or answer and I will tell you if you are on track.</span></div></div>
       </div>
 
       <div class="card recent reveal" id="recentCard" style="animation-delay:0.2s" hidden>
@@ -386,7 +399,7 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 
     <!-- ============ 2. thinking ============ -->
     <section class="card thinking" id="thinkingView" hidden aria-live="polite">
-      <div class="big" aria-hidden="true">🧐</div>
+      <div class="big"><span class="pl-icon pl-worksheets" aria-hidden="true"></span></div>
       <h2>Reading your question</h2>
       <p>I am working out the steps, so I can give you good hints. This takes about half a minute.</p>
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -399,11 +412,11 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
         <span class="subject-chip" id="subjectChip"></span>
         <span class="topic-chip" id="topicChip"></span>
         <span class="spacer"></span>
-        <button class="btn btn-small" type="button" id="newQuestionButton">📷 New question</button>
+        <button class="btn btn-small" type="button" id="newQuestionButton"><span class="pl-icon pl-camera" aria-hidden="true"></span> New question</button>
       </div>
 
       <div class="card" id="needsCard" hidden>
-        <div class="notice warn"><span aria-hidden="true">📸</span><div><p id="needsText"></p><div class="actions"><button class="btn btn-small btn-primary" type="button" id="needsRetry">Try again</button></div></div></div>
+        <div class="notice warn"><span class="pl-icon pl-camera" aria-hidden="true"></span><div><p id="needsText"></p><div class="actions"><button class="btn btn-small btn-primary" type="button" id="needsRetry">Try again</button></div></div></div>
       </div>
 
       <div class="card question-card" id="questionCard">
@@ -415,7 +428,7 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
         </div>
       </div>
 
-      <div class="card encourage" id="encourageCard"><span class="face" aria-hidden="true">🦉</span><p id="encourageText"></p></div>
+      <div class="card encourage" id="encourageCard"><span class="face"><span class="pl-icon pl-chat" aria-hidden="true"></span></span><p id="encourageText"></p></div>
 
       <ol class="steps" id="stepsList"></ol>
 
@@ -423,7 +436,7 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
         <svg class="check" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M19 33 l9 9 l17 -19"/></svg>
         <h2>You solved it yourself!</h2>
         <p>That is the best way to learn. Try the next one on your own, and come back if you get stuck.</p>
-        <div class="actions" style="margin-top:14px"><button class="btn btn-primary" type="button" id="solvedNext">📷 Ask about another question</button></div>
+        <div class="actions" style="margin-top:14px"><button class="btn btn-primary" type="button" id="solvedNext"><span class="pl-icon pl-camera" aria-hidden="true"></span> Ask about another question</button></div>
       </div>
 
       <div class="card chat" id="chatCard">
@@ -435,8 +448,8 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
           <button class="btn btn-primary" type="submit" id="replyButton"><span class="btn-label">Check</span></button>
         </form>
         <div class="quick" id="quickReplies">
-          <button class="btn btn-small btn-quiet" type="button" data-quick="I don't understand what the question is asking.">🤔 I don't get the question</button>
-          <button class="btn btn-small btn-quiet" type="button" data-quick="Can you explain the hint in a simpler way?">🙋 Explain the hint simpler</button>
+          <button class="btn btn-small btn-quiet" type="button" data-quick="I don't understand what the question is asking."><span class="pl-icon pl-help" aria-hidden="true"></span> I don't get the question</button>
+          <button class="btn btn-small btn-quiet" type="button" data-quick="Can you explain the hint in a simpler way?"><span class="pl-icon pl-chat" aria-hidden="true"></span> Explain the hint simpler</button>
         </div>
         <p class="allowance" id="replyAllowance"></p>
       </div>
@@ -448,11 +461,11 @@ h1.hero-title { font-size: clamp(1.8rem, 6vw, 2.4rem); margin: 0; letter-spacing
 
 <div class="photo-view" id="photoView" hidden><img id="photoViewImage" alt="Your photo of the question"></div>
 
-<script type="module" src="homework-app.js?v=1.0.0"></script>
+<script type="module" src="homework-app.js?v=1.2.0"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
      polymathlc/cer student/tour.js. Steps whose button is not on the screen are skipped. -->
-<script defer src="../student/tour.js?v=1.1.0"></script>
+<script defer src="../student/tour.js?v=1.2.0"></script>
 <script>
 (window.polymathTours = window.polymathTours || []).push({
     id: 'homework',
