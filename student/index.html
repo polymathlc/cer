@@ -7,7 +7,7 @@
 <title>My Polymath — Student Dashboard | Polymath Learning Centre</title>
 <meta name="description" content="Every Polymath Learning Centre app in one place: Science, Science PSLE, Math, Answer Keys, Study Buddy, Rewards, Worksheets, Chinese, English, Mind Map and the Homework Helper.">
 <!--
-  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.23.0)
+  MY POLYMATH — the student dashboard at polymathlc.com.sg/student  (v1.23.1)
   WORKSHEETS STANDS OUT (v1.23.0, 23 Dec 2026, Zhi Kai: "the worksheet button at /student should be more obvious. it should
   have animations and highlights so users don't miss it"): a gold rim with a light running round it, a "Start here" tag,
   a gold Open Worksheets button that pulses, and a gold ring that spreads from the card. Reduced motion keeps the gold, still.
@@ -394,12 +394,12 @@
     border-radius: 22px;
     background: var(--ws-rim);
     color: #FFFFFF;
-    box-shadow: 0 1px 2px rgba(13,74,65,.18), 0 18px 40px -14px rgba(13,74,65,.55);
+    box-shadow: 0 0 0 1.5px #D08A06, 0 1px 2px rgba(13,74,65,.18), 0 18px 40px -14px rgba(13,74,65,.55);   /* the thin dark gold line keeps the rim closed where the light passes */
   }
   .ws-edge, .ws-face { position: absolute; overflow: hidden; pointer-events: none; }
   .ws-edge { inset: 0; z-index: -2; border-radius: inherit; }
   .ws-face { inset: 4px; z-index: -1; border-radius: 18px; background: var(--ui-accent); transition: background var(--ui-fast) ease; }
-  .app-tile.is-featured:hover { box-shadow: 0 2px 4px rgba(13,74,65,.2), 0 22px 46px -14px rgba(13,74,65,.65); }
+  .app-tile.is-featured:hover { box-shadow: 0 0 0 1.5px #D08A06, 0 2px 4px rgba(13,74,65,.2), 0 22px 46px -14px rgba(13,74,65,.65); }
   .app-tile.is-featured:hover .ws-face { background: var(--ui-accent-hover); }
   .app-tile.is-featured:focus-visible { outline-color: var(--ui-accent); }
   .app-tile.is-featured .tile-icon { width: 72px; height: 72px; }
@@ -450,7 +450,7 @@
     @supports (offset-path: rect(0 100% 100% 0 round 22px)) {
       .ws-edge::before, .ws-edge::after {
         content: ''; position: absolute; width: 190px; height: 190px;
-        background: radial-gradient(closest-side, #FFFFFF 25%, rgba(255,255,255,0));
+        background: radial-gradient(closest-side, #FFF6BF 20%, rgba(255,240,150,0));
         offset-path: rect(0 100% 100% 0 round 22px); offset-rotate: 0deg;
         animation: wsRun 6s linear infinite;
       }
@@ -1033,14 +1033,14 @@
   © Polymath Learning Centre · polymathlc.com.sg
 </footer>
 
-<div class="version-badge" id="versionBadge" aria-hidden="true">v1.23.0</div>
+<div class="version-badge" id="versionBadge" aria-hidden="true">v1.23.1</div>
 
 <script>
   /* My Polymath — the little the page does with script. Everything works without it. */
   (function () {
     'use strict';
 
-    var DASHBOARD_VERSION = 'v1.23.0';  // v1.23.0: the Worksheets card stands out: gold rim with a running light, Start here tag, pulsing gold button. v1.22.0: the premium look: one filled Worksheets card, quiet white app cards, a phone home-screen grid (tokens in assets/branding/learning.css). v1.20.0: 👨‍👩‍👧 one parent login with several children: a Viewing switcher picks the child (subject locks, Ans Key and Worksheets tiles follow; family-child.js, student-account.js v1.14.0). v1.19.0: Poly Fruits rarity auras and a Western dragon Nidhogg (poly-art.js, poly-game.js/css ?v=5). v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
+    var DASHBOARD_VERSION = 'v1.23.1';  // v1.23.0: the Worksheets card stands out: gold rim with a running light, Start here tag, pulsing gold button. v1.22.0: the premium look: one filled Worksheets card, quiet white app cards, a phone home-screen grid (tokens in assets/branding/learning.css). v1.20.0: 👨‍👩‍👧 one parent login with several children: a Viewing switcher picks the child (subject locks, Ans Key and Worksheets tiles follow; family-child.js, student-account.js v1.14.0). v1.19.0: Poly Fruits rarity auras and a Western dragon Nidhogg (poly-art.js, poly-game.js/css ?v=5). v1.18.0: Poly Fruits shows CER bank questions with their diagrams and tables (poly-game.js ?v=4). v1.17.0: the Worksheets tile is a 3D button showing what is inside. v1.16.0: System type and local app artwork. v1.15.0: Forgot password? on the sign-in card (student-account.js v1.12.0). v1.14.0: Live lesson is the main button, Zoom a small backup. v1.13.0: the tutorial waits through sign-in and covers the admin view (tour.js v1.1.0)
     var LAST_OPENED_KEY = 'polymath-dashboard-last-opened';
 
     var versionBadge = document.getElementById('versionBadge');
