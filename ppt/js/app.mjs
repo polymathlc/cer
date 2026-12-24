@@ -227,7 +227,7 @@ export class App {
     if (!this.file) return;
     const { shell } = this;
     if (document.activeElement !== shell.name) shell.name.value = this.file.name;
-    shell.name.style.width = `${Math.min(34, Math.max(8, this.file.name.length + 1))}ch`;
+    shell.name.style.width = `calc(${Math.min(34, Math.max(8, this.file.name.length + 1))}ch + 26px)`;
     shell.status.textContent = this.saving ? 'Saving…' : this.deck.dirty ? 'Not saved' : this.file.handle || this.file.saved ? 'Saved' : '';
     shell.undo.disabled = !this.deck.canUndo;
     shell.redo.disabled = !this.deck.canRedo;
