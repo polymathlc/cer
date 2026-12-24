@@ -28,6 +28,9 @@ export const SLIDE_CSS = `
 .text-frame{position:absolute;display:flex;flex-direction:column}
 .picture-clip{position:absolute;inset:0;overflow:hidden}
 .picture-clip>img{position:absolute;display:block;max-width:none;-webkit-user-drag:none;user-select:none}
+.media-badge{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(22,33,47,.6);pointer-events:none}
+.media-badge svg{width:36px;height:36px}
+[data-media=audio] .media-badge{display:none}
 .table-frame table{border-collapse:separate;border-spacing:0;table-layout:fixed}
 .table-frame td{position:relative;padding:0;vertical-align:top}
 ${TEXT_CSS}`;
@@ -546,11 +549,12 @@ function promptFor(shape, placeholder, context) {
 }
 function placeholderActions(placeholder) {
   const type = placeholder.get('type', 'obj');
-  if (type === 'obj') return ['table', 'chart', 'picture', 'video'];
+  if (type === 'obj') return ['table', 'chart', 'diagram', 'picture', 'video'];
   if (type === 'pic' || type === 'clipArt') return ['picture'];
   if (type === 'chart') return ['chart'];
   if (type === 'tbl') return ['table'];
   if (type === 'media') return ['video'];
+  if (type === 'dgm') return ['diagram'];
   return [];
 }
 export const isTitleShape = shape => { const placeholder = placeholderOf(shape); return Boolean(placeholder && family(placeholder) === 'title'); };

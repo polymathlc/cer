@@ -1,6 +1,6 @@
 // Polymath Slides (/ppt) in a REAL browser, used the way a person uses it:
 //   start screen, typing (smart quotes, bullets, levels, Chinese), looks, shapes,
-//   glued connectors, a table, a chart with its numbers, an equation, a picture,
+//   glued connectors, a table, a chart with its numbers, an equation, a picture, a diagram,
 //   transitions, animations line by line, undo and redo, saving, opening the saved
 //   file again, PDF and picture export, the slide show, an old .ppt file, wrong
 //   files, and (in Chromium) working with no connection.
@@ -56,7 +56,7 @@ async function run(engine) {
   // Where a shape is on the screen, `fx` and `fy` of the way across it.
   const place = (index, fx = 0.5, fy = 0.5) => page.evaluate(([i, x, y]) => { const { editor } = window.polymathSlides; const frame = editor.view.frameOf(window.shapes()[i]); const point = frame.matrix.transformPoint({ x: frame.width * x, y: frame.height * y }); const box = editor.stage.getBoundingClientRect(); return [box.left + point.x * editor.zoom, box.top + point.y * editor.zoom]; }, [index, fx, fy]);
   const words = () => page.evaluate(() => window.shapes().map(shape => (shape.child('p:txBody') ? window.M.bodyText(shape.child('p:txBody')) : shape.name)));
-  const helpers = () => page.evaluate(async () => { const modules = await Promise.all(['deck', 'text', 'table', 'chart', 'template', 'animation', 'transition'].map(name => import(new URL(`./js/${name}.mjs`, location.href).href))); window.M = Object.assign({}, ...modules.map(item => ({ ...item }))); window.shapes = () => window.M.shapesIn(window.polymathSlides.deck.tree(window.polymathSlides.part)); });
+  const helpers = () => page.evaluate(async () => { const modules = await Promise.all(['deck', 'text', 'table', 'chart', 'template', 'animation', 'transition', 'diagrams'].map(name => import(new URL(`./js/${name}.mjs`, location.href).href))); window.M = Object.assign({}, ...modules.map(item => ({ ...item }))); window.shapes = () => window.M.shapesIn(window.polymathSlides.deck.tree(window.polymathSlides.part)); });
   const open = async () => { await page.goto(home); await page.waitForFunction(() => document.documentElement.dataset.ready === 'yes'); await helpers(); };
   // Dialogs that pick files are the ordinary ones here, in every browser.
   await page.addInitScript(() => { delete window.showOpenFilePicker; delete window.showSaveFilePicker; window.showOpenFilePicker = undefined; window.showSaveFilePicker = undefined; });
@@ -141,6 +141,8 @@ async function run(engine) {
     await run_('insertChart');
     await page.locator('.dialog .btn.primary').click();
     await page.locator('.dialog .data-grid input').nth(5).fill('9.5');
+    await page.keyboard.press('ArrowDown');
+    assert.deepEqual(await page.evaluate(() => [document.activeElement.dataset.r, document.activeElement.dataset.c]), ['2', '1'], 'the arrow keys move through the numbers');
     await page.locator('.dialog .btn.primary').click();
     await page.waitForFunction(() => window.polymathSlides.editor.single && window.polymathSlides.editor.kindOf(window.polymathSlides.editor.single) === 'chart');
     assert.ok(await page.evaluate(() => JSON.stringify(new window.M.ChartModel(window.polymathSlides.chartPart, window.polymathSlides.editor.view.context).table).includes('9.5')));
@@ -159,6 +161,32 @@ async function run(engine) {
     await pickFile(() => run_('insertPicture'), picture);
     await page.waitForFunction(() => window.polymathSlides.editor.single && window.polymathSlides.editor.kindOf(window.polymathSlides.editor.single) === 'picture');
   });
+  await step('a diagram: points typed, words changed on the slide, another layout', async () => {
+    await run_('newSlide');
+    await run_('insertDiagram');
+    const box = page.locator('.is-diagram textarea');
+    await box.waitFor();
+    // Typing takes the place of the example; Tab puts a point under the one above.
+    for (const [words_, keys] of [['Evaporation', ['Enter', 'Tab']], ['Needs heat', ['Enter', 'Shift+Tab']], ['Condensation', []]]) { await page.keyboard.type(words_); for (const key of keys) await page.keyboard.press(key); }
+    assert.equal(await box.inputValue(), 'Evaporation\n\tNeeds heat\nCondensation');
+    await page.getByRole('radio', { name: 'Columns' }).click();
+    await page.getByRole('radio', { name: 'Many colours' }).click();
+    await shot('5-diagram-window');
+    await page.locator('.dialog-actions .primary').click();
+    await page.waitForFunction(() => window.polymathSlides.diagram);
+    const [x, y] = await page.evaluate(() => { const { editor } = window.polymathSlides; const shape = window.M.shapesIn(editor.single).find(item => window.M.shapeName(item) === 'Item 2'); const frame = editor.view.frameOf(shape); const point = frame.matrix.transformPoint({ x: frame.width / 2, y: frame.height / 2 }); const stage = editor.stage.getBoundingClientRect(); return [stage.left + point.x * editor.zoom, stage.top + point.y * editor.zoom]; });
+    await page.mouse.dblclick(x, y);
+    await page.keyboard.press(`${mod}+a`);
+    await page.keyboard.type('Cooling');
+    await page.keyboard.press('Escape');
+    await run_('editDiagram');
+    assert.equal(await box.inputValue(), 'Evaporation\n\tNeeds heat\nCooling', 'words typed on the slide are in the points');
+    await page.getByRole('radio', { name: 'Steps' }).click();
+    await page.locator('.dialog-actions .primary').click();
+    await page.waitForFunction(() => { const { diagram } = window.polymathSlides; return diagram && window.M.readDiagram(diagram).kind === 'steps'; });
+    assert.equal(await page.evaluate(() => window.M.shapesIn(window.polymathSlides.diagram).filter(shape => shape.name === 'p:cxnSp').length), 1);
+    await shot('5-diagram');
+  });
   await step('a transition, and an animation line by line', async () => {
     await page.evaluate(() => { const app = window.polymathSlides; app.setTransition({ type: 'push' }, { all: true, preview: false }); app.chooseSlides([app.deck.slides[1].part], app.deck.slides[1].part); app.editor.select([window.shapes()[1]]); app.byParagraph = true; app.animate(window.M.effectById('fade-in')); });
     assert.equal(await page.evaluate(() => window.M.readEffects(window.polymathSlides.part.root).length), 3);
@@ -176,7 +204,7 @@ async function run(engine) {
     assert.equal(await page.evaluate(() => window.polymathSlides.deck.dirty), false);
     await open();
     await pickFile(() => page.getByRole('button', { name: 'Open a PowerPoint file' }).click(), saved);
-    await page.waitForFunction(() => window.polymathSlides.deck && window.polymathSlides.deck.slides.length === 7);
+    await page.waitForFunction(() => window.polymathSlides.deck && window.polymathSlides.deck.slides.length === 8);
     assert.equal((await words())[0], 'Why “plants” need light');
     await shot('5-reopened');
   });
@@ -188,7 +216,7 @@ async function run(engine) {
     await (await pdf).saveAs(file);
     const text = fs.readFileSync(file).toString('latin1');
     assert.match(text, /^%PDF-1\./);
-    assert.equal((text.match(/\/Type\s*\/Page\b/g) || []).length, 7);
+    assert.equal((text.match(/\/Type\s*\/Page\b/g) || []).length, 8);
   });
   await step('the slide show', async () => {
     await run_('present');
@@ -206,6 +234,19 @@ async function run(engine) {
     assert.equal(await page.evaluate(() => window.polymathSlides.deck.slides.length), 7);
     assert.equal((await words())[0], 'Topic of the lesson');
     await shot('7-old-file');
+  });
+  if (engine === 'chromium') await step('a film that starts by itself', async () => {
+    await run_('newSlide');
+    await pickFile(() => run_('insertVideo'), path.join(root, 'tools/fixtures/lesson-20s.webm'));
+    await page.waitForFunction(() => window.polymathSlides.editor.single && window.polymathSlides.editor.kindOf(window.polymathSlides.editor.single) === 'media');
+    await page.getByRole('tab', { name: 'Video' }).click();
+    await page.getByRole('button', { name: 'How it plays' }).click();
+    await page.getByText('Start by itself').click();
+    await page.waitForFunction(() => window.M.readEffects(window.polymathSlides.part.root).some(effect => effect.presetClass === 'mediacall' && effect.trigger === 'after'));
+    await run_('presentHere');
+    await page.waitForFunction(() => { const film = document.querySelector('.show-stage video'); return film && !film.paused && film.currentTime > 0.3; });
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.polymathSlides.deck.settle());
   });
   await step('a file that is not slides', async () => {
     const wrong = path.join(temporary, 'letter.pptx');

@@ -22,6 +22,8 @@ export const SHOW_CSS = `
 .show-stage .has-link,.show-stage .is-linked{cursor:pointer}
 .show-stage .is-media{cursor:pointer}
 .show-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;background:transparent}
+.show-stage .media-badge{opacity:0;transition:opacity .15s}
+.show-stage .is-media:hover .media-badge{opacity:1}
 .show-stage .is-playing .media-badge{display:none}
 .show-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .show-laser{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#ff2a1f 32% 55%,rgba(255,42,31,.35) 70%,transparent);pointer-events:none;display:none}

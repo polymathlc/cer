@@ -724,6 +724,15 @@ export function addEffect(part, shape, definition, options = {}) {
   part.touch();
   return isShape;
 }
+// A film or a sound that starts by itself, as soon as its slide is there.
+const PLAY = { presetClass: 'mediacall', presetId: 1, duration: 1000, build: (t, d) => [0, `<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr>${time(d, { fill: 'hold' })}${spTarget(t)}</p:cBhvr></p:cmd>`] };
+export const startsAlone = (root, id) => readEffects(root).some(effect => effect.shapeId === id && effect.presetClass === 'mediacall' && effect.trigger !== 'click');
+export function setStartsAlone(part, id, on, length = PLAY.duration) {
+  const effects = readEffects(part.root).filter(effect => effect.shapeId !== id || effect.presetClass !== 'mediacall');
+  if (on) { const node = makeEffect(PLAY, { shapeId: id, first: null, last: null }, { trigger: 'after', duration: length, isShape: false }); effects.unshift(describeEffect(node, node.child('p:cTn'), 0)); }
+  writeEffects(part.root, effects);
+  part.touch();
+}
 export function setEffectTiming(effect, { duration, delay }) {
   const { cTn } = effect;
   if (delay !== undefined) {
