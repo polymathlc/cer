@@ -416,6 +416,7 @@ export class Editor {
     this.select([inner]);
     if (this.kindOf(inner) === 'chart') this.onAction('chartData');
     else if (this.kindOf(inner) === 'media') this.onAction('playMedia');
+    else if (inner.descendant('dgm:relIds')) this.onAction('smartArt');
     else if (inner.name === 'p:pic') this.startCrop();
   }
   contextMenu(event) {
@@ -520,7 +521,7 @@ export class Editor {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.action = name;
-        button.title = { table: 'Insert table', chart: 'Insert chart', picture: 'Insert picture', video: 'Insert video' }[name];
+        button.title = { table: 'Insert table', chart: 'Insert chart', diagram: 'Insert diagram', picture: 'Insert picture', video: 'Insert video' }[name];
         button.setAttribute('aria-label', button.title);
         button.innerHTML = icon(name, 26);
         button.addEventListener('click', () => { this.select([shape]); this.onAction('fillPlaceholder', { shape, name }); });

@@ -546,11 +546,12 @@ function promptFor(shape, placeholder, context) {
 }
 function placeholderActions(placeholder) {
   const type = placeholder.get('type', 'obj');
-  if (type === 'obj') return ['table', 'chart', 'picture', 'video'];
+  if (type === 'obj') return ['table', 'chart', 'diagram', 'picture', 'video'];
   if (type === 'pic' || type === 'clipArt') return ['picture'];
   if (type === 'chart') return ['chart'];
   if (type === 'tbl') return ['table'];
   if (type === 'media') return ['video'];
+  if (type === 'dgm') return ['diagram'];
   return [];
 }
 export const isTitleShape = shape => { const placeholder = placeholderOf(shape); return Boolean(placeholder && family(placeholder) === 'title'); };

@@ -1,8 +1,8 @@
 // Polymath Slides: the application. Opens files, holds the commands, and keeps
 // the ribbon, the slide list, the canvas and the panels in step.
 
-import { Deck, shapesIn, allShapes, shapeId, placeholderOf, drawingProperties, isEmptyPlaceholder } from './deck.mjs';
-import { SlideRenderer, SLIDE_CSS } from './render.mjs';
+import { Deck, shapesIn, allShapes, shapeId, shapeName, shapeHolder, placeholderOf, drawingProperties, isEmptyPlaceholder } from './deck.mjs';
+import { SlideRenderer, SLIDE_CSS, isTitleShape, diagramShapes } from './render.mjs';
 import { MediaStore, sniffMedia, imageSize } from './media.mjs';
 import { Editor, EDITOR_CSS } from './editor.mjs';
 import { SlideList, FormatPane, AnimationPane, SelectionPane } from './panes.mjs';
@@ -12,12 +12,14 @@ import { icon } from './icons.mjs';
 import * as files from './files.mjs';
 import * as commands from './commands.mjs';
 import * as dialogs from './dialogs.mjs';
+import { buildDiagram, readDiagram, isDiagram, describeDiagram, smartArtOf, readSmartArt, smartArtShapes } from './diagrams.mjs';
+import { askDiagram, askSmartArt, diagramSetting } from './diagram-window.mjs';
 import { newDeck, newFromStarter, STARTERS, DESIGNS, designById, createNotes, applyDesign, layoutByType, setThemeColors, setThemeFonts, addDesign, removeMaster } from './template.mjs';
 import { SlideShow, SHOW_CSS } from './slideshow.mjs';
 import { copyShapes, pasteOnto, makeTable } from './clipboard.mjs';
 import { addChartPart, sampleData } from './chart.mjs';
 import { tableOf, TableGrid, insertRow, insertColumn, deleteRows, deleteColumns, mergeCells, splitMerged, setCellBorders, setCellFill, syncTableFrame, registerTableStyle } from './table.mjs';
-import { bodyText, insertRun, setBodyText, startOfBody, endOfBody, runsOf, paragraphsOf, clearRunFormatting, changeCase, formatRuns } from './text.mjs';
+import { bodyText, insertRun, setBodyText, startOfBody, endOfBody, runsOf, paragraphsOf, paragraphText, clearRunFormatting, changeCase, formatRuns } from './text.mjs';
 import { equationRun, mathToSource, mathHolder, isMathRun, mathToText } from './math.mjs';
 import { setShapeLink, shapeLinkNode, runLinkNode, linkNode } from './links.mjs';
 import { drawingPath } from './svgpath.mjs';
@@ -31,7 +33,7 @@ import { simplify } from './gestures.mjs';
 import { readTransform, transformNode, propertiesOf } from './styles.mjs';
 import { round } from './units.mjs';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const EMU = 9525;
 const CHART_URI = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
 const setting = (name, value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem(`polymath-slides.${name}`)); localStorage.setItem(`polymath-slides.${name}`, JSON.stringify(value)); } catch (error) { /* private window */ } return null; };
@@ -522,6 +524,92 @@ export class App {
     });
     this.editor.select([made]);
   }
+  // ---- diagrams ----
+  // The diagram that is chosen, or that the chosen shape is part of.
+  get diagram() { let node = this.editor && this.editor.view ? this.editor.single : null; while (node && !isDiagram(node)) node = node.parent; return node || null; }
+  // The points of a text box, when it holds more than one.
+  pointsOf(shape) {
+    const body = shape && shape.name === 'p:sp' && !isTitleShape(shape) && shape.parent === this.deck.tree(this.part) ? shape.child('p:txBody') : null;
+    const lines = body ? paragraphsOf(body).map(paragraph => { const settings = paragraph.child('a:pPr'); return { text: paragraphText(paragraph).replace(/\s+/g, ' ').trim(), level: settings ? settings.number('lvl', 0) : 0 }; }).filter(line => line.text) : [];
+    return lines.length > 1 ? lines.map(({ text, level }) => '  '.repeat(level) + text).join('\n') : '';
+  }
+  // The size something really has on the slide: a group round it may draw it larger or smaller.
+  realSize(shape) { const { width, height } = this.editor.view.frameOf(shape); return { width: width * EMU, height: height * EMU }; }
+  // The part of the slide below its title.
+  roomForDiagram() {
+    const { width, height } = this.deck.slideSize;
+    const title = shapesIn(this.deck.tree(this.part)).find(shape => isTitleShape(shape) && this.editor.transformOf(shape));
+    const own = title ? this.editor.transformOf(title) : null;
+    const top = own && own.y + own.height < height * 0.45 ? own.y + own.height + height * 0.02 : height * 0.1;
+    return { x: width * 0.07, y: top, width: width * 0.86, height: height * 0.93 - top };
+  }
+  // Text that is already a list of points can be turned into a diagram.
+  async insertDiagram() {
+    const { editor, deck, part } = this;
+    const source = editor.text.active ? editor.text.shape : editor.single;
+    const text = this.pointsOf(source);
+    editor.text.end();
+    const waiting = text ? null : this.placeFor(1, 1, { fill: true, types: ['obj', 'dgm'] }).waiting;
+    let frame = this.roomForDiagram();
+    if (text || waiting) { const own = editor.transformOf(text ? source : waiting); if (own.height > deck.slideSize.height * 0.25) frame = { x: own.x, y: own.y, width: own.width, height: own.height }; }
+    const recipe = await askDiagram(this, { recipe: text ? { text } : null, frame });
+    if (!recipe || this.part !== part) return;
+    const made = editor.change('Insert diagram', () => {
+      const group = commands.addToSlide(deck, part, buildDiagram(recipe, { frame, ...diagramSetting(this), id: deck.nextShapeId(part) }));
+      if (text || waiting) commands.removeShapes(deck, part, [text ? source : waiting]);
+      return group;
+    });
+    editor.select([made]);
+  }
+  async editDiagram() {
+    const { editor, deck, part, diagram: old } = this;
+    if (!old) return;
+    editor.text.end();
+    const recipe = readDiagram(old);
+    const { x, y, width, height, rotation, flipH, flipV } = readTransform(transformNode(old));
+    const frame = { x, y, ...this.realSize(old) };
+    const next = await askDiagram(this, { recipe, frame, editing: true });
+    if (!next || this.part !== part || !old.parent || ['kind', 'look', 'tone', 'text'].every(key => next[key] === recipe[key])) return;
+    const made = editor.change('Edit diagram', () => {
+      const group = buildDiagram(next, { frame, ...diagramSetting(this), id: shapeId(old), nextId: deck.nextShapeId(part), name: shapeName(old) });
+      commands.writeTransform(group, { x, y, width, height, rotation, flipH, flipV });
+      // A description written by hand stays; ours follows the words.
+      const said = drawingProperties(old).get('descr', '');
+      if (said && !said.startsWith(describeDiagram(recipe.kind, '').split(':')[0])) drawingProperties(group).set('descr', said);
+      const link = shapeLinkNode(old);
+      if (link) drawingProperties(group).insertAt(0, link.clone());
+      old.replaceWith(group);
+      return group;
+    });
+    editor.select([made]);
+  }
+  // SmartArt from PowerPoint: its drawing as shapes, or its words as a diagram.
+  async changeSmartArt() {
+    const { editor, deck, part } = this;
+    const old = editor.single;
+    if (!smartArtOf(old)) return;
+    const points = readSmartArt(old, part);
+    const drawn = diagramShapes(smartArtOf(old), part);
+    const shapes = Boolean(drawn && shapesIn(drawn.root).length);
+    if (!points && !shapes) { toast('There is nothing in this SmartArt to change.'); return; }
+    const answer = await askSmartArt({ shapes, points: Boolean(points) });
+    if (!answer || !old.parent) return;
+    const { x, y, width, height } = editor.transformOf(old);
+    const frame = { x, y, ...this.realSize(old) };
+    const recipe = answer === 'diagram' ? await askDiagram(this, { recipe: points, frame, title: 'Make it a diagram', action: 'Replace' }) : null;
+    if ((answer === 'diagram' && !recipe) || this.part !== part || !old.parent) return;
+    const made = editor.change(recipe ? 'Make a diagram' : 'Turn into shapes', () => {
+      const id = deck.nextShapeId(part);
+      const group = recipe ? buildDiagram(recipe, { frame, ...diagramSetting(this), id }) : smartArtShapes(old, part, { id, size: frame });
+      if (recipe) commands.writeTransform(group, { x, y, width, height, rotation: 0 });
+      const holder = shapeHolder(old);
+      holder.parent.insertBefore(holder, group);
+      commands.removeShapes(deck, part, [old]);
+      return group;
+    });
+    editor.select([made]);
+    if (!recipe) toast('Double-click any box to type in it.');
+  }
   get chartPart() { const shape = this.editor.single; const node = shape ? shape.descendant('c:chart') : null; return node ? this.part.related(node.get('r:id')) : null; }
   async insertEquation() {
     const { editor } = this;
@@ -719,7 +807,8 @@ export class App {
     if (name === 'newSlide') { this.newSlide(); const first = shapesIn(this.deck.tree(this.part)).find(shape => placeholderOf(shape)); if (first) { this.editor.select([first]); this.editor.text.begin(first, { where: 'end' }); this.editor.drawOverlay(); } }
     if (name === 'chartData') this.run('chartData');
     if (name === 'playMedia') this.run('playMedia');
-    if (name === 'fillPlaceholder') { const { name: kind } = detail; if (kind === 'picture') this.run('insertPicture'); if (kind === 'chart') this.run('insertChart'); if (kind === 'video') this.run('insertVideo'); if (kind === 'table') { const node = this.editor.overlay.querySelector('.holder-actions [data-action=table]') || this.shell.bar; this.ribbon.tablePicker(node); } }
+    if (name === 'smartArt') this.run('smartArt');
+    if (name === 'fillPlaceholder') { const { name: kind } = detail; if (kind === 'picture') this.run('insertPicture'); if (kind === 'chart') this.run('insertChart'); if (kind === 'diagram') this.run('insertDiagram'); if (kind === 'video') this.run('insertVideo'); if (kind === 'table') { const node = this.editor.overlay.querySelector('.holder-actions [data-action=table]') || this.shell.bar; this.ribbon.tablePicker(node); } }
   }
   canvasMenu(event) {
     const { editor } = this;
@@ -731,6 +820,8 @@ export class App {
     if (kind === 'table') items.push(...['rowAbove', 'rowBelow', 'columnLeft', 'columnRight'].map(id => this.menuItem(id)), '-', this.menuItem('deleteRow'), this.menuItem('deleteColumn'), this.menuItem('mergeCells'), this.menuItem('splitCell'), '-');
     if (kind === 'picture') items.push(this.menuItem('crop'), this.menuItem('changePicture'), { label: 'Save as picture', icon: 'download', onClick: () => this.savePicture() }, '-');
     if (kind === 'chart') items.push(this.menuItem('chartData'), '-');
+    if (this.diagram && !text.active) items.push(this.menuItem('editDiagram'), '-');
+    if (smartArtOf(single)) items.push(this.menuItem('smartArt'), '-');
     if (text.active) items.push(this.menuItem('link'), '-');
     if (kind) items.push(this.menuItem('duplicate'), this.menuItem('delete'), '-', { label: 'Order', icon: 'forward', items: ['front', 'forward', 'backward', 'back'].map(id => this.menuItem(id)) }, selection.length > 1 ? this.menuItem('group') : null, selection.some(shape => shape.name === 'p:grpSp') ? this.menuItem('ungroup') : null, this.menuItem('lock'), text.active ? null : this.menuItem('link'), '-', this.menuItem('formatPanel'));
     menu(at, items.filter(Boolean));
@@ -917,7 +1008,7 @@ export class App {
       // insert
       textBox: { label: 'Text box', icon: 'text-box', run: () => editor().setTool({ kind: 'text' }), pressed: () => Boolean(editor() && editor().tool && editor().tool.kind === 'text') },
       insertPicture: { label: 'Picture', icon: 'picture', run: async () => { for (const file of await chooseFiles('image/*,.svg,.emf,.wmf,.heic', true)) await app.insertPicture(file); }, words: 'image photo' }, insertVideo: { label: 'Video', icon: 'video', run: async () => { const [file] = await chooseFiles('video/*'); if (file) await app.insertFilm(file, 'video'); }, words: 'film movie' }, insertAudio: { label: 'Audio', icon: 'audio', run: async () => { const [file] = await chooseFiles('audio/*'); if (file) await app.insertFilm(file, 'audio'); }, words: 'sound music' },
-      insertChart: { label: 'Chart', icon: 'chart', run: () => app.insertChart(), words: 'graph pie bar column line' }, insertIcons: { label: 'Icons', icon: 'icons', run: () => app.insertPictograms(), words: 'pictogram clip art' }, equation: { label: 'Equation', icon: 'equation', run: () => app.insertEquation(), words: 'maths formula fraction' }, link: { label: 'Link', icon: 'link', shortcut: 'mod+k', run: () => app.insertLink(), words: 'hyperlink url web', enabled: has },
+      insertChart: { label: 'Chart', icon: 'chart', run: () => app.insertChart(), words: 'graph pie bar column line' }, insertDiagram: { label: 'Diagram', icon: 'diagram', run: () => app.insertDiagram(), words: 'smartart steps process flow cycle timeline tree pyramid venn organisation numbered list columns' }, editDiagram: { label: 'Edit diagram…', icon: 'diagram', run: () => app.editDiagram(), enabled: () => Boolean(app.diagram), words: 'smartart' }, smartArt: { label: 'Change SmartArt…', icon: 'diagram', run: () => app.changeSmartArt(), enabled: () => Boolean(editor() && editor().view && smartArtOf(editor().single)), words: 'convert shapes diagram' }, insertIcons: { label: 'Icons', icon: 'icons', run: () => app.insertPictograms(), words: 'pictogram clip art' }, equation: { label: 'Equation', icon: 'equation', run: () => app.insertEquation(), words: 'maths formula fraction' }, link: { label: 'Link', icon: 'link', shortcut: 'mod+k', run: () => app.insertLink(), words: 'hyperlink url web', enabled: has },
       footers: { label: 'Header and footer', icon: 'header-footer', run: () => app.footers(), enabled: slide, words: 'page number date' }, slideNumber: { label: 'Slide number', icon: 'slide-number', run: () => app.insertField('slidenum') }, date: { label: 'Date', icon: 'date', run: () => app.insertField('datetime1') },
       crop: { label: 'Crop', icon: 'crop', run: () => (editor().crop ? editor().finishCrop() : editor().startCrop()), enabled: isKind('picture'), pressed: () => Boolean(editor() && editor().crop) }, changePicture: { label: 'Change picture', icon: 'picture', enabled: isKind('picture'), run: async () => { const picture = await app.choosePicture(); if (!picture) return; const shape = editor().single; const own = editor().transformOf(shape); editor().change('Change picture', () => { commands.replacePicture(app.deck, app.part, shape, picture); const height = own.width * picture.height / picture.width; commands.writeTransform(shape, { ...own, height, y: own.y + (own.height - height) / 2 }); }); } },
       originalSize: { label: 'Original size', icon: 'size', enabled: isKind('picture'), run: () => { const shape = editor().single; const fill = editor().view.context.readPictureFill(shape.child('p:blipFill'), app.part); const size = fill.image ? app.media.size(fill.image) : null; if (!size) return; const crop = fill.crop || { l: 0, t: 0, r: 0, b: 0 }; editor().setTransform({ width: size.width * (1 - crop.l - crop.r) * EMU, height: size.height * (1 - crop.t - crop.b) * EMU }, { label: 'Original size' }); } },

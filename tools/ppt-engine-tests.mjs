@@ -2,6 +2,8 @@
 //   • a file that is opened and saved keeps everything, also what the app does not know;
 //   • designs, starters, tables, charts, equations, links, transitions and animations
 //     are written the way PowerPoint reads them, and undo puts back every letter;
+//   • diagrams are ordinary shapes that stay in their frame, and are read back with the
+//     words typed on the slide; SmartArt becomes shapes, or points for a diagram;
 //   • a PowerPoint 97 to 2003 file (.ppt) becomes a modern presentation;
 //   • the version stamps, the import map and the offline list are in step.
 // Run: node --test tools/ppt-engine-tests.mjs
@@ -17,7 +19,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...names) => path.join(root, 'ppt', ...names);
 const read = (...names) => fs.readFileSync(at(...names), 'utf8');
 const load = name => import(`../ppt/js/${name}.mjs`);
-const [Decks, Template, Text, Table, Chart, Xml, Zip, Opc, Commands, Transition, Animation, Links, Math_, Color, Tmp97, Shapes97] = await Promise.all(['deck', 'template', 'text', 'table', 'chart', 'xml', 'zip', 'opc', 'commands', 'transition', 'animation', 'links', 'math', 'color', 'ppt97', 'ppt97-shapes'].map(load));
+const [Decks, Template, Text, Table, Chart, Xml, Zip, Opc, Commands, Transition, Animation, Links, Math_, Color, Tmp97, Shapes97, Diagrams] = await Promise.all(['deck', 'template', 'text', 'table', 'chart', 'xml', 'zip', 'opc', 'commands', 'transition', 'animation', 'links', 'math', 'color', 'ppt97', 'ppt97-shapes', 'diagrams'].map(load));
 const { Deck, shapesIn, allShapes, placeholderOf, shapeId } = Decks;
 
 const reopen = async deck => Deck.open(await deck.package.save());
@@ -192,6 +194,85 @@ test('one slide may have its own theme colours', () => {
   part.relate(override, Opc.REL.themeOverride);
   assert.equal(Color.rgbToHex(deck.themeOf(part).colors.accent1), 'C00000');
   assert.notEqual(Color.rgbToHex(deck.themeOf(deck.masters[0]).colors.accent1), 'C00000');
+});
+
+// ---- diagrams ----
+const room = { x: 800000, y: 1700000, width: 10500000, height: 4400000 };
+const boxOf = shape => { const node = shape.descendant('a:xfrm'); const [offset, extent] = [node.child('a:off'), node.child('a:ext')]; const [x, y, width, height] = [offset.number('x'), offset.number('y'), extent.number('cx'), extent.number('cy')]; const upright = [5400000, 16200000].includes(node.number('rot')); return upright ? { left: x + (width - height) / 2, top: y + (height - width) / 2, right: x + (width + height) / 2, bottom: y + (height + width) / 2 } : { left: x, top: y, right: x + width, bottom: y + height }; };
+test('diagrams: every layout is made of shapes in its frame and is read back the same', async () => {
+  const deck = Template.newDeck();
+  const long = 'Photosynthesis in a leaf\n  Light is taken in by the chlorophyll\nRespiration\n  Happens all the time\n  Uses oxygen\nTransport\nA fourth, rather longer point with many words in it\n第五点：水循环';
+  for (const { id, sample, most } of Diagrams.DIAGRAMS) for (const text of [sample, long, 'One', Array.from({ length: 45 }, (_, index) => `Point ${index + 1}`).join('\n')]) for (const frame of [room, { ...room, width: 4200000 }]) {
+    const part = deck.addSlide(Template.layoutByType(deck, 'titleOnly'));
+    const group = Diagrams.buildDiagram({ kind: id, look: 'many', tone: 'light', text }, { frame, colors: deck.colorsOf(part), id: deck.nextShapeId(part) });
+    Commands.addToSlide(deck, part, group);
+    const inside = shapesIn(group);
+    assert.ok(inside.length, `${id} draws something`);
+    for (const shape of inside) { const box = boxOf(shape); const slack = 20000; assert.ok(box.left >= frame.x - slack && box.top >= frame.y - slack && box.right <= frame.x + frame.width + slack && box.bottom <= frame.y + frame.height + slack, `${id}: ${Decks.shapeName(shape)} leaves the frame with ${JSON.stringify(text.slice(0, 20))}`); }
+    // Every line holds on to two shapes of the same diagram.
+    const ids = new Set(inside.map(shapeId));
+    for (const name of ['a:stCxn', 'a:endCxn']) for (const node of group.descendants(name)) assert.ok(ids.has(node.number('id')), `${id}: a line is glued to nothing`);
+    const back = Diagrams.readDiagram(group);
+    assert.deepEqual(back, { kind: id, look: 'many', tone: 'light', text }, id);
+    if (text.startsWith('Point 1')) assert.equal(Diagrams.leftOut(id, text), 45 - most);
+  }
+  sound(deck);
+  const again = await reopen(deck);
+  const kept = [...allShapes(again.tree(again.slides[0].part))].find(Diagrams.isDiagram);
+  assert.equal(Diagrams.readDiagram(kept).text, Diagrams.DIAGRAMS[0].sample);
+});
+test('diagrams: words typed on the slide and boxes taken away are remembered', () => {
+  const deck = Template.newDeck();
+  const part = deck.addSlide(Template.layoutByType(deck, 'blank'));
+  const make = (kind, text) => Diagrams.buildDiagram({ kind, text }, { frame: room, colors: deck.colorsOf(part), id: 20 });
+  const named = (group, name) => shapesIn(group).find(shape => Decks.shapeName(shape) === name);
+  const type = (group, name, words) => Text.setBodyText(named(group, name).child('p:txBody'), words);
+  const columns = make('columns', 'Solid\n  Fixed shape\nLiquid\n  Flows\nGas');
+  type(columns, 'Item 1', 'Solids');
+  type(columns, 'Points 2', 'Flows\nTakes the shape of its container');
+  assert.equal(Diagrams.readDiagram(columns).text, 'Solids\n  Fixed shape\nLiquid\n  Flows\n  Takes the shape of its container\nGas');
+  const tree = make('tree', 'Animals\n  Birds\n    Sparrow\n  Fish');
+  type(tree, 'Item 3', 'Eagle');
+  named(tree, 'Item 2').detach();
+  assert.equal(Diagrams.readDiagram(tree).text, 'Animals\n  Eagle\n  Fish');
+  assert.equal(Diagrams.readDiagram(shapesIn(tree)[0]), null);
+  // Points are read with tabs, spaces or bullets in front of them.
+  assert.equal(Diagrams.writePoints(Diagrams.readPoints('• One\n\t- Two\n\n      Three\nFour')), 'One\n  Two\n    Three\nFour');
+});
+const smartArtDeck = () => {
+  const deck = Template.newDeck();
+  const part = deck.addSlide(Template.layoutByType(deck, 'blank'));
+  const space = 'xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram"';
+  const point = (id, words, type = 'node') => `<dgm:pt modelId="${id}"${type === 'node' ? '' : ` type="${type}"`}>${type === 'doc' ? '<dgm:prSet loTypeId="urn:microsoft.com/office/officeart/2005/8/layout/cycle2"/>' : '<dgm:prSet/>'}<dgm:spPr/><dgm:t><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-GB"/><a:t>${words}</a:t></a:r></a:p></dgm:t></dgm:pt>`;
+  const link = (id, from, to, order) => `<dgm:cxn modelId="${id}" srcId="${from}" destId="${to}" srcOrd="${order}" destOrd="0"/>`;
+  const shape = (x, turn, words, textFrame) => `<dsp:sp modelId="{${x}}"><dsp:nvSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr><a:xfrm${turn ? ` rot="${turn}"` : ''}><a:off x="${x}" y="0"/><a:ext cx="1000000" cy="500000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:solidFill><a:schemeClr val="accent2"/></a:solidFill></dsp:spPr><dsp:style><a:lnRef idx="2"><a:schemeClr val="lt1"/></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></dsp:style><dsp:txBody><a:bodyPr lIns="10000" tIns="10000" rIns="10000" bIns="10000"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang="en-GB"/><a:t>${words}</a:t></a:r></a:p></dsp:txBody><dsp:txXfrm${textFrame}</dsp:txXfrm></dsp:sp>`;
+  const drawing = deck.package.addXml('/ppt/diagrams/drawing1.xml', 'application/vnd.ms-office.drawingml.diagramDrawing+xml', Xml.fragment(`<dsp:drawing ${space}><dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>${shape(0, 0, 'Egg', '><a:off x="50000" y="20000"/><a:ext cx="900000" cy="400000"/>')}${shape(1500000, 5400000, 'Frog', ' rot="-5400000"><a:off x="1750000" y="-250000"/><a:ext cx="500000" cy="1000000"/>')}</dsp:spTree></dsp:drawing>`));
+  const relation = part.relate(drawing, Opc.REL.diagramDrawing);
+  const data = deck.package.addXml('/ppt/diagrams/data1.xml', 'application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml', Xml.fragment(`<dgm:dataModel ${space}><dgm:ptLst>${point('{0}', '', 'doc')}${point('{2}', 'Frog')}${point('{1}', 'Egg')}${point('{3}', 'Hatches in water')}${point('{4}', 'left out', 'pres')}</dgm:ptLst><dgm:cxnLst>${link('{a}', '{0}', '{2}', 1)}${link('{b}', '{0}', '{1}', 0)}${link('{c}', '{1}', '{3}', 0)}</dgm:cxnLst><dgm:bg/><dgm:whole/><dgm:extLst><a:ext uri="http://schemas.microsoft.com/office/drawing/2008/diagram"><dsp:dataModelExt relId="${relation}" minVer="http://schemas.openxmlformats.org/drawingml/2006/diagram"/></a:ext></dgm:extLst></dgm:dataModel>`));
+  const frame = Xml.fragment(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="9" name="Life cycle" descr="Egg to frog"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="300000" y="400000"/><a:ext cx="3000000" cy="500000"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram"><dgm:relIds xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" r:dm="${part.relate(data, Opc.REL.diagramData)}"/></a:graphicData></a:graphic></p:graphicFrame>`);
+  Commands.addToSlide(deck, part, frame);
+  return { deck, part, frame };
+};
+test('SmartArt: its words are read as points, its drawing becomes shapes', async () => {
+  const { deck, part, frame } = smartArtDeck();
+  assert.deepEqual(Diagrams.readSmartArt(frame, part), { kind: 'cycle', look: 'accent1', tone: 'solid', text: 'Egg\n  Hatches in water\nFrog' });
+  const group = Diagrams.smartArtShapes(frame, part, { id: deck.nextShapeId(part) });
+  deck.edit('Turn into shapes', () => { frame.parent.insertBefore(frame, group); Commands.removeShapes(deck, part, [frame]); });
+  const [first, second, words] = shapesIn(group);
+  assert.equal(Decks.shapeName(group), 'Life cycle');
+  assert.equal(Decks.drawingProperties(group).get('descr'), 'Egg to frog');
+  // The words of the first box sit inside it: they become its margins.
+  const margins = first.path('p:txBody/a:bodyPr');
+  assert.deepEqual(['lIns', 'tIns', 'rIns', 'bIns'].map(name => margins.number(name)), [60000, 30000, 60000, 90000]);
+  assert.ok(margins.child('a:normAutofit'), 'typing more makes the words smaller, not longer than the box');
+  // The second is turned and its words are not: they get a box of their own, upright.
+  assert.equal(Text.bodyText(second.child('p:txBody')), '');
+  assert.equal(Text.bodyText(words.child('p:txBody')), 'Frog');
+  assert.deepEqual(boxOf(words), { left: 1750000, top: -250000, right: 2250000, bottom: 750000 });
+  assert.ok(![...group.descendants()].some(node => /^dsp:/.test(node.name) || (node.attributes && node.attributes.modelId)));
+  sound(deck);
+  const again = await reopen(deck);
+  assert.ok(![...again.package.parts.keys()].some(name => name.includes('diagrams')), 'nothing is left of the SmartArt');
 });
 
 const oldFile = new Uint8Array(gunzipSync(fs.readFileSync(path.join(root, 'tools/fixtures/ppt-old-format.ppt.gz'))));

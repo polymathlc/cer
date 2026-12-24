@@ -74,7 +74,8 @@ export class Ribbon {
   }
   paintTabs() {
     const tabs = this.visibleTabs;
-    if (!tabs.includes(this.tab)) this.tab = 'home';
+    // An object that is drawn again is gone for a moment; its tab comes back with it.
+    if (!tabs.includes(this.tab)) { this.left = { tab: this.tab, at: performance.now() }; this.tab = 'home'; } else if (this.left && tabs.includes(this.left.tab)) { if (this.tab === 'home' && performance.now() - this.left.at < 400) this.tab = this.left.tab; this.left = null; }
     const signature = `${tabs.join()}|${this.tab}`;
     if (signature === this.tabSignature) return;
     this.tabSignature = signature;
@@ -90,14 +91,16 @@ export class Ribbon {
     if (this.tab !== before) { this.build(); return; }
     if (known !== this.tabSignature && !this.bar.children.length) { this.build(); return; }
     for (const update of this.controls) update();
+    if (this.widthsChanged) { this.widthsChanged = false; this.fold(); }
   }
 
   // ---- pieces -------------------------------------------------------------------------------
-  cmd(id, { label = false, title = null } = {}) {
+  // passing: only there while it can be used.
+  cmd(id, { label = false, title = null, passing = false } = {}) {
     const command = this.app.commands[id];
     const read = () => (typeof command.label === 'function' ? command.label() : command.label);
     const node = button({ icon: command.icon, label: label ? (label === true ? read().replace(/…$/, '') : label) : '', title: title || read(), shortcut: command.shortcut, onClick: () => this.app.run(id) });
-    this.controls.push(() => { node.disabled = command.enabled ? !command.enabled() : false; if (command.pressed) node.setAttribute('aria-pressed', String(Boolean(command.pressed()))); });
+    this.controls.push(() => { node.disabled = command.enabled ? !command.enabled() : false; if (command.pressed) node.setAttribute('aria-pressed', String(Boolean(command.pressed()))); if (passing && node.hidden !== node.disabled) { node.hidden = node.disabled; this.widthsChanged = true; } });
     return node;
   }
   menuOf({ label = '', icon: glyph, title }, items, enabled = null) {
@@ -203,10 +206,10 @@ export class Ribbon {
     const symbols = this.menuOf({ icon: 'symbol', label: 'Symbol', title: 'Symbol' }, node => { symbolPicker(node, sign => app.insertWords(sign)); });
     return [
       [this.cmd('newSlide', { label: true }), this.cmd('reuse', { title: 'Slides from another file' })],
-      [this.menuOf({ icon: 'table', label: 'Table', title: 'Table' }, node => { this.tablePicker(node); }), this.cmd('insertPicture', { label: true }), this.shapesButton('Shapes'), this.cmd('insertIcons', { label: true }), this.cmd('insertChart', { label: true })],
+      [this.menuOf({ icon: 'table', label: 'Table', title: 'Table' }, node => { this.tablePicker(node); }), this.cmd('insertPicture', { label: true }), this.shapesButton('Shapes'), this.cmd('insertIcons', { label: true }), this.cmd('insertChart', { label: true }), this.cmd('insertDiagram', { label: true })],
       [this.cmd('textBox', { label: true }), this.wordArtButton(), this.cmd('equation', { label: true }), symbols],
-      [this.cmd('link', { label: true }), this.cmd('footers', { label: 'Footer' }), this.cmd('slideNumber'), this.cmd('date')],
-      [this.cmd('insertVideo', { label: true }), this.cmd('insertAudio', { label: true })],
+      [this.cmd('link', { label: true }), this.cmd('footers'), this.cmd('slideNumber'), this.cmd('date')],
+      [this.commandMenu({ icon: 'video', label: 'Media', title: 'Video and sound' }, ['insertVideo', 'insertAudio'])],
     ];
   }
   tablePicker(node) {
@@ -355,7 +358,7 @@ export class Ribbon {
     const { editor } = app;
     const change = this.menuOf({ icon: 'change-shape', title: 'Change shape' }, node => { popover(node, shapeGallery(tool => { if (tool.preset) editor.editShapes('Change shape', shape => { if (shape.name === 'p:sp' || shape.name === 'p:pic') commands.changeGeometry(app.part, shape, tool.preset); }); }, { lines: false }), { label: 'Change shape', className: 'is-shapes' }); }, () => editor.selection.some(shape => shape.name === 'p:sp' || shape.name === 'p:pic'));
     const weight = this.menuOf({ icon: 'line-spacing', title: 'Line width and dashes' }, () => [...[0.25, 0.5, 1, 1.5, 2.25, 3, 4.5, 6].map(points => ({ label: `${points} pt`, onClick: () => editor.editShapes('Line width', shape => commands.setLine(app.part, shape, { width: points / 0.75 })) })), '-', ...[['solid', 'Solid'], ['sysDot', 'Dots'], ['dash', 'Dashes'], ['lgDashDot', 'Long dash dot']].map(([dash, label]) => ({ label, onClick: () => editor.editShapes('Dashes', shape => commands.setLine(app.part, shape, { dash })) })), '-', { label: 'Arrow at the end', onClick: () => editor.editShapes('Arrow', shape => commands.setLine(app.part, shape, { tail: { type: 'triangle' } })) }, { label: 'Arrow at the start', onClick: () => editor.editShapes('Arrow', shape => commands.setLine(app.part, shape, { head: { type: 'triangle' } })) }, { label: 'No arrows', onClick: () => editor.editShapes('Arrow', shape => commands.setLine(app.part, shape, { head: null, tail: null })) }]);
-    return [[this.stylesButton(), this.fillButton(), this.outlineButton(), weight, this.effectsButton()], [change, this.shapesButton('Insert')], [this.cmd('front'), this.cmd('back'), this.arrangeButton('Arrange')], this.sizeGroup(), [this.cmd('formatPanel', { label: 'Format' }), this.cmd('objectsPanel')]];
+    return [[this.cmd('editDiagram', { label: true, passing: true }), this.cmd('smartArt', { label: true, passing: true }), this.stylesButton(), this.fillButton(), this.outlineButton(), weight, this.effectsButton()], [change, this.shapesButton('Insert')], [this.cmd('front'), this.cmd('back'), this.arrangeButton('Arrange')], this.sizeGroup(), [this.cmd('formatPanel', { label: 'Format' }), this.cmd('objectsPanel')]];
   }
   // The theme's own ready-made looks: six strengths of each colour.
   stylesButton() {

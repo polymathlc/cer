@@ -79,7 +79,7 @@ const READY = [['Quadratic formula', 'x=\\frac{-b\\pm\\sqrt{b^{2}-4ac}}{2a}'], [
 const drawMath = (source, size) => { try { const node = renderMath(parseEquation(source, {})); node.style.fontSize = size; return node; } catch (error) { return null; } };
 export function askEquation(source = '') {
   const preview = h('div', { className: 'math-preview', 'aria-live': 'polite' });
-  const area = h('textarea', { rows: 3, spellcheck: false, value: source, autofocus: '', 'aria-label': 'Equation', placeholder: 'For example  \\frac{1}{2} + x^2' });
+  const area = h('textarea', { rows: 3, spellcheck: false, value: source, autofocus: true, 'aria-label': 'Equation', placeholder: 'For example  \\frac{1}{2} + x^2' });
   const paint = () => { const node = area.value.trim() ? drawMath(area.value, '30px') : null; preview.replaceChildren(node || h('span', { className: 'hint' }, area.value.trim() ? 'Keep going…' : 'Your equation appears here')); };
   const add = text => { const { selectionStart: from, selectionEnd: to } = area; area.setRangeText(text, from, to, 'end'); const gap = /\{([a-z])\}/.exec(text); if (gap) { const at = from + gap.index + 1; area.setSelectionRange(at, at + 1); } area.focus(); paint(); };
   area.addEventListener('input', paint);

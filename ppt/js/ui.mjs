@@ -158,7 +158,6 @@ export function dialog({ title, content, actions = [], className = '', onClose =
     if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); close(null); }
     if (event.key === 'Tab') { const fields = [...node.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(item => !item.disabled && item.tabIndex >= 0 && item.offsetParent); if (!fields.length) return; const first = fields[0]; const last = fields[fields.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); } }
     if (event.key === 'Enter' && !event.isComposing && event.target.matches && event.target.matches('input:not([type=checkbox]):not([type=radio])') && node.contains(event.target)) { const main = bar.querySelector('.primary'); if (main && !event.target.dataset.keepEnter) { event.preventDefault(); main.click(); } }
-    if (!event.metaKey && !event.ctrlKey) event.stopPropagation();
   };
   for (const action of actions) bar.append(button({ label: action.label, icon: action.icon, className: action.primary ? 'primary' : action.danger ? 'danger' : 'plain', onClick: async () => { const result = action.onClick ? await action.onClick() : action.value; if (result !== false) close(result === undefined ? action.value ?? true : result); } }));
   cover.append(node);
