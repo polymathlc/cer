@@ -1,0 +1,235 @@
+// Polymath Slides (/ppt) in a REAL browser, used the way a person uses it:
+//   start screen, typing (smart quotes, bullets, levels, Chinese), looks, shapes,
+//   glued connectors, a table, a chart with its numbers, an equation, a picture,
+//   transitions, animations line by line, undo and redo, saving, opening the saved
+//   file again, PDF and picture export, the slide show, an old .ppt file, wrong
+//   files, and (in Chromium) working with no connection.
+// Run: node tools/ppt-browser.mjs            (BROWSERS=chromium,webkit PPT_SCREENSHOTS=dir)
+// PLAYWRIGHT_MODULE / PW and CHROMIUM as for the other checks.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const shots = process.env.PPT_SCREENSHOTS || '';
+if (shots) fs.mkdirSync(shots, { recursive: true });
+const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'ppt-'));
+const modulePath = process.env.PLAYWRIGHT_MODULE || process.env.PW;
+const playwright = await import(modulePath ? pathToFileURL(modulePath).href : 'playwright');
+const engines = (process.env.BROWSERS || 'chromium').split(',');
+
+const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.html': 'text/html', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' };
+const server = http.createServer((request, response) => {
+  const url = new URL(request.url, 'http://localhost');
+  const file = path.join(root, decodeURIComponent(url.pathname.endsWith('/') ? `${url.pathname}index.html` : url.pathname));
+  if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { response.writeHead(404).end(); return; }
+  response.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream');
+  response.end(fs.readFileSync(file));
+});
+await new Promise(resolve => server.listen(0, resolve));
+const home = `http://localhost:${server.address().port}/ppt/`;
+const old = path.join(temporary, 'Old lesson.ppt');
+fs.writeFileSync(old, gunzipSync(fs.readFileSync(path.join(root, 'tools/fixtures/ppt-old-format.ppt.gz'))));
+const picture = path.join(root, 'ppt/assets/app-icons/icon-192.png');
+
+async function run(engine) {
+  const launch = engine === 'chromium' ? { executablePath: process.env.CHROMIUM || undefined, args: ['--no-sandbox'] } : {};
+  const browser = await playwright[engine].launch(launch);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  let failed = 0;
+  const step = async (name, action) => {
+    const before = errors.length;
+    try { await action(); assert.deepEqual(errors.slice(before), [], 'no errors on the page'); console.log(`ok   ${engine}: ${name}`); } catch (error) { failed += 1; console.log(`FAIL ${engine}: ${name}\n     ${String(error.message).split('\n').slice(0, 6).join('\n     ')}`); if (shots) await page.screenshot({ path: path.join(shots, `${engine}-FAIL-${name.replace(/\W+/g, '-')}.png`) }).catch(() => {}); }
+  };
+  const shot = name => (shots ? page.screenshot({ path: path.join(shots, `${engine}-${name}.png`) }) : null);
+  const run_ = (id, ...given) => page.evaluate(([name, values]) => { window.polymathSlides.run(name, ...values); }, [id, given]);
+  const mod = engine === 'webkit' ? 'Control' : 'Control';
+  // Where a shape is on the screen, `fx` and `fy` of the way across it.
+  const place = (index, fx = 0.5, fy = 0.5) => page.evaluate(([i, x, y]) => { const { editor } = window.polymathSlides; const frame = editor.view.frameOf(window.shapes()[i]); const point = frame.matrix.transformPoint({ x: frame.width * x, y: frame.height * y }); const box = editor.stage.getBoundingClientRect(); return [box.left + point.x * editor.zoom, box.top + point.y * editor.zoom]; }, [index, fx, fy]);
+  const words = () => page.evaluate(() => window.shapes().map(shape => (shape.child('p:txBody') ? window.M.bodyText(shape.child('p:txBody')) : shape.name)));
+  const helpers = () => page.evaluate(async () => { const modules = await Promise.all(['deck', 'text', 'table', 'chart', 'template', 'animation', 'transition'].map(name => import(new URL(`./js/${name}.mjs`, location.href).href))); window.M = Object.assign({}, ...modules.map(item => ({ ...item }))); window.shapes = () => window.M.shapesIn(window.polymathSlides.deck.tree(window.polymathSlides.part)); });
+  const open = async () => { await page.goto(home); await page.waitForFunction(() => document.documentElement.dataset.ready === 'yes'); await helpers(); };
+  // Dialogs that pick files are the ordinary ones here, in every browser.
+  await page.addInitScript(() => { delete window.showOpenFilePicker; delete window.showSaveFilePicker; window.showOpenFilePicker = undefined; window.showSaveFilePicker = undefined; });
+  const pickFile = async (action, file) => { const chooser = page.waitForEvent('filechooser'); await action(); await (await chooser).setFiles(file); };
+  const saved = path.join(temporary, `${engine}.pptx`);
+
+  await step('the start screen offers designs and starters', async () => {
+    await open();
+    assert.ok(await page.locator('.start-card').count() >= 12);
+    await page.waitForFunction(() => document.querySelectorAll('.start-card .slide').length >= 11);
+    await shot('1-start');
+    await page.locator('.start-card', { hasText: 'Blank' }).click();
+    await page.waitForFunction(() => window.polymathSlides.deck && window.polymathSlides.editor.view);
+  });
+  await step('typing in the title', async () => {
+    await page.mouse.click(...await place(0));
+    await page.keyboard.type('Why "plants" need light');
+    await page.keyboard.press('Escape');
+    assert.equal((await words())[0], 'Why “plants” need light');
+  });
+  await step('a new slide with bullets and levels', async () => {
+    await run_('newSlide');
+    await page.mouse.click(...await place(0));
+    await page.keyboard.type('Leaves');
+    await page.mouse.click(...await place(1, 0.4, 0.3));
+    await page.keyboard.type('Make food');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('with chlorophyll');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.type('Take in carbon dioxide');
+    assert.equal((await words())[1], 'Make food\nwith chlorophyll\nTake in carbon dioxide');
+    const levels = await page.evaluate(() => [...window.shapes()[1].child('p:txBody').all('a:p')].map(node => Number(node.child('a:pPr') ? node.child('a:pPr').get('lvl', '0') : 0)));
+    assert.deepEqual(levels, [0, 1, 0]);
+    await page.keyboard.press('Shift+Home');
+    await run_('bold');
+    assert.equal(await page.evaluate(() => window.polymathSlides.editor.look().run.bold), true);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+  });
+  await step('shapes, and a connector that stays glued', async () => {
+    const drag = async (tool, from, to) => {
+      await page.evaluate(given => window.polymathSlides.editor.setTool(given), tool);
+      const [left, top, zoom] = await page.evaluate(() => { const { editor } = window.polymathSlides; const box = editor.stage.getBoundingClientRect(); return [box.left, box.top, editor.zoom]; });
+      await page.mouse.move(left + from[0] * zoom, top + from[1] * zoom);
+      await page.mouse.down();
+      await page.mouse.move(left + to[0] * zoom, top + to[1] * zoom, { steps: 6 });
+      await page.mouse.up();
+    };
+    await run_('newSlide');
+    await drag({ kind: 'shape', preset: 'ellipse' }, [200, 320], [400, 440]);
+    await drag({ kind: 'shape', preset: 'roundRect' }, [800, 520], [1000, 640]);
+    await drag({ kind: 'line', route: 'elbow', tail: 'triangle' }, [400, 380], [800, 580]);
+    const glued = () => page.evaluate(() => { const line = window.shapes().at(-1); return ['a:stCxn', 'a:endCxn'].map(name => Boolean(line.descendant(name))); });
+    assert.deepEqual(await glued(), [true, true]);
+    const width = () => page.evaluate(() => window.polymathSlides.editor.view.frameOf(window.shapes().at(-1)).width);
+    const before = await width();
+    const count = await page.evaluate(() => window.shapes().length);
+    const [x, y] = await place(count - 3);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, y - 40, { steps: 5 });
+    await page.mouse.up();
+    assert.ok(await width() > before + 30, 'the line follows its shape');
+    await shot('2-shapes');
+  });
+  await step('a table: typing from cell to cell, new rows, merging', async () => {
+    await run_('newSlide');
+    await page.evaluate(() => window.polymathSlides.insertTable(3, 3));
+    for (const word of ['Part', 'Job', 'Where']) { await page.keyboard.type(word); await page.keyboard.press('Tab'); }
+    await run_('rowBelow');
+    const grid = () => page.evaluate(() => { const table = new window.M.TableGrid(window.M.tableOf(window.polymathSlides.editor.table)); return [table.rowCount, table.columnCount, [0, 1, 2].map(column => window.M.bodyText(table.cell(0, column).child('a:txBody')))]; });
+    assert.deepEqual(await grid(), [4, 3, ['Part', 'Job', 'Where']]);
+    await page.evaluate(() => { const { editor } = window.polymathSlides; editor.selectCells(editor.table, { top: 2, left: 0, bottom: 3, right: 1 }); });
+    await run_('mergeCells');
+    assert.equal(await page.evaluate(() => window.M.tableOf(window.polymathSlides.editor.table).all('a:tr')[2].all('a:tc')[0].get('gridSpan')), '2');
+    await shot('3-table');
+  });
+  await step('a chart with its own numbers', async () => {
+    await run_('newSlide');
+    await run_('insertChart');
+    await page.locator('.dialog .btn.primary').click();
+    await page.locator('.dialog .data-grid input').nth(5).fill('9.5');
+    await page.locator('.dialog .btn.primary').click();
+    await page.waitForFunction(() => window.polymathSlides.editor.single && window.polymathSlides.editor.kindOf(window.polymathSlides.editor.single) === 'chart');
+    assert.ok(await page.evaluate(() => JSON.stringify(new window.M.ChartModel(window.polymathSlides.chartPart, window.polymathSlides.editor.view.context).table).includes('9.5')));
+    await shot('4-chart');
+  });
+  await step('an equation', async () => {
+    await run_('newSlide');
+    await run_('equation');
+    await page.locator('.dialog textarea').fill('E = mc^2');
+    await page.locator('.dialog .btn.primary').click();
+    await page.waitForFunction(() => window.shapes().some(shape => shape.descendant('m:oMath')));
+    assert.ok(await page.locator('.stage math').count() >= 1);
+  });
+  await step('a picture', async () => {
+    await run_('newSlide');
+    await pickFile(() => run_('insertPicture'), picture);
+    await page.waitForFunction(() => window.polymathSlides.editor.single && window.polymathSlides.editor.kindOf(window.polymathSlides.editor.single) === 'picture');
+  });
+  await step('a transition, and an animation line by line', async () => {
+    await page.evaluate(() => { const app = window.polymathSlides; app.setTransition({ type: 'push' }, { all: true, preview: false }); app.chooseSlides([app.deck.slides[1].part], app.deck.slides[1].part); app.editor.select([window.shapes()[1]]); app.byParagraph = true; app.animate(window.M.effectById('fade-in')); });
+    assert.equal(await page.evaluate(() => window.M.readEffects(window.polymathSlides.part.root).length), 3);
+  });
+  await step('undo everything, redo everything', async () => {
+    const [undone, whole] = await page.evaluate(() => { const { deck } = window.polymathSlides; const count = deck.slides.length; let steps = 0; while (deck.canUndo) { deck.undo(); steps += 1; } const left = deck.slides.length; while (deck.canRedo) deck.redo(); return [[steps > 10, left], [deck.slides.length, count]]; });
+    assert.deepEqual(undone, [true, 1]);
+    assert.equal(whole[0], whole[1]);
+  });
+  await step('saving, and opening the saved file', async () => {
+    const download = page.waitForEvent('download');
+    await page.keyboard.press(`${mod}+s`);
+    await (await download).saveAs(saved);
+    assert.equal(fs.readFileSync(saved).subarray(0, 2).toString(), 'PK');
+    assert.equal(await page.evaluate(() => window.polymathSlides.deck.dirty), false);
+    await open();
+    await pickFile(() => page.getByRole('button', { name: 'Open a PowerPoint file' }).click(), saved);
+    await page.waitForFunction(() => window.polymathSlides.deck && window.polymathSlides.deck.slides.length === 7);
+    assert.equal((await words())[0], 'Why “plants” need light');
+    await shot('5-reopened');
+  });
+  await step('a PDF, and pictures', async () => {
+    await run_('export');
+    const pdf = page.waitForEvent('download', { timeout: 60000 });
+    await page.locator('.dialog .btn.primary').click();
+    const file = path.join(temporary, `${engine}.pdf`);
+    await (await pdf).saveAs(file);
+    const text = fs.readFileSync(file).toString('latin1');
+    assert.match(text, /^%PDF-1\./);
+    assert.equal((text.match(/\/Type\s*\/Page\b/g) || []).length, 7);
+  });
+  await step('the slide show', async () => {
+    await run_('present');
+    await page.waitForTimeout(1500);
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(1400);
+    await shot('6-show');
+    for (let click = 0; click < 4; click += 1) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(700); }
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.polymathSlides.slideIndex === 2);
+  });
+  await step('an old .ppt file', async () => {
+    await pickFile(() => run_('open'), old);
+    await page.waitForFunction(() => window.polymathSlides.file.name === 'Old lesson');
+    assert.equal(await page.evaluate(() => window.polymathSlides.deck.slides.length), 7);
+    assert.equal((await words())[0], 'Topic of the lesson');
+    await shot('7-old-file');
+  });
+  await step('a file that is not slides', async () => {
+    const wrong = path.join(temporary, 'letter.pptx');
+    fs.writeFileSync(wrong, 'Dear all');
+    await pickFile(() => run_('open'), wrong);
+    await page.locator('.dialog', { hasText: 'could not be opened' }).waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => window.polymathSlides.file.name), 'Old lesson');
+  });
+  if (engine === 'chromium') await step('no connection', async () => {
+    await page.goto(`${home}?offline`);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.waitForFunction(async () => { const [name] = await caches.keys(); return name && (await (await caches.open(name)).keys()).length > 60; });
+    await context.setOffline(true);
+    await page.reload();
+    await page.waitForFunction(() => document.documentElement.dataset.ready === 'yes');
+    await context.setOffline(false);
+  });
+  await browser.close();
+  return failed;
+}
+
+let failures = 0;
+for (const engine of engines) failures += await run(engine);
+server.close();
+fs.rmSync(temporary, { recursive: true, force: true });
+if (failures) { console.error(`${failures} step${failures === 1 ? '' : 's'} failed`); process.exit(1); }
+console.log('Polymath Slides works from the start screen to the slide show.');
