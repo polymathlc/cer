@@ -1,0 +1,33 @@
+name: Polymath Slides (/ppt), the PowerPoint editor
+on:
+  pull_request:
+    paths: ['ppt/**', 'tools/ppt-*', 'tools/fixtures/ppt-*', '.github/workflows/ppt.yml']
+  push:
+    branches: [main]
+    paths: ['ppt/**', 'tools/ppt-*', 'tools/fixtures/ppt-*', '.github/workflows/ppt.yml']
+permissions:
+  contents: read
+jobs:
+  slides:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Files open, change and save without losing anything
+        run: node --test tools/ppt-engine-tests.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Used like a person, in Chromium and in WebKit (Safari's engine)
+        run: node tools/ppt-browser.mjs
+        env:
+          BROWSERS: chromium,webkit
+          PPT_SCREENSHOTS: artifacts/ppt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ppt-previews
+          path: artifacts/ppt
+          if-no-files-found: ignore

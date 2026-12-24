@@ -2,6 +2,20 @@
 
 Guidance for Claude when working in this repo.
 
+## Polymath Slides: the PowerPoint replacement at polymathlc.com.sg/ppt (v1.0.0, 25 Dec 2026)
+
+- Zhi Kai: "code me a complete replacement of microsoft power point that can edit and save ppt file on my mac", "make it browser based. polymathlc.com.sg/ppt use my github repo". Private page (noindex, not in the sitemap, no tile on /student). No account, no server: files stay on the computer.
+- **It lives in `ppt/`** and reaches the site through `sync-website.yml`. No build step, no dependencies: `ppt/js/*.mjs`, `ppt.css`, `index.html`, `sw.js`, `manifest.webmanifest`, `fonts/` (stand-ins with the same widths as Calibri, Cambria, Century Gothic, Aptos; licences beside them), `assets/`.
+- **The one rule: the file's own XML is the document.** `Deck` (`deck.mjs`) holds the package (`opc.mjs`, `xml.mjs`, `zip.mjs`); every change goes through `deck.edit(label, action, {merge})` and `part.touch()`, and undo compares the parts touched. Never rebuild a part from a model: what the app does not understand (SmartArt, macros, custom data) must come back byte for byte. After undo or redo the nodes are new: find shapes again by `shapeId`.
+- **Drawing**: `render.mjs` + `render-text.mjs`, `paint.mjs`, `preset-geometry.mjs` (187 shapes, made by `tools/ppt-preset-shapes.py`), `chart.mjs`, `table.mjs`, `math.mjs`, `metafile.mjs` (EMF/WMF to SVG), `tiff.mjs`. The same drawing is used to edit, for thumbnails, the show, print and export. 1 unit = 1 CSS px at 96 dpi (EMU / 9525).
+- **Using it**: `app.mjs` has ONE table of commands (`makeCommands`): ribbon, menus, shortcuts and tool search all run `app.run(id)`. Ribbon tabs in `ribbon.mjs`, side panels in `panes.mjs`, pop-ups in `dialogs.mjs`, the canvas in `editor.mjs` + `gestures.mjs`, typing in `text-editor.mjs` (model first, then the page is patched, so Chinese input is never interrupted), the show in `slideshow.mjs`.
+- **Old .ppt files** (97 to 2003): `cfb.mjs` (the container), `ppt97-read.mjs` (records), `ppt97-shapes.mjs` (shape numbers, handles, outlines), `ppt97.mjs` (builds a modern deck). Saved as .pptx, never .ppt. Things learnt the hard way: yes/no settings are split over three tables and must be merged bit by bit; the drawing's own defaults are for new shapes only; some arrays leave their 6-byte heading out of the length; the second gradient colour sits at the focus; flipped shapes turn the other way.
+- **Saving**: Chrome and Edge write into the same file (File System Access). Safari downloads a copy. A safety copy goes to IndexedDB 4 s after a change (15 s at most while typing) and is offered on the start screen.
+- **Look**: the student apps' quiet premium style, accent rust `#B8401F`, line icons from `icons.mjs`, never emoji.
+- **Every release**: `node tools/ppt-release.mjs 1.0.1` stamps the version in `app.mjs`, the import map in `index.html` and the offline list in `sw.js`. Run it (without a number) after adding a module too, or CI fails. The worker only touches caches called `polymath-slides-*`.
+- Not there: SmartArt can be shown, moved and kept but not re-typed; 3-D charts draw flat; animations in OLD .ppt files are dropped; password-locked files are refused with a message; no co-editing.
+- Run `node --test tools/ppt-engine-tests.mjs` and `PW=… node tools/ppt-browser.mjs` (`BROWSERS=chromium,webkit`, `PPT_SCREENSHOTS=dir`); CI: `.github/workflows/ppt.yml`.
+
 ## The premium look of Science and Math: `arcade-ui.css` (22 Dec 2026)
 
 - Zhi Kai: "improve UI, make everything sleek and minimalist but premium". The navy menu, dotted canvas, yellow buttons and thick button ledges are gone.
