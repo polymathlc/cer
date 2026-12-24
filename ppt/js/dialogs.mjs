@@ -130,7 +130,7 @@ export function shapeGallery(onPick, { lines = true } = {}) {
 // ---- pictograms ---------------------------------------------------------------------------------------------
 let pictograms = null;
 export async function choosePictograms() {
-  if (!pictograms) pictograms = await (await fetch(new URL('../assets/pictograms.json', import.meta.url))).json();
+  if (!pictograms) pictograms = await (await fetch(new URL(`../assets/pictograms.json${new URL(import.meta.url).search}`, import.meta.url))).json();
   const chosen = new Map();
   const list = h('div', { className: 'pictograms' });
   const count = h('span', { className: 'hint' });

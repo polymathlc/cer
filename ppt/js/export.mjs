@@ -212,7 +212,7 @@ export async function printDeck(deck, media, parts, what, { paper = 'a4', title 
   const sheet = (index, css) => { const node = document.createElement('div'); node.className = 'sheet'; node.style.cssText = css; if (index !== null) { const foot = document.createElement('div'); foot.className = 'print-foot'; foot.textContent = `${title ? `${title}  ` : ''}${index}`; node.append(foot); } root.append(node); return node; };
   const text = (className, words) => { const node = document.createElement('div'); node.className = className; node.textContent = words; return node; };
   if (whole) for (const part of parts) sheet(null, `width:${slideWidth}px;height:${slideHeight}px`).append(slide(part, slideWidth, false));
-  else if (what === 'notes') parts.forEach((part, index) => { const node = sheet(index + 1, `width:${page[0]}px;min-height:${page[1] - 2}px;padding:56px 72px`); node.append(slide(part, page[0] - 144, true), text('print-notes', deck.notesText(part))); });
+  else if (what === 'notes') parts.forEach((part, index) => { const node = sheet(index + 1, `width:${page[0]}px;height:${page[1] - 2}px;padding:56px 72px`); node.classList.add('is-notes'); node.append(slide(part, page[0] - 144, true), text('print-notes', deck.notesText(part))); });
   else if (what === 'outline') sheet(null, `width:${page[0]}px;padding:56px 72px`).append(outline);
   else {
     const gap = 26;
@@ -232,6 +232,8 @@ export async function printDeck(deck, media, parts, what, { paper = 'a4', title 
   document.body.append(root);
   root.style.cssText = 'display:block;position:fixed;left:-30000px;top:0';
   finishLayout(root);
+  // Long notes run on to another page instead of being cut.
+  for (const node of root.querySelectorAll('.is-notes')) if (node.scrollHeight > page[1]) { node.style.height = 'auto'; node.style.overflow = 'visible'; node.querySelector('.print-foot').style.position = 'static'; }
   await media.settled();
   await Promise.all([...root.querySelectorAll('img')].map(image => image.decode().catch(() => {})));
   if (document.fonts) await document.fonts.ready;

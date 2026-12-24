@@ -51,11 +51,12 @@ export const T = {
 };
 
 // ---- the document ----------------------------------------------------------------
+const LOCKED = 'This file is locked with a password. Open it in PowerPoint, remove the password and save it again.';
 export function readPpt(bytes) {
   const files = new CompoundFile(bytes);
+  if (files.stream('EncryptedSummary') || files.entries.some(entry => entry.name === 'EncryptedPackage')) throw new Error(LOCKED);
   const main = files.stream('PowerPoint Document');
   if (!main) throw new Error(files.stream('WordDocument') ? 'This is a Word file, not slides.' : files.stream('Workbook') ? 'This is an Excel file, not slides.' : 'This file has no slides in it.');
-  if (files.stream('EncryptedSummary') || files.entries.some(entry => entry.name === 'EncryptedPackage')) throw new Error('This file is locked with a password. Open it in PowerPoint, remove the password and save it again.');
   const data = wrap(main);
   const { places, documentRef } = readPlaces(data, files.stream('Current User'));
   const at = id => { const offset = places.get(id); if (offset === undefined || offset + 8 > main.length) return null; return new Rec(data, offset, main.length); };
@@ -93,7 +94,7 @@ function scan(data) { const list = []; let at = 0; while (at + 8 <= data.bytes.l
 function readPlaces(data, user) {
   const places = new Map();
   let at = -1;
-  if (user && user.length >= 20) { const view = new DataView(user.buffer, user.byteOffset, user.byteLength); if (view.getUint32(12, true) === 0xf3d1c4df) throw new Error('This file is locked with a password. Open it in PowerPoint, remove the password and save it again.'); at = view.getUint32(16, true); }
+  if (user && user.length >= 20) { const view = new DataView(user.buffer, user.byteOffset, user.byteLength); if (view.getUint32(12, true) === 0xf3d1c4df) throw new Error(LOCKED); at = view.getUint32(16, true); }
   const isEdit = offset => offset >= 0 && offset + 36 <= data.bytes.length && data.view.getUint16(offset + 2, true) === T.userEdit;
   if (!isEdit(at)) { const edits = scan(data).filter(record => record.type === T.userEdit); at = edits.length ? edits[edits.length - 1].start - 8 : -1; }
   let documentRef = null;

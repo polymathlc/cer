@@ -532,6 +532,19 @@ export function setAdjustments(part, shape, adjustments) {
 // Placeholders
 // ---------------------------------------------------------------------------
 // Turns a placeholder into an ordinary shape that looks the same.
+// A look copied from the master may use a picture (as a bullet, say). The copy
+// needs its own link to that picture.
+function borrow(node, from, to) {
+  const copy = node.clone();
+  if (!from || from === to) return copy;
+  for (const picture of [...copy.descendants('a:blip')]) for (const name of ['r:embed', 'r:link']) {
+    if (!picture.has(name)) continue;
+    const relation = from.relation(picture.get(name));
+    const target = relation && !relation.external ? from.owner.part(relation.target) : null;
+    picture.set(name, target ? to.relate(target, relation.type) : relation && relation.external ? to.relate(relation.target, relation.type, { external: true }) : null);
+  }
+  return copy;
+}
 export function detachPlaceholder(shape, context) {
   const placeholder = placeholderOf(shape);
   if (!placeholder) return;
@@ -547,7 +560,7 @@ export function detachPlaceholder(shape, context) {
       for (const node of source.elements) {
         if (node.name === 'a:xfrm') continue;
         const group = ['a:prstGeom', 'a:custGeom'].includes(node.name) ? ['a:prstGeom', 'a:custGeom'] : FILL_GROUP.includes(node.name) ? FILL_GROUP : [node.name];
-        if (!have(group) && !(node.name === 'a:blipFill')) properties.place(node.clone(), ORDER.shapeProperties);
+        if (!have(group)) properties.place(borrow(node, link.part, context.part), ORDER.shapeProperties);
       }
     }
     if (!properties.child('a:prstGeom') && !properties.child('a:custGeom')) properties.place(fragment('<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'), ORDER.shapeProperties);
@@ -570,14 +583,15 @@ export function detachPlaceholder(shape, context) {
 function flattenListStyle(shape, context) {
   const group = family(placeholderOf(shape));
   const roots = context.textStyleRoots;
-  const layers = [group === 'title' ? roots.title : ['dt', 'ftr', 'sldNum', 'hdr'].includes(group) ? roots.other : roots.body];
-  for (const link of context.chain(shape).slice().reverse()) { const body = link.shape.child('p:txBody'); if (body && body.child('a:lstStyle')) layers.push(body.child('a:lstStyle')); }
+  const layers = [{ list: group === 'title' ? roots.title : ['dt', 'ftr', 'sldNum', 'hdr'].includes(group) ? roots.other : roots.body, part: context.master }];
+  for (const link of context.chain(shape).slice().reverse()) { const body = link.shape.child('p:txBody'); if (body && body.child('a:lstStyle')) layers.push({ list: body.child('a:lstStyle'), part: link.part }); }
   const result = element('a:lstStyle');
-  for (const layer of layers.filter(Boolean)) {
-    for (const level of layer.elements) {
-      if (!/^a:lvl\dpPr$/.test(level.name)) continue;
+  for (const layer of layers) {
+    for (const own of layer.list ? layer.list.elements : []) {
+      if (!/^a:lvl\dpPr$/.test(own.name)) continue;
+      const level = borrow(own, layer.part, context.part);
       const mine = result.child(level.name);
-      if (!mine) { result.place(level.clone(), ORDER.listStyle); continue; }
+      if (!mine) { result.place(level, ORDER.listStyle); continue; }
       mergeProperties(mine, level, ORDER.paragraph);
     }
   }
@@ -883,11 +897,13 @@ export function copyLook(shape) {
   const body = shape.child('p:txBody');
   const paragraph = body ? body.child('a:p') : null;
   const run = paragraph ? paragraph.child('a:r') || paragraph.child('a:fld') : null;
+  // Links and picture bullets belong to where they are; only the look travels.
+  const plain = node => { if (node) node.remove('a:hlinkClick', 'a:hlinkMouseOver', 'a:buBlip'); return node; };
   return {
     kind: shape.name, style: shape.child('p:style') ? shape.child('p:style').clone() : null,
     look: properties ? properties.elements.filter(node => FILL_GROUP.includes(node.name) || ['a:ln', 'a:effectLst', 'a:scene3d', 'a:sp3d'].includes(node.name)).map(node => node.clone()) : [],
-    paragraph: paragraph && paragraph.child('a:pPr') ? paragraph.child('a:pPr').clone() : null,
-    run: run && run.child('a:rPr') ? run.child('a:rPr').clone() : paragraph && paragraph.child('a:endParaRPr') ? renamed(paragraph.child('a:endParaRPr'), 'a:rPr') : null,
+    paragraph: paragraph && paragraph.child('a:pPr') ? plain(paragraph.child('a:pPr').clone()) : null,
+    run: plain(run && run.child('a:rPr') ? run.child('a:rPr').clone() : paragraph && paragraph.child('a:endParaRPr') ? renamed(paragraph.child('a:endParaRPr'), 'a:rPr') : null),
   };
 }
 const renamed = (node, name) => { const copy = node.clone(); copy.name = name; return copy; };

@@ -316,7 +316,7 @@ export class ChartModel {
     const [plot] = this.plots;
     if (!plot) return null;
     if (plot.type === 'bar') return `${plot.horizontal ? 'bar' : 'column'}${plot.grouping === 'stacked' ? '-stacked' : plot.grouping === 'percentStacked' ? '-percent' : ''}`;
-    if (plot.type === 'line') return plot.showMarkers || plot.series.some(series => series.marker.symbol !== 'none') ? 'line-markers' : 'line';
+    if (plot.type === 'line') return plot.series.some(series => series.marker.symbol !== 'none') ? 'line-markers' : 'line';
     if (plot.type === 'area') return plot.grouping === 'stacked' ? 'area-stacked' : 'area';
     if (plot.type === 'scatter') return plot.series.every(series => series.line.fill.kind === 'none') ? 'scatter' : 'scatter-lines';
     return plot.type;
@@ -1176,8 +1176,10 @@ export function setChartData(deck, part, rows, context) {
 // Changes a chart to another kind, keeping its data, title, legend and colours.
 export function setChartKind(deck, part, kind, context) {
   const model = new ChartModel(part, context);
-  const rows = model.table;
+  let rows = model.table;
   const { title } = model;
+  // A scatter chart measures along the bottom too, so names become 1, 2, 3.
+  if (kind.startsWith('scatter') && !model.kind.startsWith('scatter') && rows.slice(1).some(row => typeof row[0] !== 'number')) rows = rows.map((row, index) => [index ? index : 'X', ...row.slice(1)]);
   part.touch();
   const area = part.root.path('c:chart/c:plotArea');
   const spare = area.child('c:spPr');

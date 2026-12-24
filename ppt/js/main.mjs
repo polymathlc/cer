@@ -7,4 +7,4 @@ window.polymathSlides = app;
 const ready = app.showStart();
 document.documentElement.dataset.ready = 'loading';
 ready.then(() => { document.documentElement.dataset.ready = 'yes'; });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search === '?offline')) navigator.serviceWorker.register('./sw.js').catch(() => {});

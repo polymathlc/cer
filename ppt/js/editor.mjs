@@ -236,8 +236,20 @@ export class Editor {
   siteAt({ id, site }) { const shape = [...allShapes(this.deck.tree(this.part))].find(item => shapeId(item) === id); return shape ? gestures.sitesOf(this, shape)[site] || null : null; }
 
   // The selectable shape under a page element: a whole group first, then what is inside it.
-  shapeFrom(target) {
-    let shape = this.view.shapeAt(target);
+  shapeFrom(target) { return this.outerOf(this.view.shapeAt(target)); }
+  // The empty part of a text box is see-through: it only counts when nothing else is there.
+  boxUnder(event) {
+    const point = this.slidePoint(event);
+    for (const shape of [...allShapes(this.deck.tree(this.part))].reverse()) {
+      if (shape.name !== 'p:sp' || !shape.child('p:txBody') || this.isLocked(shape)) continue;
+      const frame = this.view.frameOf(shape);
+      if (!frame || !(placeholderOf(shape) || shape.path('p:nvSpPr/p:cNvSpPr').flag('txBox') || bodyText(shape.child('p:txBody')).trim())) continue;
+      const inside = frame.matrix.inverse().transformPoint(point);
+      if (inside.x >= 0 && inside.y >= 0 && inside.x <= frame.width && inside.y <= frame.height) return shape;
+    }
+    return null;
+  }
+  outerOf(shape) {
     if (!shape) return null;
     const line = [shape];
     let node = shape.parent;
@@ -245,7 +257,7 @@ export class Editor {
     // Inside a group that is already open, go one level further.
     for (let index = line.length - 1; index > 0; index -= 1) {
       const group = line[index - 1];
-      if (this.selection.some(item => item === group || (group.contains(item) && item !== group && item.parent === group))) { shape = line[index]; return shape; }
+      if (this.selection.some(item => item === group || (group.contains(item) && item !== group && item.parent === group))) return line[index];
     }
     return line[0];
   }
@@ -277,7 +289,10 @@ export class Editor {
     const shape = inner ? this.shapeFrom(target) : null;
     if (!shape) {
       if (this.text.active) this.text.end();
-      this.begin(gestures.marqueeGesture(this, event), event);
+      const gesture = gestures.marqueeGesture(this, event);
+      const { up } = gesture;
+      gesture.up = now => { const moved = up(now); const box = moved || event.shiftKey || event.metaKey || event.ctrlKey ? null : this.boxUnder(event); if (box) this.enterBox(box, event); return moved; };
+      this.begin(gesture, event);
       this.scroller.focus({ preventScroll: true });
       return;
     }
@@ -321,6 +336,21 @@ export class Editor {
     if (gesture) { const { up } = gesture; gesture.up = now => { const moved = up(now); if (!moved) this.click(press, now); return moved; }; }
     this.begin(gesture, event);
     this.scroller.focus({ preventScroll: true });
+  }
+  // Typing starts at the words nearest to where the empty part of a box was pressed.
+  enterBox(shape, event) {
+    const outer = this.outerOf(shape);
+    this.select([outer]);
+    if (outer !== shape) return;
+    this.text.begin(shape, { where: 'end' });
+    const words = this.text.host ? [...this.text.host.querySelectorAll('.para')].map(node => node.getBoundingClientRect()).filter(box => box.height) : [];
+    if (words.length && !isEmptyPlaceholder(shape)) {
+      const near = words.reduce((best, box) => { const gap = Math.max(box.top - event.clientY, event.clientY - box.bottom, 0); return gap < best.gap ? { box, gap } : best; }, { box: words[0], gap: Infinity }).box;
+      const place = this.pointToCaret({ clientX: Math.min(Math.max(event.clientX, near.left + 1), near.right - 1), clientY: Math.min(Math.max(event.clientY, near.top + 2), near.bottom - 2) });
+      if (place) this.text.placeCaret(place);
+    }
+    this.text.focus();
+    this.drawOverlay();
   }
   // A press that did not turn into a drag.
   click({ shape, already }) {
@@ -373,12 +403,14 @@ export class Editor {
   }
   hover(event) {
     if (this.gesture || !this.view) return;
+    const words = !this.tool && !this.crop && !event.target.closest('[data-handle], .sel-edge, [data-action]') && !this.view.shapeAt(event.target) && this.boxUnder(event);
+    this.scale.classList.toggle('over-words', Boolean(words));
     if (this.tool && this.tool.kind === 'line') { const point = this.slidePoint(event); this.showSites(point, gestures.nearestSite(this, point), null); }
   }
   doubleClick(event) {
     if (!this.view || this.tool) return;
     if (this.text.active && this.text.host && this.text.host.contains(event.target)) return;
-    const inner = this.view.shapeAt(event.target);
+    const inner = this.view.shapeAt(event.target) || this.boxUnder(event);
     if (!inner) return;
     if (inner.name === 'p:sp' && !gestures.isLineShape(inner) && !this.isLocked(inner)) { this.select([inner]); this.text.begin(inner, { where: 'all' }); this.drawOverlay(); return; }
     this.select([inner]);
@@ -390,7 +422,7 @@ export class Editor {
     event.preventDefault();
     if (!this.view) return;
     if (!(this.text.active && this.text.host && this.text.host.contains(event.target))) {
-      const shape = this.view.shapeAt(event.target) ? this.shapeFrom(event.target) : null;
+      const shape = this.outerOf(this.view.shapeAt(event.target) || this.boxUnder(event));
       const cell = shape && tableOf(shape) ? gestures.cellAt(this, shape, event) : null;
       const kept = shape && (this.selection.includes(shape) || this.selection.some(item => item.contains(shape)));
       if (!kept) this.select(shape ? [shape] : []);
@@ -930,6 +962,7 @@ function draftProperties(preset, adjustments) {
 export { runsOf, boundsOf, toEmu, shapeName, drawingProperties, insertColumn };
 
 export const EDITOR_CSS = `
+.over-words,.over-words *{cursor:text}
 .stage-scroll{position:absolute;inset:0;overflow:auto;outline:none;overscroll-behavior:contain;touch-action:pan-x pan-y}
 .stage-space{position:relative;min-width:100%;min-height:100%}
 .stage-page{position:absolute;box-shadow:0 0 0 1px rgba(22,33,47,.1),0 10px 30px rgba(22,33,47,.1)}
