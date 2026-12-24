@@ -46,7 +46,7 @@ export const T = {
   exObjList: 0x0409, drawingGroup: 0x040b, drawing: 0x040c, colorScheme: 0x07f0, fonts: 0x07d5, fontEntity: 0x0fb7,
   oleRef: 0x0bc1, placeholder: 0x0bc3, outlineRef: 0x0f9e, textHeader: 0x0f9f, textChars: 0x0fa0, textStyle: 0x0fa1, masterStyle: 0x0fa3, textRuler: 0x0fa6, textBytes: 0x0fa8, textStyle9: 0x0fac, masterStyle9: 0x0fad, cstring: 0x0fba,
   slideNumber: 0x0fd8, headersFooters: 0x0fd9, headersFootersAtom: 0x0fda, textLink: 0x0fdf, slideList: 0x0ff0, interactive: 0x0ff2, interactiveAtom: 0x0ff3, userEdit: 0x0ff5, dateTime: 0x0ff7, genericDate: 0x0ff8, header: 0x0ff9, footer: 0x0ffa, rtfDate: 0x1015,
-  hyperlink: 0x0fd7, hyperlinkAtom: 0x0fd3, oleEmbed: 0x0fcc, oleLink: 0x0fce, oleAtom: 0x0fc3, oleStorage: 0x1011, persistDirectory: 0x1772, progTags: 0x1388, progBinary: 0x138a, binaryData: 0x138b,
+  hyperlink: 0x0fd7, hyperlinkAtom: 0x0fd3, oleEmbed: 0x0fcc, oleLink: 0x0fce, oleAtom: 0x0fc3, oleStorage: 0x1011, persistDirectory: 0x1772, progTags: 0x1388, progBinary: 0x138a, binaryData: 0x138b, comment: 0x2ee0, commentAtom: 0x2ee1,
   dgg: 0xf000, bstore: 0xf001, dg: 0xf002, spgr: 0xf003, sp: 0xf004, solver: 0xf005, bse: 0xf007, fspgr: 0xf009, fsp: 0xf00a, opt: 0xf00b, textbox: 0xf00d, childAnchor: 0xf00f, clientAnchor: 0xf010, clientData: 0xf011, connectorRule: 0xf012, opt2: 0xf121, opt3: 0xf122,
 };
 
@@ -309,6 +309,23 @@ export function numberingIn(container, type = T.textStyle9) {
     if (record) return readNumbering(record, false);
   }
   return type === T.masterStyle9 ? new Map() : null;
+}
+// Comments sit in the tags that PowerPoint 2002 and 2003 added to a slide.
+export function readRemarks(slide) {
+  const tags = slide.kid(T.progTags);
+  const remarks = [];
+  for (const tag of tags ? tags.all(T.progBinary) : []) {
+    const name = tag.kid(T.cstring);
+    const data = tag.kid(T.binaryData);
+    if (!name || !data || name.wide() !== '___PPT10') continue;
+    for (const record of data.all(T.comment)) {
+      const said = instance => { const node = record.kid(T.cstring, instance); return node ? cut(node.wide()) : ''; };
+      const facts = record.kid(T.commentAtom);
+      const time = facts && facts.size >= 28 ? new Date(facts.u16(4), facts.u16(6) - 1, facts.u16(10), facts.u16(12), facts.u16(14), facts.u16(16), facts.u16(18)) : null;
+      remarks.push({ name: said(0), text: said(1), initials: said(2), date: time && !Number.isNaN(time.getTime()) ? time : null, x: facts ? facts.i32(20) : 0, y: facts ? facts.i32(24) : 0 });
+    }
+  }
+  return remarks;
 }
 const FIELDS = { [T.slideNumber]: 'number', [T.dateTime]: 'time', [T.genericDate]: 'date', [T.header]: 'header', [T.footer]: 'footer', [T.rtfDate]: 'time' };
 export function readTexts(records) {

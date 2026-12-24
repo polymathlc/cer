@@ -44,6 +44,8 @@ export const NAMESPACES = {
   psuz: 'http://schemas.microsoft.com/office/powerpoint/2016/summaryzoom',
   pslz: 'http://schemas.microsoft.com/office/powerpoint/2016/slidezoom',
   psez: 'http://schemas.microsoft.com/office/powerpoint/2016/sectionzoom',
+  pc: 'http://schemas.microsoft.com/office/powerpoint/2013/main/command',
+  ac: 'http://schemas.microsoft.com/office/drawing/2013/main/command',
 };
 
 const PREFIX_BY_URI = new Map(Object.entries(NAMESPACES).map(([prefix, uri]) => [uri, prefix]));

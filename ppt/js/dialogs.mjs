@@ -331,7 +331,7 @@ export function showShortcuts() {
     ['Files', [['mod+s', 'Save'], ['mod+shift+s', 'Save as'], ['mod+o', 'Open'], ['mod+p', 'Print'], ['mod+z', 'Undo'], ['mod+shift+z', 'Redo']]],
     ['Slides', [['mod+shift+n', 'New slide'], ['mod+d', 'Duplicate'], ['mod+arrowup', 'Move slide up'], ['mod+enter', 'Next box, or a new slide'], ['mod+shift+enter', 'Present from the start'], ['mod+alt+enter', 'Present from this slide']]],
     ['Words', [['mod+b', 'Bold'], ['mod+i', 'Italic'], ['mod+u', 'Underline'], ['mod+shift+.', 'Larger'], ['mod+shift+,', 'Smaller'], ['mod+l', 'Align left'], ['mod+e', 'Centre'], ['mod+r', 'Align right'], ['mod+k', 'Link'], ['mod+shift+v', 'Paste words only']]],
-    ['Shapes', [['mod+g', 'Group'], ['mod+shift+g', 'Ungroup'], ['mod+shift+f', 'Bring to front'], ['mod+shift+b', 'Send to back'], ['mod+alt+c', 'Copy the look'], ['mod+alt+v', 'Paste the look'], ['mod+f', 'Find'], ['mod+/', 'Search every tool']]],
+    ['Shapes', [['mod+g', 'Group'], ['mod+shift+g', 'Ungroup'], ['mod+shift+f', 'Bring to front'], ['mod+shift+b', 'Send to back'], ['mod+alt+c', 'Copy the look'], ['mod+alt+v', 'Paste the look'], ['mod+alt+m', 'New comment'], ['mod+f', 'Find'], ['mod+/', 'Search every tool']]],
   ];
   return dialog({ title: 'Keyboard shortcuts', wide: true, content: h('div', { className: 'shortcuts' }, groups.map(([name, list]) => h('section', null, h('h3', null, name), list.map(([keys, what]) => h('div', null, h('span', null, what), h('kbd', null, shortcutLabel(keys))))))), actions: [{ label: 'Done', primary: true }] }).done;
 }
