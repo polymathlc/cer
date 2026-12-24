@@ -32,4 +32,16 @@ jobs:
           path: artifacts/ppt
           if-no-files-found: ignore
       - name: Temporary, small pictures in the log
-        run: for f in artifacts/ppt/webkit-*.png; do convert "$f" -resize 960x -quality 62 /tmp/x.jpg; echo "PIC $(basename $f) $(base64 -w0 /tmp/x.jpg)"; done
+        run: |
+          cat > /tmp/pics.mjs <<'JS'
+          import { chromium } from 'playwright';
+          import fs from 'node:fs';
+          const browser = await chromium.launch();
+          const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+          for (const name of fs.readdirSync('artifacts/ppt').filter(item => item.startsWith('webkit-'))) {
+            await page.setContent(`<body style="margin:0"><img style="width:960px" src="data:image/png;base64,${fs.readFileSync('artifacts/ppt/' + name).toString('base64')}">`);
+            console.log('PIC ' + name + ' ' + (await page.screenshot({ type: 'jpeg', quality: 60 })).toString('base64'));
+          }
+          await browser.close();
+          JS
+          cp /tmp/pics.mjs ./pics.mjs && node pics.mjs
