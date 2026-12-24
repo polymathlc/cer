@@ -10,6 +10,8 @@ import { element, fragment, textElement, parseXml, serializeXml, cloneWithNamesp
 import { Package, Part, REL, TYPE, sameState, extensionOf } from './opc.mjs';
 import { Theme, ColorContext, readColorMap } from './color.mjs';
 import { ORDER } from './schema.mjs';
+import { newGuid } from './units.mjs';
+import { copyComments, pointComments } from './comments.mjs';
 
 const textDecoder = new TextDecoder('utf-8');
 const HISTORY_LIMIT = 300;
@@ -17,13 +19,7 @@ const MERGE_WINDOW_MS = 1500;
 const SECTION_EXTENSION = '{521415D9-36F7-43E2-AB2F-B90AF26B5E84}';
 const CREATION_EXTENSION = '{BB962C8B-B14F-4D97-AF65-F5344CB8AC3E}';
 
-export const newGuid = () => {
-  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 15) | 64;
-  bytes[8] = (bytes[8] & 63) | 128;
-  const hex = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('').toUpperCase();
-  return `{${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}}`;
-};
+export { newGuid };
 const randomId = () => String(globalThis.crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 || 1);
 
 // Shape elements that can sit in a slide's shape tree.
@@ -341,6 +337,7 @@ export class Deck {
     this.presentationPart.touch();
     this.placeInSection(id, index);
     this.caches.slides = null;
+    pointComments(part, id);
     return part;
   }
   addSlide(layout, index = this.slides.length) {
@@ -383,7 +380,7 @@ export class Deck {
   }
 
   // A copy of a part and of everything that belongs to it alone (charts, their
-  // workbooks, diagrams, notes). Pictures, layouts and links are shared.
+  // workbooks, diagrams, notes, comments). Pictures, layouts and links are shared.
   clonePart(part, target = this, { keepLayout = true } = {}) {
     const stem = part.name.replace(/\d*\.[^./]+$/, '');
     const suffix = part.name.slice(part.name.lastIndexOf('.'));
@@ -391,12 +388,13 @@ export class Deck {
     const copy = part.isXml && isReadableXml(part)
       ? target.package.addXml(name, part.contentType, cloneRoot(part))
       : target.package.addBytes(name, part.contentType, part.contentBytes());
+    let commented = false;
     for (const relation of part.relationships) {
       if (relation.external) { copy.relationships.push({ ...relation }); continue; }
       const other = this.package.part(relation.target);
       if (!other) continue;
       if (relation.type === REL.slideLayout && !keepLayout) continue;
-      if (relation.type === REL.comments || relation.type === REL.modernComments) continue;
+      if (relation.type === REL.comments || relation.type === REL.modernComments) { commented = true; continue; }
       if (OWNED_RELATIONSHIPS.has(relation.type)) {
         const child = this.clonePart(other, target);
         if (relation.type === REL.notesSlide) {
@@ -410,6 +408,7 @@ export class Deck {
         copy.relationships.push({ ...relation, target: this.clonePart(other, target).name });
       }
     }
+    if (commented) copyComments(this, part, target, copy);
     return copy;
   }
 

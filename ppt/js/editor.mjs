@@ -985,7 +985,7 @@ export const EDITOR_CSS = `
 .is-prompt .run{opacity:.62}
 .text-body[contenteditable]{caret-color:auto}
 ::highlight(slides-selection){background:#c9dcf5}
-.sel{position:absolute;width:0;height:0}
+.sel{position:absolute;z-index:3;width:0;height:0}
 .sel-box{position:absolute;border:1px solid var(--accent,#b8401f)}
 .sel.is-text .sel-box{border-style:dashed}
 .sel-edge{position:absolute;pointer-events:auto;cursor:move}

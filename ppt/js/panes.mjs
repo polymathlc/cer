@@ -6,6 +6,7 @@ import { finishLayout } from './render.mjs';
 import { shapesIn, shapeId, shapeName, drawingProperties, isHidden, placeholderOf, allShapes } from './deck.mjs';
 import { readEffects, writeEffects, setEffectTiming, effectName, EFFECT_LIBRARY, addEffect, AnimationPlayer } from './animation.mjs';
 import { readTransition } from './transition.mjs';
+import { isCommented } from './comments.mjs';
 import * as commands from './commands.mjs';
 import { describeColor, rgbToHex } from './color.mjs';
 import { propertiesOf } from './styles.mjs';
@@ -97,7 +98,7 @@ export class SlideList {
     const hidden = isSlide && deck.isHiddenSlide(item.part);
     item.node.classList.toggle('is-hidden', hidden);
     const marks = [];
-    if (isSlide) { if (readTransition(item.part.root).type !== 'none' || readEffects(item.part.root).length) marks.push(`<i title="Has motion">${icon('star', 13)}</i>`); if (hidden) marks.push(`<i title="Hidden slide">${icon('hide', 13)}</i>`); }
+    if (isSlide) { if (readTransition(item.part.root).type !== 'none' || readEffects(item.part.root).length) marks.push(`<i title="Has motion">${icon('star', 13)}</i>`); if (hidden) marks.push(`<i title="Hidden slide">${icon('hide', 13)}</i>`); if (isCommented(item.part)) marks.push(`<i title="Has comments">${icon('comment', 13)}</i>`); }
     item.node.querySelector('.slide-marks').innerHTML = marks.join('');
   }
   draw(item) {
@@ -114,7 +115,7 @@ export class SlideList {
   clear(item) { item.thumb.replaceChildren(); item.drawn = false; }
   update(parts) {
     const { deck } = this.app;
-    const shared = [...parts].some(part => deck.kindOf(part) !== 'slide' && !/notes/i.test(part.name));
+    const shared = [...parts].some(part => deck.kindOf(part) !== 'slide' && !/notes|comment|\/authors/i.test(part.name));
     for (const item of this.items.values()) if (shared || parts.has(item.part)) { this.stale.add(item.part); this.mark(item); }
     clearTimeout(this.timer);
     this.timer = setTimeout(() => { for (const item of this.items.values()) if (item.near && this.stale.has(item.part)) this.draw(item); }, 160);

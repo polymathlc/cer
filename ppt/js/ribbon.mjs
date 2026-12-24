@@ -209,7 +209,7 @@ export class Ribbon {
       [this.cmd('newSlide', { label: true }), this.cmd('reuse', { title: 'Slides from another file' })],
       [this.menuOf({ icon: 'table', label: 'Table', title: 'Table' }, node => { this.tablePicker(node); }), this.cmd('insertPicture', { label: true }), this.shapesButton('Shapes'), this.cmd('insertIcons', { label: true }), this.cmd('insertChart', { label: true }), this.cmd('insertDiagram', { label: true })],
       [this.cmd('textBox', { label: true }), this.wordArtButton(), this.cmd('equation', { label: true }), symbols],
-      [this.cmd('link', { label: true }), this.cmd('footers'), this.cmd('slideNumber'), this.cmd('date')],
+      [this.cmd('link', { label: true }), this.cmd('newComment', { title: 'New comment' }), this.cmd('footers'), this.cmd('slideNumber'), this.cmd('date')],
       [this.commandMenu({ icon: 'video', label: 'Media', title: 'Video and sound' }, ['insertVideo', 'insertAudio'])],
     ];
   }

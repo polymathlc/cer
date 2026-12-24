@@ -2,7 +2,7 @@
 // presentation: masters, layouts, slides, words, shapes, tables, pictures,
 // embedded objects, links, notes and slide changes.
 
-import { readPpt, readDrawing, readScheme, readMasterStyle, readFooters, numberingIn, T } from './ppt97-read.mjs';
+import { readPpt, readDrawing, readScheme, readMasterStyle, readFooters, readRemarks, numberingIn, T } from './ppt97-read.mjs';
 import { presetOf, warpOf, isLine, startsHollow, adjustmentsOf, outlineXml } from './ppt97-shapes.mjs';
 import { inflateByHand } from './zip.mjs';
 import { element, fragment } from './xml.mjs';
@@ -14,6 +14,7 @@ import { PATTERNS } from './paint.mjs';
 import { linkNode } from './links.mjs';
 import { TRANSITIONS, writeTransition } from './transition.mjs';
 import { shapeId } from './deck.mjs';
+import { addComment } from './comments.mjs';
 
 const UNIT = 1587.5; // 576 steps to the inch
 const emu = value => Math.round(value * UNIT);
@@ -752,6 +753,7 @@ class Converter {
     this.attempt(() => this.addTransition(part, info));
     const notes = atom ? this.doc.notes.get(atom.u32(16)) : null;
     if (notes) this.attempt(() => this.addNotes(part, notes));
+    this.attempt(() => { for (const { name, initials, x, y, ...remark } of readRemarks(record)) addComment(this.deck, part, { ...remark, date: remark.date || new Date(), author: { name: clean(name), initials: clean(initials) }, x: x * UNIT, y: y * UNIT }); });
   }
   overrideColors(part, scheme) {
     const { package: pack } = this.deck;

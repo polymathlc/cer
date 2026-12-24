@@ -19,6 +19,8 @@ export function h(tag, properties = null, ...children) {
   for (const child of children.flat(Infinity)) if (child !== null && child !== undefined && child !== false) node.append(child);
   return node;
 }
+// Small choices kept on this computer: setting('grid') reads, setting('grid', true) writes.
+export const setting = (name, value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem(`polymath-slides.${name}`)); localStorage.setItem(`polymath-slides.${name}`, JSON.stringify(value)); } catch (error) { /* private window */ } return null; };
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 // '⇧⌘G' on a Mac, 'Ctrl+Shift+G' elsewhere. Written as 'mod+shift+g'.
 export function shortcutLabel(shortcut) {

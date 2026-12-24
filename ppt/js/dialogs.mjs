@@ -331,8 +331,26 @@ export function showShortcuts() {
     ['Files', [['mod+s', 'Save'], ['mod+shift+s', 'Save as'], ['mod+o', 'Open'], ['mod+p', 'Print'], ['mod+z', 'Undo'], ['mod+shift+z', 'Redo']]],
     ['Slides', [['mod+shift+n', 'New slide'], ['mod+d', 'Duplicate'], ['mod+arrowup', 'Move slide up'], ['mod+enter', 'Next box, or a new slide'], ['mod+shift+enter', 'Present from the start'], ['mod+alt+enter', 'Present from this slide']]],
     ['Words', [['mod+b', 'Bold'], ['mod+i', 'Italic'], ['mod+u', 'Underline'], ['mod+shift+.', 'Larger'], ['mod+shift+,', 'Smaller'], ['mod+l', 'Align left'], ['mod+e', 'Centre'], ['mod+r', 'Align right'], ['mod+k', 'Link'], ['mod+shift+v', 'Paste words only']]],
-    ['Shapes', [['mod+g', 'Group'], ['mod+shift+g', 'Ungroup'], ['mod+shift+f', 'Bring to front'], ['mod+shift+b', 'Send to back'], ['mod+alt+c', 'Copy the look'], ['mod+alt+v', 'Paste the look'], ['mod+f', 'Find'], ['mod+/', 'Search every tool']]],
+    ['Shapes', [['mod+g', 'Group'], ['mod+shift+g', 'Ungroup'], ['mod+shift+f', 'Bring to front'], ['mod+shift+b', 'Send to back'], ['mod+alt+c', 'Copy the look'], ['mod+alt+v', 'Paste the look'], ['mod+alt+m', 'New comment'], ['mod+f', 'Find'], ['mod+/', 'Search every tool']]],
   ];
   return dialog({ title: 'Keyboard shortcuts', wide: true, content: h('div', { className: 'shortcuts' }, groups.map(([name, list]) => h('section', null, h('h3', null, name), list.map(([keys, what]) => h('div', null, h('span', null, what), h('kbd', null, shortcutLabel(keys))))))), actions: [{ label: 'Done', primary: true }] }).done;
 }
+// ---- passwords ----------------------------------------------------------------------------------------
+const passwordBox = (label, fresh) => h('input', { type: 'password', 'aria-label': label, autocomplete: fresh ? 'new-password' : 'current-password', maxLength: 255 });
+export function askPassword(name, again = false) {
+  const box = passwordBox('Password', false);
+  return dialog({ title: 'This file is locked', content: [h('p', { className: 'dialog-text' }, `Type the password for ${name}.`), box, again ? h('p', { className: 'hint is-warning', role: 'alert' }, 'That password is not right. Capital letters count.') : null], actions: [{ label: 'Cancel', value: null }, { label: 'Open', primary: true, onClick: () => { if (box.value) return box.value; box.focus(); return false; } }] }).done;
+}
+// Gives { password }, { password: null } to take it off, or null.
+export function choosePassword(locked) {
+  const [first, second] = [passwordBox('New password', true), passwordBox('The same password again', true)];
+  const note = h('p', { className: 'hint', role: 'status' }, 'Keep it somewhere safe. Without it nobody can open the file, and there is no way to get it back.');
+  const complain = words => { note.textContent = words; note.classList.add('is-warning'); return false; };
+  return dialog({
+    title: locked ? 'Change the password' : 'Lock with a password',
+    content: [field('New password', first, { inline: false }), field('Again', second, { inline: false }), note],
+    actions: [{ label: 'Cancel', value: null }, ...(locked ? [{ label: 'Take it off', onClick: () => ({ password: null }) }] : []), { label: locked ? 'Change' : 'Lock', primary: true, onClick: () => { if (!first.value) { first.focus(); return complain('Type a password first.'); } if (first.value !== second.value) { second.focus(); return complain('The two are not the same.'); } return { password: first.value }; } }],
+  }).done;
+}
+
 export { chooseFiles, round };

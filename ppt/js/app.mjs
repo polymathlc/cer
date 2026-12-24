@@ -6,8 +6,9 @@ import { SlideRenderer, SLIDE_CSS, isTitleShape, diagramShapes, mediaOf } from '
 import { MediaStore, sniffMedia, imageSize } from './media.mjs';
 import { Editor, EDITOR_CSS } from './editor.mjs';
 import { SlideList, FormatPane, AnimationPane, SelectionPane } from './panes.mjs';
+import { CommentPane } from './comment-pane.mjs';
 import { Ribbon } from './ribbon.mjs';
-import { h, button, menu, dialog, confirmDialog, toast, busy, chooseFiles, closePopovers, hasPopover, isMac, keepFocus, popover, shortcutLabel, pause } from './ui.mjs';
+import { h, button, menu, dialog, confirmDialog, toast, busy, chooseFiles, closePopovers, hasPopover, isMac, keepFocus, popover, shortcutLabel, pause, setting } from './ui.mjs';
 import { icon } from './icons.mjs';
 import * as files from './files.mjs';
 import * as commands from './commands.mjs';
@@ -33,10 +34,9 @@ import { simplify } from './gestures.mjs';
 import { readTransform, transformNode, propertiesOf } from './styles.mjs';
 import { round } from './units.mjs';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 const EMU = 9525;
 const CHART_URI = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
-const setting = (name, value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem(`polymath-slides.${name}`)); localStorage.setItem(`polymath-slides.${name}`, JSON.stringify(value)); } catch (error) { /* private window */ } return null; };
 
 export class App {
   constructor(root) {
@@ -82,7 +82,8 @@ export class App {
     shell.zoom = h('input', { type: 'range', min: 10, max: 400, value: 100, className: 'zoom', 'aria-label': 'Zoom', oninput: () => this.editor.setZoom(Number(shell.zoom.value) / 100) });
     shell.views = h('div', { className: 'view-buttons' }, ...[['normal', 'normal', 'Normal'], ['sorter', 'sorter', 'Slide sorter']].map(([id, glyph, title]) => { const node = button({ icon: glyph, title, className: 'quiet', onClick: () => this.setView(id) }); node.dataset.view = id; return node; }));
     shell.notesButton = button({ label: 'Notes', icon: 'notes', className: 'quiet', onClick: () => this.toggleNotes() });
-    shell.foot = h('footer', { className: 'statusbar' }, h('span', { className: 'version', title: 'Polymath Slides' }, `v${VERSION}`), shell.place, h('span', { className: 'spacer' }), shell.notesButton, shell.views, button({ icon: 'zoom-out', title: 'Zoom out', className: 'quiet', onClick: () => this.run('zoomOut') }), shell.zoom, button({ icon: 'zoom-in', title: 'Zoom in', className: 'quiet', onClick: () => this.run('zoomIn') }), shell.zoomLabel);
+    shell.commentsButton = button({ label: 'Comments', icon: 'comment', className: 'quiet', pressed: false, onClick: () => this.showPanel('comments') });
+    shell.foot = h('footer', { className: 'statusbar' }, h('span', { className: 'version', title: 'Polymath Slides' }, `v${VERSION}`), shell.place, h('span', { className: 'spacer' }), shell.commentsButton, shell.notesButton, shell.views, button({ icon: 'zoom-out', title: 'Zoom out', className: 'quiet', onClick: () => this.run('zoomOut') }), shell.zoom, button({ icon: 'zoom-in', title: 'Zoom in', className: 'quiet', onClick: () => this.run('zoomIn') }), shell.zoomLabel);
     shell.middle = h('div', { className: 'middle' }, shell.list, shell.sorter, shell.centre, shell.panel);
     shell.editor = h('div', { className: 'editor', hidden: true }, shell.top, shell.bar, shell.middle, shell.foot);
     shell.start = h('div', { className: 'start' });
@@ -127,14 +128,16 @@ export class App {
   async openFile(file, { draft = null } = {}) {
     if (!file) return;
     if (!(await this.mayLeave())) return;
-    const wait = busy(`Opening ${file.name}`);
+    let wait = busy(`Opening ${file.name}`);
     await pause();
     try {
-      const { deck, converted } = await files.openBytes(file.bytes, words => wait.say(words));
+      const opened = await files.openBytes(file.bytes, { onStep: words => wait.say(words), askPassword: async again => { wait.end(); const password = await dialogs.askPassword(files.withoutExtension(file.name), again); wait = busy(`Opening ${file.name}`); await pause(); return password; } });
+      if (!opened) return;
+      const { deck, converted, lock } = opened;
       const changed = files.asPresentation(deck);
       const template = /\.(potx|potm|pot)$/i.test(file.name);
       const keepsMacros = /\.(pptm|ppsm|potm)$/i.test(file.name);
-      this.use(deck, { id: draft ? draft.id : crypto.randomUUID(), name: files.withoutExtension(file.name) + (template ? ' copy' : ''), handle: converted || template || changed ? null : file.handle, extension: keepsMacros ? 'pptm' : 'pptx' });
+      this.use(deck, { id: draft ? draft.id : crypto.randomUUID(), name: files.withoutExtension(file.name) + (template ? ' copy' : ''), handle: converted || template || changed ? null : file.handle, extension: keepsMacros ? 'pptm' : 'pptx', lock });
       if (draft) { deck.version += 1; this.titleBar(); }
       if (converted) toast('Converted from the old .ppt format. It will be saved as .pptx.');
       this.rememberFile();
@@ -163,6 +166,8 @@ export class App {
       this.formatPane = new FormatPane(this, this.shell.panelBody);
       this.animationPane = new AnimationPane(this, this.shell.panelBody);
       this.selectionPane = new SelectionPane(this, this.shell.panelBody);
+      this.commentPane = new CommentPane(this, this.shell.panelBody);
+      this.editor.extraNodes = () => this.commentPane.marks();
     } else { this.editor.renderer = this.renderer; this.editor.media = this.media; }
     this.editor.open(deck);
     this.editor.corrects = setting('autocorrect') !== false;
@@ -181,6 +186,7 @@ export class App {
     const first = deck.slides[0];
     this.chooseSlides(first ? [first.part] : [], first ? first.part : null);
     this.list.rebuild();
+    this.countComments();
     this.titleBar();
     this.ribbon.setTab('home');
     files.askToKeepStorage();
@@ -215,6 +221,7 @@ export class App {
     this.list.update(parts);
     if (this.view === 'sorter') this.sorter.update(parts);
     if ([...parts].some(part => /notes/i.test(part.name)) && document.activeElement !== this.shell.notes) this.readNotes();
+    if (structure || [...parts].some(part => /comment/i.test(part.name))) { this.countComments(); this.editor.drawOverlay(); }
     this.titleBar();
     this.placeText();
     this.ribbon.refresh();
@@ -230,7 +237,7 @@ export class App {
     const { shell } = this;
     if (document.activeElement !== shell.name) shell.name.value = this.file.name;
     shell.name.style.width = `calc(${Math.min(34, Math.max(8, this.file.name.length + 1))}ch + 26px)`;
-    shell.status.textContent = this.saving ? 'Saving…' : this.deck.dirty ? 'Not saved' : this.file.handle || this.file.saved ? 'Saved' : '';
+    shell.status.textContent = this.saving ? 'Saving…' : this.deck.dirty ? 'Not saved' : this.file.handle || this.file.saved ? (this.file.lock ? 'Saved, locked' : 'Saved') : '';
     shell.undo.disabled = !this.deck.canUndo;
     shell.redo.disabled = !this.deck.canRedo;
     const undo = this.deck.undoStack[this.deck.undoStack.length - 1];
@@ -273,21 +280,38 @@ export class App {
   // ---- the panel on the right ---------------------------------------------------------------------------
   showPanel(name) {
     this.panel = name && this.panel === name ? null : name;
-    const pane = { format: this.formatPane, animation: this.animationPane, selection: this.selectionPane }[this.panel] || null;
+    const pane = { format: this.formatPane, animation: this.animationPane, selection: this.selectionPane, comments: this.commentPane }[this.panel] || null;
     this.pane = pane;
     this.shell.panel.hidden = !pane;
     this.shell.panelBody.replaceChildren();
     if (pane) { pane.signature = null; pane.refresh(true); this.shell.panelTitle.textContent = pane.title; }
+    this.shell.commentsButton.setAttribute('aria-pressed', String(this.panel === 'comments'));
     this.editor.layoutStage();
+    this.editor.drawOverlay();
     this.ribbon.refresh();
   }
+  // How many comments still wait for an answer, beside the button at the foot of the window.
+  countComments() { const count = this.commentPane.everywhere().length; const { commentsButton } = this.shell; const old = commentsButton.querySelector('.count'); if (old) old.remove(); if (count) commentsButton.append(h('b', { className: 'count' }, String(count))); commentsButton.title = count ? `Comments: ${count} open in this presentation` : 'Comments'; commentsButton.setAttribute('aria-label', commentsButton.title); }
   refreshPanel() { if (!this.pane || !this.part) return; this.pane.refresh(); this.shell.panelTitle.textContent = this.pane.title; }
 
   // ---- saving -----------------------------------------------------------------------------------------------
   async bytes() {
     if (this.editor.text.active) this.editor.deck.breakMerge();
     this.touchProperties();
-    return this.deck.package.save();
+    const bytes = await this.deck.package.save();
+    return this.file.lock ? this.file.lock.close(bytes) : bytes;
+  }
+  async setPassword() {
+    const { file, deck } = this;
+    const answer = await dialogs.choosePassword(Boolean(file.lock));
+    if (!answer || this.file !== file) return;
+    const wait = busy(answer.password ? 'Locking' : 'Unlocking');
+    await pause();
+    try { file.lock = answer.password ? await (await import('./crypt.mjs')).Lock.make(answer.password) : null; } finally { wait.end(); }
+    deck.version += 1;
+    this.titleBar();
+    this.keepDraft();       // the safety copy is locked, or not, like the file
+    toast(file.lock ? 'Save the file to lock it.' : 'Save the file to take the password off.', { action: { label: 'Save', onClick: () => this.save() } });
   }
   touchProperties() {
     const core = this.deck.package.root.relatedByType(REL.coreProperties);
@@ -329,8 +353,8 @@ export class App {
     return this.save();
   }
   rename(name) { const tidy = files.tidyName(name); if (tidy === this.file.name) return; this.file.name = tidy; if (this.file.handle && this.file.handle.move) this.file.handle.move(`${tidy}.${this.file.extension}`).catch(() => {}); this.titleBar(); }
-  async keepDraft() { if (!this.deck || !this.deck.dirty) return; const { file, deck } = this; const { version } = deck; try { const bytes = await deck.package.save(); if (this.deck !== deck || !deck.dirty) return; await files.keepDraft({ id: file.id, name: file.name, bytes, handle: file.handle, version, thumb: await this.smallPicture().catch(() => null) }); } catch (error) { console.warn('Polymath Slides could not keep a safety copy:', error.message); } }
-  async rememberFile() { try { await files.rememberRecent({ id: this.file.id, name: this.file.name, handle: this.file.handle, thumb: await this.smallPicture() }); } catch (error) { /* the list is a convenience */ } }
+  async keepDraft() { if (!this.deck || !this.deck.dirty) return; const { file, deck } = this; const { version } = deck; try { const open = await deck.package.save(); const bytes = file.lock ? await file.lock.close(open) : open; if (this.deck !== deck || !deck.dirty) return; await files.keepDraft({ id: file.id, name: file.name, bytes, handle: file.handle, version, locked: Boolean(file.lock), thumb: file.lock ? null : await this.smallPicture() }); } catch (error) { console.warn('Polymath Slides could not keep a safety copy:', error.message); } }
+  async rememberFile() { try { await files.rememberRecent({ id: this.file.id, name: this.file.name, handle: this.file.handle, locked: Boolean(this.file.lock), thumb: this.file.lock ? null : await this.smallPicture() }); } catch (error) { /* the list is a convenience */ } }
   async smallPicture() {
     try { const { Exporter } = await import('./export.mjs'); const exporter = new Exporter(this.deck); try { const { canvas } = await exporter.canvas(this.deck.slides[0].part, 400); return canvas.toDataURL('image/jpeg', 0.8); } finally { exporter.dispose(); } } catch (error) { return null; }
   }
@@ -714,9 +738,9 @@ export class App {
   async reuseSlides() {
     const file = await files.pickFile();
     if (!file) return;
-    const wait = busy(`Reading ${file.name}`);
+    let wait = busy(`Reading ${file.name}`);
     let source;
-    try { source = (await files.openBytes(file.bytes)).deck; } catch (error) { toast(error.message, { tone: 'bad' }); return; } finally { wait.end(); }
+    try { const opened = await files.openBytes(file.bytes, { askPassword: async again => { wait.end(); const password = await dialogs.askPassword(files.withoutExtension(file.name), again); wait = busy(`Reading ${file.name}`); await pause(); return password; } }); if (!opened) return; source = opened.deck; } catch (error) { toast(error.message, { tone: 'bad' }); return; } finally { wait.end(); }
     const choice = await dialogs.chooseSlidesFrom(source, file.name);
     if (!choice) return;
     const made = files.importSlides(this.deck, source, choice.parts, this.slideIndex + 1, choice);
@@ -816,14 +840,14 @@ export class App {
     const { single, selection, text } = editor;
     const kind = single ? editor.kindOf(single) : selection.length ? 'many' : null;
     const items = [this.menuItem('cut'), this.menuItem('copy'), this.menuItem('paste'), text.active ? this.menuItem('pastePlain') : null, '-'];
-    if (!kind) items.push(this.menuItem('newSlide'), { label: 'Layout', icon: 'layout', items: () => this.layoutItems(layout => this.deck.applyLayout([this.part], layout)) }, this.menuItem('resetSlide'), '-', { label: 'Format background', icon: 'background', onClick: () => { if (this.panel !== 'format') this.showPanel('format'); } }, { label: editor.gridStep ? 'Turn grid off' : 'Snap to a grid', icon: 'grid', onClick: () => this.run('grid') });
+    if (!kind) items.push(this.menuItem('newSlide'), { label: 'Layout', icon: 'layout', items: () => this.layoutItems(layout => this.deck.applyLayout([this.part], layout)) }, this.menuItem('resetSlide'), '-', { label: 'New comment here', icon: 'comment-add', onClick: () => this.commentPane.start(editor.slidePoint(event)) }, { label: 'Format background', icon: 'background', onClick: () => { if (this.panel !== 'format') this.showPanel('format'); } }, { label: editor.gridStep ? 'Turn grid off' : 'Snap to a grid', icon: 'grid', onClick: () => this.run('grid') });
     if (kind === 'table') items.push(...['rowAbove', 'rowBelow', 'columnLeft', 'columnRight'].map(id => this.menuItem(id)), '-', this.menuItem('deleteRow'), this.menuItem('deleteColumn'), this.menuItem('mergeCells'), this.menuItem('splitCell'), '-');
     if (kind === 'picture') items.push(this.menuItem('crop'), this.menuItem('changePicture'), { label: 'Save as picture', icon: 'download', onClick: () => this.savePicture() }, '-');
     if (kind === 'chart') items.push(this.menuItem('chartData'), '-');
     if (this.diagram && !text.active) items.push(this.menuItem('editDiagram'), '-');
     if (smartArtOf(single)) items.push(this.menuItem('smartArt'), '-');
     if (text.active) items.push(this.menuItem('link'), '-');
-    if (kind) items.push(this.menuItem('duplicate'), this.menuItem('delete'), '-', { label: 'Order', icon: 'forward', items: ['front', 'forward', 'backward', 'back'].map(id => this.menuItem(id)) }, selection.length > 1 ? this.menuItem('group') : null, selection.some(shape => shape.name === 'p:grpSp') ? this.menuItem('ungroup') : null, this.menuItem('lock'), text.active ? null : this.menuItem('link'), '-', this.menuItem('formatPanel'));
+    if (kind) items.push(this.menuItem('duplicate'), this.menuItem('delete'), '-', { label: 'Order', icon: 'forward', items: ['front', 'forward', 'backward', 'back'].map(id => this.menuItem(id)) }, selection.length > 1 ? this.menuItem('group') : null, selection.some(shape => shape.name === 'p:grpSp') ? this.menuItem('ungroup') : null, this.menuItem('lock'), text.active ? null : this.menuItem('link'), '-', this.menuItem('newComment'), this.menuItem('formatPanel'));
     menu(at, items.filter(Boolean));
   }
   savePicture() { const fill = this.editor.view.context.readPictureFill(this.editor.single.child('p:blipFill'), this.part); if (fill.image) files.download(fill.image.bytes, `Picture.${fill.image.name.split('.').pop()}`, fill.image.contentType); }
@@ -923,7 +947,7 @@ export class App {
   }
   menuItem(id) { const command = this.commands[id]; return { label: typeof command.label === 'function' ? command.label() : command.label, icon: command.icon, shortcut: command.shortcut, disabled: command.enabled ? !command.enabled() : false, checked: command.pressed ? command.pressed() || undefined : undefined, onClick: () => this.run(id) }; }
   fileMenu() {
-    return [this.menuItem('new'), this.menuItem('open'), '-', this.menuItem('save'), this.menuItem('saveAs'), '-', this.menuItem('export'), this.menuItem('print'), '-', this.menuItem('reuse'), this.menuItem('size'), '-', { label: 'Correct as I type', checked: this.editor.corrects, onClick: () => { this.editor.corrects = !this.editor.corrects; setting('autocorrect', this.editor.corrects); } }, { label: 'Check spelling', checked: this.editor.spelling, onClick: () => { this.editor.spelling = !this.editor.spelling; setting('spelling', this.editor.spelling); } }, this.menuItem('shortcuts'), { label: 'About Polymath Slides', icon: 'info', onClick: () => this.about() }];
+    return [this.menuItem('new'), this.menuItem('open'), '-', this.menuItem('save'), this.menuItem('saveAs'), this.menuItem('password'), '-', this.menuItem('export'), this.menuItem('print'), '-', this.menuItem('reuse'), this.menuItem('size'), '-', { label: 'Correct as I type', checked: this.editor.corrects, onClick: () => { this.editor.corrects = !this.editor.corrects; setting('autocorrect', this.editor.corrects); } }, { label: 'Check spelling', checked: this.editor.spelling, onClick: () => { this.editor.spelling = !this.editor.spelling; setting('spelling', this.editor.spelling); } }, this.menuItem('shortcuts'), { label: 'About Polymath Slides', icon: 'info', onClick: () => this.about() }];
   }
   about() { dialog({ title: 'Polymath Slides', content: h('div', { className: 'dialog-text' }, h('p', null, `Version ${VERSION}. Made for Polymath Learning Centre.`), h('p', null, 'Your files stay on this computer. Nothing is uploaded.'), h('p', null, 'Icons by Phosphor (MIT). Fonts: Carlito, Caladea and TeX Gyre Adventor, used when Calibri, Cambria or Century Gothic are not installed. Their licences are kept with the app.')), actions: [{ label: 'Done', primary: true }] }); }
   // Type what you want to do.
@@ -963,7 +987,7 @@ export class App {
       new: { label: 'New presentation', icon: 'file', run: () => app.goHome(), words: 'create blank' },
       open: { label: 'Open…', icon: 'folder', shortcut: 'mod+o', anywhere: true, run: async () => { let file; try { file = await files.pickFile(); } catch (error) { toast('That file could not be read.'); return; } if (file) await app.openFile(file); } },
       save: { label: 'Save', icon: 'save', shortcut: 'mod+s', anywhere: true, run: () => app.save() },
-      saveAs: { label: 'Save as…', icon: 'download', shortcut: 'mod+shift+s', anywhere: true, run: () => app.saveAs(), words: 'copy download' },
+      saveAs: { label: 'Save as…', icon: 'download', shortcut: 'mod+shift+s', anywhere: true, run: () => app.saveAs(), words: 'copy download' }, password: { label: () => (app.file && app.file.lock ? 'Change the password…' : 'Lock with a password…'), icon: 'lock', run: () => app.setPassword(), words: 'protect encrypt secret' },
       export: { label: 'Export as PDF or pictures…', icon: 'share', shortcut: 'mod+shift+e', run: () => app.exportAs(), words: 'png jpeg image' },
       print: { label: 'Print…', icon: 'print', shortcut: 'mod+p', anywhere: true, run: () => app.printOut(), words: 'handout pdf notes outline' },
       undo: { label: 'Undo', icon: 'undo', shortcut: 'mod+z', run: () => app.deck.undo(), enabled: () => app.deck.canUndo },
@@ -1004,7 +1028,7 @@ export class App {
       objectsLeft: align('left', 'Align left edges', 'objects-left'), objectsCentre: align('centre', 'Align centres', 'objects-centre'), objectsRight: align('right', 'Align right edges', 'objects-right'), objectsTop: align('top', 'Align tops', 'objects-top'), objectsMiddle: align('middle', 'Align middles', 'objects-middle'), objectsBottom: align('bottom', 'Align bottoms', 'objects-bottom'),
       spreadAcross: { label: 'Space out across', icon: 'spread-across', run: () => editor().distribute('across'), enabled: () => editor().selection.length > 1, words: 'distribute horizontally' }, spreadDown: { label: 'Space out down', icon: 'spread-down', run: () => editor().distribute('down'), enabled: () => editor().selection.length > 1, words: 'distribute vertically' },
       turnRight: { label: 'Turn right 90°', icon: 'rotate-right', run: () => editor().rotateBy(90), enabled: has }, turnLeft: { label: 'Turn left 90°', icon: 'rotate-left', run: () => editor().rotateBy(-90), enabled: has }, flipAcross: { label: 'Flip left to right', icon: 'flip-across', run: () => editor().flip('across'), enabled: has }, flipDown: { label: 'Flip top to bottom', icon: 'flip-down', run: () => editor().flip('down'), enabled: has },
-      formatPanel: { label: 'Format…', icon: 'adjust', shortcut: 'mod+shift+1', run: () => app.showPanel('format'), pressed: () => app.panel === 'format', words: 'fill outline shadow size panel' }, objectsPanel: { label: 'Objects', icon: 'selection', run: () => app.showPanel('selection'), pressed: () => app.panel === 'selection', words: 'selection pane layers order' }, motionPanel: { label: 'Animation order', icon: 'timeline', run: () => app.showPanel('animation'), pressed: () => app.panel === 'animation' },
+      formatPanel: { label: 'Format…', icon: 'adjust', shortcut: 'mod+shift+1', run: () => app.showPanel('format'), pressed: () => app.panel === 'format', words: 'fill outline shadow size panel' }, objectsPanel: { label: 'Objects', icon: 'selection', run: () => app.showPanel('selection'), pressed: () => app.panel === 'selection', words: 'selection pane layers order' }, comments: { label: 'Comments', icon: 'comment', run: () => app.showPanel('comments'), pressed: () => app.panel === 'comments', words: 'review notes feedback remarks' }, newComment: { label: 'New comment', icon: 'comment-add', shortcut: 'mod+alt+m', run: () => app.commentPane.start(), enabled: slide, words: 'review remark feedback reply' }, motionPanel: { label: 'Animation order', icon: 'timeline', run: () => app.showPanel('animation'), pressed: () => app.panel === 'animation' },
       // insert
       textBox: { label: 'Text box', icon: 'text-box', run: () => editor().setTool({ kind: 'text' }), pressed: () => Boolean(editor() && editor().tool && editor().tool.kind === 'text') },
       insertPicture: { label: 'Picture', icon: 'picture', run: async () => { for (const file of await chooseFiles('image/*,.svg,.emf,.wmf,.heic', true)) await app.insertPicture(file); }, words: 'image photo' }, insertVideo: { label: 'Video', icon: 'video', run: async () => { const [file] = await chooseFiles('video/*'); if (file) await app.insertFilm(file, 'video'); }, words: 'film movie' }, insertAudio: { label: 'Audio', icon: 'audio', run: async () => { const [file] = await chooseFiles('audio/*'); if (file) await app.insertFilm(file, 'audio'); }, words: 'sound music' },
