@@ -99,3 +99,111 @@ function join(pieces, size) {
   for (const piece of pieces) { if (at >= size) break; whole.set(piece.length > size - at ? piece.subarray(0, size - at) : piece, at); at += piece.length; }
   return whole;
 }
+
+// ---------------------------------------------------------------------------
+// Writing one. root: { name: bytes, or another object for a folder }
+// ---------------------------------------------------------------------------
+const SECTOR = 512;
+const MINI = 64;
+const SMALL = 4096;            // streams under this share the small sectors
+const NOTHING = 0xffffffff;
+const order = (a, b) => a.length - b.length || (a.toUpperCase() < b.toUpperCase() ? -1 : 1);
+
+export function writeCompoundFile(root) {
+  const entries = [{ name: 'Root Entry', kind: 5, left: NOTHING, right: NOTHING, child: NOTHING, black: 1 }];
+  // The things in one folder hang together as a balanced red and black tree.
+  const hang = (names, folder, depth, deepest) => {
+    if (!names.length) return NOTHING;
+    const middle = names.length >> 1;
+    const name = names[middle];
+    const value = folder[name];
+    const entry = { name, kind: value instanceof Uint8Array ? 2 : 1, bytes: value instanceof Uint8Array ? value : null, child: NOTHING, black: depth === deepest && depth > 0 ? 0 : 1 };
+    const index = entries.push(entry) - 1;
+    entry.left = hang(names.slice(0, middle), folder, depth + 1, deepest);
+    entry.right = hang(names.slice(middle + 1), folder, depth + 1, deepest);
+    if (!entry.bytes) entry.child = folderOf(value);
+    return index;
+  };
+  const folderOf = folder => { const names = Object.keys(folder).sort(order); return hang(names, folder, 0, Math.floor(Math.log2(names.length || 1))); };
+  entries[0].child = folderOf(root);
+
+  // The big streams, then the small ones packed together, then the lists that say where things are.
+  const table = [];
+  const pieces = [];
+  const store = (bytes, sector = SECTOR) => {
+    const count = Math.ceil(bytes.length / sector);
+    if (!count) return END;
+    const start = table.length;
+    for (let index = 0; index < count; index += 1) table.push(index === count - 1 ? END : start + index + 1);
+    pieces.push([bytes, count * sector]);
+    return start;
+  };
+  const small = [];
+  const miniTable = [];
+  for (const entry of entries) {
+    if (!entry.bytes) { entry.start = entry.kind === 5 ? END : 0; entry.size = 0; continue; }
+    entry.size = entry.bytes.length;
+    if (entry.size >= SMALL) { entry.start = store(entry.bytes); continue; }
+    const count = Math.ceil(entry.size / MINI);
+    entry.start = count ? miniTable.length : END;
+    for (let index = 0; index < count; index += 1) miniTable.push(index === count - 1 ? END : entry.start + index + 1);
+    const padded = new Uint8Array(count * MINI);
+    padded.set(entry.bytes);
+    small.push(padded);
+  }
+  const mini = join(small, miniTable.length * MINI);
+  entries[0].start = store(mini);
+  entries[0].size = mini.length;
+  const numbers = (list, sector) => { const bytes = new Uint8Array(Math.ceil(list.length * 4 / sector) * sector).fill(0xff); const view = new DataView(bytes.buffer); list.forEach((value, index) => view.setUint32(index * 4, value, true)); return bytes; };
+  const miniList = numbers(miniTable, SECTOR);
+  const miniStart = store(miniList);
+  const directory = new Uint8Array(Math.ceil(entries.length / 4) * SECTOR);
+  const page = new DataView(directory.buffer);
+  for (let index = 0; index < directory.length / 128; index += 1) {
+    const at = index * 128;
+    const entry = entries[index];
+    for (const offset of [68, 72, 76]) page.setUint32(at + offset, NOTHING, true);
+    if (!entry) continue;
+    [...entry.name].forEach((letter, place) => page.setUint16(at + place * 2, letter.charCodeAt(0), true));
+    page.setUint16(at + 64, (entry.name.length + 1) * 2, true);
+    directory[at + 66] = entry.kind;
+    directory[at + 67] = entry.black;
+    page.setUint32(at + 68, entry.left, true);
+    page.setUint32(at + 72, entry.right, true);
+    page.setUint32(at + 76, entry.child, true);
+    page.setUint32(at + 116, entry.start, true);
+    page.setUint32(at + 120, entry.size, true);
+  }
+  const directoryStart = store(directory);
+
+  // The table of sectors lists itself too, and past 109 sectors of table its own places need sectors.
+  const each = SECTOR / 4;
+  let tableSectors = 0;
+  let extra = 0;
+  for (;;) {
+    const need = Math.ceil((table.length + tableSectors + extra) / each);
+    const more = need > 109 ? Math.ceil((need - 109) / (each - 1)) : 0;
+    if (need === tableSectors && more === extra) break;
+    tableSectors = need;
+    extra = more;
+  }
+  const tableStart = table.length;
+  const places = Array.from({ length: tableSectors }, (_, index) => tableStart + index);
+  for (let index = 0; index < tableSectors; index += 1) table.push(0xfffffffd);
+  const extraStart = table.length;
+  for (let index = 0; index < extra; index += 1) table.push(0xfffffffc);
+  const total = table.length;
+  pieces.push([numbers(table, SECTOR), tableSectors * SECTOR]);
+  const further = places.slice(109);
+  for (let index = 0; index < extra; index += 1) { const list = further.slice(index * (each - 1), (index + 1) * (each - 1)); while (list.length < each - 1) list.push(NOTHING); list.push(index === extra - 1 ? END : extraStart + index + 1); pieces.push([numbers(list, SECTOR), SECTOR]); }
+
+  const file = new Uint8Array(SECTOR * (total + 1));
+  const head = new DataView(file.buffer);
+  file.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+  for (const [offset, value] of [[24, 0x3e], [26, 3], [28, 0xfffe], [30, 9], [32, 6]]) head.setUint16(offset, value, true);
+  for (const [offset, value] of [[44, tableSectors], [48, directoryStart], [56, SMALL], [60, miniStart], [64, miniList.length / SECTOR], [68, extra ? extraStart : END], [72, extra]]) head.setUint32(offset, value, true);
+  for (let index = 0; index < 109; index += 1) head.setUint32(76 + index * 4, index < places.length ? places[index] : NOTHING, true);
+  let at = SECTOR;
+  for (const [bytes, room] of pieces) { file.set(bytes, at); at += room; }
+  return file;
+}

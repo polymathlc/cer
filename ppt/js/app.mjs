@@ -127,14 +127,16 @@ export class App {
   async openFile(file, { draft = null } = {}) {
     if (!file) return;
     if (!(await this.mayLeave())) return;
-    const wait = busy(`Opening ${file.name}`);
+    let wait = busy(`Opening ${file.name}`);
     await pause();
     try {
-      const { deck, converted } = await files.openBytes(file.bytes, words => wait.say(words));
+      const opened = await files.openBytes(file.bytes, { onStep: words => wait.say(words), askPassword: async again => { wait.end(); const password = await dialogs.askPassword(files.withoutExtension(file.name), again); wait = busy(`Opening ${file.name}`); await pause(); return password; } });
+      if (!opened) return;
+      const { deck, converted, lock } = opened;
       const changed = files.asPresentation(deck);
       const template = /\.(potx|potm|pot)$/i.test(file.name);
       const keepsMacros = /\.(pptm|ppsm|potm)$/i.test(file.name);
-      this.use(deck, { id: draft ? draft.id : crypto.randomUUID(), name: files.withoutExtension(file.name) + (template ? ' copy' : ''), handle: converted || template || changed ? null : file.handle, extension: keepsMacros ? 'pptm' : 'pptx' });
+      this.use(deck, { id: draft ? draft.id : crypto.randomUUID(), name: files.withoutExtension(file.name) + (template ? ' copy' : ''), handle: converted || template || changed ? null : file.handle, extension: keepsMacros ? 'pptm' : 'pptx', lock });
       if (draft) { deck.version += 1; this.titleBar(); }
       if (converted) toast('Converted from the old .ppt format. It will be saved as .pptx.');
       this.rememberFile();
@@ -230,7 +232,7 @@ export class App {
     const { shell } = this;
     if (document.activeElement !== shell.name) shell.name.value = this.file.name;
     shell.name.style.width = `calc(${Math.min(34, Math.max(8, this.file.name.length + 1))}ch + 26px)`;
-    shell.status.textContent = this.saving ? 'Saving…' : this.deck.dirty ? 'Not saved' : this.file.handle || this.file.saved ? 'Saved' : '';
+    shell.status.textContent = this.saving ? 'Saving…' : this.deck.dirty ? 'Not saved' : this.file.handle || this.file.saved ? (this.file.lock ? 'Saved, locked' : 'Saved') : '';
     shell.undo.disabled = !this.deck.canUndo;
     shell.redo.disabled = !this.deck.canRedo;
     const undo = this.deck.undoStack[this.deck.undoStack.length - 1];
@@ -287,7 +289,19 @@ export class App {
   async bytes() {
     if (this.editor.text.active) this.editor.deck.breakMerge();
     this.touchProperties();
-    return this.deck.package.save();
+    const bytes = await this.deck.package.save();
+    return this.file.lock ? this.file.lock.close(bytes) : bytes;
+  }
+  async setPassword() {
+    const { file, deck } = this;
+    const answer = await dialogs.choosePassword(Boolean(file.lock));
+    if (!answer || this.file !== file) return;
+    const wait = busy(answer.password ? 'Locking' : 'Unlocking');
+    await pause();
+    try { file.lock = answer.password ? await (await import('./crypt.mjs')).Lock.make(answer.password) : null; } finally { wait.end(); }
+    deck.version += 1;
+    this.titleBar();
+    toast(file.lock ? 'Save the file to lock it.' : 'Save the file to take the password off.', { action: { label: 'Save', onClick: () => this.save() } });
   }
   touchProperties() {
     const core = this.deck.package.root.relatedByType(REL.coreProperties);
@@ -329,8 +343,8 @@ export class App {
     return this.save();
   }
   rename(name) { const tidy = files.tidyName(name); if (tidy === this.file.name) return; this.file.name = tidy; if (this.file.handle && this.file.handle.move) this.file.handle.move(`${tidy}.${this.file.extension}`).catch(() => {}); this.titleBar(); }
-  async keepDraft() { if (!this.deck || !this.deck.dirty) return; const { file, deck } = this; const { version } = deck; try { const bytes = await deck.package.save(); if (this.deck !== deck || !deck.dirty) return; await files.keepDraft({ id: file.id, name: file.name, bytes, handle: file.handle, version, thumb: await this.smallPicture().catch(() => null) }); } catch (error) { console.warn('Polymath Slides could not keep a safety copy:', error.message); } }
-  async rememberFile() { try { await files.rememberRecent({ id: this.file.id, name: this.file.name, handle: this.file.handle, thumb: await this.smallPicture() }); } catch (error) { /* the list is a convenience */ } }
+  async keepDraft() { if (!this.deck || !this.deck.dirty) return; const { file, deck } = this; const { version } = deck; try { const open = await deck.package.save(); const bytes = file.lock ? await file.lock.close(open) : open; if (this.deck !== deck || !deck.dirty) return; await files.keepDraft({ id: file.id, name: file.name, bytes, handle: file.handle, version, thumb: await this.smallPicture().catch(() => null) }); } catch (error) { console.warn('Polymath Slides could not keep a safety copy:', error.message); } }
+  async rememberFile() { try { await files.rememberRecent({ id: this.file.id, name: this.file.name, handle: this.file.handle, thumb: this.file.lock ? null : await this.smallPicture() }); } catch (error) { /* the list is a convenience */ } }
   async smallPicture() {
     try { const { Exporter } = await import('./export.mjs'); const exporter = new Exporter(this.deck); try { const { canvas } = await exporter.canvas(this.deck.slides[0].part, 400); return canvas.toDataURL('image/jpeg', 0.8); } finally { exporter.dispose(); } } catch (error) { return null; }
   }
@@ -714,9 +728,9 @@ export class App {
   async reuseSlides() {
     const file = await files.pickFile();
     if (!file) return;
-    const wait = busy(`Reading ${file.name}`);
+    let wait = busy(`Reading ${file.name}`);
     let source;
-    try { source = (await files.openBytes(file.bytes)).deck; } catch (error) { toast(error.message, { tone: 'bad' }); return; } finally { wait.end(); }
+    try { const opened = await files.openBytes(file.bytes, { askPassword: async again => { wait.end(); const password = await dialogs.askPassword(files.withoutExtension(file.name), again); wait = busy(`Reading ${file.name}`); await pause(); return password; } }); if (!opened) return; source = opened.deck; } catch (error) { toast(error.message, { tone: 'bad' }); return; } finally { wait.end(); }
     const choice = await dialogs.chooseSlidesFrom(source, file.name);
     if (!choice) return;
     const made = files.importSlides(this.deck, source, choice.parts, this.slideIndex + 1, choice);
@@ -923,7 +937,7 @@ export class App {
   }
   menuItem(id) { const command = this.commands[id]; return { label: typeof command.label === 'function' ? command.label() : command.label, icon: command.icon, shortcut: command.shortcut, disabled: command.enabled ? !command.enabled() : false, checked: command.pressed ? command.pressed() || undefined : undefined, onClick: () => this.run(id) }; }
   fileMenu() {
-    return [this.menuItem('new'), this.menuItem('open'), '-', this.menuItem('save'), this.menuItem('saveAs'), '-', this.menuItem('export'), this.menuItem('print'), '-', this.menuItem('reuse'), this.menuItem('size'), '-', { label: 'Correct as I type', checked: this.editor.corrects, onClick: () => { this.editor.corrects = !this.editor.corrects; setting('autocorrect', this.editor.corrects); } }, { label: 'Check spelling', checked: this.editor.spelling, onClick: () => { this.editor.spelling = !this.editor.spelling; setting('spelling', this.editor.spelling); } }, this.menuItem('shortcuts'), { label: 'About Polymath Slides', icon: 'info', onClick: () => this.about() }];
+    return [this.menuItem('new'), this.menuItem('open'), '-', this.menuItem('save'), this.menuItem('saveAs'), this.menuItem('password'), '-', this.menuItem('export'), this.menuItem('print'), '-', this.menuItem('reuse'), this.menuItem('size'), '-', { label: 'Correct as I type', checked: this.editor.corrects, onClick: () => { this.editor.corrects = !this.editor.corrects; setting('autocorrect', this.editor.corrects); } }, { label: 'Check spelling', checked: this.editor.spelling, onClick: () => { this.editor.spelling = !this.editor.spelling; setting('spelling', this.editor.spelling); } }, this.menuItem('shortcuts'), { label: 'About Polymath Slides', icon: 'info', onClick: () => this.about() }];
   }
   about() { dialog({ title: 'Polymath Slides', content: h('div', { className: 'dialog-text' }, h('p', null, `Version ${VERSION}. Made for Polymath Learning Centre.`), h('p', null, 'Your files stay on this computer. Nothing is uploaded.'), h('p', null, 'Icons by Phosphor (MIT). Fonts: Carlito, Caladea and TeX Gyre Adventor, used when Calibri, Cambria or Century Gothic are not installed. Their licences are kept with the app.')), actions: [{ label: 'Done', primary: true }] }); }
   // Type what you want to do.
@@ -963,7 +977,7 @@ export class App {
       new: { label: 'New presentation', icon: 'file', run: () => app.goHome(), words: 'create blank' },
       open: { label: 'Open…', icon: 'folder', shortcut: 'mod+o', anywhere: true, run: async () => { let file; try { file = await files.pickFile(); } catch (error) { toast('That file could not be read.'); return; } if (file) await app.openFile(file); } },
       save: { label: 'Save', icon: 'save', shortcut: 'mod+s', anywhere: true, run: () => app.save() },
-      saveAs: { label: 'Save as…', icon: 'download', shortcut: 'mod+shift+s', anywhere: true, run: () => app.saveAs(), words: 'copy download' },
+      saveAs: { label: 'Save as…', icon: 'download', shortcut: 'mod+shift+s', anywhere: true, run: () => app.saveAs(), words: 'copy download' }, password: { label: () => (app.file && app.file.lock ? 'Change the password…' : 'Lock with a password…'), icon: 'lock', run: () => app.setPassword(), words: 'protect encrypt secret' },
       export: { label: 'Export as PDF or pictures…', icon: 'share', shortcut: 'mod+shift+e', run: () => app.exportAs(), words: 'png jpeg image' },
       print: { label: 'Print…', icon: 'print', shortcut: 'mod+p', anywhere: true, run: () => app.printOut(), words: 'handout pdf notes outline' },
       undo: { label: 'Undo', icon: 'undo', shortcut: 'mod+z', run: () => app.deck.undo(), enabled: () => app.deck.canUndo },

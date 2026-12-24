@@ -36,12 +36,24 @@ export async function mayUse(handle, mode = 'read') {
 }
 
 // Turns whatever was opened into a deck. Old .ppt files are converted on the way in.
-export async function openBytes(bytes, onStep = () => {}) {
-  if (isZip(bytes)) return { deck: await Deck.open(bytes), converted: false };
+// askPassword(again) gives the password of a locked file, or null to stop. Returns null then.
+export async function openBytes(bytes, { onStep = () => {}, askPassword = async () => null } = {}) {
+  if (isZip(bytes)) return { deck: await Deck.open(bytes), converted: false, lock: null };
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) {
+    const { isLocked, unlock, Lock } = await import('./crypt.mjs');
+    if (isLocked(bytes)) {
+      for (let again = false; ; again = true) {
+        const password = await askPassword(again);
+        if (password === null) return null;
+        let open = null;
+        try { open = await unlock(bytes, password); } catch (error) { if (error.name === 'WrongPassword') continue; throw error; }
+        if (!isZip(open)) throw new Error('This is not a PowerPoint file.');
+        return { deck: await Deck.open(open), converted: false, lock: await Lock.make(password) };
+      }
+    }
     onStep('Converting from the old PowerPoint format');
     const { convertPpt } = await import('./ppt97.mjs');
-    return { deck: await convertPpt(bytes), converted: true };
+    return { deck: await convertPpt(bytes), converted: true, lock: null };
   }
   throw new Error('This is not a PowerPoint file.');
 }
