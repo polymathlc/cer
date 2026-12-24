@@ -108,12 +108,14 @@ export function askDiagram(app, { recipe = null, frame, editing = false, title =
     note.classList.toggle('is-warning', Boolean(extra));
   };
   const cards = DIAGRAMS.map(item => h('button', { type: 'button', role: 'radio', onmousedown: keepFocus, onclick: () => choose(item.id) }, h('i'), h('span', null, item.name)));
-  const paintKinds = () => cards.forEach((card, index) => { const item = DIAGRAMS[index]; card.firstChild.replaceChildren(board.draw({ kind: item.id, look, tone, text: typed ? words() : item.sample }, { width: 124, height: 70 })); });
+  const thumb = window.innerWidth > 680 ? { width: 124, height: 70 } : { width: 88, height: 50 };
+  const paintKinds = () => cards.forEach((card, index) => { const item = DIAGRAMS[index]; card.firstChild.replaceChildren(board.draw({ kind: item.id, look, tone, text: typed ? words() : item.sample }, thumb)); });
   const mark = () => cards.forEach((card, index) => { const chosen = DIAGRAMS[index].id === kind; card.setAttribute('aria-checked', String(chosen)); card.tabIndex = chosen ? 0 : -1; });
   const choose = id => { kind = id; if (!typed) box.area.value = toBox(diagramKind(kind).sample); mark(); paintPreview(); };
   kinds.append(...cards);
   kinds.addEventListener('keydown', event => {
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 6, ArrowUp: -6 }[event.key];
+    const across = cards.filter(card => card.offsetTop === cards[0].offsetTop).length;
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: across, ArrowUp: -across }[event.key];
     if (!step) return;
     event.preventDefault();
     const at = DIAGRAMS.findIndex(item => item.id === kind);

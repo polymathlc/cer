@@ -8,7 +8,7 @@ import { MENU_FONTS, fontStack } from './fonts.mjs';
 import { shapeGallery, symbolPicker, chartKindGrid, changeChartKind } from './dialogs.mjs';
 import { DESIGNS, FONT_PAIRS } from './template.mjs';
 import { TRANSITIONS, readTransition } from './transition.mjs';
-import { EFFECT_LIBRARY } from './animation.mjs';
+import { EFFECT_LIBRARY, startsAlone } from './animation.mjs';
 import { TABLE_STYLES, tableOf, TableGrid, tableStylePreview, registerTableStyle, setCellFill, setCellBorders } from './table.mjs';
 import * as commands from './commands.mjs';
 import { fillNode } from './commands.mjs';
@@ -40,7 +40,7 @@ export class Ribbon {
     const { editor, view } = this.app;
     const base = view === 'master' ? ['home', 'insert', 'draw', 'design', 'view', 'master'] : ['home', 'insert', 'draw', 'design', 'transitions', 'animations', 'show', 'view'];
     const kind = editor && editor.view && editor.single ? editor.kindOf(editor.single) : null;
-    if (kind === 'picture' || kind === 'media') base.push('picture');
+    if (kind === 'picture' || kind === 'media') base.push(kind);
     else if (kind === 'table') base.push('table');
     else if (kind === 'chart') base.push('chart', 'shape');
     else if (editor && editor.selection.length) base.push('shape');
@@ -76,10 +76,11 @@ export class Ribbon {
     const tabs = this.visibleTabs;
     // An object that is drawn again is gone for a moment; its tab comes back with it.
     if (!tabs.includes(this.tab)) { this.left = { tab: this.tab, at: performance.now() }; this.tab = 'home'; } else if (this.left && tabs.includes(this.left.tab)) { if (this.tab === 'home' && performance.now() - this.left.at < 400) this.tab = this.left.tab; this.left = null; }
-    const signature = `${tabs.join()}|${this.tab}`;
+    this.names.media = tabs.includes('media') && this.app.editor.single.descendant('a:audioFile') ? 'Sound' : 'Video';
+    const signature = `${tabs.join()}|${this.tab}|${this.names.media}`;
     if (signature === this.tabSignature) return;
     this.tabSignature = signature;
-    this.tabHost.replaceChildren(...tabs.map(id => h('button', { type: 'button', className: `ribbon-tab${['shape', 'picture', 'table', 'chart', 'master'].includes(id) ? ' is-context' : ''}`, role: 'tab', 'aria-selected': String(id === this.tab), onmousedown: keepFocus, onclick: () => this.setTab(id) }, this.names[id])));
+    this.tabHost.replaceChildren(...tabs.map(id => h('button', { type: 'button', className: `ribbon-tab${['shape', 'picture', 'media', 'table', 'chart', 'master'].includes(id) ? ' is-context' : ''}`, role: 'tab', 'aria-selected': String(id === this.tab), onmousedown: keepFocus, onclick: () => this.setTab(id) }, this.names[id])));
   }
   refresh() {
     const { app } = this;
@@ -394,10 +395,11 @@ export class Ribbon {
     const adjust = this.menuOf({ icon: 'sun', label: 'Adjust', title: 'Brightness and colour' }, () => [{ heading: 'Brightness' }, look('Brighter', { brightness: 0.2 }), look('Darker', { brightness: -0.2 }), { heading: 'Contrast' }, look('More', { contrast: 0.25 }), look('Less', { contrast: -0.25 }), { heading: 'Colour' }, look('As it is', { recolour: null }), look('Greys', { recolour: 'grayscale' }), look('Black and white', { recolour: 'blackwhite' }), look('Sepia', { recolour: 'sepia' }), look('Theme tint', { recolour: 'accent1' }), '-', look('Reset picture', { reset: true })]);
     return [isMedia ? [this.cmd('playMedia', { label: true }), this.startMenu()] : [crop, adjust, this.cmd('changePicture', { label: 'Change' })], [styles, frame, this.outlineButton(), this.effectsButton()], [this.cmd('front'), this.cmd('back'), this.arrangeButton('Arrange')], [...this.sizeGroup(), isMedia ? null : this.cmd('originalSize')], [this.cmd('formatPanel', { label: 'Format' })]];
   }
+  mediaTab() { return this.pictureTab(); }
   startMenu() {
     const { app } = this;
     const node = () => { const id = app.editor.single ? shapeId(app.editor.single) : 0; const timing = app.part.root.child('p:timing'); return timing ? [...timing.descendants('p:cMediaNode')].find(item => item.descendant('p:spTgt') && item.descendant('p:spTgt').number('spid') === id) : null; };
-    return this.menuOf({ label: 'Playing', icon: 'loop', title: 'How it plays' }, () => [{ label: 'Repeat until stopped', checked: Boolean(node() && node().child('p:cTn').get('repeatCount') === 'indefinite'), onClick: () => app.editor.change('Playback', () => { const time = node() && node().child('p:cTn'); if (time) time.set('repeatCount', time.get('repeatCount') === 'indefinite' ? null : 'indefinite'); }) }, { label: 'No sound', checked: Boolean(node() && node().flag('mute')), onClick: () => app.editor.change('Playback', () => { const media = node(); if (media) media.set('mute', media.flag('mute') ? null : '1'); }) }]);
+    return this.menuOf({ label: 'Playing', icon: 'loop', title: 'How it plays' }, () => [{ label: 'Start by itself', checked: Boolean(app.editor.single && startsAlone(app.part.root, shapeId(app.editor.single))), onClick: () => app.toggleFilmStart() }, { label: 'Repeat until stopped', checked: Boolean(node() && node().child('p:cTn').get('repeatCount') === 'indefinite'), onClick: () => app.editor.change('Playback', () => { const time = node() && node().child('p:cTn'); if (time) time.set('repeatCount', time.get('repeatCount') === 'indefinite' ? null : 'indefinite'); }) }, { label: 'No sound', checked: Boolean(node() && node().flag('mute')), onClick: () => app.editor.change('Playback', () => { const media = node(); if (media) media.set('mute', media.flag('mute') ? null : '1'); }) }]);
   }
 
   // ---- Table --------------------------------------------------------------------------------------------------------------------------------

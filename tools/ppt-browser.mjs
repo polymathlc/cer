@@ -235,6 +235,19 @@ async function run(engine) {
     assert.equal((await words())[0], 'Topic of the lesson');
     await shot('7-old-file');
   });
+  if (engine === 'chromium') await step('a film that starts by itself', async () => {
+    await run_('newSlide');
+    await pickFile(() => run_('insertVideo'), path.join(root, 'tools/fixtures/lesson-20s.webm'));
+    await page.waitForFunction(() => window.polymathSlides.editor.single && window.polymathSlides.editor.kindOf(window.polymathSlides.editor.single) === 'media');
+    await page.getByRole('tab', { name: 'Video' }).click();
+    await page.getByRole('button', { name: 'How it plays' }).click();
+    await page.getByText('Start by itself').click();
+    await page.waitForFunction(() => window.M.readEffects(window.polymathSlides.part.root).some(effect => effect.presetClass === 'mediacall' && effect.trigger === 'after'));
+    await run_('presentHere');
+    await page.waitForFunction(() => { const film = document.querySelector('.show-stage video'); return film && !film.paused && film.currentTime > 0.3; });
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.polymathSlides.deck.settle());
+  });
   await step('a file that is not slides', async () => {
     const wrong = path.join(temporary, 'letter.pptx');
     fs.writeFileSync(wrong, 'Dear all');

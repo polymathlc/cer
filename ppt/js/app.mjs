@@ -2,7 +2,7 @@
 // the ribbon, the slide list, the canvas and the panels in step.
 
 import { Deck, shapesIn, allShapes, shapeId, shapeName, shapeHolder, placeholderOf, drawingProperties, isEmptyPlaceholder } from './deck.mjs';
-import { SlideRenderer, SLIDE_CSS, isTitleShape, diagramShapes } from './render.mjs';
+import { SlideRenderer, SLIDE_CSS, isTitleShape, diagramShapes, mediaOf } from './render.mjs';
 import { MediaStore, sniffMedia, imageSize } from './media.mjs';
 import { Editor, EDITOR_CSS } from './editor.mjs';
 import { SlideList, FormatPane, AnimationPane, SelectionPane } from './panes.mjs';
@@ -24,7 +24,7 @@ import { equationRun, mathToSource, mathHolder, isMathRun, mathToText } from './
 import { setShapeLink, shapeLinkNode, runLinkNode, linkNode } from './links.mjs';
 import { drawingPath } from './svgpath.mjs';
 import { inkPath } from './slideshow.mjs';
-import { addEffect, EFFECT_LIBRARY, readEffects, writeEffects } from './animation.mjs';
+import { addEffect, EFFECT_LIBRARY, readEffects, writeEffects, startsAlone, setStartsAlone } from './animation.mjs';
 import { readTransition, writeTransition, TRANSITIONS, playTransition } from './transition.mjs';
 import { element, fragment } from './xml.mjs';
 import { ORDER } from './schema.mjs';
@@ -1081,13 +1081,37 @@ export class App {
       await pasteOnto(editor, data, { addPicture: file => this.insertPicture(file) });
     } catch (error) { toast(`Press ${shortcutLabel('mod+v')} to paste.`); }
   }
+  // How long a film or a sound lasts, in milliseconds.
+  filmLength(shape) {
+    const media = mediaOf(shape, this.part);
+    const source = media && (media.part ? this.media.url(media.part) : media.address);
+    if (!source) return Promise.resolve(1000);
+    const player = document.createElement(media.kind === 'audio' ? 'audio' : 'video');
+    return new Promise(resolve => { const end = () => resolve(Number.isFinite(player.duration) && player.duration > 0 ? Math.round(player.duration * 1000) : 1000); Object.assign(player, { preload: 'metadata', onloadedmetadata: end, onerror: end, src: source }); setTimeout(end, 3000); });
+  }
+  async toggleFilmStart() {
+    const { editor, part } = this;
+    const shape = editor.single;
+    const length = await this.filmLength(shape);
+    if (this.part !== part || !shape.parent) return;
+    const id = shapeId(shape);
+    editor.change('Playback', () => setStartsAlone(part, id, !startsAlone(part.root, id), length));
+  }
   playHere() {
     const { editor } = this;
     const shape = editor.single;
     const node = editor.view.elementOf(shape);
     const old = node.querySelector('video,audio');
     if (old) { if (old.paused) old.play(); else old.pause(); return; }
-    import('./render.mjs').then(({ mediaOf }) => { const media = mediaOf(shape, this.part); const source = media && media.part ? this.media.url(media.part) : media && media.address; if (!source) { toast('This file is not inside the presentation.'); return; } const player = document.createElement(media.kind === 'audio' ? 'audio' : 'video'); player.src = source; player.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; player.addEventListener('ended', () => player.remove()); node.append(player); player.play().catch(() => toast('This browser cannot play that kind of file. It is still kept in the presentation.')); });
+    const media = mediaOf(shape, this.part);
+    const source = media && media.part ? this.media.url(media.part) : media && media.address;
+    if (!source) { toast('This file is not inside the presentation.'); return; }
+    const player = document.createElement(media.kind === 'audio' ? 'audio' : 'video');
+    player.src = source;
+    player.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    player.addEventListener('ended', () => player.remove());
+    node.append(player);
+    player.play().catch(() => toast('This browser cannot play that kind of file. It is still kept in the presentation.'));
   }
 
   // ---- the master ------------------------------------------------------------------------------------------------------------------------------------------------------
