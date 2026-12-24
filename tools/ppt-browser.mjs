@@ -2,8 +2,8 @@
 //   start screen, typing (smart quotes, bullets, levels, Chinese), looks, shapes,
 //   glued connectors, a table, a chart with its numbers, an equation, a picture, a diagram,
 //   transitions, animations line by line, undo and redo, saving, opening the saved
-//   file again, PDF and picture export, the slide show, an old .ppt file, wrong
-//   files, and (in Chromium) working with no connection.
+//   file again, PDF and picture export, the slide show, an old .ppt file, comments, a
+//   password, wrong files, and (in Chromium) working with no connection.
 // Run: node tools/ppt-browser.mjs            (BROWSERS=chromium,webkit PPT_SCREENSHOTS=dir)
 // PLAYWRIGHT_MODULE / PW and CHROMIUM as for the other checks.
 import assert from 'node:assert/strict';
@@ -56,7 +56,7 @@ async function run(engine) {
   // Where a shape is on the screen, `fx` and `fy` of the way across it.
   const place = (index, fx = 0.5, fy = 0.5) => page.evaluate(([i, x, y]) => { const { editor } = window.polymathSlides; const frame = editor.view.frameOf(window.shapes()[i]); const point = frame.matrix.transformPoint({ x: frame.width * x, y: frame.height * y }); const box = editor.stage.getBoundingClientRect(); return [box.left + point.x * editor.zoom, box.top + point.y * editor.zoom]; }, [index, fx, fy]);
   const words = () => page.evaluate(() => window.shapes().map(shape => (shape.child('p:txBody') ? window.M.bodyText(shape.child('p:txBody')) : shape.name)));
-  const helpers = () => page.evaluate(async () => { const modules = await Promise.all(['deck', 'text', 'table', 'chart', 'template', 'animation', 'transition', 'diagrams'].map(name => import(new URL(`./js/${name}.mjs`, location.href).href))); window.M = Object.assign({}, ...modules.map(item => ({ ...item }))); window.shapes = () => window.M.shapesIn(window.polymathSlides.deck.tree(window.polymathSlides.part)); });
+  const helpers = () => page.evaluate(async () => { const modules = await Promise.all(['deck', 'text', 'table', 'chart', 'template', 'animation', 'transition', 'diagrams', 'comments'].map(name => import(new URL(`./js/${name}.mjs`, location.href).href))); window.M = Object.assign({}, ...modules.map(item => ({ ...item }))); window.shapes = () => window.M.shapesIn(window.polymathSlides.deck.tree(window.polymathSlides.part)); });
   const open = async () => { await page.goto(home); await page.waitForFunction(() => document.documentElement.dataset.ready === 'yes'); await helpers(); };
   // Dialogs that pick files are the ordinary ones here, in every browser.
   await page.addInitScript(() => { delete window.showOpenFilePicker; delete window.showSaveFilePicker; window.showOpenFilePicker = undefined; window.showSaveFilePicker = undefined; });
@@ -234,6 +234,67 @@ async function run(engine) {
     assert.equal(await page.evaluate(() => window.polymathSlides.deck.slides.length), 7);
     assert.equal((await words())[0], 'Topic of the lesson');
     await shot('7-old-file');
+  });
+  await step('comments: written, answered, moved, deleted and brought back', async () => {
+    await page.keyboard.press(`${mod}+Alt+m`);
+    await page.getByLabel('Your name').fill('Zhi Kai');
+    await page.getByRole('textbox', { name: 'New comment' }).fill('Please add a picture.');
+    await page.getByRole('button', { name: 'Post', exact: true }).click();
+    await page.locator('.thread').getByRole('button', { name: 'Reply' }).click();
+    await page.keyboard.type('Done');
+    await page.keyboard.press(`${mod}+Enter`);
+    await page.waitForFunction(() => document.querySelectorAll('.thread .remark').length === 2);
+    assert.equal(await page.locator('.statusbar .count').innerText(), '1');
+    // The name is remembered, and a comment about an object sits at that object.
+    await page.evaluate(() => { const { editor } = window.polymathSlides; editor.select([window.shapes()[0]]); });
+    await run_('newComment');
+    assert.equal(await page.getByLabel('Your name').count(), 0);
+    await page.keyboard.type('Shorter title?');
+    await page.keyboard.press(`${mod}+Enter`);
+    await page.waitForFunction(() => document.querySelectorAll('.comment-mark').length === 2);
+    await shot('8-comments');
+    const read = () => page.evaluate(() => window.M.commentsOf(window.polymathSlides.deck, window.polymathSlides.part).map(thread => [thread.text, Math.round(thread.x / 9525), Math.round(thread.y / 9525), thread.replies.length]));
+    const [[, x, y]] = await read();
+    const box = await page.locator('.comment-mark').first().boundingBox();
+    const zoom = await page.evaluate(() => window.polymathSlides.editor.zoom);
+    await page.mouse.move(box.x + 13, box.y + 13);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 13 + 200 * zoom, box.y + 13 + 100 * zoom, { steps: 5 });
+    await page.mouse.up();
+    const [moved] = await read();
+    assert.ok(Math.abs(moved[1] - x - 200) < 3 && Math.abs(moved[2] - y - 100) < 3, `moved to ${moved}`);
+    await page.locator('.thread').nth(1).getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.thread').length === 1);
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.thread').length === 2);
+    // Another slide says where the comments are, and leads there.
+    await page.evaluate(() => { const app = window.polymathSlides; app.chooseSlides([app.deck.slides[3].part], app.deck.slides[3].part); });
+    await page.getByRole('button', { name: 'Go to the 2 on other slides' }).click();
+    assert.equal(await page.evaluate(() => window.polymathSlides.slideIndex), 0);
+  });
+  await step('a password: locked, refused, opened', async () => {
+    await run_('password');
+    await page.getByLabel('New password').first().fill('Open sesame 5');
+    await page.getByLabel('The same password again').fill('Open sesame 5');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.polymathSlides.file.lock);
+    const download = page.waitForEvent('download');
+    await page.keyboard.press(`${mod}+s`);
+    const locked = path.join(temporary, engine, 'Old lesson.pptx');
+    await (await download).saveAs(locked);
+    assert.equal(fs.readFileSync(locked).subarray(0, 4).toString('hex'), 'd0cf11e0');
+    await open();
+    await pickFile(() => page.getByRole('button', { name: 'Open a PowerPoint file' }).click(), locked);
+    await page.locator('.dialog', { hasText: 'This file is locked' }).waitFor();
+    await page.keyboard.type('open sesame');
+    await page.keyboard.press('Enter');
+    await page.locator('.dialog', { hasText: 'That password is not right' }).waitFor();
+    await page.keyboard.type('Open sesame 5');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.polymathSlides.deck && window.polymathSlides.file.name === 'Old lesson');
+    assert.equal((await words())[0], 'Topic of the lesson');
+    assert.equal(await page.locator('.statusbar .count').innerText(), '2');
   });
   if (engine === 'chromium') await step('a film that starts by itself', async () => {
     await run_('newSlide');

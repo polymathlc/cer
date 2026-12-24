@@ -116,10 +116,10 @@ async function store(name, mode, action) {
 }
 const newest = list => (list || []).sort((a, b) => b.time - a.time);
 export const recents = async () => newest(await store('recent', 'readonly', table => table.getAll())).slice(0, 12);
-export async function rememberRecent({ id, name, handle = null, thumb = null }) {
+export async function rememberRecent({ id, name, handle = null, thumb = null, locked = false }) {
   const all = await recents();
   for (const old of all) if (old.id !== id && handle && old.handle && old.handle.isSameEntry && await old.handle.isSameEntry(handle).catch(() => false)) await store('recent', 'readwrite', table => table.delete(old.id));
-  await store('recent', 'readwrite', table => table.put({ id, name, handle, thumb, time: Date.now() }));
+  await store('recent', 'readwrite', table => table.put({ id, name, handle, thumb, locked, time: Date.now() }));
   for (const old of all.slice(11)) await store('recent', 'readwrite', table => table.delete(old.id));
 }
 export const forgetRecent = id => store('recent', 'readwrite', table => table.delete(id));

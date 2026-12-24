@@ -49,7 +49,7 @@ export async function renderStart(app, host) {
 async function showRecent(app, host) {
   const [kept, list] = [await files.drafts(), await files.recents()];
   const rows = [];
-  for (const draft of kept) rows.push({ id: draft.id, name: draft.name, thumb: draft.thumb, time: draft.time, note: 'Not saved yet', draft });
+  for (const draft of kept) rows.push({ id: draft.id, name: draft.name, thumb: draft.thumb, locked: draft.locked, time: draft.time, note: 'Not saved yet', draft });
   for (const item of list) if (!kept.some(draft => draft.id === item.id)) rows.push({ ...item, note: item.handle ? '' : 'Downloaded file' });
   rows.sort((a, b) => b.time - a.time);
   if (!rows.length) { host.replaceChildren(); return; }
@@ -59,7 +59,7 @@ async function showRecent(app, host) {
     if (!row.handle) { toast('Choose the file from your Downloads folder.'); app.run('open'); return; }
     try { if (!(await files.mayUse(row.handle))) return; await app.openFile(await files.readHandle(row.handle)); } catch (error) { toast('That file has been moved or deleted.'); await files.forgetRecent(row.id); showRecent(app, host); }
   };
-  const item = row => { const more = button({ icon: 'more', title: `More about ${row.name}`, className: 'quiet', onClick: event => { event.stopPropagation(); menu(more, [{ label: 'Open', icon: 'folder', onClick: () => openRow(row) }, row.draft ? { label: 'Download a copy', icon: 'download', onClick: () => files.download(row.draft.bytes, `${row.name}.pptx`) } : null, { label: row.draft ? 'Discard the changes' : 'Remove from this list', icon: 'trash', onClick: async () => { await files.forgetRecent(row.id); if (row.draft) await files.dropDraft(row.id); showRecent(app, host); } }].filter(Boolean), { align: 'end' }); } }); return h('div', { className: 'recent-row' }, h('button', { type: 'button', className: 'recent-open', onclick: () => openRow(row) }, row.thumb ? h('img', { src: row.thumb, alt: '' }) : h('i', { html: icon('file', 24) }), h('span', null, h('b', null, row.name), h('small', null, [row.note, when(row.time)].filter(Boolean).join('  ·  ')))), more); };
+  const item = row => { const more = button({ icon: 'more', title: `More about ${row.name}`, className: 'quiet', onClick: event => { event.stopPropagation(); menu(more, [{ label: 'Open', icon: 'folder', onClick: () => openRow(row) }, row.draft ? { label: 'Download a copy', icon: 'download', onClick: () => files.download(row.draft.bytes, `${row.name}.pptx`) } : null, { label: row.draft ? 'Discard the changes' : 'Remove from this list', icon: 'trash', onClick: async () => { await files.forgetRecent(row.id); if (row.draft) await files.dropDraft(row.id); showRecent(app, host); } }].filter(Boolean), { align: 'end' }); } }); return h('div', { className: 'recent-row' }, h('button', { type: 'button', className: 'recent-open', onclick: () => openRow(row) }, row.thumb ? h('img', { src: row.thumb, alt: '' }) : h('i', { html: icon(row.locked ? 'lock' : 'file', 24) }), h('span', null, h('b', null, row.name), h('small', null, [row.note, when(row.time)].filter(Boolean).join('  ·  ')))), more); };
   host.replaceChildren(h('section', null, h('h2', null, 'Recent'), h('div', { className: 'recent-list' }, rows.slice(0, 10).map(item))));
 }
 export { designById };

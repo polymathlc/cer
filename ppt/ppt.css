@@ -228,6 +228,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .spacer{flex:1}
 .statusbar .btn{height:30px;min-width:30px;color:var(--ink-2)}
 .statusbar .btn[aria-pressed=true]{color:var(--accent-dark)}
+.count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
 .view-buttons{display:flex;gap:1px;padding:0 6px;margin:0 4px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
 .zoom{width:112px!important}
 .zoom-label{min-width:58px!important;font-variant-numeric:tabular-nums}
@@ -443,7 +444,7 @@ input[type=color]{width:42px;height:32px;padding:3px;border:1px solid var(--line
 @media (max-width:1180px){.save-state{display:none}.ribbon-tab{padding:0 8px}.ribbon-tab[aria-selected=true]::after{left:8px;right:8px}.file-name{max-width:16vw}}
 @media (max-width:960px){.diagram-body{grid-template-columns:minmax(0,1fr)}.diagram-look{order:-1}.diagram-words{min-height:200px}.diagram-preview{min-height:0}}
 @media (max-width:900px){.slide-list{width:150px}.panel{position:absolute;right:0;top:104px;bottom:38px;z-index:5;box-shadow:var(--shadow)}.start-page{padding:26px 18px}.shortcuts{grid-template-columns:1fr}.present .btn:first-child span{display:none}}
-@media (max-width:680px){.diagram-kinds{grid-template-columns:repeat(3,minmax(0,1fr))}.diagram-kinds i{min-height:44px}.slide-list,.file-id,.zoom,.view-buttons,.version{display:none}.topbar{height:auto;flex-wrap:wrap;padding:4px 6px}.tabs{order:9;width:100%;margin:0}.ribbon-tab{height:40px}.kind-grid{grid-template-columns:repeat(2,1fr)}.start-actions{margin-left:0;width:100%}.start-actions .btn{flex:1}}
+@media (max-width:680px){.statusbar .btn.has-label:not(.zoom-label) span{display:none}.diagram-kinds{grid-template-columns:repeat(3,minmax(0,1fr))}.diagram-kinds i{min-height:44px}.slide-list,.file-id,.zoom,.view-buttons,.version{display:none}.topbar{height:auto;flex-wrap:wrap;padding:4px 6px}.tabs{order:9;width:100%;margin:0}.ribbon-tab{height:40px}.kind-grid{grid-template-columns:repeat(2,1fr)}.start-actions{margin-left:0;width:100%}.start-actions .btn{flex:1}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{.toast,.busy{display:none}}
 .is-sorter .zoom,.is-sorter .zoom-label{display:none}

@@ -291,7 +291,7 @@ export class App {
     this.ribbon.refresh();
   }
   // How many comments still wait for an answer, beside the button at the foot of the window.
-  countComments() { const count = this.commentPane.everywhere().length; const { commentsButton } = this.shell; commentsButton.querySelector('span').textContent = count ? `Comments (${count})` : 'Comments'; }
+  countComments() { const count = this.commentPane.everywhere().length; const { commentsButton } = this.shell; const old = commentsButton.querySelector('.count'); if (old) old.remove(); if (count) commentsButton.append(h('b', { className: 'count' }, String(count))); commentsButton.title = count ? `Comments: ${count} open in this presentation` : 'Comments'; commentsButton.setAttribute('aria-label', commentsButton.title); }
   refreshPanel() { if (!this.pane || !this.part) return; this.pane.refresh(); this.shell.panelTitle.textContent = this.pane.title; }
 
   // ---- saving -----------------------------------------------------------------------------------------------
@@ -310,6 +310,7 @@ export class App {
     try { file.lock = answer.password ? await (await import('./crypt.mjs')).Lock.make(answer.password) : null; } finally { wait.end(); }
     deck.version += 1;
     this.titleBar();
+    this.keepDraft();       // the safety copy is locked, or not, like the file
     toast(file.lock ? 'Save the file to lock it.' : 'Save the file to take the password off.', { action: { label: 'Save', onClick: () => this.save() } });
   }
   touchProperties() {
@@ -352,8 +353,8 @@ export class App {
     return this.save();
   }
   rename(name) { const tidy = files.tidyName(name); if (tidy === this.file.name) return; this.file.name = tidy; if (this.file.handle && this.file.handle.move) this.file.handle.move(`${tidy}.${this.file.extension}`).catch(() => {}); this.titleBar(); }
-  async keepDraft() { if (!this.deck || !this.deck.dirty) return; const { file, deck } = this; const { version } = deck; try { const open = await deck.package.save(); const bytes = file.lock ? await file.lock.close(open) : open; if (this.deck !== deck || !deck.dirty) return; await files.keepDraft({ id: file.id, name: file.name, bytes, handle: file.handle, version, thumb: await this.smallPicture().catch(() => null) }); } catch (error) { console.warn('Polymath Slides could not keep a safety copy:', error.message); } }
-  async rememberFile() { try { await files.rememberRecent({ id: this.file.id, name: this.file.name, handle: this.file.handle, thumb: this.file.lock ? null : await this.smallPicture() }); } catch (error) { /* the list is a convenience */ } }
+  async keepDraft() { if (!this.deck || !this.deck.dirty) return; const { file, deck } = this; const { version } = deck; try { const open = await deck.package.save(); const bytes = file.lock ? await file.lock.close(open) : open; if (this.deck !== deck || !deck.dirty) return; await files.keepDraft({ id: file.id, name: file.name, bytes, handle: file.handle, version, locked: Boolean(file.lock), thumb: file.lock ? null : await this.smallPicture() }); } catch (error) { console.warn('Polymath Slides could not keep a safety copy:', error.message); } }
+  async rememberFile() { try { await files.rememberRecent({ id: this.file.id, name: this.file.name, handle: this.file.handle, locked: Boolean(this.file.lock), thumb: this.file.lock ? null : await this.smallPicture() }); } catch (error) { /* the list is a convenience */ } }
   async smallPicture() {
     try { const { Exporter } = await import('./export.mjs'); const exporter = new Exporter(this.deck); try { const { canvas } = await exporter.canvas(this.deck.slides[0].part, 400); return canvas.toDataURL('image/jpeg', 0.8); } finally { exporter.dispose(); } } catch (error) { return null; }
   }
