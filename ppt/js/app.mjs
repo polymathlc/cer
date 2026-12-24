@@ -327,7 +327,7 @@ export class App {
     return this.save();
   }
   rename(name) { const tidy = files.tidyName(name); if (tidy === this.file.name) return; this.file.name = tidy; if (this.file.handle && this.file.handle.move) this.file.handle.move(`${tidy}.${this.file.extension}`).catch(() => {}); this.titleBar(); }
-  async keepDraft() { if (!this.deck || !this.deck.dirty) return; const { file, deck } = this; const { version } = deck; const bytes = await deck.package.save(); if (this.deck !== deck || !deck.dirty) return; await files.keepDraft({ id: file.id, name: file.name, bytes, handle: file.handle, version, thumb: await this.smallPicture() }); }
+  async keepDraft() { if (!this.deck || !this.deck.dirty) return; const { file, deck } = this; const { version } = deck; try { const bytes = await deck.package.save(); if (this.deck !== deck || !deck.dirty) return; await files.keepDraft({ id: file.id, name: file.name, bytes, handle: file.handle, version, thumb: await this.smallPicture().catch(() => null) }); } catch (error) { console.warn('Polymath Slides could not keep a safety copy:', error.message); } }
   async rememberFile() { try { await files.rememberRecent({ id: this.file.id, name: this.file.name, handle: this.file.handle, thumb: await this.smallPicture() }); } catch (error) { /* the list is a convenience */ } }
   async smallPicture() {
     try { const { Exporter } = await import('./export.mjs'); const exporter = new Exporter(this.deck); try { const { canvas } = await exporter.canvas(this.deck.slides[0].part, 400); return canvas.toDataURL('image/jpeg', 0.8); } finally { exporter.dispose(); } } catch (error) { return null; }

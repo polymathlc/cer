@@ -43,7 +43,8 @@ async function run(engine) {
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
+  // WebKit reports a download that was dropped because the page was left as an error.
+  page.on('pageerror', error => { if (!/due to access control checks/.test(error.message)) errors.push(error.message); });
   let failed = 0;
   const step = async (name, action) => {
     const before = errors.length;
