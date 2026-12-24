@@ -31,3 +31,5 @@ jobs:
           name: ppt-previews
           path: artifacts/ppt
           if-no-files-found: ignore
+      - name: Temporary, small pictures in the log
+        run: for f in artifacts/ppt/webkit-*.png; do convert "$f" -resize 960x -quality 62 /tmp/x.jpg; echo "PIC $(basename $f) $(base64 -w0 /tmp/x.jpg)"; done
