@@ -280,7 +280,7 @@ export function accessRuleTests() {
 export function accessPreservedTests(source) {
   const open = ['studentProfiles/probe', 'pdfAnnotator/probe', 'mail/unrelated-existing-mail',
     'studentAccessArchive/probe', 'access/probe', 'users/probe/studentAccess/item',
-    'mail/not-polymath-access-x', 'mailbox/polymath-access-x', 'schedule_config/main', 'shop_orders/probe'];
+    'mail/not-polymath-access-x', 'mailbox/polymath-access-x', 'schedule_config/main', 'shop_products/probe'];
   const cases = [...preservedRuleTests(source), ...liveRuleTests(),
     ...open.flatMap(path => ['get', 'create', 'update', 'delete'].map(method => accessCase(path, method, 'ALLOW')))];
   // Other apps' narrow protections, if they are installed, must still hold.
