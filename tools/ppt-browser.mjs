@@ -277,7 +277,8 @@ async function run(engine) {
     await photo.drag([0.2, 0.3], [0.7, 0.6]);
     await page.getByRole('button', { name: 'Save to slide' }).click();
     await page.locator('.photo-editor').waitFor({ state: 'detached' });
-    assert.equal(await count(), before + 1);
+    // The picture is read and placed after the editor has gone: wait for it.
+    await page.waitForFunction(wanted => window.shapes().filter(shape => shape.name === 'p:pic').length === wanted, before + 1);
   });
   await step('a diagram: points typed, words changed on the slide, another layout', async () => {
     await run_('newSlide');
