@@ -1,6 +1,8 @@
 // Polymath Slides (/ppt) in a REAL browser, used the way a person uses it:
 //   start screen, typing (smart quotes, bullets, levels, Chinese), looks, shapes,
 //   glued connectors, a table, a chart with its numbers, an equation, a picture, a diagram,
+//   the Photo editor (marquee, fill, magic wand, brush, clone and history stamps, hover
+//   helpers, hidden icons, the shortcut bar, own shortcuts, text, crop, back onto the slide),
 //   transitions, animations line by line, undo and redo, saving, opening the saved
 //   file again, PDF and picture export, the slide show, an old .ppt file, comments, a
 //   password, wrong files, and (in Chromium) working with no connection.
@@ -160,6 +162,123 @@ async function run(engine) {
     await run_('newSlide');
     await pickFile(() => run_('insertPicture'), picture);
     await page.waitForFunction(() => window.polymathSlides.editor.single && window.polymathSlides.editor.kindOf(window.polymathSlides.editor.single) === 'picture');
+  });
+  // The Photo editor: Photoshop-style tools on a picture of the slide, then back onto it.
+  const photo = {
+    at: (x, y) => page.evaluate(([fx, fy]) => { const e = window.polymathPhotoEditor; const b = e.ui.screen.getBoundingClientRect(); return [b.left + e.view.x + fx * e.width * e.view.zoom, b.top + e.view.y + fy * e.height * e.view.zoom]; }, [x, y]),
+    pixel: (x, y) => page.evaluate(([fx, fy]) => { const e = window.polymathPhotoEditor; return [...e.renderFlat(true).getContext('2d').getImageData(Math.floor(fx * e.width), Math.floor(fy * e.height), 1, 1).data]; }, [x, y]),
+    state: name => page.evaluate(key => { const e = window.polymathPhotoEditor; return { tool: e.opts.tool, selected: Boolean(e.selection), layers: e.layers.length, width: e.width, history: e.states.map(state => state.label) }[key]; }, name),
+    async drag(from, to, keys = []) { for (const key of keys) await page.keyboard.down(key); await page.mouse.move(...await photo.at(...from)); await page.mouse.down(); await page.mouse.move(...await photo.at(...to), { steps: 10 }); await page.mouse.up(); for (const key of keys) await page.keyboard.up(key); },
+    async click(x, y, keys = []) { for (const key of keys) await page.keyboard.down(key); await page.mouse.click(...await photo.at(x, y)); for (const key of keys) await page.keyboard.up(key); },
+  };
+  const close = (a, b, by = 35) => a.slice(0, 3).every((value, index) => Math.abs(value - b[index]) <= by);
+  await step('the Photo editor: marquee, fill, magic wand, brush, clone stamp, history stamp, undo', async () => {
+    await page.getByRole('tab', { name: 'Picture' }).click();
+    await page.getByRole('button', { name: 'Photo editor' }).click();
+    await page.locator('.photo-editor').waitFor();
+    await page.waitForFunction(() => window.polymathPhotoEditor && window.polymathPhotoEditor.view.zoom > 0.5);
+    const orange = await photo.pixel(0.12, 0.6);
+    await page.keyboard.press('m');                                   // tools answer to their shortcuts
+    assert.equal(await photo.state('tool'), 'marquee');
+    await photo.drag([0.04, 0.04], [0.24, 0.24]);
+    assert.ok(await photo.state('selected'));
+    await page.keyboard.press('g');
+    await page.locator('.pe-chip[aria-label="Use #ff0000"]').click();
+    await photo.click(0.12, 0.12);
+    assert.deepEqual((await photo.pixel(0.12, 0.12)).slice(0, 3), [255, 0, 0], 'filled inside the selection');
+    assert.ok(!close(await photo.pixel(0.4, 0.12), [255, 0, 0]), 'nothing outside it');
+    await page.keyboard.press(`${mod}+d`);
+    assert.ok(!(await photo.state('selected')));
+    await page.keyboard.press('w');
+    await photo.click(0.74, 0.6);                                    // the white board
+    assert.ok(await photo.state('selected'), 'the wand selected the board');
+    await shot('5b-photo-wand');
+    await page.keyboard.press(`${mod}+d`);
+    await page.locator('.pe-chip[aria-label="Use #0070c0"]').click();
+    await page.keyboard.press('b');
+    await photo.drag([0.3, 0.88], [0.68, 0.88]);
+    assert.ok(close(await photo.pixel(0.49, 0.88), [0, 112, 192]), 'painted blue');
+    await page.keyboard.press('s');
+    await photo.click(0.74, 0.5, ['Alt']);                           // the clone source
+    await photo.drag([0.1, 0.6], [0.13, 0.6]);
+    assert.ok(close(await photo.pixel(0.115, 0.6), await photo.pixel(0.755, 0.5), 45), 'cloned');
+    await page.keyboard.press('y');
+    await page.keyboard.press(']'); await page.keyboard.press(']');
+    await photo.drag([0.4, 0.88], [0.58, 0.88]);
+    assert.ok(close(await photo.pixel(0.49, 0.88), orange, 30), 'the history stamp painted the picture back');
+    await page.keyboard.press(`${mod}+z`);
+    assert.ok(close(await photo.pixel(0.49, 0.88), [0, 112, 192]), 'undo');
+    await page.keyboard.press(`${mod}+Shift+z`);
+    assert.ok(close(await photo.pixel(0.49, 0.88), orange, 30), 'redo');
+    assert.deepEqual((await photo.state('history')).slice(-3), ['Brush', 'Clone stamp', 'History stamp']);
+    await shot('5c-photo-painted');
+  });
+  await step('the Photo editor: hover helpers, hiding icons, the shortcut bar, own and suggested shortcuts', async () => {
+    await page.mouse.move(2, 2);
+    await page.locator('.pe-tools [data-item=wand]').hover();
+    const tip = page.locator('.pe-tip');
+    await tip.waitFor({ state: 'visible' });
+    assert.match(await tip.innerText(), /Magic wand[\s\S]*W[\s\S]*similar colour/);
+    await shot('5d-photo-helper');
+    await page.locator('.pe-tools [data-item=lasso]').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Hide from the toolbox' }).click();
+    assert.equal(await page.locator('.pe-tools [data-item=lasso]').count(), 0);
+    await page.locator('.pe-tools [data-item=clone]').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Add to shortcut bar' }).click();
+    assert.equal(await page.locator('.pe-shortcuts [data-item=clone]').count(), 1);
+    await page.locator('.pe-tools [data-item=wand]').dragTo(page.locator('.pe-shortcuts .pe-add'));
+    assert.equal(await page.locator('.pe-shortcuts [data-item=wand]').count(), 1, 'dragged onto the bar');
+    await page.locator('.pe-head').getByRole('button', { name: 'Customise tools and shortcuts…' }).click();
+    await page.locator('.pe-custom-row[data-item=newLayer] .pe-key').click();
+    await page.keyboard.press('Alt+n');
+    await page.locator('.pe-custom-row[data-item=trim] .pe-custom-keys .btn').first().click();
+    assert.doesNotMatch(await page.locator('.pe-custom-row[data-item=trim] .pe-key').innerText(), /Add shortcut/);
+    await shot('5e-photo-customise');
+    await page.locator('.dialog-actions .primary').click();
+    const layers = await photo.state('layers');
+    await page.locator('.pe-screen').focus();
+    await page.keyboard.press('Alt+n');
+    assert.equal(await photo.state('layers'), layers + 1, 'my own shortcut works');
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('polymath-slides.photo-editor')));
+    assert.ok(kept.hidden.includes('lasso') && kept.bar.includes('clone') && kept.bar.includes('wand') && kept.keys.newLayer === 'alt+n');
+  });
+  await step('the Photo editor: text, crop, hue, then back onto the slide as one undo step', async () => {
+    await page.keyboard.press('t');
+    await photo.click(0.3, 0.08);
+    await page.keyboard.type('Leaf');
+    await page.keyboard.press('Enter');
+    assert.ok(await page.evaluate(() => window.polymathPhotoEditor.layers.some(layer => layer.name === 'Text: Leaf')));
+    await page.keyboard.press('c');
+    await photo.drag([0, 0], [0.8, 0.8]);
+    await page.keyboard.press('Enter');
+    const width = await photo.state('width');
+    const cropped = await page.evaluate(() => Math.round(0.8 * window.polymathPhotoEditor.states[0].width));
+    assert.ok(Math.abs(width - cropped) <= 1, `cropped to ${width}`);
+    await page.keyboard.press(`${mod}+u`);
+    await page.locator('.dialog input[type=range]').first().fill('60');
+    await page.locator('.dialog-actions .primary').click();
+    const picture = () => page.evaluate(() => { const app = window.polymathSlides; return app.editor.view.context.readPictureFill(app.editor.single.child('p:blipFill'), app.part).image.bytes.length; });
+    const before = await picture();
+    await page.getByRole('button', { name: 'Save to slide' }).click();
+    await page.locator('.photo-editor').waitFor({ state: 'detached' });
+    assert.notEqual(await picture(), before, 'the slide shows the edited picture');
+    await shot('5f-photo-on-slide');
+    await run_('undo');
+    assert.equal(await picture(), before, 'one undo puts the old picture back');
+    await run_('redo');
+  });
+  await step('the Photo editor: painting a new picture onto the slide', async () => {
+    const count = () => page.evaluate(() => window.shapes().filter(shape => shape.name === 'p:pic').length);
+    const before = await count();
+    await run_('newPicture');
+    await page.getByRole('button', { name: 'Start painting' }).click();
+    await page.locator('.photo-editor').waitFor();
+    await page.keyboard.press('b');
+    await photo.drag([0.2, 0.3], [0.7, 0.6]);
+    await page.getByRole('button', { name: 'Save to slide' }).click();
+    await page.locator('.photo-editor').waitFor({ state: 'detached' });
+    // The picture is read and placed after the editor has gone: wait for it.
+    await page.waitForFunction(wanted => window.shapes().filter(shape => shape.name === 'p:pic').length === wanted, before + 1);
   });
   await step('a diagram: points typed, words changed on the slide, another layout', async () => {
     await run_('newSlide');
