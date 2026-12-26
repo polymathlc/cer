@@ -479,7 +479,9 @@ export class Editor {
     nodes.push(...this.placeholderNodes());
     if (this.guideNode) nodes.push(this.guideNode);
     if (this.extraNodes) nodes.push(...this.extraNodes());
-    this.overlay.replaceChildren(...nodes);
+    // The box being dragged to select stays while the selection under it changes.
+    const marquee = this.overlay.querySelector('[data-extra="marquee"]');
+    this.overlay.replaceChildren(...nodes, ...(marquee ? [marquee] : []));
   }
   adjustNodes(shape, frame) {
     const own = propertiesOf(shape);
@@ -1005,7 +1007,7 @@ export const EDITOR_CSS = `
 .guides,.draft,.draft-ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 .guides line{stroke:#d6336c;stroke-width:1;stroke-dasharray:4 3}.guides .gap{stroke:#d6336c;stroke-width:1.2;fill:none}
 .draft path{fill:rgba(184,64,31,.08);stroke:var(--accent,#b8401f);stroke-width:1.2}.draft.is-line path{fill:none;stroke-width:1.6}
-.marquee{position:absolute;border:1px solid #3878d2;background:rgba(56,120,210,.1)}
+.marquee{position:absolute;z-index:5;border:1px solid #3878d2;background:rgba(56,120,210,.12);pointer-events:none;box-sizing:border-box}
 .site{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#fff;border:1.5px solid #4a5768}.site.is-chosen{background:#2b8a3e;border-color:#2b8a3e;transform:scale(1.4)}
 .holder-actions{position:absolute;display:flex;gap:6px;transform:translate(-50%,-50%);pointer-events:auto}
 .holder-actions button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid #e0e5eb;border-radius:12px;background:#fff;color:#4a5768;cursor:pointer}

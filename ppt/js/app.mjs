@@ -34,7 +34,7 @@ import { simplify } from './gestures.mjs';
 import { readTransform, transformNode, propertiesOf } from './styles.mjs';
 import { round } from './units.mjs';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 const EMU = 9525;
 const CHART_URI = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
 
