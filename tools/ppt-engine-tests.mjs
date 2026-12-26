@@ -517,3 +517,104 @@ test('comments in a file of 2002 or 2003 come across', () => {
   assert.deepEqual({ ...remark, date: null }, { name: 'Zhi Kai', text: 'Hello', initials: 'ZK', date: null, x: 576, y: 288 });
   assert.equal(remark.date.getTime(), new Date(2008, 7, 4, 15, 27, 14, 875).getTime());
 });
+
+// ---- the Photo editor's rules (photo-core.mjs) -----------------------------------------------
+const Photo = await load('photo-core');
+const Icons = await load('icons');
+
+test('photo editor: every tool and action has a name, a helper text, an icon, and the asked-for tools are there', () => {
+  for (const id of ['marquee', 'ellipse-marquee', 'lasso', 'polygon-lasso', 'wand', 'bucket', 'clone', 'history', 'brush', 'eraser', 'crop', 'gradient', 'text']) assert.ok(Photo.ITEM[id], `${id} is a tool`);
+  for (const item of Photo.ITEMS) {
+    assert.ok(item.name && item.help.length > 20, `${item.id} explains itself`);
+    assert.ok(Icons.hasIcon(item.icon), `${item.id} has the icon ${item.icon}`);
+  }
+  assert.equal(new Set(Photo.ITEMS.map(item => item.id)).size, Photo.ITEMS.length, 'ids are unique');
+});
+test('photo editor: the usual shortcuts never clash, and a key given to one item leaves the other', () => {
+  const prefs = Photo.readPrefs(null);
+  const shortcuts = Photo.shortcutsOf(prefs);
+  const used = Object.values(shortcuts).filter(Boolean);
+  assert.equal(new Set(used).size, used.length);
+  assert.equal(shortcuts.wand, 'w');
+  assert.equal(shortcuts.clone, 's');
+  assert.equal(shortcuts.history, 'y');
+  assert.equal(shortcuts.bucket, 'g');
+  const { prefs: next, bumped } = Photo.assignShortcut(prefs, 'flatten', 'B');
+  assert.equal(bumped, 'brush');
+  assert.equal(Photo.shortcutsOf(next).flatten, 'b');
+  assert.equal(Photo.shortcutsOf(next).brush, '');
+  assert.equal(Photo.keyMap(next).get('b'), 'flatten');
+  // Ctrl+Y still redoes, as an extra key, while nothing else has it.
+  assert.equal(Photo.keyMap(prefs).get('mod+y'), 'redo');
+});
+test('photo editor: suggested shortcuts are free, and never a key the browser keeps', () => {
+  const prefs = Photo.readPrefs(null);
+  const { prefs: all, given } = Photo.suggestAll(prefs);
+  assert.ok(given.length > 5);
+  const shortcuts = Photo.shortcutsOf(all);
+  assert.ok(Object.values(shortcuts).every(Boolean), 'everything has one now');
+  const used = Object.values(shortcuts);
+  assert.equal(new Set(used).size, used.length, 'no two items share one');
+  for (const combo of used) assert.ok(!Photo.RESERVED.has(combo), combo);
+  // An item keeps the key it suggests itself when that is free; else the first letter of its name.
+  assert.equal(Photo.suggestShortcut('wand', new Set()), 'w');
+  assert.equal(Photo.suggestShortcut('wand', new Set(['w'])), 'm', 'the first letter of Magic');
+  assert.equal(Photo.suggestShortcut('wand', new Set(['w', 'm'])), 'a');
+  assert.ok(Photo.suggestShortcut('trim', new Set()).startsWith('mod+'));
+});
+test('photo editor: hidden icons and the shortcut bar are kept, in order, and old or unknown ids are dropped', () => {
+  let prefs = Photo.readPrefs({ hidden: ['lasso', 'nothing'], bar: ['undo', 'clone', 'nothing', 'undo'], keys: { brush: 'Shift+Ctrl+B', ghost: 'q' } });
+  assert.deepEqual(prefs.hidden, ['lasso']);
+  assert.deepEqual(prefs.bar, ['undo', 'clone']);
+  assert.deepEqual(prefs.keys, { brush: 'mod+shift+b' });
+  prefs = Photo.toggleBar(prefs, 'wand', true, 1);
+  assert.deepEqual(prefs.bar, ['undo', 'wand', 'clone']);
+  prefs = Photo.moveOnBar(prefs, 'undo', 2);
+  assert.deepEqual(prefs.bar, ['wand', 'clone', 'undo']);
+  prefs = Photo.toggleHidden(prefs, 'lasso');
+  assert.deepEqual(prefs.hidden, []);
+  assert.deepEqual(Photo.readPrefs(null).bar, Photo.DEFAULT_BAR);
+});
+test('photo editor: key presses read the same on every keyboard layout', () => {
+  assert.equal(Photo.comboOf({ key: 'W', code: 'KeyW', shiftKey: true }), 'shift+w');
+  assert.equal(Photo.comboOf({ key: 'z', code: 'KeyZ', ctrlKey: true }), 'mod+z');
+  assert.equal(Photo.comboOf({ key: 'z', code: 'KeyZ', metaKey: true }, true), 'mod+z');
+  assert.equal(Photo.comboOf({ key: '{', code: 'BracketLeft', shiftKey: true }), 'shift+[');
+  assert.equal(Photo.comboOf({ key: 'Shift', code: 'ShiftLeft', shiftKey: true }), null);
+  assert.equal(Photo.comboLabel('mod+shift+i', false), 'Ctrl+Shift+I');
+  assert.equal(Photo.comboLabel('mod+shift+i', true), '⇧⌘I');
+});
+test('photo editor: the magic wand and the fill find touching pixels of a like colour', () => {
+  // 5 × 3: red on the left two columns, a blue wall, red again on the right.
+  const width = 5; const height = 3;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { const at = (y * width + x) * 4; const blue = x === 2; data.set(blue ? [0, 0, 255, 255] : [250 - x, 0, 0, 255], at); }
+  const touching = Photo.floodMask(data, width, height, 0, 1, { tolerance: 10 });
+  assert.deepEqual([...touching].map(v => (v ? 1 : 0)).join(''), '110001100011000');
+  const everywhere = Photo.floodMask(data, width, height, 0, 1, { tolerance: 10, contiguous: false });
+  assert.deepEqual([...everywhere].map(v => (v ? 1 : 0)).join(''), '110111101111011');
+  const strict = Photo.floodMask(data, width, height, 0, 0, { tolerance: 0 });
+  assert.deepEqual([...strict].map(v => (v ? 1 : 0)).join(''), '100001000010000');
+  assert.deepEqual(Photo.maskBounds(touching, width, height), { x: 0, y: 0, width: 2, height: 3 });
+  assert.equal(Photo.maskEdges(touching, width, height).length, 4, 'one box: four joined edges');
+  const both = Photo.combineMasks(touching, everywhere, 'intersect');
+  assert.deepEqual([...both], [...touching]);
+  assert.deepEqual([...Photo.combineMasks(everywhere, touching, 'subtract')].map(v => (v ? 1 : 0)).join(''), '000110001100011');
+  assert.deepEqual([...Photo.growMask(new Uint8Array([0, 0, 0, 0, 255, 0, 0, 0, 0]), 3, 3)].map(v => (v ? 1 : 0)).join(''), '010111010');
+});
+test('photo editor: adjustments change colours and leave clear pixels clear', () => {
+  const pixel = () => new Uint8ClampedArray([200, 100, 50, 255, 10, 20, 30, 0]);
+  assert.deepEqual([...Photo.invert(pixel())].slice(0, 4), [55, 155, 205, 255]);
+  const grey = Photo.greys(pixel());
+  assert.equal(grey[0], grey[1]); assert.equal(grey[1], grey[2]);
+  assert.deepEqual([...Photo.threshold(pixel(), 128)].slice(0, 3), [0, 0, 0]);
+  assert.deepEqual([...Photo.hueSaturation(pixel(), 0, -100, 0)].slice(0, 3).every((v, i, all) => v === all[0]), true);
+  const turned = Photo.hueSaturation(pixel(), 120, 0, 0);
+  assert.ok(turned[1] > turned[0], 'red-orange turns green');
+  assert.deepEqual([...Photo.levels(new Uint8ClampedArray([50, 100, 200, 255]), 50, 200, 1)], [0, 85, 255, 255]);
+  const blurred = Photo.boxBlur(new Uint8ClampedArray([255, 0, 0, 255, 255, 0, 0, 0, 255, 0, 0, 255]), 3, 1, 1, 1);
+  assert.equal(blurred[0], 255, 'a clear neighbour does not darken the colour');
+  const turnedRound = Photo.rotatePixels(new Uint8ClampedArray([1, 0, 0, 255, 2, 0, 0, 255]), 2, 1, true);
+  assert.deepEqual([turnedRound.width, turnedRound.height, turnedRound.data[0], turnedRound.data[4]], [1, 2, 1, 2]);
+  assert.deepEqual(Photo.workingSize(8000, 4000), { width: 4096, height: 2048, scale: 0.512 });
+});

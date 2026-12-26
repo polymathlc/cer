@@ -97,7 +97,7 @@ export const ACTIONS = [
   { id: 'downloadPng', name: 'Download as PNG', icon: 'download', group: 'File', keys: ['mod+shift+s'], help: 'Save the picture to your computer as a PNG file (clear parts stay clear).' },
   { id: 'downloadJpeg', name: 'Download as JPEG', icon: 'download', group: 'File', keys: [], help: 'Save the picture to your computer as a smaller JPEG file.' },
   { id: 'snapshot', name: 'New snapshot', icon: 'camera', group: 'History', keys: [], help: 'Keep this state in the History panel for good, to come back to or to paint back with the History stamp.' },
-  { id: 'zoomIn', name: 'Zoom in', icon: 'zoom-in', group: 'View', keys: ['mod+='], help: 'Look closer.' },
+  { id: 'zoomIn', name: 'Zoom in', icon: 'zoom-in', group: 'View', keys: ['mod+='], help: 'Look closer, centred on the middle of the window.' },
   { id: 'zoomOut', name: 'Zoom out', icon: 'zoom-out', group: 'View', keys: ['mod+-'], help: 'See more of the picture.' },
   { id: 'zoomFit', name: 'Fit on screen', icon: 'fit', group: 'View', keys: ['mod+0'], help: 'Show the whole picture as big as the window allows.' },
   { id: 'zoomActual', name: 'Actual pixels', icon: 'size', group: 'View', keys: ['mod+1'], help: 'Show the picture at 100%, one screen pixel per picture pixel.' },
