@@ -8,13 +8,15 @@ import { Editor, EDITOR_CSS } from './editor.mjs';
 import { SlideList, FormatPane, AnimationPane, SelectionPane } from './panes.mjs';
 import { CommentPane } from './comment-pane.mjs';
 import { Ribbon } from './ribbon.mjs';
-import { h, button, menu, dialog, confirmDialog, toast, busy, chooseFiles, closePopovers, hasPopover, isMac, keepFocus, popover, shortcutLabel, pause, setting } from './ui.mjs';
+import { h, button, menu, dialog, confirmDialog, toast, busy, chooseFiles, closePopovers, hasPopover, isMac, keepFocus, popover, shortcutLabel, pause, setting, select as choiceList, field as labelled } from './ui.mjs';
 import { icon } from './icons.mjs';
 import * as files from './files.mjs';
 import * as commands from './commands.mjs';
 import * as dialogs from './dialogs.mjs';
 import { buildDiagram, readDiagram, isDiagram, describeDiagram, smartArtOf, readSmartArt, smartArtShapes } from './diagrams.mjs';
 import { askDiagram, askSmartArt, diagramSetting } from './diagram-window.mjs';
+import { openPhotoEditor } from './photo-editor.mjs';
+import { workingSize } from './photo-core.mjs';
 import { newDeck, newFromStarter, STARTERS, DESIGNS, designById, createNotes, applyDesign, layoutByType, setThemeColors, setThemeFonts, addDesign, removeMaster } from './template.mjs';
 import { SlideShow, SHOW_CSS } from './slideshow.mjs';
 import { copyShapes, pasteOnto, makeTable } from './clipboard.mjs';
@@ -34,7 +36,7 @@ import { simplify } from './gestures.mjs';
 import { readTransform, transformNode, propertiesOf } from './styles.mjs';
 import { round } from './units.mjs';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 const EMU = 9525;
 const CHART_URI = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
 
@@ -842,7 +844,7 @@ export class App {
     const items = [this.menuItem('cut'), this.menuItem('copy'), this.menuItem('paste'), text.active ? this.menuItem('pastePlain') : null, '-'];
     if (!kind) items.push(this.menuItem('newSlide'), { label: 'Layout', icon: 'layout', items: () => this.layoutItems(layout => this.deck.applyLayout([this.part], layout)) }, this.menuItem('resetSlide'), '-', { label: 'New comment here', icon: 'comment-add', onClick: () => this.commentPane.start(editor.slidePoint(event)) }, { label: 'Format background', icon: 'background', onClick: () => { if (this.panel !== 'format') this.showPanel('format'); } }, { label: editor.gridStep ? 'Turn grid off' : 'Snap to a grid', icon: 'grid', onClick: () => this.run('grid') });
     if (kind === 'table') items.push(...['rowAbove', 'rowBelow', 'columnLeft', 'columnRight'].map(id => this.menuItem(id)), '-', this.menuItem('deleteRow'), this.menuItem('deleteColumn'), this.menuItem('mergeCells'), this.menuItem('splitCell'), '-');
-    if (kind === 'picture') items.push(this.menuItem('crop'), this.menuItem('changePicture'), { label: 'Save as picture', icon: 'download', onClick: () => this.savePicture() }, '-');
+    if (kind === 'picture') items.push(this.menuItem('editPicture'), this.menuItem('crop'), this.menuItem('changePicture'), { label: 'Save as picture', icon: 'download', onClick: () => this.savePicture() }, '-');
     if (kind === 'chart') items.push(this.menuItem('chartData'), '-');
     if (this.diagram && !text.active) items.push(this.menuItem('editDiagram'), '-');
     if (smartArtOf(single)) items.push(this.menuItem('smartArt'), '-');
@@ -850,12 +852,63 @@ export class App {
     if (kind) items.push(this.menuItem('duplicate'), this.menuItem('delete'), '-', { label: 'Order', icon: 'forward', items: ['front', 'forward', 'backward', 'back'].map(id => this.menuItem(id)) }, selection.length > 1 ? this.menuItem('group') : null, selection.some(shape => shape.name === 'p:grpSp') ? this.menuItem('ungroup') : null, this.menuItem('lock'), text.active ? null : this.menuItem('link'), '-', this.menuItem('newComment'), this.menuItem('formatPanel'));
     menu(at, items.filter(Boolean));
   }
+  // ---- the Photo editor (photo-editor.mjs) ---------------------------------------------------------------
+  // The picture as it shows on the slide (its crop applied) goes in; the edited PNG comes
+  // back and takes its place in ONE undo step. The frame keeps its width and place.
+  async editPicture() {
+    const { editor } = this;
+    const shape = editor.single;
+    if (!shape || editor.kindOf(shape) !== 'picture') return;
+    if (editor.crop) editor.finishCrop();
+    const id = shapeId(shape);
+    const fill = editor.view.context.readPictureFill(shape.child('p:blipFill'), this.part);
+    if (!fill || !fill.image) { toast('This picture cannot be edited here.', { tone: 'bad' }); return; }
+    let image;
+    try { image = new Image(); image.src = this.media.url(fill.image); await image.decode(); } catch (error) { toast('This picture could not be opened for editing.', { tone: 'bad' }); return; }
+    const crop = fill.crop || { l: 0, t: 0, r: 0, b: 0 };
+    const natural = { width: image.naturalWidth || 400, height: image.naturalHeight || 300 };
+    const shown = { width: Math.max(1, Math.round(natural.width * (1 - crop.l - crop.r))), height: Math.max(1, Math.round(natural.height * (1 - crop.t - crop.b))) };
+    const size = workingSize(shown.width, shown.height);
+    const start = document.createElement('canvas');
+    start.width = size.width; start.height = size.height;
+    const ctx = start.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, -crop.l * natural.width * size.scale, -crop.t * natural.height * size.scale, natural.width * size.scale, natural.height * size.scale);
+    const result = await this.photoEditor({ image: start, title: 'Photo editor', name: shapeName(shape) || 'Picture' });
+    if (!result) return;
+    const picture = await this.readPicture(new File([result.blob], 'Picture.png', { type: 'image/png' }));
+    const target = shapesIn(this.deck.tree(this.part)).find(item => shapeId(item) === id) || allShapes(this.deck.tree(this.part)).find(item => shapeId(item) === id);
+    if (!target) return;
+    const own = this.editor.transformOf(target);
+    this.editor.change('Edit picture', () => {
+      commands.replacePicture(this.deck, this.part, target, picture);
+      const before = shown.width / shown.height; const after = picture.width / picture.height;
+      if (Math.abs(before - after) > 0.002) { const height = own.width / after; commands.writeTransform(target, { ...own, height, y: own.y + (own.height - height) / 2 }); }
+    });
+    toast('The edited picture is on the slide. Undo puts the old one back.');
+  }
+  // A blank canvas to paint on; the result goes onto the slide as a picture.
+  async newPicture() {
+    if (!this.part) return;
+    let width = 1280; let height = 720; let background = '#ffffff';
+    const sizes = [['1280x720', 'Wide 16:9 (1280 × 720)'], ['1024x768', 'Standard 4:3 (1024 × 768)'], ['1080x1080', 'Square (1080 × 1080)'], ['800x600', 'Small (800 × 600)'], ['1920x1080', 'Full HD (1920 × 1080)']];
+    const answer = await dialog({ title: 'New picture', content: h('div', { className: 'pe-form' }, labelled('Size', choiceList(sizes, '1280x720', value => { [width, height] = value.split('x').map(Number); })), labelled('Background', choiceList([['#ffffff', 'White'], ['transparent', 'Clear'], ['#000000', 'Black']], background, value => { background = value; }))), actions: [{ label: 'Cancel', value: false }, { label: 'Start painting', value: true, primary: true }] }).done;
+    if (!answer) return;
+    const result = await this.photoEditor({ width, height, background, title: 'Photo editor: new picture', name: 'Picture' });
+    if (!result) return;
+    await this.insertPicture(new File([result.blob], 'Picture.png', { type: 'image/png' }));
+  }
+  async photoEditor(options) {
+    this.photoEditing = true;
+    closePopovers();
+    try { return await openPhotoEditor(options); } finally { this.photoEditing = false; }
+  }
   savePicture() { const fill = this.editor.view.context.readPictureFill(this.editor.single.child('p:blipFill'), this.part); if (fill.image) files.download(fill.image.bytes, `Picture.${fill.image.name.split('.').pop()}`, fill.image.contentType); }
 
   // ---- clipboard ------------------------------------------------------------------------------------------------------------------------------------------
   inField(node = document.activeElement) { return Boolean(node && (node.matches('input,textarea,select') || (node.isContentEditable && !(this.editor && this.editor.text.host === node)))); }
   onCopy(event) {
-    if (!this.deck || this.shell.editor.hidden || this.inField() || this.showing || document.querySelector('.dialog-cover')) return false;
+    if (this.photoEditing || !this.deck || this.shell.editor.hidden || this.inField() || this.showing || document.querySelector('.dialog-cover')) return false;
     if (this.editor.text.active) return false;
     if (this.listFocused || (!this.editor.selection.length && this.view === 'sorter')) {
       if (this.view === 'master') return false;
@@ -871,7 +924,7 @@ export class App {
     return true;
   }
   async onPaste(event) {
-    if (!this.deck || this.shell.editor.hidden || event.defaultPrevented || this.inField() || this.showing || document.querySelector('.dialog-cover')) return;
+    if (this.photoEditing || !this.deck || this.shell.editor.hidden || event.defaultPrevented || this.inField() || this.showing || document.querySelector('.dialog-cover')) return;
     if (this.editor.text.active) return;
     event.preventDefault();
     const stamp = event.clipboardData.getData('application/x-polymath-slides-held');
@@ -895,6 +948,7 @@ export class App {
     return true;
   }
   async onDrop(event) {
+    if (this.photoEditing) return;
     const list = [...event.dataTransfer.files];
     const items = [...event.dataTransfer.items || []].filter(item => item.kind === 'file');
     const deckFile = list.find(file => files.isSlidesName(file.name));
@@ -912,7 +966,7 @@ export class App {
 
   // ---- keys --------------------------------------------------------------------------------------------------------------------------------------------------
   key(event) {
-    if (this.showing || event.defaultPrevented) return;
+    if (this.showing || event.defaultPrevented || this.photoEditing) return;
     const command = isMac ? event.metaKey : event.ctrlKey;
     if (this.shell.editor.hidden) { if (command && event.key.toLowerCase() === 'o') { event.preventDefault(); this.run('open'); } return; }
     if (document.querySelector('.dialog-cover')) return;
@@ -1034,7 +1088,7 @@ export class App {
       insertPicture: { label: 'Picture', icon: 'picture', run: async () => { for (const file of await chooseFiles('image/*,.svg,.emf,.wmf,.heic', true)) await app.insertPicture(file); }, words: 'image photo' }, insertVideo: { label: 'Video', icon: 'video', run: async () => { const [file] = await chooseFiles('video/*'); if (file) await app.insertFilm(file, 'video'); }, words: 'film movie' }, insertAudio: { label: 'Audio', icon: 'audio', run: async () => { const [file] = await chooseFiles('audio/*'); if (file) await app.insertFilm(file, 'audio'); }, words: 'sound music' },
       insertChart: { label: 'Chart', icon: 'chart', run: () => app.insertChart(), words: 'graph pie bar column line' }, insertDiagram: { label: 'Diagram', icon: 'diagram', run: () => app.insertDiagram(), words: 'smartart steps process flow cycle timeline tree pyramid venn organisation numbered list columns' }, editDiagram: { label: 'Edit diagram…', icon: 'diagram', run: () => app.editDiagram(), enabled: () => Boolean(app.diagram), words: 'smartart' }, smartArt: { label: 'Change SmartArt…', icon: 'diagram', run: () => app.changeSmartArt(), enabled: () => Boolean(editor() && editor().view && smartArtOf(editor().single)), words: 'convert shapes diagram' }, insertIcons: { label: 'Icons', icon: 'icons', run: () => app.insertPictograms(), words: 'pictogram clip art' }, equation: { label: 'Equation', icon: 'equation', run: () => app.insertEquation(), words: 'maths formula fraction' }, link: { label: 'Link', icon: 'link', shortcut: 'mod+k', run: () => app.insertLink(), words: 'hyperlink url web', enabled: has },
       footers: { label: 'Header and footer', icon: 'header-footer', run: () => app.footers(), enabled: slide, words: 'page number date' }, slideNumber: { label: 'Slide number', icon: 'slide-number', run: () => app.insertField('slidenum') }, date: { label: 'Date', icon: 'date', run: () => app.insertField('datetime1') },
-      crop: { label: 'Crop', icon: 'crop', run: () => (editor().crop ? editor().finishCrop() : editor().startCrop()), enabled: isKind('picture'), pressed: () => Boolean(editor() && editor().crop) }, changePicture: { label: 'Change picture', icon: 'picture', enabled: isKind('picture'), run: async () => { const picture = await app.choosePicture(); if (!picture) return; const shape = editor().single; const own = editor().transformOf(shape); editor().change('Change picture', () => { commands.replacePicture(app.deck, app.part, shape, picture); const height = own.width * picture.height / picture.width; commands.writeTransform(shape, { ...own, height, y: own.y + (own.height - height) / 2 }); }); } },
+      crop: { label: 'Crop', icon: 'crop', run: () => (editor().crop ? editor().finishCrop() : editor().startCrop()), enabled: isKind('picture'), pressed: () => Boolean(editor() && editor().crop) }, editPicture: { label: 'Photo editor', icon: 'paint-brush', enabled: isKind('picture'), shortcut: 'mod+alt+shift+p', run: () => app.editPicture(), words: 'photoshop edit image paint brush layers marquee lasso magic wand fill bucket clone stamp history stamp retouch blur sharpen' }, newPicture: { label: 'Paint a picture', icon: 'paint-brush', enabled: slide, run: () => app.newPicture(), words: 'photoshop draw paint canvas new image blank' }, changePicture: { label: 'Change picture', icon: 'picture', enabled: isKind('picture'), run: async () => { const picture = await app.choosePicture(); if (!picture) return; const shape = editor().single; const own = editor().transformOf(shape); editor().change('Change picture', () => { commands.replacePicture(app.deck, app.part, shape, picture); const height = own.width * picture.height / picture.width; commands.writeTransform(shape, { ...own, height, y: own.y + (own.height - height) / 2 }); }); } },
       originalSize: { label: 'Original size', icon: 'size', enabled: isKind('picture'), run: () => { const shape = editor().single; const fill = editor().view.context.readPictureFill(shape.child('p:blipFill'), app.part); const size = fill.image ? app.media.size(fill.image) : null; if (!size) return; const crop = fill.crop || { l: 0, t: 0, r: 0, b: 0 }; editor().setTransform({ width: size.width * (1 - crop.l - crop.r) * EMU, height: size.height * (1 - crop.t - crop.b) * EMU }, { label: 'Original size' }); } },
       playMedia: { label: 'Play', icon: 'play', enabled: isKind('media'), run: () => app.playHere() },
       chartData: { label: 'Edit chart data', icon: 'table', enabled: isKind('chart'), run: () => dialogs.editChartData(app, app.chartPart) },
