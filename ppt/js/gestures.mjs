@@ -375,9 +375,10 @@ export function marqueeGesture(editor, event) {
       if (!moved && Math.hypot(point.x - start.x, point.y - start.y) * editor.zoom < 3) return;
       moved = true;
       const box = { left: Math.min(start.x, point.x), top: Math.min(start.y, point.y), right: Math.max(start.x, point.x), bottom: Math.max(start.y, point.y) };
-      editor.showMarquee(box);
       const inside = shapesIn(editor.deck.tree(editor.part)).filter(shape => { const frame = editor.view.frameOf(shape); if (!frame || editor.isLocked(shape)) return false; const bounds = boundsOfFrame(frame); return bounds.left >= box.left && bounds.right <= box.right && bounds.top >= box.top && bounds.bottom <= box.bottom; });
       editor.select([...new Set([...before, ...inside])], { quiet: true });
+      // After select(): it redraws the overlay, which used to take the box away.
+      editor.showMarquee(box);
     },
     up() { editor.showMarquee(null); if (!moved && !before.length) editor.clear(); editor.notifySelection(); return moved; },
     cancel() { editor.showMarquee(null); },

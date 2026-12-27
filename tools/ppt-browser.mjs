@@ -100,6 +100,25 @@ async function run(engine) {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
   });
+  await step('dragging over the slide shows the selection box and selects what it covers', async () => {
+    const slide = await page.evaluate(() => { const box = window.polymathSlides.editor.scale.getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom }; });
+    await page.mouse.move(slide.left + 4, slide.top + 4);
+    await page.mouse.down();
+    await page.mouse.move((slide.left + slide.right) / 2, (slide.top + slide.bottom) / 2, { steps: 6 });
+    await page.mouse.move(slide.right - 4, slide.bottom - 4, { steps: 6 });
+    // While the button is still down: the box is there, as big as the drag, and can be seen.
+    const seen = await page.evaluate(() => { const node = document.querySelector('.stage-overlay .marquee'); if (!node) return null; const box = node.getBoundingClientRect(); const look = getComputedStyle(node); return { width: box.width, height: box.height, border: look.borderTopWidth, display: look.display, visibility: look.visibility }; });
+    assert.ok(seen, 'the selection box is on screen while dragging');
+    assert.ok(seen.width > (slide.right - slide.left) * 0.9 && seen.height > (slide.bottom - slide.top) * 0.9, `the box follows the drag: ${JSON.stringify(seen)}`);
+    assert.equal(seen.border, '1px');
+    assert.notEqual(seen.display, 'none');
+    assert.equal(seen.visibility, 'visible');
+    await shot('2b-selection-box');
+    await page.mouse.up();
+    assert.equal(await page.locator('.stage-overlay .marquee').count(), 0, 'the box goes when the button is let go');
+    assert.equal(await page.evaluate(() => window.polymathSlides.editor.selection.length), 2);
+    await page.keyboard.press('Escape');
+  });
   await step('shapes, and a connector that stays glued', async () => {
     const drag = async (tool, from, to) => {
       await page.evaluate(given => window.polymathSlides.editor.setTool(given), tool);
