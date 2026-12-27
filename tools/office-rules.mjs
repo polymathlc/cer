@@ -194,7 +194,7 @@ export function officeRuleTests() {
 export function officePreservedTests(source) {
   const open = ['studentProfiles/probe', 'pdfAnnotator/probe', 'mail/unrelated-existing-mail',
     'officeFamiliesArchive/probe', 'office/probe', 'users/probe/officeFamilies/item', 'users/probe/officeLinks/item',
-    'mail/not-polymath-office-x', 'mailbox/polymath-office-x', 'schedule_config/main', 'shop_orders/probe'];
+    'mail/not-polymath-office-x', 'mailbox/polymath-office-x', 'schedule_config/main', 'shop_products/probe'];
   const cases = [...preservedRuleTests(source), ...liveRuleTests(),
     ...open.flatMap(path => ['get', 'create', 'update', 'delete'].map(method => officeCase(path, method, 'ALLOW')))];
   // Other apps' narrow protections, if they are installed, must still hold.
