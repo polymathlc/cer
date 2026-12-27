@@ -135,7 +135,10 @@ export function shopRuleTests() {
   for (const uid of everyone) {
     const admin = ADMIN_UIDS.includes(uid);
     for (const method of docs) cases.push(shopCase('shop_orders/PROBEA', method, admin || method === 'create' ? 'ALLOW' : 'DENY', uid));
-    cases.push(shopCase('shop_orders', 'list', admin ? 'ALLOW' : 'DENY', uid));
+    // The Rules API matches a list against a document path, so an admin's ALLOW is asked
+    // that way (as in office-rules.mjs); a real list query runs in the emulator check.
+    cases.push(shopCase('shop_orders/PROBEA', 'list', admin ? 'ALLOW' : 'DENY', uid));
+    if (!admin) cases.push(shopCase('shop_orders', 'list', 'DENY', uid));
     for (const method of all) cases.push(shopCase('shop_orders/PROBEA/nested/child', method, 'DENY', uid));
     for (const root of SHOP_SERVER_ONLY) {
       for (const method of docs) cases.push(shopCase(root + '/PROBEA', method, 'DENY', uid));
