@@ -1,5 +1,5 @@
 // 🧭 My Polymath — the student dashboard (student/, v1.3.0) and the site's 404
-// forwarder (404.html, forward v1.0.0). Holds every tile to the address its app
+// forwarder (404.html, forward v1.1.0). Holds every tile to the address its app
 // is ACTUALLY published at and to its icon, and every short address the
 // dashboard prints to the tile it belongs to — so a renamed folder, a missing
 // picture or a link that only exists on paper is caught here rather than by a
@@ -240,6 +240,17 @@ test('404 forwarder: the names a child types (/science, /maths, /studybuddy …)
   for (const [pathname, expected] of cases) assert.equal(visit(SITE, pathname).landed, expected, pathname);
   const science = visit(SITE, '/science');
   assert.equal(science.target.name, 'Science', 'the forwarding card names the app');
+});
+
+test('404 forwarder: /papers opens Polymath Papers, the papers-only Study Buddy page, with its ?query and #hash', () => {
+  assert.equal(visit(SITE, '/papers').landed, APP_ORIGIN + '/tutor/papers.html');
+  assert.equal(visit(SITE, '/Papers/').landed, APP_ORIGIN + '/tutor/papers.html');
+  assert.equal(visit(SITE, '/papers/', '?pass=ABC', '#ws=1').landed, APP_ORIGIN + '/tutor/papers.html?pass=ABC#ws=1');
+  assert.equal(visit(SITE, '/papers/some/page').landed, APP_ORIGIN + '/tutor/papers.html', 'an alias goes to the front door');
+  assert.equal(visit(SITE, '/papers').target.name, 'Polymath Papers', 'the forwarding card names it');
+  assert.equal(visit(SITE, '/papers').target.sameSite, false);
+  assert.equal(visit(SITE, '/studybuddy').landed, APP_ORIGIN + '/tutor/', 'Study Buddy itself is unchanged');
+  assert.equal(visit('polymathlc.github.io', '/papers').landed, null, 'never off github.io');
 });
 
 test('404 forwarder: /PSLE in any capitals opens the PSLE paper buyers\' portal at /psle/ on the same site', () => {
