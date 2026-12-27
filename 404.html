@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <title>Page not found | Polymath Learning Centre</title>
 <!--
-  🔀 THE SITE'S 404 PAGE, AND THE SHORT ADDRESSES OF EVERY STUDENT APP  (forward v1.0.0)
+  🔀 THE SITE'S 404 PAGE, AND THE SHORT ADDRESSES OF EVERY STUDENT APP  (forward v1.1.0)
   ------------------------------------------------------------------------------------
   GitHub Pages serves this file for ANY address on polymathlc.com.sg that has no
   file behind it. It lives at the root of polymathlc/cer and reaches the root of
@@ -30,6 +30,9 @@
       /cer/polymath.html#abc still opens that paper);
     • a few spoken names do the same (/science, /psle, /maths, /studybuddy …,
       APP_ALIASES) because that is what a child types;
+    • /papers is 📚 Polymath Papers (forward v1.1.0): Study Buddy's papers-only
+      site, a PAGE of the tutor repository (tutor/papers.html, written there by
+      tools/papers-app.mjs), so its alias names the page as well as the repo;
     • /cer/student/ steps over to /student/ on this same domain: the dashboard
       has ONE address, so nobody installs two;
     • anything else, and EVERYTHING on polymathlc.github.io, is a plain "page not
@@ -47,7 +50,7 @@
   (function (root) {
     'use strict';
 
-    var FORWARD_VERSION = '1.0.0';
+    var FORWARD_VERSION = '1.1.0';
     var SITE_HOST_RE = /^(www\.)?polymathlc\.com\.sg\.?$/i;
     var APP_ORIGIN = 'https://polymathlc.github.io';
 
@@ -72,7 +75,9 @@
       'answer-keys': { repo: 'anskey' },
       studybuddy: { repo: 'tutor' },
       'study-buddy': { repo: 'tutor' },
-      reward: { repo: 'rewards' }
+      reward: { repo: 'rewards' },
+      // 📚 Polymath Papers (v1.1.0): Study Buddy where every paper comes from the paper library.
+      papers: { repo: 'tutor', page: 'papers.html', name: 'Polymath Papers' }
     };
 
     // Pages that live on this site in a lowercase folder: GitHub Pages is case-sensitive, so
@@ -116,7 +121,7 @@
         var alias = APP_ALIASES[first];
         // An alias names an app, not a page inside one: anything after it would be a guess, so it goes to the front door.
         return {
-          url: APP_ORIGIN + '/' + alias.repo + '/' + query + (fragment || alias.hash || ''),
+          url: APP_ORIGIN + '/' + alias.repo + '/' + (alias.page || '') + query + (fragment || alias.hash || ''),
           name: alias.name || APP_REPOS[alias.repo],
           sameSite: false
         };
