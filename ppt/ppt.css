@@ -226,7 +226,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;bac
 .amount-name{flex:1;min-width:0}
 .amount-box{display:flex;align-items:center;flex:none;height:34px;border:1px solid var(--line-2);border-radius:10px;background:#fff}
 .amount-box:focus-within{border-color:var(--accent)}
-.amount-box input{width:64px;height:32px;padding:0 2px;border:0;background:none;outline:none;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
+.amount-box input{width:56px;height:32px;padding:0 2px;border:0;background:none;outline:none;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}
 .amount-step{width:32px;height:32px;padding:0;border:0;border-radius:9px;background:none;color:var(--ink-2);font-size:18px;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .amount-step:hover{background:#f0f2f5;color:var(--ink)}
 .amount input[type=range]{touch-action:pan-y}
@@ -482,6 +482,7 @@ input[type=color]{width:42px;height:32px;padding:3px;border:1px solid var(--line
   .middle[data-panel=lists]>.panel{position:static;width:100%;height:48%;border-left:0;border-top:1px solid var(--line);box-shadow:none}
   .middle[data-panel=lists] .notes,.middle[data-panel=lists] .notes-grip{display:none}
   .middle[data-panel=lists] .list-pane{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
+  .middle[data-panel=lists] .list-group:first-child{grid-column:1/-1}
 }
 @media (pointer:coarse){.amount-box{height:42px}.amount-box input{width:74px;height:40px;font-size:16px}.amount-step{width:42px;height:40px;font-size:20px}.list-tile{height:42px}.list-more .list-own{height:40px;font-size:16px}.list-pane .btn.plain,.list-window .btn.plain{height:40px}.list-kinds .btn{height:36px}.amount input[type=range]{height:30px}.amount input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-9px}}
 @media (max-width:680px){.statusbar .btn.has-label:not(.zoom-label) span{display:none}.diagram-kinds{grid-template-columns:repeat(3,minmax(0,1fr))}.diagram-kinds i{min-height:44px}.slide-list,.file-id,.zoom,.view-buttons,.version{display:none}.topbar{height:auto;flex-wrap:wrap;padding:4px 6px}.tabs{order:9;width:100%;margin:0}.ribbon-tab{height:40px}.kind-grid{grid-template-columns:repeat(2,1fr)}.start-actions{margin-left:0;width:100%}.start-actions .btn{flex:1}}
