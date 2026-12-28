@@ -97,6 +97,9 @@ export function readLines(body, styles, scale = 1) {
 }
 
 const widths = new Map();
+if (typeof document !== 'undefined' && document.fonts) document.fonts.addEventListener('loadingdone', () => widths.clear());
+// A font that is still on its way would be remembered with the wrong width.
+const isReady = (look, label) => { try { return !document.fonts || document.fonts.check(`${look.weight} 16px ${look.family}`, label); } catch (error) { return false; } };
 // The width of a mark as the browser draws it, in pixels.
 export function measureMark(line) {
   const { label, look, kind } = line;
@@ -113,8 +116,7 @@ export function measureMark(line) {
   const { width } = probe.getBoundingClientRect();
   probe.remove();
   if (widths.size > 800) widths.clear();
-  // A font that is still on its way would be remembered with the wrong width.
-  if (!document.fonts || document.fonts.status === 'loaded') widths.set(key, width);
+  if (isReady(look, label)) widths.set(key, width);
   return width;
 }
 

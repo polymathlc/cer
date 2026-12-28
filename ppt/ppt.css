@@ -477,6 +477,7 @@ input[type=color]{width:42px;height:32px;padding:3px;border:1px solid var(--line
 /* An upright tablet or phone has its room under the slide, so the list panel goes there. */
 @media (max-width:900px) and (orientation:portrait){
   .middle[data-panel=lists]{flex-wrap:wrap;align-content:stretch}
+  .middle[data-panel=lists]>.centre{flex-basis:200px}
   .middle[data-panel=lists]>.slide-list,.middle[data-panel=lists]>.centre{height:52%}
   .middle[data-panel=lists]>.panel{position:static;width:100%;height:48%;border-left:0;border-top:1px solid var(--line);box-shadow:none}
   .middle[data-panel=lists] .notes,.middle[data-panel=lists] .notes-grip{display:none}

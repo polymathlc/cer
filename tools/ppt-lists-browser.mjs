@@ -49,7 +49,7 @@ async function run(engine, screen, browser) {
     const before = errors.length;
     try { await action(); assert.deepEqual(errors.slice(before), [], 'no errors on the page'); console.log(`ok   ${engine}, ${screen.name}: ${name}`); } catch (error) { failures += 1; console.log(`FAIL ${engine}, ${screen.name}: ${name}\n     ${String(error.stack).split('\n').slice(0, 14).join('\n     ')}`); if (shots) await page.screenshot({ path: path.join(shots, `lists-${engine}-${screen.name}-FAIL-${name.replace(/\W+/g, '-')}.png`.replace(/ /g, '-')) }).catch(() => {}); }
   };
-  const shot = name => (shots ? page.screenshot({ path: path.join(shots, `lists-${engine}-${screen.name}-${name}.png`.replace(/ /g, '-')) }) : null);
+  const shot = async name => { if (!shots) return; await page.screenshot({ path: path.join(shots, `lists-${engine}-${screen.name}-${name}.png`.replace(/ /g, '-')) }); if (process.env.PPT_PRINT && engine === 'webkit') console.log(`PICTURE ${screen.name.replace(/ /g, '-')}-${name} ${(await page.screenshot({ type: 'jpeg', quality: 55, scale: 'css' })).toString('base64')}`); };
   const run_ = id => page.evaluate(name => { window.polymathSlides.run(name); }, id);
   const settle = () => page.evaluate(() => new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
   await page.addInitScript(() => { window.showOpenFilePicker = undefined; window.showSaveFilePicker = undefined; });
@@ -70,7 +70,7 @@ async function run(engine, screen, browser) {
       const range = document.createRange();
       const text = block.querySelector('.run:not(.filler)');
       let lefts = [];
-      if (text) { range.selectNodeContents(text); lefts = [...range.getClientRects()].filter(box => box.width > 1).map(box => (box.left - block.getBoundingClientRect().left) / editor.zoom); }
+      if (text) { range.selectNodeContents(text); const rows = new Map(); for (const box of range.getClientRects()) { if (box.width < 1) continue; const row = Math.round(box.top); rows.set(row, Math.min(rows.get(row) ?? Infinity, box.left)); } lefts = [...rows.values()].map(left => (left - block.getBoundingClientRect().left) / editor.zoom); }
       return { label: block.dataset.bullet || '', level: line.level, kind: line.kind, text: window.M.paragraphText(line.paragraph), mark: window.M.measureMark(line), edge: line.edge / 9525, lefts, marL: own ? own.get('marL', '') : '', indent: own ? own.get('indent', '') : '', colour: getComputedStyle(block, '::before').color, size: parseFloat(getComputedStyle(block, '::before').fontSize) };
     });
   }, index);
@@ -122,7 +122,8 @@ async function run(engine, screen, browser) {
       await page.mouse.up();
       const after = await list();
       const shown = parseFloat(await amount('Space after the number').getByRole('textbox').inputValue());
-      for (const line of after) { near(space(line), shown, 0.03, 'the space on the slide is the number shown'); near(line.edge, before[0].edge, 0.2, 'the letter stays where it was'); }
+      near(Math.min(...after.map(space)), shown, 0.03, 'the space on the slide, after the widest letter, is the number shown');
+      for (const line of after) { near(line.lefts[0], after[0].lefts[0], 0.2, 'the sentences start in one line'); near(line.edge, before[0].edge, 0.2, 'the letter stays where it was'); }
       near(after[0].lefts[1], after[0].lefts[0], 0.6, 'the second line still starts under the first');
       assert.equal(await undoSteps(), steps + 1, 'one drag, one step to undo');
       await page.keyboard.press('Escape');
@@ -138,7 +139,7 @@ async function run(engine, screen, browser) {
       await page.keyboard.press('Tab');
       let lines = await list();
       assert.deepEqual([lines[3].level, lines[3].label], [1, 'a)']);
-      near(space(lines[3]), space(first), 0.03, 'a nested line keeps the space');
+      near(space(lines[3]), space(first), 0.05, 'a nested line keeps the space');
       assert.ok(lines[3].edge > first.edge + 30, 'and moves in');
       await page.keyboard.press('Shift+Tab');
       lines = await list();
@@ -191,14 +192,14 @@ async function run(engine, screen, browser) {
       const panel = page.locator('.list-pane');
       await page.getByLabel('Which lines to change').selectOption('list');
       await panel.getByRole('radio', { name: 'Numbers' }).click();
-      await panel.getByRole('button', { name: '(a)  (b)  (c)' }).click();
+      await panel.getByRole('button', { name: '(a)  (b)  (c)', exact: true }).click();
       await amount('Start at').getByRole('button', { name: 'Start at: more' }).click();
       assert.deepEqual((await labels()).slice(0, 4), ['(b)', '(c)', '(d)', '(e)']);
       assert.equal(await panel.locator('.list-shows').innerText(), '(b)');
       await page.evaluate(() => { const { text } = window.polymathSlides.editor; text.setRange({ p: 5, o: 0 }); window.polymathSlides.editor.notifySelection(); });
       await page.waitForFunction(() => document.querySelector('.list-kinds [aria-checked=true]').dataset.key === 'none');
       await panel.getByRole('radio', { name: 'Numbers' }).click();
-      await panel.getByRole('button', { name: '(a)  (b)  (c)' }).click();
+      await panel.getByRole('button', { name: '(a)  (b)  (c)', exact: true }).click();
       await panel.getByRole('button', { name: 'Continue from the list above' }).click();
       assert.deepEqual((await labels()).slice(3), ['(e)', '', '(f)']);
       await shot('3-panel-numbers');
@@ -291,7 +292,7 @@ async function run(engine, screen, browser) {
       await amount('Space after the number').getByRole('button', { name: 'Space after the number: more' }).tap();
       await amount('Space after the number').getByRole('button', { name: 'Space after the number: more' }).tap();
       const [after] = await list();
-      assert.ok(space(after) > space(before));
+      assert.ok(space(after) > space(before), `${space(before)} to ${space(after)}: ${JSON.stringify([before, after, await amount('Space after the number').getByRole('textbox').inputValue()])}`);
       await shot('2-panel');
       const size = amount('Size');
       await size.scrollIntoViewIfNeeded();

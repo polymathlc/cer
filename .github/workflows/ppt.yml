@@ -25,15 +25,35 @@ jobs:
         env:
           BROWSERS: chromium,webkit
           PPT_SCREENSHOTS: artifacts/ppt
-      - name: Bullets and numbered lists, with a mouse and with fingers
-        if: always()
-        run: node tools/ppt-lists-browser.mjs
-        env:
-          BROWSERS: chromium,webkit
-          PPT_SCREENSHOTS: artifacts/ppt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ppt-previews
+          path: artifacts/ppt
+          if-no-files-found: ignore
+  lists:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Bullets and numbered lists, with a mouse and with fingers
+        run: node tools/ppt-lists-browser.mjs
+        env:
+          BROWSERS: ${{ matrix.browser }}
+          PPT_SCREENSHOTS: artifacts/ppt
+          PPT_PRINT: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ppt-lists-${{ matrix.browser }}
           path: artifacts/ppt
           if-no-files-found: ignore
