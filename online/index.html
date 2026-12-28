@@ -195,6 +195,19 @@
   .user-name { font-size: var(--font-size-sm); font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .role-tag { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-ink); background: var(--accent-bg); padding: 2px 8px; border-radius: var(--radius-full); }
   .version-tag { font-size: 0.7rem; color: var(--text-tertiary); }
+  /* ⬅ Back to Dashboard (v1.37.0, 28 Dec 2026): a parent opened Worksheets from My Polymath and had no way back, not even by
+     signing out. Always on the page (signed in, signed out, loading, no access), the same on a phone and in the installed app,
+     where there is no browser back button. */
+  .home-bar { display: flex; padding: 10px var(--space-lg) 0; }
+  .home-link {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px 8px 14px; border-radius: var(--radius-full);
+    background: var(--bg-primary); border: 1px solid var(--border-medium, #D5D5CF); box-shadow: var(--shadow-xs);
+    color: var(--text-primary); font-weight: 700; font-size: 0.95rem; text-decoration: none; white-space: nowrap;
+    transition: background .15s, border-color .15s;
+  }
+  .home-link:hover { background: var(--accent-bg); border-color: var(--accent-base); }
+  .home-link:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+  .home-link svg { flex: none; }
   /* 🔴 Live lesson (v1.28.0): the same solid red button as the student dashboard, with a pulsing dot. */
   .btn-live { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: var(--radius-full);
     background: #D93A30; border: 1px solid #D93A30; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap;
@@ -1291,6 +1304,7 @@
   @media (max-width: 640px) {
     main { padding: var(--space-lg) var(--space-md) var(--space-xl); }
     .polymath-header { padding: var(--space-sm) var(--space-md); }
+    .home-bar { padding: 10px var(--space-md) 0; }
     .polymath-logo { height: 44px; }
     .brand-text, .user-name, .version-tag, .install-label { display: none; }
     /* 🔴 v1.28.0: on a phone the header keeps Live lesson and a round Zoom camera; print steps aside. */
@@ -1332,7 +1346,7 @@
   @media print {
     body { background: #fff; color: #000; }
     .polymath-header { position: static; background: #fff; backdrop-filter: none; border-bottom: 1px solid #ccc; }
-    .header-actions, .join-card, .ws-actions, .tl-actions, .arch-fold, .btn-archive, .tl-legend, .tabs, .preview-bar, .toasts, .btn, .site-footer, .modal-back, .locked-row .btn { display: none !important; }
+    .home-bar, .header-actions, .join-card, .ws-actions, .tl-actions, .arch-fold, .btn-archive, .tl-legend, .tabs, .preview-bar, .toasts, .btn, .site-footer, .modal-back, .locked-row .btn { display: none !important; }
     .card, .next-tile, .up-next { box-shadow: none !important; border-color: #ccc !important; background: #fff !important; }
     .class-card, .up-next, .ws-row, .tl-item { page-break-inside: avoid; break-inside: avoid; }
     .tl-card { box-shadow: none !important; }
@@ -1388,6 +1402,13 @@
   </div>
 </header>
 
+<nav class="home-bar" aria-label="My Polymath">
+  <a class="home-link" id="homeLink" href="https://polymathlc.com.sg/student/" title="Back to My Polymath, with all your apps">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+    Back to Dashboard
+  </a>
+</nav>
+
 <main id="app" aria-live="polite">
   <div class="loader" id="bootLoader"><div class="spinner" aria-hidden="true"></div><div>Opening Polymath Online…</div></div>
 </main>
@@ -1408,7 +1429,7 @@
 <script src="portal-core.js?v=1.35.0"></script>
 <script src="video-edit-core.js?v=1.0.1"></script>
 <script src="video-editor.js?v=1.0.1"></script>
-<script src="portal.js?v=1.36.0"></script>
+<script src="portal.js?v=1.37.0"></script>
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Worksheets" data-app-key="online" data-app-icon="assets/app-icons/icon-192.png" data-accent="#00695C" data-sw="sw.js" data-floating="auto"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:

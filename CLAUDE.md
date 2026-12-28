@@ -54,6 +54,13 @@ Guidance for Claude when working in this repo.
 - All motion sits inside `@media screen and (prefers-reduced-motion: no-preference)`; with less motion the rim, a still ring, the tag and the gold button stay. The Poly Fruits theme overrides are beside it in the same file.
 - Checks: `tools/student-dashboard-tests.mjs`; browser: step 9 of `tools/student-access-browser.mjs` (6 screen sizes, signed in and out, both themes, pictures in the `student-access-previews` artifact).
 
+## ⬅ Back to Dashboard on Worksheets, and a sign-in named after a child (Polymath Online v1.37.0, My Polymath v1.23.3, 28 Dec 2026)
+
+- A parent: "after i click onto Open Worksheets into the new page, I can't go back to the Dashboard pg even though i logout". `online/index.html` has `.home-bar` (`#homeLink`, the absolute /student/ address) between the header and `#app`, OUTSIDE everything portal.js draws, so it is there signed in, signed out, loading and refused. Never hide it, and keep it off the crowded phone header.
+- Same parent: her son's own login opened on his sister. A sign-in whose display name is one child's (`FC.childForName`) now shows that child first. Order in My Polymath and Online: tapped (`polymath.child.tapped.v1.<uid>`) → the sign-in's own child → remembered (`polymath.child.v1.<uid>`, also written by a tile that only handed over the first child) → the first.
+- The Study Buddy tile carries `?child=` only when the child is known (`familyView(...).sure`): Study Buddy keeps its own last child for a parent. Study Buddy's half is `childOfVisit` in polymathlc/tutor (v1.118.0).
+- Checks: `tools/family-child-tests.mjs`, `tools/online-portal-browser-check.mjs` (`wayBack`).
+
 ## 👨‍👩‍👧 One parent login, several children: the "Viewing" switcher (My Polymath v1.20.0, Polymath Online v1.35.0, Ans Key v1.269.0, 21 Dec 2026)
 
 - Zhi Kai, after Wen Qi (one account, Louis and Miya) could only see Louis's class: "Yeah build. Auto push and merge" (a child switcher so one parent login shows each child's classes, worksheets and recordings).

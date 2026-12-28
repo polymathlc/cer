@@ -37,12 +37,28 @@ async function open({ user, docs, query = '', width = 1280, hasTouch = false }) 
 const admin = { uid: 'admin-1', email: 'chungzhikai@gmail.com', displayName: 'Zhi Kai Chung' };
 const pdf = Buffer.from('%PDF-1.4\n%fake\n');
 
+async function wayBack(page) {
+  return page.evaluate(() => {
+    const a = document.getElementById('homeLink'), b = a.getBoundingClientRect(), at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+    const out = { href: a.href, l: b.left, r: b.right, t: b.top, h: b.height, wide: document.documentElement.scrollWidth };
+    out.ok = out.href === 'https://polymathlc.com.sg/student/' && out.l >= 0 && out.r <= innerWidth && out.t >= 0 && b.bottom <= innerHeight && out.h >= 44 && !!at && a.contains(at) && out.wide <= innerWidth + 1;
+    return out;
+  });
+}
+
 /* ---- Signed out ---- */
 {
   const { page, context, errors } = await open({ user: null });
   await page.waitForSelector('.hero');
   check('signed out: the Google sign-in screen shows', await page.locator('[data-action="sign-in"]').isVisible());
   check('signed out: no Live lesson or Zoom buttons for a visitor', (await page.locator('#liveBtn').isHidden()) && (await page.locator('#zoomBtn').isHidden()) && (await page.locator('.join-card').count()) === 0);
+  // ⬅ v1.37.0: a parent opened Worksheets from My Polymath and could not get back, not even by signing out.
+  for (const width of [320, 390, 820, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const back = await wayBack(page);
+    check('signed out: Back to Dashboard is on the first screen at ' + width, back.ok, JSON.stringify(back));
+    if (width === 390) await page.screenshot({ path: path.join(shots, '01b-phone-signed-out.png') });
+  }
   await page.screenshot({ path: path.join(shots, '01-sign-in.png') });
   check('signed out: no script errors', errors.length === 0);
   await context.close();
@@ -477,6 +493,8 @@ for (const width of [1280, 390]) {
     await page.evaluate(() => getComputedStyle(document.getElementById('zoomBtn')).display === 'none' && document.querySelector('.polymath-logo').getBoundingClientRect().width >= 60));
   check('student phone: the top of the page says how to join, with both buttons big enough to tap', /Joining your lesson\?/.test(join.words) && join.cardLive && join.cardLive.h >= 44 && join.cardZoom && join.cardLive.href === join.live.href && join.cardZoom.href === join.zoom.href);
   check('student phone: the header still fits with no sideways scroll', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)));
+  const back = await wayBack(page);
+  check('student phone: Back to Dashboard is at the top, big enough to tap', back.ok, JSON.stringify(back));
   await page.screenshot({ path: path.join(shots, '04j-phone-join.png') });
   check('student phone: the five tabs fit across the screen', (await page.$$eval('.st-tab', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.height >= 44; }))));
   check('student phone: Download and Print are big and on the screen', (await page.$$eval('.st-row .st-btn', (els) => els.every((e) => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 0.5 && b.height >= 44; }))));

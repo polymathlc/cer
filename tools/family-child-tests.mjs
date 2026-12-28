@@ -117,6 +117,25 @@ test('My Polymath: familyView only for an approved non-admin family of two or mo
   assert.equal(H.familyView(parent, { phase: 'approved', record: { status: 'approved', children: [wenQi.children[0]] } }, FC, ''), null, 'never for one child');
   assert.equal(H.familyView(null, gate, FC, ''), null);
 });
+test('My Polymath: a sign-in named after a child is that child\'s, until a name is tapped', () => {
+  const H = loadAccount();
+  const gate = { phase: 'approved', record: wenQi, subjects: ['math', 'science'] };
+  const miya = { uid: 'm', email: 'm@example.com', displayName: 'Miya' }, parent = { uid: 'wq', email: 'wenqi@example.com', displayName: 'Wen Qi' };
+  const see = (who, remembered, tapped) => { const v = H.familyView(who, gate, FC, remembered, tapped); return plain([v.active.key, v.sure]); };
+  assert.deepEqual(see(miya, '', ''), ['miya-tan', true]);
+  assert.deepEqual(see(miya, 'louis-tan', ''), ['miya-tan', true], 'the first child remembered without a tap does not count');
+  assert.deepEqual(see(miya, 'louis-tan', 'louis-tan'), ['louis-tan', true], 'a tap does');
+  assert.deepEqual(see(parent, '', ''), ['louis-tan', false], 'a parent: the first child, and Study Buddy is not told');
+  assert.deepEqual(see(parent, 'miya-tan', ''), ['miya-tan', false]);
+  assert.deepEqual(see(parent, 'miya-tan', 'gone'), ['miya-tan', false], 'a child no longer on the record');
+});
+test('Worksheets: a way back to the dashboard on every screen, and out of the print', () => {
+  const page = fs.readFileSync(path.join(root, 'online', 'index.html'), 'utf8');
+  const bar = page.slice(page.indexOf('<nav class="home-bar"'), page.indexOf('<main id="app"'));
+  assert.match(bar, /<a class="home-link" id="homeLink" href="https:\/\/polymathlc\.com\.sg\/student\/"[\s\S]*Back to Dashboard/);
+  assert.ok(!/hidden/.test(bar.replace(/aria-hidden/g, '')), 'never hidden: signed out is where the parent was stuck');
+  assert.match(page, /@media print \{[\s\S]*?\.home-bar, \.header-actions/);
+});
 test('My Polymath: the tiles follow the picked child\'s subjects, within the family\'s', () => {
   const H = loadAccount();
   const parent = { uid: 'wq', email: 'wenqi@example.com' };
@@ -149,10 +168,10 @@ test('Polymath Online: memberForChild narrows the member to one child, named aft
 });
 test('the pages load the shared file first, and the dashboard tiles stay plain links', () => {
   const dash = fs.readFileSync(path.join(root, 'student', 'index.html'), 'utf8');
-  assert.ok(dash.indexOf('<script src="family-child.js?v=1.0.0"></script>') < dash.indexOf('<script src="student-account.js?v=1.14.1"></script>'));
+  assert.ok(dash.indexOf('<script src="family-child.js?v=1.0.0"></script>') < dash.indexOf('<script src="student-account.js?v=1.15.0"></script>'));
   assert.match(dash, /<a class="app-tile" data-app="anskey" href="https:\/\/polymathlc\.github\.io\/anskey\/"/);
   const online = fs.readFileSync(path.join(root, 'online', 'index.html'), 'utf8');
-  assert.ok(online.indexOf('<script src="../student/family-child.js?v=1.0.0"></script>') < online.indexOf('<script src="portal.js?v=1.36.0"></script>'));
+  assert.ok(online.indexOf('<script src="../student/family-child.js?v=1.0.0"></script>') < online.indexOf('<script src="portal.js?v=1.37.0"></script>'));
   const portal = fs.readFileSync(path.join(root, 'online', 'portal.js'), 'utf8');
   assert.match(portal, /studentHtml\(shown, false\)/);
   assert.match(portal, /\(preview \? '' : familySwitchHtml\(\)\)/, 'the admin preview never shows a family');
