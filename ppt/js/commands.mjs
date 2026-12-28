@@ -348,6 +348,8 @@ export function addPicturePart(deck, part, picture) {
   return { relationId, vector };
 }
 const blipXml = ({ relationId, vector }) => (vector ? `<a:blip r:embed="${relationId}"><a:extLst><a:ext uri="${SVG_EXTENSION}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${vector}"/></a:ext></a:extLst></a:blip>` : `<a:blip r:embed="${relationId}"/>`);
+// The picture of a picture bullet: a link to it, ready for a:buBlip.
+export const pictureBlip = (deck, part, picture) => fragment(blipXml(addPicturePart(deck, part, picture)));
 export function createPicture(deck, part, picture, frame, { name = 'Picture', description = '', crop = null } = {}) {
   const ids = addPicturePart(deck, part, picture);
   const id = deck.nextShapeId(part);

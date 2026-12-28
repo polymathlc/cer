@@ -6,6 +6,7 @@ import { SlideRenderer, SLIDE_CSS, isTitleShape, diagramShapes, mediaOf } from '
 import { MediaStore, sniffMedia, imageSize } from './media.mjs';
 import { Editor, EDITOR_CSS } from './editor.mjs';
 import { SlideList, FormatPane, AnimationPane, SelectionPane } from './panes.mjs';
+import { ListPane } from './list-pane.mjs';
 import { CommentPane } from './comment-pane.mjs';
 import { Ribbon } from './ribbon.mjs';
 import { h, button, menu, dialog, confirmDialog, toast, busy, chooseFiles, closePopovers, hasPopover, isMac, keepFocus, popover, shortcutLabel, pause, setting, select as choiceList, field as labelled } from './ui.mjs';
@@ -36,7 +37,7 @@ import { simplify } from './gestures.mjs';
 import { readTransform, transformNode, propertiesOf } from './styles.mjs';
 import { round } from './units.mjs';
 
-export const VERSION = '1.3.1';
+export const VERSION = '1.4.0';
 const EMU = 9525;
 const CHART_URI = 'http://schemas.openxmlformats.org/drawingml/2006/chart';
 
@@ -169,6 +170,8 @@ export class App {
       this.animationPane = new AnimationPane(this, this.shell.panelBody);
       this.selectionPane = new SelectionPane(this, this.shell.panelBody);
       this.commentPane = new CommentPane(this, this.shell.panelBody);
+      this.listPane = new ListPane(this, this.shell.panelBody);
+      this.listWindows = new Set();
       this.editor.extraNodes = () => this.commentPane.marks();
     } else { this.editor.renderer = this.renderer; this.editor.media = this.media; }
     this.editor.open(deck);
@@ -233,7 +236,7 @@ export class App {
     this.draftDue = this.draftDue || Date.now() + 15000;
     this.draftTimer = setTimeout(() => { this.draftDue = 0; this.keepDraft(); }, Math.max(0, Math.min(4000, this.draftDue - Date.now())));
   }
-  selectionChanged() { this.ribbon.refresh(); this.refreshPanel(); }
+  selectionChanged() { this.ribbon.refresh(); this.refreshPanel(); for (const refresh of this.listWindows) refresh(); }
   titleBar() {
     if (!this.file) return;
     const { shell } = this;
@@ -282,9 +285,10 @@ export class App {
   // ---- the panel on the right ---------------------------------------------------------------------------
   showPanel(name) {
     this.panel = name && this.panel === name ? null : name;
-    const pane = { format: this.formatPane, animation: this.animationPane, selection: this.selectionPane, comments: this.commentPane }[this.panel] || null;
+    const pane = { format: this.formatPane, animation: this.animationPane, selection: this.selectionPane, comments: this.commentPane, lists: this.listPane }[this.panel] || null;
     this.pane = pane;
     this.shell.panel.hidden = !pane;
+    this.shell.middle.dataset.panel = this.panel || '';
     this.shell.panelBody.replaceChildren();
     if (pane) { pane.signature = null; pane.refresh(true); this.shell.panelTitle.textContent = pane.title; }
     this.shell.commentsButton.setAttribute('aria-pressed', String(this.panel === 'comments'));
@@ -848,7 +852,7 @@ export class App {
     if (kind === 'chart') items.push(this.menuItem('chartData'), '-');
     if (this.diagram && !text.active) items.push(this.menuItem('editDiagram'), '-');
     if (smartArtOf(single)) items.push(this.menuItem('smartArt'), '-');
-    if (text.active) items.push(this.menuItem('link'), '-');
+    if (text.active) items.push(this.menuItem('link'), this.menuItem('listPanel'), '-');
     if (kind) items.push(this.menuItem('duplicate'), this.menuItem('delete'), '-', { label: 'Order', icon: 'forward', items: ['front', 'forward', 'backward', 'back'].map(id => this.menuItem(id)) }, selection.length > 1 ? this.menuItem('group') : null, selection.some(shape => shape.name === 'p:grpSp') ? this.menuItem('ungroup') : null, this.menuItem('lock'), text.active ? null : this.menuItem('link'), '-', this.menuItem('newComment'), this.menuItem('formatPanel'));
     menu(at, items.filter(Boolean));
   }
@@ -1073,6 +1077,7 @@ export class App {
       clearFormat: { label: 'Clear formatting', icon: 'clear-format', shortcut: 'mod+shift+ ', run: () => editor().formatText('Clear formatting', clearRunFormatting), enabled: words },
       left: paragraph('l', 'Align left', 'align-left', 'mod+l'), centre: paragraph('ctr', 'Centre', 'align-centre', 'mod+e'), right: paragraph('r', 'Align right', 'align-right', 'mod+r'), justify: paragraph('just', 'Justify', 'justify', 'mod+j'),
       bullets: { label: 'Bullets', icon: 'bullets', run: () => editor().toggleList({ character: '•', font: 'Arial' }), enabled: words, pressed: () => Boolean(look() && look().paragraph.bullet.kind === 'char') }, numbers: { label: 'Numbering', icon: 'numbers', run: () => editor().toggleList({ scheme: 'arabicPeriod', font: '+mj-lt' }), enabled: words, pressed: () => Boolean(look() && look().paragraph.bullet.kind === 'number') },
+      listPanel: { label: 'Bullets and numbering…', icon: 'bullets', run: () => app.showPanel('lists'), pressed: () => app.panel === 'lists', words: 'list spacing gap space after bullet indent symbol start number size colour' },
       indent: { label: 'Indent more', icon: 'indent', shortcut: 'mod+]', run: () => editor().changeLevel(1), enabled: words }, outdent: { label: 'Indent less', icon: 'outdent', shortcut: 'mod+[', run: () => editor().changeLevel(-1), enabled: words },
       ...Object.fromEntries([['sentence', 'Sentence case'], ['lower', 'lowercase'], ['upper', 'UPPERCASE'], ['title', 'Capitalise Each Word'], ['toggle', 'tOGGLE cASE']].map(([mode, label]) => [`case-${mode}`, { label, icon: 'case', enabled: words, words: 'change case capitals', run: () => app.changeCase(mode) }])),
       // objects

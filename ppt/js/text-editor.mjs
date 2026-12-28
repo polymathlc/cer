@@ -13,6 +13,7 @@ import {
   deleteRange, formatRuns, formatParagraphs, runPropertiesAt, wordRange, setBullet, copyRange, insertParagraphs, replaceRange, mergeRuns, LINE_BREAK, OBJECT,
 } from './text.mjs';
 import { finishLayout } from './render.mjs';
+import { readLines, setMarks, stepLevel } from './lists.mjs';
 import { placeholderOf, family } from './deck.mjs';
 import { readTransform, transformNode } from './styles.mjs';
 import { writeTransform, refitGroups } from './commands.mjs';
@@ -38,6 +39,7 @@ export function morph(old, fresh) {
 const HIGHLIGHT = 'slides-selection';
 const HTML_BLOCKS = new Set(['P', 'DIV', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TR', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'DT', 'DD']);
 export const TEXT_MIME = 'application/x-polymath-slides-text';
+let copied = null; // what was last copied here, picture bullets included
 
 export class TextEditor {
   constructor(editor) {
@@ -260,7 +262,8 @@ export class TextEditor {
 
   // ---- changing --------------------------------------------------------------------
   // action(body) changes the text and returns the new caret or { anchor, focus }.
-  apply(label, action, { merge = null } = {}) {
+  // still: leave the keyboard where it is, on a slider in a panel for example.
+  apply(label, action, { merge = null, still = false } = {}) {
     if (!this.body) return;
     let next = null;
     this.busy = true;
@@ -272,7 +275,8 @@ export class TextEditor {
         this.fit();
       }, { merge }));
       const range = !next ? this.range : next.anchor ? next : { anchor: next, focus: next };
-      this.setRange(clampPosition(this.body, range.anchor), clampPosition(this.body, range.focus));
+      const [anchor, focus] = [clampPosition(this.body, range.anchor), clampPosition(this.body, range.focus)];
+      if (still && document.activeElement !== this.host) { this.saved = { anchor, focus }; this.showHighlight(true); } else this.setRange(anchor, focus);
     } finally { this.busy = false; }
     this.editor.afterTextChange();
   }
@@ -467,11 +471,13 @@ export class TextEditor {
   }
   formatParagraphs(label, change) { const { from, to } = this.ordered; const keep = this.range; this.apply(label, body => { formatParagraphs(body, from, to, change); return keep; }); this.focus(); }
   listParagraphs(body, from, to, bullet) {
-    const styles = this.editor.textStylesFor(this.shape, this.cell);
-    formatParagraphs(body, from, to, (properties, paragraph) => applyBullet(properties, bullet, styles.paragraph(paragraph)));
+    const read = () => readLines(body, this.editor.textStylesFor(this.shape, this.cell), this.editor.textScale(this.shape, this.cell));
+    const lines = read();
+    setMarks(lines, lines.map(line => line.index).slice(from.p, to.p + 1), bullet, read);
   }
   changeLevel(step) {
-    this.formatParagraphs(step > 0 ? 'Indent more' : 'Indent less', properties => { const level = Math.min(8, Math.max(0, properties.number('lvl', 0) + step)); properties.set('lvl', level || null); for (const name of ['marL', 'indent']) properties.set(name, null); });
+    const styles = this.editor.textStylesFor(this.shape, this.cell);
+    this.formatParagraphs(step > 0 ? 'Indent more' : 'Indent less', (properties, paragraph) => stepLevel(properties, styles.paragraph(paragraph), styles, step));
   }
 
   key(event) {
@@ -511,7 +517,11 @@ export class TextEditor {
     const plain = paragraphs.map(paragraphText).join('\n');
     event.clipboardData.setData('text/plain', plain);
     event.clipboardData.setData('text/html', `<meta charset="utf-8">${paragraphsToHtml(paragraphs)}`);
-    event.clipboardData.setData(TEXT_MIME, JSON.stringify(paragraphs.map(node => { const copy = node.clone(); for (const link of [...copy.descendants('a:hlinkClick')]) link.detach(); return serializeXml(copy, { declaration: false }); })));
+    const packed = pictures => JSON.stringify(paragraphs.map(node => { const copy = node.clone(); for (const link of [...copy.descendants('a:hlinkClick')]) link.detach(); if (!pictures) for (const picture of [...copy.descendants('a:buBlip')]) picture.replaceWith(element('a:buChar', { char: '\u2022' })); return serializeXml(copy, { declaration: false }); }));
+    // A picture bullet belongs to the slide it is on: elsewhere it arrives as a dot.
+    const travelling = packed(false);
+    copied = { travelling, whole: packed(true), part: this.part };
+    event.clipboardData.setData(TEXT_MIME, travelling);
   }
   paste(event) {
     event.preventDefault();
@@ -520,7 +530,7 @@ export class TextEditor {
     const start = body => (samePosition(from, to) ? from : deleteRange(body, from, to));
     if (this.editor.pastePlain) { this.editor.pastePlain = false; const text = data.getData('text/plain'); if (text) this.apply('Paste', body => insertText(body, start(body), text)); return; }
     const own = data.getData(TEXT_MIME);
-    if (own) { const paragraphs = JSON.parse(own).map(source => fragment(source)); this.apply('Paste', body => insertParagraphs(body, start(body), paragraphs, { keepParagraphs: paragraphs.length > 1 })); return; }
+    if (own) { const paragraphs = JSON.parse(copied && copied.part === this.part && copied.travelling === own ? copied.whole : own).map(source => fragment(source)); this.apply('Paste', body => insertParagraphs(body, start(body), paragraphs, { keepParagraphs: paragraphs.length > 1 })); return; }
     if (this.editor.pasteIntoText && this.editor.pasteIntoText(data)) return;
     const html = data.getData('text/html');
     const paragraphs = html ? paragraphsFromHtml(html, this.part) : null;
@@ -545,14 +555,6 @@ function blendRun(node, look) {
   for (const [name, value] of Object.entries(own)) copy.set(name, value);
   if (link) copy.place(link.clone(), ORDER.run);
   properties.replaceWith(copy);
-}
-
-// Lists hang by the width their level already has, or a sensible quarter inch.
-export function applyBullet(properties, bullet, style) {
-  setBullet(properties, bullet);
-  if (bullet) {
-    if (style.indent >= 0) { const hang = bullet.scheme ? 342900 : 285750; properties.set('marL', Math.round(style.marginLeft + hang)); properties.set('indent', -hang); }
-  } else if (style.indent < 0) { properties.set('marL', Math.round(Math.max(0, style.marginLeft + style.indent))); properties.set('indent', 0); }
 }
 
 const FIT_STEPS = [[1, 0], [0.925, 0.1], [0.925, 0.2], [0.85, 0.2], [0.775, 0.2], [0.7, 0.2], [0.625, 0.2], [0.55, 0.2], [0.475, 0.2], [0.4, 0.2], [0.325, 0.2], [0.25, 0.2]];

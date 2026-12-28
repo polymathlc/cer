@@ -231,6 +231,51 @@ export function slider({ label, value, min = 0, max = 100, step = 1, unit = '%',
   node.set = next => { if (document.activeElement === input && input.matches(':active')) return; input.value = next; read.textContent = `${round(next, 1)}${unit}`; };
   return node;
 }
+// A measurement to feel out by eye: a slider for the usual range, minus and plus for small
+// steps, and a box to type an exact number (also "5 mm"). Made for fingers as well.
+// reach: where the slider ends; max: the most that can be typed. slide: false for no slider.
+export function amount({ label, unit = '', min = 0, max = 100, reach = max, step = 1, places = 2, slide = true, onInput, onDone = () => {} }) {
+  let current = min;
+  let dragging = false;
+  const show = value => `${round(value, places)}${unit === '%' ? '%' : unit ? ` ${unit}` : ''}`;
+  const name = h('span', { className: 'amount-name' }, label);
+  const input = h('input', { type: 'text', inputMode: 'decimal', 'aria-label': label, autocomplete: 'off', spellcheck: false });
+  const range = slide ? h('input', { type: 'range', min, max: reach, step, 'aria-label': `${label}, slider` }) : null;
+  const go = (value, typed = false) => {
+    const next = clamp(round(value, typed ? 3 : places), min, max);
+    if (Math.abs(next - current) > 1e-6) { current = next; onInput(next); }
+    input.value = show(current);
+    if (range && !dragging) range.value = current;
+  };
+  const read = () => { const match = /^\s*(-?[\d.,]+)\s*([a-z"%]*)/i.exec(input.value); if (!match) return null; let number = Number(match[1].replace(',', '.')); const own = match[2].toLowerCase(); if (own && own !== unit && UNIT_CM[own] && UNIT_CM[unit]) number = number * UNIT_CM[own] / UNIT_CM[unit]; return Number.isFinite(number) ? number : null; };
+  const commit = () => { const number = read(); if (number === null) input.value = show(current); else { go(number, true); onDone(); } };
+  // From 0.63 the next step is 0.65, not 0.68: round numbers are what people want.
+  const nudge = way => { const steps = current / step; go((way > 0 ? Math.floor(steps + 1e-6) + 1 : Math.ceil(steps - 1e-6) - 1) * step); };
+  input.addEventListener('focus', () => input.select());
+  input.addEventListener('change', commit);
+  input.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Enter') { event.preventDefault(); commit(); input.select(); } if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); nudge(event.key === 'ArrowUp' ? 1 : -1); input.select(); } });
+  if (range) {
+    range.addEventListener('input', () => { dragging = true; go(Number(range.value)); });
+    range.addEventListener('change', () => { dragging = false; onDone(); });
+    range.addEventListener('keydown', event => event.stopPropagation());
+  }
+  const press = (sign, way) => h('button', { type: 'button', className: 'amount-step', 'aria-label': `${label}: ${way > 0 ? 'more' : 'less'}`, onmousedown: keepFocus, onclick: () => nudge(way) }, sign);
+  const node = h('div', { className: 'amount', role: 'group', 'aria-label': label }, h('div', { className: 'amount-head' }, name, h('div', { className: 'amount-box' }, press('\u2212', -1), input, press('+', 1))), range);
+  node.set = value => { if (dragging) return; current = value; if (document.activeElement !== input) input.value = show(value); if (range) range.value = value; };
+  node.name = words => {
+    if (name.textContent === words) return;
+    name.textContent = words;
+    node.setAttribute('aria-label', words);
+    input.setAttribute('aria-label', words);
+    if (range) range.setAttribute('aria-label', `${words}, slider`);
+    const [less, more] = node.querySelectorAll('.amount-step');
+    less.setAttribute('aria-label', `${words}: less`);
+    more.setAttribute('aria-label', `${words}: more`);
+  };
+  node.input = input;
+  node.range = range;
+  return node;
+}
 export function segmented(options, value, onChange, label = '') {
   const node = h('div', { className: 'segmented', role: 'radiogroup', 'aria-label': label });
   const buttons = options.map(([key, name, glyph]) => { const item = button({ icon: glyph, label: glyph ? '' : name, title: name, onClick: () => { node.set(key); onChange(key); } }); item.setAttribute('role', 'radio'); item.dataset.key = key; return item; });

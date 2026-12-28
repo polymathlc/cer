@@ -10,7 +10,8 @@ import { readTransform, transformNode, propertiesOf } from './styles.mjs';
 import { finishLayout } from './render.mjs';
 import { shapeGeometry } from './geometry.mjs';
 import { paragraphsOf, runsOf, startOfBody, endOfBody, formatRuns, formatParagraphs, runPropertiesAt, bodyText, deleteRange, setRunFill, setRunFont } from './text.mjs';
-import { TextEditor, fitText, applyBullet } from './text-editor.mjs';
+import { TextEditor, fitText } from './text-editor.mjs';
+import { readLines, chooseLines, setMarks, stepLevel, ownProperties, dropEmptyProperties } from './lists.mjs';
 import { TableGrid, TableLook, tableOf, cellTextStyles, expandRange, insertRow, insertColumn, syncTableFrame } from './table.mjs';
 import * as commands from './commands.mjs';
 import * as gestures from './gestures.mjs';
@@ -822,9 +823,53 @@ export class Editor {
     const look = this.look();
     if (!look) return;
     const same = bullet && ((bullet.scheme && look.paragraph.bullet.kind === 'number' && look.paragraph.bullet.scheme === bullet.scheme) || (bullet.character && look.paragraph.bullet.kind === 'char' && (!bullet.exact || look.paragraph.bullet.character === bullet.character)));
-    this.formatParagraphs(bullet && bullet.scheme ? 'Numbering' : 'Bullets', (node, style) => applyBullet(node, same ? null : bullet, style));
+    this.editLists(bullet && bullet.scheme ? 'Numbering' : 'Bullets', ({ lines, chosen, read }) => setMarks(lines, chosen, same ? null : bullet, read), { scope: 'lines' });
+    if (this.text.active) this.text.focus();
   }
-  changeLevel(step) { if (this.text.active) this.text.changeLevel(step); else this.formatParagraphs(step > 0 ? 'Indent more' : 'Indent less', node => { const level = clamp(node.number('lvl', 0) + step, 0, 8); node.set('lvl', level || null); node.set('marL', null); node.set('indent', null); }); }
+  textScale(shape, cell) { return cell ? 1 : this.view.context.bodyProperties(shape, shape.child('p:txBody')).fontScale || 1; }
+  // Which lines a list tool changes unless told otherwise: all of a chosen box, the marked
+  // lines, or the whole list the caret is in.
+  get listScope() {
+    if (!this.text.active) return 'all';
+    const { from, to } = this.text.ordered;
+    if (from.p !== to.p) return 'lines';
+    const line = this.listLines(this.textTargets()[0])[from.p];
+    return line && line.kind !== 'none' ? 'list' : 'lines';
+  }
+  listLines({ shape, cell, body }) { return body ? readLines(body, this.textStylesFor(shape, cell), this.textScale(shape, cell)) : []; }
+  // scope: a name (see chooseLines), or the numbers of the lines themselves.
+  chosenLines(lines, scope) { if (Array.isArray(scope)) return scope.filter(index => lines[index]); if (!this.text.active) return chooseLines(lines, {}, 'all'); const { from, to } = this.text.ordered; return chooseLines(lines, { from: from.p, to: to.p }, scope); }
+  // How the chosen list looks now: { lines, chosen, lead, styles }, or null without words.
+  listLook(scope = this.listScope) {
+    let first = null;
+    for (const target of this.textTargets()) {
+      const lines = this.listLines(target);
+      const chosen = this.chosenLines(lines, scope);
+      if (!chosen.length) continue;
+      const lead = lines[chosen.find(index => lines[index].kind !== 'none') ?? chosen[0]];
+      const look = { lines, chosen, lead, shape: target.shape, cell: target.cell };
+      if (lead.kind !== 'none') return look;
+      first = first || look;
+    }
+    return first;
+  }
+  // change({ lines, chosen, styles, read }) works on the chosen lines of every chosen box.
+  // The caret and the keyboard stay where they are.
+  editLists(label, change, { scope = this.listScope, merge = null } = {}) {
+    const act = target => {
+      const read = () => this.listLines(target);
+      const lines = read();
+      const chosen = this.chosenLines(lines, scope);
+      if (!chosen.length) return;
+      change({ lines, chosen, styles: this.textStylesFor(target.shape, target.cell), read });
+      for (const index of chosen) dropEmptyProperties(lines[index].paragraph);
+    };
+    const targets = this.textTargets();
+    if (!targets.length) return;
+    if (this.text.active) { const { range } = this.text; this.text.apply(label, () => { act(targets[0]); return range; }, { merge, still: true }); return; }
+    this.editShapes(label, shape => { for (const target of targets) if (target.shape === shape) act(target); }, { shapes: [...new Set(targets.map(target => target.shape))], merge });
+  }
+  changeLevel(step) { if (this.text.active) this.text.changeLevel(step); else this.editLists(step > 0 ? 'Indent more' : 'Indent less', ({ lines, chosen, styles }) => { for (const index of chosen) { const { paragraph, style } = lines[index]; stepLevel(ownProperties(paragraph), style, styles, step); } }, { scope: 'all' }); }
   // Body properties: margins, anchoring, autofit, columns, direction.
   setBody(label, change) {
     const shapes = [];
