@@ -328,7 +328,7 @@ export function setSpacing(properties, name, value) {
   const inner = value.percent !== undefined ? element('a:spcPct', { val: Math.round(value.percent * 100000) }) : element('a:spcPts', { val: Math.round(value.points * 100) });
   properties.place(element(name, null, [inner]), ORDER.paragraph);
 }
-// bullet: null (none), { character, font }, or { scheme, start }
+// bullet: null (none), { character, font }, { scheme, start } or { blip } (an a:blip node: a picture)
 export function setBullet(properties, bullet) {
   properties.remove(...BULLET_GROUP, 'a:buFont', 'a:buFontTx');
   if (!bullet) {
@@ -340,7 +340,8 @@ export function setBullet(properties, bullet) {
     const node = element('a:buAutoNum', { type: bullet.scheme });
     if (bullet.start && bullet.start !== 1) node.set('startAt', bullet.start);
     properties.place(node, ORDER.paragraph);
-  } else properties.place(element('a:buChar', { char: bullet.character }), ORDER.paragraph);
+  } else if (bullet.blip) properties.place(element('a:buBlip', null, [bullet.blip.clone()]), ORDER.paragraph);
+  else properties.place(element('a:buChar', { char: bullet.character }), ORDER.paragraph);
 }
 
 const CLEARABLE_RUN_ATTRIBUTES = ['sz', 'b', 'i', 'u', 'strike', 'kern', 'cap', 'spc', 'normalizeH', 'baseline'];

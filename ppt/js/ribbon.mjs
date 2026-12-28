@@ -5,6 +5,7 @@ import { h, button, menu, popover, closePopovers, colourPicker, numberField, sel
 import { icon } from './icons.mjs';
 import { describeColor } from './color.mjs';
 import { MENU_FONTS, fontStack } from './fonts.mjs';
+import { listWindow } from './list-pane.mjs';
 import { shapeGallery, symbolPicker, chartKindGrid, changeChartKind } from './dialogs.mjs';
 import { DESIGNS, FONT_PAIRS } from './template.mjs';
 import { TRANSITIONS, readTransition } from './transition.mjs';
@@ -129,8 +130,7 @@ export class Ribbon {
     const layouts = this.menuOf({ icon: 'layout', title: 'Layout' }, () => app.layoutItems(layout => app.deck.applyLayout(app.slideSelection, layout)), () => app.view !== 'master' && Boolean(app.part));
     const fresh = this.cmd('newSlide', { label: true });
     const arrow = button({ title: 'New slide with a layout', className: 'split-arrow', menu: true, onClick: () => menu(arrow, [...app.layoutItems(layout => app.newSlide(layout)).map(item => ({ ...item, checked: undefined })), '-', app.menuItem('duplicateSlide'), app.menuItem('reuse')]) });
-    const listMenu = (node, kind) => menu(node, kind === 'char' ? [['•', 'Dots'], ['○', 'Circles'], ['▪', 'Squares'], ['–', 'Dashes'], ['➢', 'Arrows'], ['✓', 'Ticks'], ['★', 'Stars'], ['◆', 'Diamonds']].map(([character, label]) => ({ label: `${character}   ${label}`, onClick: () => editor.toggleList({ character, font: 'Arial', exact: true }) })) : [['arabicPeriod', '1.  2.  3.'], ['arabicParenR', '1)  2)  3)'], ['arabicParenBoth', '(1)  (2)  (3)'], ['alphaLcPeriod', 'a.  b.  c.'], ['alphaLcParenR', 'a)  b)  c)'], ['alphaLcParenBoth', '(a)  (b)  (c)'], ['alphaUcPeriod', 'A.  B.  C.'], ['romanLcPeriod', 'i.  ii.  iii.'], ['romanLcParenBoth', '(i)  (ii)  (iii)'], ['romanUcPeriod', 'I.  II.  III.'], ['circleNumDbPlain', '①  ②  ③']].map(([scheme, label]) => ({ label, onClick: () => editor.toggleList({ scheme, font: '+mj-lt' }) })).concat(['-', { node: this.startAt() }]));
-    const splitList = (id, kind) => { const more = button({ title: `${app.commands[id].label}: choose`, className: 'split-arrow', menu: true, onClick: () => listMenu(more, kind) }); this.controls.push(() => { more.disabled = !words(); }); return h('div', { className: 'split' }, this.cmd(id), more); };
+    const splitList = (id, kind) => { const more = button({ title: `${app.commands[id].label}: choose`, className: 'split-arrow', menu: true, onClick: () => listWindow(app, more, kind) }); this.controls.push(() => { more.disabled = !words(); }); return h('div', { className: 'split' }, this.cmd(id), more); };
     return [
       [this.cmd('paste'), this.cmd('painter')],
       [h('div', { className: 'split' }, fresh, arrow), layouts],
@@ -142,7 +142,6 @@ export class Ribbon {
       [this.shapesButton(), this.arrangeButton(), this.fillButton(), this.outlineButton()],
     ];
   }
-  startAt() { const { editor } = this.app; const now = this.look && this.look.paragraph.bullet.kind === 'number' ? this.look.paragraph.bullet : { scheme: 'arabicPeriod', start: 1 }; return h('label', { className: 'field menu-field' }, h('span', null, 'Start at'), numberField({ label: 'Start at', value: now.start || 1, min: 1, max: 32767, places: 0, onChange: start => editor.formatParagraphs('Numbering', (node, style) => { const scheme = style.bullet.kind === 'number' ? style.bullet.scheme : 'arabicPeriod'; node.replaceGroup(['a:buNone', 'a:buAutoNum', 'a:buChar', 'a:buBlip'], element('a:buAutoNum', { type: scheme, startAt: start === 1 ? null : start }), ORDER.paragraph); }) })); }
   spacingMenu(node) {
     const { editor } = this.app;
     const now = this.look ? this.look.paragraph : null;

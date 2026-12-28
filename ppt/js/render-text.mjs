@@ -4,7 +4,7 @@
 // the file (data-p, data-r) so the caret can be translated in both directions.
 
 import { runsOf, OBJECT } from './text.mjs';
-import { numberLabel } from './styles.mjs';
+import { ListCounter, markLook } from './lists.mjs';
 import { fontStack, lineHeightRatio, symbolText, isSymbolFont } from './fonts.mjs';
 import { rgbToCss } from './color.mjs';
 import { cssGradient } from './paint.mjs';
@@ -111,7 +111,7 @@ export function renderTextBody(textBody, options) {
   const container = document.createElement('div');
   container.className = 'text-body';
   const paragraphs = textBody ? textBody.all('a:p') : [];
-  const counters = [];
+  const counter = new ListCounter();
   const usePrompt = prompt !== null && paragraphs.every(paragraph => !runsOf(paragraph).length);
   const shown = usePrompt ? prompt : paragraphs.map(node => ({ node }));
 
@@ -141,34 +141,24 @@ export function renderTextBody(textBody, options) {
     block.style.cssText = css.join(';');
 
     // Bullets are drawn by CSS so that they are never part of the text.
-    counters.length = Math.min(counters.length, style.level + 1);
     const { bullet } = style;
     const filled = usePrompt || runs.length > 0;
-    let label = null;
-    if (bullet.kind === 'char') label = symbolText(bullet.character, bullet.font);
-    else if (bullet.kind === 'number' && filled) {
-      const current = counters[style.level];
-      const continues = current && current.scheme === bullet.scheme && current.start === bullet.start;
-      counters[style.level] = { scheme: bullet.scheme, start: bullet.start, value: continues ? current.value + 1 : bullet.start };
-      label = numberLabel(bullet.scheme, counters[style.level].value);
-    } else if (bullet.kind === 'picture') label = '\u00a0';
-    if (bullet.kind !== 'number' && filled) counters[style.level] = null;
+    const label = counter.next(style, filled);
     if (label !== null) {
       block.dataset.bullet = label;
       if (!filled) block.classList.add('is-empty');
-      const size = bullet.size ? (bullet.size.points !== undefined ? pointsToPixels(bullet.size.points) : pointsToPixels(leading.size) * bullet.size.percent) : pointsToPixels(leading.size);
-      const family = bullet.font && !isSymbolFont(bullet.font) ? fontStack(bullet.font, leading.eastAsian) : fontStack(isSymbolFont(leading.latin) ? '' : leading.latin, leading.eastAsian);
-      block.style.setProperty('--bullet-size', `${round(size * scale, 2)}px`);
-      block.style.setProperty('--bullet-font', family);
+      const look = markLook(style, leading, scale);
+      block.style.setProperty('--bullet-size', `${round(look.size, 2)}px`);
+      block.style.setProperty('--bullet-font', look.family);
       const color = bullet.color || (leading.fill && leading.fill.kind === 'solid' ? leading.fill.color : leading.fill && leading.fill.kind === 'gradient' ? leading.fill.stops[0].color : null);
       if (color) block.style.setProperty('--bullet-color', rgbToCss(color));
       block.style.setProperty('--bullet-width', style.indent < 0 ? `${round(-toPixels(style.indent), 2)}px` : 'auto');
       block.style.setProperty('--bullet-gap', style.indent < 0 ? '0px' : '0.08em');
-      if (bullet.kind === 'number') block.style.setProperty('--bullet-weight', leading.bold ? '700' : '400');
+      if (bullet.kind === 'number') block.style.setProperty('--bullet-weight', String(look.weight));
       if (bullet.kind === 'picture' && media) {
         const blip = bullet.node.child('a:blip');
         const part = blip ? options.part.related(blip.get('r:embed')) : null;
-        if (part) { block.style.setProperty('--bullet-picture', `url("${media.url(part)}")`); block.classList.add('has-picture-bullet'); }
+        if (part) { block.style.setProperty('--bullet-picture', `url("${media.url(part)}")`); block.style.setProperty('--bullet-width', `${round(Math.max(look.size, style.indent < 0 ? -toPixels(style.indent) : 0), 2)}px`); block.classList.add('has-picture-bullet'); }
       }
     }
 
@@ -287,7 +277,7 @@ export function layoutTabs(root) {
 export const TEXT_CSS = `
 .text-body{position:relative;outline:none;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;font-kerning:normal;font-size:0;line-height:0;min-width:1px}
 .para{font-size:0;line-height:0;position:relative}
-.para[data-bullet]::before{content:attr(data-bullet);display:inline-block;box-sizing:border-box;min-width:var(--bullet-width);margin-right:var(--bullet-gap);text-indent:0;text-align:left;font-size:var(--bullet-size);font-family:var(--bullet-font);color:var(--bullet-color);font-weight:var(--bullet-weight,400);line-height:0;white-space:pre}
+.para[data-bullet]::before{content:attr(data-bullet);display:inline-block;box-sizing:border-box;min-width:var(--bullet-width);margin-right:var(--bullet-gap);text-indent:0;text-align:left;font-size:var(--bullet-size);font-family:var(--bullet-font);color:var(--bullet-color);font-weight:var(--bullet-weight,400);font-variant-emoji:text;line-height:0;white-space:pre}
 .para.is-empty[data-bullet]::before{visibility:hidden}
 .para.has-picture-bullet::before{background:var(--bullet-picture) left center/contain no-repeat;height:var(--bullet-size)}
 .tab{display:inline-block;white-space:pre;overflow:hidden;height:1em;vertical-align:baseline;tab-size:1}
