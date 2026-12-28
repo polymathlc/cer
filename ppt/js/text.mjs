@@ -192,6 +192,29 @@ export function splitParagraph(body, position) {
   return { p: at.p + 1, o: 0 };
 }
 
+// The spaces and tabs a paragraph starts with: how far in its words begin. Ordinary,
+// no-break and full-width (Chinese) spaces all count, as do tabs.
+const INDENT = /^[ \t\u00a0\u3000]*/;
+export function leadingIndent(paragraph) { return paragraph ? INDENT.exec(paragraphCharacters(paragraph))[0] : ''; }
+
+// True when a paragraph holds nothing but its indent: spaces or tabs and no words.
+export function onlyIndent(paragraph) {
+  const characters = paragraph ? paragraphCharacters(paragraph) : '';
+  return Boolean(characters) && INDENT.exec(characters)[0].length === characters.length;
+}
+
+// Return as in PowerPoint: the new paragraph keeps the alignment, level, indent and bullet
+// of the one it came from (splitParagraph copies a:pPr), and when the line was pushed
+// in with spaces or tabs, the new line starts just as far in, under the first word.
+// A caret still inside the indent splits plainly, so Return there moves the line down.
+export function splitParagraphAligned(body, position) {
+  const at = clampPosition(body, position);
+  const indent = leadingIndent(paragraphsOf(body)[at.p]);
+  const next = splitParagraph(body, at);
+  if (!indent || at.o < indent.length) return next;
+  return insertText(body, next, indent);
+}
+
 export function deleteRange(body, start, end) {
   const { from, to } = orderedRange(clampPosition(body, start), clampPosition(body, end));
   if (samePosition(from, to)) return from;
