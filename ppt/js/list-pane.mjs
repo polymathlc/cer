@@ -108,10 +108,10 @@ export class ListPane {
       top.push(field('Change', scope));
     }
     const nodes = [group(null, top)];
+    if (kind !== 'none') nodes.push(group('Spacing', this.track(tools.gap()), this.track(this.edgeTool()), this.track(this.betweenTool())));
     if (kind === 'char') nodes.push(group('Bullet', this.track(this.galleryTool('char')), this.ownMark()));
     if (kind === 'number') nodes.push(group('Number style', this.track(this.galleryTool('number')), this.startTools()));
     if (kind !== 'none') {
-      nodes.push(group('Spacing', this.track(tools.gap()), this.track(this.edgeTool()), this.track(this.betweenTool())));
       nodes.push(group('Look', this.track(tools.size()), this.track(tools.colour()), kind === 'number' ? this.fontTool() : null));
       nodes.push(group('Level', h('div', { className: 'panel-row' }, button({ label: 'Less', icon: 'outdent', title: 'Indent less', className: 'plain', onClick: () => this.level(-1) }), button({ label: 'More', icon: 'indent', title: 'Indent more', className: 'plain', onClick: () => this.level(1) })),
         h('div', { className: 'panel-row' }, button({ label: 'Back to the design’s look', icon: 'undo', className: 'plain', onClick: () => tools.change('Reset list', ({ lines, chosen, styles, read }) => lists.resetLook(lines, chosen, styles, read)) }))));
@@ -162,15 +162,16 @@ export class ListPane {
     const shows = h('span', { className: 'list-shows' });
     node.querySelector('.amount-head').insertBefore(shows, node.querySelector('.amount-box'));
     const go = button({ label: 'Continue from the list above', className: 'plain', onClick: () => { const look = tools.look(); const next = look && lists.numberAfterAbove(look.lines, look.chosen); if (next) tools.change('Continue numbering', ({ lines, chosen }) => lists.numberFrom(lines, chosen, next)); } });
+    const row = h('div', { className: 'panel-row' }, go);
     this.updates.push(look => {
       const { value, style } = look.lead;
       const now = value === null ? style.bullet.start : value;
       node.set(now);
       shows.textContent = numberLabel(style.bullet.scheme, now);
       const next = lists.numberAfterAbove(look.lines, look.chosen);
-      go.hidden = next === null || next === now;
+      row.hidden = next === null || next === now;
     });
-    return [node, h('div', { className: 'panel-row' }, go)];
+    return [node, row];
   }
   edgeTool() {
     const { tools } = this;
