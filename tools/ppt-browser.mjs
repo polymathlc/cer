@@ -100,6 +100,48 @@ async function run(engine) {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
   });
+  await step('Return lines the new line up with the one above, as in PowerPoint', async () => {
+    await run_('newSlide');
+    // An empty slide: take away the placeholders, then draw a text box.
+    await page.keyboard.press(`${mod}+a`);
+    await page.keyboard.press('Delete');
+    await page.waitForFunction(() => window.shapes().length === 0);
+    await run_('textBox');
+    await page.mouse.click(...await page.evaluate(() => { const box = window.polymathSlides.editor.scale.getBoundingClientRect(); return [box.left + box.width * 0.3, box.top + box.height * 0.3]; }));
+    const paragraphs = () => page.evaluate(() => [...window.polymathSlides.editor.single.child('p:txBody').all('a:p')].map(node => { const properties = node.child('a:pPr'); return [window.M.paragraphText(node), properties ? properties.get('algn', '') : '']; }));
+    const lined = () => page.evaluate(() => [...document.querySelectorAll('.text-editing [contenteditable] > div, [contenteditable="true"] > div')].map(node => [node.textContent, getComputedStyle(node).textAlign]));
+    // Centred words stay centred on the next line.
+    await page.keyboard.type('Water cycle');
+    await page.keyboard.press(`${mod}+e`);
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Rain');
+    // A line pushed in with a tab: Return starts the next one just as far in.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press(`${mod}+l`);
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('x = 3 + 4');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('x = 7');
+    // Return on a line that is only the indent takes the indent away.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Done');
+    assert.deepEqual(await paragraphs(), [['Water cycle', 'ctr'], ['Rain', 'ctr'], ['\tx = 3 + 4', 'l'], ['\tx = 7', 'l'], ['Done', 'l']]);
+    const seen = await lined();
+    if (seen.length) assert.deepEqual(seen.map(([, align]) => align), ['center', 'center', 'left', 'left', 'left'], 'the page shows the same');
+    await shot('2b-return-lines-up');
+    // The typing is one step to undo, as before; redo brings it all back the same.
+    const done = await paragraphs();
+    await run_('undo');
+    assert.notDeepEqual(await paragraphs(), done);
+    await run_('redo');
+    assert.deepEqual(await paragraphs(), done);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    // Leave the slides as the next steps expect them.
+    await run_('deleteSlide');
+    await page.waitForFunction(() => window.polymathSlides.slideIndex === 1);
+  });
   await step('dragging over the slide shows the selection box and selects what it covers', async () => {
     const slide = await page.evaluate(() => { const box = window.polymathSlides.editor.scale.getBoundingClientRect(); return { left: box.left, top: box.top, right: box.right, bottom: box.bottom }; });
     await page.mouse.move(slide.left + 4, slide.top + 4);

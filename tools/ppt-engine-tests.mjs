@@ -119,6 +119,48 @@ test('words: typing, looks, finding', () => {
   Text.replaceRange(body, { p: 1, o: 14 }, { p: 1, o: 19 }, 'minerals');
   assert.equal(Text.bodyText(body), 'Plants make food\nRoots take in minerals');
 });
+test('words: Return lines the new line up with the one above, as PowerPoint does', () => {
+  const deck = Template.newDeck();
+  const part = deck.addSlide(Template.layoutByType(deck, 'obj'));
+  const body = shapesIn(deck.tree(part)).find(shape => placeholderOf(shape).get('type') !== 'title').child('p:txBody');
+  const lines = () => Text.bodyText(body).split('\n');
+  // Alignment, level and bullet go with the new paragraph.
+  Text.setBodyText(body, 'Centred words');
+  Text.formatParagraphs(body, { p: 0, o: 0 }, { p: 0, o: 0 }, properties => { properties.set('algn', 'ctr'); properties.set('lvl', 2); });
+  assert.deepEqual(Text.splitParagraphAligned(body, { p: 0, o: 13 }), { p: 1, o: 0 });
+  const second = body.all('a:p')[1].child('a:pPr');
+  assert.equal(second.get('algn'), 'ctr');
+  assert.equal(second.get('lvl'), '2');
+  // A line pushed in with a tab: the next line starts just as far in, under the first word.
+  Text.setBodyText(body, '\tx = 3 + 4');
+  assert.deepEqual(Text.splitParagraphAligned(body, { p: 0, o: 10 }), { p: 1, o: 1 });
+  assert.deepEqual(lines(), ['\tx = 3 + 4', '\t']);
+  // Spaces, no-break spaces and full-width spaces count too, and words after the caret come along.
+  Text.setBodyText(body, '  \u00a0\u3000Step one then two');
+  const at = Text.splitParagraphAligned(body, { p: 0, o: 12 });
+  assert.deepEqual(at, { p: 1, o: 4 });
+  assert.deepEqual(lines(), ['  \u00a0\u3000Step one', '  \u00a0\u3000 then two']);
+  // The caret still inside the indent: a plain split, so the line just moves down.
+  Text.setBodyText(body, '    Indented');
+  assert.deepEqual(Text.splitParagraphAligned(body, { p: 0, o: 2 }), { p: 1, o: 0 });
+  assert.deepEqual(lines(), ['  ', '  Indented']);
+  // The carried indent keeps the look of the words before the caret.
+  Text.setBodyText(body, '\tBold words');
+  Text.formatRuns(body, { p: 0, o: 0 }, { p: 0, o: 11 }, node => node.set('b', '1'));
+  Text.splitParagraphAligned(body, { p: 0, o: 11 });
+  assert.equal(body.all('a:p')[1].child('a:r').path('a:rPr').get('b'), '1');
+  // No indent, nothing added.
+  Text.setBodyText(body, 'Plain');
+  assert.deepEqual(Text.splitParagraphAligned(body, { p: 0, o: 5 }), { p: 1, o: 0 });
+  assert.deepEqual(lines(), ['Plain', '']);
+  // What counts as only an indent.
+  const paragraph = words => { Text.setBodyText(body, words); return body.all('a:p')[0]; };
+  assert.equal(Text.onlyIndent(paragraph('\t  ')), true);
+  assert.equal(Text.onlyIndent(paragraph('\t a')), false);
+  assert.equal(Text.onlyIndent(paragraph('')), false);
+  assert.equal(Text.leadingIndent(paragraph('\t\tTwo tabs')), '\t\t');
+  assert.equal(Text.leadingIndent(null), '');
+});
 test('tables: rows, columns, merging and splitting keep the grid whole', () => {
   const deck = Template.newDeck();
   deck.addSlide(Template.layoutByType(deck, 'blank'));

@@ -9,7 +9,7 @@
 import { element, serializeXml, fragment } from './xml.mjs';
 import { ORDER, AUTOFIT_GROUP } from './schema.mjs';
 import {
-  paragraphsOf, runsOf, paragraphLength, paragraphCharacters, paragraphText, clampPosition, orderedRange, samePosition, startOfBody, endOfBody, insertText, insertBreak, insertRun, splitParagraph,
+  paragraphsOf, runsOf, paragraphLength, paragraphCharacters, paragraphText, clampPosition, orderedRange, samePosition, startOfBody, endOfBody, insertText, insertBreak, insertRun, splitParagraph, splitParagraphAligned, leadingIndent, onlyIndent,
   deleteRange, formatRuns, formatParagraphs, runPropertiesAt, wordRange, setBullet, copyRange, insertParagraphs, replaceRange, mergeRuns, LINE_BREAK, OBJECT,
 } from './text.mjs';
 import { finishLayout } from './render.mjs';
@@ -361,8 +361,17 @@ export class TextEditor {
     const style = this.editor.textStylesFor(this.shape, this.cell).paragraph(paragraph);
     // Return on an empty list item steps out of the list.
     if (samePosition(from, to) && paragraph && !paragraphLength(paragraph) && style.bullet.kind !== 'none' && paragraphsOf(this.body).length > 1) { if (style.level > 0) this.changeLevel(-1); else this.removeBullet(from); return; }
-    this.apply('Typing', body => splitParagraph(body, samePosition(from, to) ? from : deleteRange(body, from, to)), { merge: 'typing' });
-    this.linkBefore(1);
+    // Lining up with the line above (Correct as I type): the new line starts as far in as
+    // this one. Return on a line that holds only that indent takes it away instead, the way
+    // Return on an empty bullet steps out of the list, so the next words start at the edge.
+    const aligning = this.editor.corrects !== false;
+    if (aligning && samePosition(from, to) && onlyIndent(paragraph) && from.o === paragraphLength(paragraph) && from.p > 0) {
+      this.apply('Typing', body => deleteRange(body, { p: from.p, o: 0 }, from), { merge: 'typing' });
+      return;
+    }
+    this.apply('Typing', body => { const at = samePosition(from, to) ? from : deleteRange(body, from, to); return aligning ? splitParagraphAligned(body, at) : splitParagraph(body, at); }, { merge: 'typing' });
+    const carried = aligning ? leadingIndent(paragraphsOf(this.body)[this.range.focus.p]).length : 0;
+    this.linkBefore(1, this.range.focus.o === carried ? carried : 0);
   }
 
   // Bullets, dashes, quotes and links as they are typed.
@@ -393,10 +402,12 @@ export class TextEditor {
     const dashes = /[^\s-]--([^\s-])$/.exec(before);
     if (dashes) swap(3, `\u2014${dashes[1]}`);
   }
-  linkBefore(skip) {
+  // indent: how many spaces or tabs Return carried onto the new line, so the caret after
+  // them still counts as the start of the line.
+  linkBefore(skip, indent = 0) {
     if (this.editor.corrects === false) return;
     const at = this.range.focus;
-    const p = skip && at.o === 0 && at.p > 0 ? at.p - 1 : at.p;
+    const p = skip && at.o === indent && at.p > 0 ? at.p - 1 : at.p;
     const paragraph = paragraphsOf(this.body)[p];
     const characters = paragraphCharacters(paragraph).slice(0, p === at.p ? at.o : undefined);
     const match = /(?:^|\s)((?:https?:\/\/|www\.)[^\s]+?)([.,;:!?)]*)\s?$/.exec(characters);
