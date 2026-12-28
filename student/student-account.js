@@ -70,11 +70,13 @@
   remembered on this device; the subject locks follow that child, and the Ans Key
   and Worksheets tiles carry ?child=<key> so those apps open on the same child.
   A one-child account sees nothing new.
+  v1.15.0 (28 Dec 2026): a sign-in named after one of the children opens on that
+  child until another name is tapped, and Study Buddy's tile carries the child too.
 */
 (function () {
   'use strict';
 
-  var VERSION = 'v1.14.0';
+  var VERSION = 'v1.15.0';
   // 🎁 Free trial links (v1.13.0): the centre's account service (same as Forgot password).
   var ACCOUNT_SERVICE = 'https://us-central1-mathgen--app.cloudfunctions.net/polymathPasswordReset';
   var TRIAL_KEY = 'polymath-trial-link-v1';   // shared with access-gate.js
@@ -344,12 +346,17 @@
    * { children, active } with the device's remembered pick (or the first child).
    * null for everyone else, who sees the page exactly as before.
    */
-  function familyView(signedIn, gate, FC, remembered) {
+  function familyView(signedIn, gate, FC, remembered, tapped) {
     if (!FC || !signedIn || !signedIn.uid || isAdmin(signedIn)) return null;
     if (!gate || (gate.phase !== 'approved' && gate.phase !== 'subject')) return null;
     var children = FC.familyChildren(gate.record);
     if (!FC.isFamily(children)) return null;
-    return { children: children, active: FC.choose(children, remembered) };
+    // 👧 v1.15.0: a sign-in named after a child ("Miya") is Miya's until somebody TAPS another name. `sure` is false when
+    // the child shown is only the first of the family (or one remembered without a tap): Study Buddy, which keeps its own
+    // last child, is not told then.
+    var own = FC.childForName(children, signedIn.displayName || '');
+    var said = FC.byKey(children, tapped) || own;
+    return { children: children, active: said || FC.choose(children, remembered), sure: !!said };
   }
   /** Is a tile for this subject locked? (A tile with no subject never is.) */
   function tileLocked(tileSubject, allowed) {
@@ -693,11 +700,14 @@
   /* ---------------- 👨‍👩‍👧 the family child switcher (v1.14.0) ---------------- */
   // The child picked on this device. Ans Key lives on another origin, so the
   // Ans Key and Worksheets tiles carry it in the address (?child=<key>).
-  var CHILD_TILES = ['anskey', 'online'];
+  // v1.15.0: Study Buddy too (it opens on the child in ?child=), when the child is known and not only the first one.
+  var CHILD_TILES = ['anskey', 'online', 'tutor'];
+  var TAPPED = 'polymath.child.tapped.v1.';   // + uid; written by the taps here and on Worksheets
+  function tappedChild(uid) { try { return localStorage.getItem(TAPPED + uid) || ''; } catch (e) { return ''; } }
   function currentFamily() {
     var FC = window.PolymathFamilyChild;
     if (!FC || !user) return null;
-    return familyView(user, gateState, FC, FC.recall(user.uid));
+    return familyView(user, gateState, FC, FC.recall(user.uid), tappedChild(user.uid));
   }
   function renderChildSwitch() {
     var FC = window.PolymathFamilyChild;
@@ -708,7 +718,7 @@
         childSwitch.hidden = false;
         childSwitch.innerHTML = FC.switcherHtml(fam.children, fam.active.key, {
           label: 'Viewing',
-          note: 'Worksheets, answer keys, lesson videos and Ans Key open for {name}. Tap another name to switch.'
+          note: 'Worksheets, answer keys, lesson videos, Ans Key and Study Buddy open for {name}. Tap another name to switch.'
         });
       } else {
         childSwitch.hidden = true;
@@ -723,13 +733,15 @@
         tile.setAttribute('data-base-href', href);
       }
       var base = tile.getAttribute('data-base-href');
-      tile.setAttribute('href', fam && FC ? FC.withChild(base, fam.active.key) : base);
+      var carries = fam && FC && (fam.sure || tile.getAttribute('data-app') !== 'tutor');
+      tile.setAttribute('href', carries ? FC.withChild(base, fam.active.key) : base);
     });
   }
   if (childSwitch && window.PolymathFamilyChild) {
     window.PolymathFamilyChild.bind(childSwitch, function (key) {
       if (!user) return;
       window.PolymathFamilyChild.remember(user.uid, key);
+      try { localStorage.setItem(TAPPED + user.uid, key); } catch (e) { /* this visit only */ }
       renderChildSwitch();
       applySubjectLocks();
     });
