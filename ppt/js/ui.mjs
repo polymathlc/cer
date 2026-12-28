@@ -250,7 +250,7 @@ export function amount({ label, unit = '', min = 0, max = 100, reach = max, step
   const read = () => { const match = /^\s*(-?[\d.,]+)\s*([a-z"%]*)/i.exec(input.value); if (!match) return null; let number = Number(match[1].replace(',', '.')); const own = match[2].toLowerCase(); if (own && own !== unit && UNIT_CM[own] && UNIT_CM[unit]) number = number * UNIT_CM[own] / UNIT_CM[unit]; return Number.isFinite(number) ? number : null; };
   const commit = () => { const number = read(); if (number === null) input.value = show(current); else { go(number, true); onDone(); } };
   // From 0.63 the next step is 0.65, not 0.68: round numbers are what people want.
-  const nudge = way => { const steps = current / step; go((way > 0 ? Math.floor(steps + 1e-6) + 1 : Math.ceil(steps - 1e-6) - 1) * step); };
+  const nudge = way => { const steps = current / step; go((way > 0 ? Math.floor(steps + 1e-3) + 1 : Math.ceil(steps - 1e-3) - 1) * step); };
   input.addEventListener('focus', () => input.select());
   input.addEventListener('change', commit);
   input.addEventListener('keydown', event => { event.stopPropagation(); if (event.key === 'Enter') { event.preventDefault(); commit(); input.select(); } if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); nudge(event.key === 'ArrowUp' ? 1 : -1); input.select(); } });

@@ -483,7 +483,7 @@ input[type=color]{width:42px;height:32px;padding:3px;border:1px solid var(--line
   .middle[data-panel=lists] .notes,.middle[data-panel=lists] .notes-grip{display:none}
   .middle[data-panel=lists] .list-pane{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 }
-@media (pointer:coarse){.amount-box{height:42px}.amount-box input{height:40px;font-size:16px}.amount-step{width:42px;height:40px;font-size:20px}.list-tile{height:42px}.list-more .list-own{height:40px;font-size:16px}.list-pane .btn.plain,.list-window .btn.plain{height:40px}.list-kinds .btn{height:36px}.amount input[type=range]{height:30px}.amount input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-9px}}
+@media (pointer:coarse){.amount-box{height:42px}.amount-box input{width:74px;height:40px;font-size:16px}.amount-step{width:42px;height:40px;font-size:20px}.list-tile{height:42px}.list-more .list-own{height:40px;font-size:16px}.list-pane .btn.plain,.list-window .btn.plain{height:40px}.list-kinds .btn{height:36px}.amount input[type=range]{height:30px}.amount input[type=range]::-webkit-slider-thumb{width:22px;height:22px;margin-top:-9px}}
 @media (max-width:680px){.statusbar .btn.has-label:not(.zoom-label) span{display:none}.diagram-kinds{grid-template-columns:repeat(3,minmax(0,1fr))}.diagram-kinds i{min-height:44px}.slide-list,.file-id,.zoom,.view-buttons,.version{display:none}.topbar{height:auto;flex-wrap:wrap;padding:4px 6px}.tabs{order:9;width:100%;margin:0}.ribbon-tab{height:40px}.kind-grid{grid-template-columns:repeat(2,1fr)}.start-actions{margin-left:0;width:100%}.start-actions .btn{flex:1}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{.toast,.busy{display:none}}

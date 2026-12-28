@@ -264,8 +264,13 @@ async function run(engine, screen, browser) {
       assert.deepEqual([plain(await list(0)), plain(await list(1))], before.map(plain));
     });
   } else {
-    await step('the window under the arrow, with a finger', async () => {
-      if (await page.getByRole('button', { name: 'Numbering: choose' }).count() === 0) await page.getByRole('button', { name: 'More tools' }).tap();
+    if (screen.name === 'phone') await step('on a phone the arrow opens the panel under the slide', async () => {
+      await page.getByRole('button', { name: 'More tools' }).tap();
+      await page.getByRole('button', { name: 'Numbering: choose' }).tap();
+      await page.locator('.list-pane').waitFor();
+      assert.equal(await page.locator('.popover').count(), 0);
+    });
+    else await step('the window under the arrow, with a finger', async () => {
       await page.getByRole('button', { name: 'Numbering: choose' }).tap();
       const window_ = page.locator('.popover.is-lists');
       await window_.waitFor();

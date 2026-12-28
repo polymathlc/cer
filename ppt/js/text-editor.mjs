@@ -325,6 +325,12 @@ export class TextEditor {
   }
   takeInput(event) {
     const { inputType } = event;
+    // At the start of a point, Backspace takes the bullet away first; the browser would
+    // join the line to the one above at once.
+    if (/^delete.*Backward$/.test(inputType) && this.collapsed && this.range.focus.o === 0) {
+      const at = this.range.focus;
+      if (this.editor.textStylesFor(this.shape, this.cell).paragraph(paragraphsOf(this.body)[at.p]).bullet.kind !== 'none') { this.removeBullet(at); return; }
+    }
     const [target] = event.getTargetRanges ? event.getTargetRanges() : [];
     if (target) {
       const anchor = this.toModel(target.startContainer, target.startOffset);

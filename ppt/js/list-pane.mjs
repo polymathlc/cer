@@ -55,6 +55,8 @@ class ListTools {
 // The window under the arrows beside Bullets and Numbering.
 export function listWindow(app, anchor, kind) {
   const { editor } = app;
+  // On an upright phone the window would hide the slide; the panel sits under it.
+  if (matchMedia('(max-width:680px) and (orientation:portrait)').matches) { closePopovers(); if (app.panel !== 'lists') app.showPanel('lists'); return null; }
   const tools = new ListTools(app, () => editor.listScope);
   const gap = tools.gap();
   const size = tools.size();
