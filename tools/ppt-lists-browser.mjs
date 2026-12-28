@@ -47,10 +47,9 @@ async function run(engine, screen, browser) {
   page.on('pageerror', error => { if (!/due to access control checks/.test(error.message)) errors.push(error.message); });
   const step = async (name, action) => {
     const before = errors.length;
-    try { await action(); assert.deepEqual(errors.slice(before), [], 'no errors on the page'); console.log(`ok   ${engine}, ${screen.name}: ${name}`); } catch (error) { failures += 1; console.log(`FAIL ${engine}, ${screen.name}: ${name}\n     ${String(error.stack).split('\n').slice(0, 14).join('\n     ')}`); if (shots) await page.screenshot({ path: path.join(shots, `lists-${engine}-${screen.name}-FAIL-${name.replace(/\W+/g, '-')}.png`.replace(/ /g, '-')) }).catch(() => {}); await picture(`FAIL-${name.replace(/\W+/g, '-').slice(0, 30)}`); }
+    try { await action(); assert.deepEqual(errors.slice(before), [], 'no errors on the page'); console.log(`ok   ${engine}, ${screen.name}: ${name}`); } catch (error) { failures += 1; console.log(`FAIL ${engine}, ${screen.name}: ${name}\n     ${String(error.stack).split('\n').slice(0, 14).join('\n     ')}`); if (shots) await page.screenshot({ path: path.join(shots, `lists-${engine}-${screen.name}-FAIL-${name.replace(/\W+/g, '-')}.png`.replace(/ /g, '-')) }).catch(() => {}); }
   };
-  const picture = async name => { if (process.env.PPT_PRINT && engine === 'webkit') console.log(`PICTURE ${screen.name.replace(/ /g, '-')}-${name} ${(await page.screenshot({ type: 'jpeg', quality: 80, scale: 'css' })).toString('base64')}`); };
-  const shot = async name => { if (!shots) return; await page.screenshot({ path: path.join(shots, `lists-${engine}-${screen.name}-${name}.png`.replace(/ /g, '-')) }); await picture(name); };
+  const shot = async name => { if (!shots) return; await page.screenshot({ path: path.join(shots, `lists-${engine}-${screen.name}-${name}.png`.replace(/ /g, '-')) }); };
   const run_ = id => page.evaluate(name => { window.polymathSlides.run(name); }, id);
   const settle = () => page.evaluate(() => new Promise(resolve => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
   await page.addInitScript(() => { window.showOpenFilePicker = undefined; window.showSaveFilePicker = undefined; });
