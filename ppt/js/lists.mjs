@@ -121,7 +121,7 @@ export function measureMark(line) {
 }
 
 const listed = line => line.kind !== 'none';
-const sameList = (one, other) => one.level === other.level && (one.kind === 'number') === (other.kind === 'number') && (one.kind !== 'number' || one.style.bullet.scheme === other.style.bullet.scheme);
+const sameList = (one, other) => listed(one) && listed(other) && one.level === other.level && (one.kind === 'number') === (other.kind === 'number') && (one.kind !== 'number' || one.style.bullet.scheme === other.style.bullet.scheme);
 
 // The unbroken list a line belongs to: its neighbours of the same level and sort. What is
 // nested under them is stepped over; an ordinary line or a higher level ends the list.

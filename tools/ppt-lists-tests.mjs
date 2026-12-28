@@ -95,6 +95,8 @@ test('which lines belong to one list', () => {
   assert.deepEqual(Lists.chooseLines(lines, { from: 2, to: 4 }, 'lines'), [2, 3, 4]);
   assert.equal(Lists.chooseLines(lines, { from: 2, to: 4 }, 'all').length, 8);
   assert.deepEqual(given.labels(), ['', '1.', '•', '', '2.', '•', '', '1.']);
+  const dots = box([['Title'], ['One', at(0, dot)], ['Two', at(0, dot)], ['Plain'], ['Three', at(0, dot)]]).read();
+  assert.deepEqual(Lists.listAround(dots, 1), [1, 2], 'ordinary lines are no part of a list of bullets');
   // Going on from the list above, past the words between.
   assert.equal(Lists.numberAfterAbove(lines, [7]), 3);
   given.change(now => Lists.numberFrom(now, [7], 3));
