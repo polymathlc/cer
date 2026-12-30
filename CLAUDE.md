@@ -1880,6 +1880,17 @@ email → drop the bank statement → apply → remind whoever is left.
   gap, confirm a guess, or overrule it (the guess stays a candidate). Only certain matches, and a ChatGPT match
   ≥ 0.85 for exactly what is owed, are pre-ticked. `allocatePayment` pays the month in the reference first, then
   the oldest; anything over becomes `credit`, which the next invoice uses up. Undo reverses it exactly.
+- **Which months a payment covers (v1.23.0, core 1.20.0).** November + December 2026 are ONE month of fees
+  (`combinedMonths` in Settings, `jointMonth`), so "Oct Nov Dec" is two. The review screen reads months written in
+  words (`monthsInWords` / `namedMonths`; dates and family names are not months) and suggests them when they add up;
+  **🗓 Choose months** on a row lets the office pick any month from September 2026 to a year ahead (`t.pick` = item
+  keys `m:2026-10` / `i:<invoice>`, `paymentPlan(…, { pick })`). A chosen payment goes to those months and nowhere
+  else: a difference is shown in dollars and only becomes credit. A month already paid by an invoice or a bank
+  payment cannot be picked; one **marked paid by hand** can — the mark becomes the payment's and is kept in
+  `marks[].was` on the payment, so Undo puts it back. `plan.needsCheck` (a named month that is not owed, a bank line
+  naming other months, months ahead while recent ones are only marked by hand) is never pre-ticked. Apply works the
+  plan out again inside the transaction and records nothing when it differs from the screen (`samePlan`).
+  Browser check: `tools/office-months-browser.mjs`.
 - **Autopilot** (`tools/office-autopilot.mjs`, `.github/workflows/office-autopilot.yml`, 09:07 SGT daily). Off by
   default; on the invoice day only (plus a 3-day catch-up window, once per month via `autopilot.lastPeriod`) it
   prepares every billable family and either emails the office to review or emails the parents. It never reminds,

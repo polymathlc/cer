@@ -40,7 +40,7 @@
         payment, last PayNow screenshot the parent sent).
    ═══════════════════════════════════════════════════════════════════════════ */
 
-export const OFFICE_CORE_VERSION = '1.19.0';
+export const OFFICE_CORE_VERSION = '1.20.0';
 // The centre's logo for emails: a small copy of assets/branding/polymath-learning-centre.png,
 // served from the website so Gmail and other mail apps can show it (v1.13.0).
 export const EMAIL_LOGO_URL = 'https://polymathlc.com.sg/assets/branding/polymath-logo-email.png';
@@ -500,6 +500,75 @@ export function periodsAfterCode(after) {
     out.push(p.period);
   });
   return [...new Set(out)].filter(isPeriod).sort().slice(0, 24);
+}
+
+// v1.20.0 — the months a parent names in plain words, with no family code and
+// often no year: "Tessa Oct Nov Dec", "Oct-Dec fees", "NOVDEC26",
+// "October and November 2026". A month with no year is the one nearest the day
+// the money came in (from six months before it to five after). What is NOT read
+// as a month: a date ("16 Nov", "16 Nov 2026"), a word from `ignore` (the
+// payer's and the family's own names), and a lone May / Jan / April / June /
+// August — people's names too — unless a year or a word like "fee" is beside it.
+// Only ever a SUGGESTION: paymentPlan() uses these months when they add up.
+const MONTH_ANY_SRC = '(JAN(?:UARY)?|FEB(?:RUARY)?|MAR(?:CH)?|APR(?:IL)?|MAY|JUNE?|JULY?|AUG(?:UST)?|SEP(?:T(?:EMBER)?)?|OCT(?:OBER)?|NOV(?:EMBER)?|DEC(?:EMBER)?)';
+const MONTH_TOKEN_RE = new RegExp('^(?:' + MONTH_ANY_SRC + '(20[2-4]\\d|[2-4]\\d)?)+$');
+const MONTH_FEE_WORDS = new Set(['FEE', 'FEES', 'TUITION', 'MONTH', 'MONTHS', 'MTH', 'MTHS', 'CLASS', 'CLASSES', 'LESSON', 'LESSONS', 'PAYMENT', 'FOR']);
+const MONTH_RANGE_WORDS = new Set(['TO', 'TILL', 'UNTIL', 'THRU', 'THROUGH']);
+const MONTH_JOIN_WORDS = new Set(['AND', 'N']);
+const MONTH_ALSO_NAMES = new Set(['MAY', 'JAN', 'APRIL', 'JUNE', 'AUGUST']);
+export function monthsInWords(text, payDay, ignore) {
+  const day = isDayKey(payDay) ? payDay : sgDayKey();
+  const skip = new Set((Array.isArray(ignore) ? ignore : [ignore]).flatMap(x => normText(x).toUpperCase().split(' ')).filter(Boolean));
+  const tokens = String(text || '').toUpperCase()
+    .replace(new RegExp(MONTH_ANY_SRC + '(\\s*(?:20)?[2-4]\\d)?\\s*[-–—]\\s*(?=' + MONTH_ANY_SRC + ')', 'g'), '$1$2 TO ')
+    .replace(/[|·;\n]/g, ' # ').replace(/[^A-Z0-9#]+/g, ' ').trim().split(' ');
+  const isYear = t => /^(20)?[2-4]\d$/.test(t || '');
+  const runs = [];
+  let run = null, range = false, usedAsYear = -1;
+  const close = () => { if (run) runs.push(run); run = null; range = false; };
+  tokens.forEach((t, i) => {
+    if (i === usedAsYear) return;
+    if (run && MONTH_RANGE_WORDS.has(t)) { range = true; return; }
+    if (run && MONTH_JOIN_WORDS.has(t)) return;
+    if (MONTH_FEE_WORDS.has(t)) { if (run) run.fee = true; return; }
+    if (skip.has(t) || !MONTH_TOKEN_RE.test(t)) { close(); return; }
+    // "16 Nov" (or "Nov 16") is a day, not a month of fees.
+    const next = tokens[i + 1] || '';
+    if ((/^\d{1,2}$/.test(tokens[i - 1] || '') && usedAsYear !== i - 1) || (/^\d{1,2}$/.test(next) && !isYear(next))) { close(); return; }
+    if (!run) run = { list: [], fee: MONTH_FEE_WORDS.has(tokens[i - 1]) };
+    const each = new RegExp(MONTH_ANY_SRC + '(20[2-4]\\d|[2-4]\\d)?', 'g');
+    let m;
+    while ((m = each.exec(t))) { run.list.push({ word: m[1], mon: monthIndex(m[1]), yy: m[2] ? 2000 + Number(m[2].slice(-2)) : 0, range }); range = false; }
+    const last = run.list[run.list.length - 1];
+    if (!last.yy && isYear(tokens[i + 1])) { last.yy = 2000 + Number(tokens[i + 1].slice(-2)); usedAsYear = i + 1; }
+  });
+  close();
+  const payIdx = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1;
+  const nearest = mon => { let y = Number(day.slice(0, 4)) - 1; while (y * 12 + mon < payIdx - 6) y++; return y; };
+  const out = new Set();
+  runs.forEach(r => {
+    const L = r.list;
+    if (L.length === 1 && !L[0].yy && !r.fee && MONTH_ALSO_NAMES.has(L[0].word)) return;
+    let last = -1;
+    L.forEach((x, i) => { if (x.yy) last = i; });
+    // Years: from the right up to the last month that has one, then onwards.
+    for (let i = last - 1; i >= 0; i--) if (!L[i].yy) L[i].yy = L[i + 1].yy - (L[i].mon > L[i + 1].mon ? 1 : 0);
+    L.forEach((x, i) => { if (!x.yy) x.yy = last >= 0 ? L[i - 1].yy + (x.mon < L[i - 1].mon ? 1 : 0) : nearest(x.mon); });
+    L.forEach((x, i) => {
+      if (x.range && i > 0 && x.yy * 12 + x.mon < L[i - 1].yy * 12 + L[i - 1].mon) x.yy += 1;
+      x.period = x.yy + '-' + String(x.mon + 1).padStart(2, '0');
+      if (x.range && i > 0) for (let q = addMonths(L[i - 1].period, 1), n = 0; q < x.period && n < 24; q = addMonths(q, 1), n++) out.add(q);
+      out.add(x.period);
+    });
+  });
+  return [...out].filter(isPeriod).sort().slice(0, 24);
+}
+// The months a bank line names in words, for a family it is matched to.
+export function namedMonths(tx, family) {
+  if (!tx) return [];
+  const f = family || {};
+  const names = [tx.payer, f.parentName, ...(f.students || []).map(s => s && s.name)];
+  return monthsInWords([tx.reference, tx.description].filter(Boolean).join(' | '), tx.date, names);
 }
 
 /* ─────────────────────────── 3. PayNow SGQR ───────────────────────────
@@ -1615,7 +1684,8 @@ export function rosterForAi(families, invoices, ctx) {
     return {
       monthlyFee: k.fee || 0,
       unpaid: [...k.invoiceItems, ...k.monthItems].slice(0, 12).map(x => x.custom ? { invoice: String(x.label).slice(0, 40), amount: x.amount } : { month: tag(x), amount: x.amount, invoiced: x.kind === 'invoice' }),
-      nextMonths: k.ahead.slice(0, 6).map(tag)
+      nextMonths: k.ahead.slice(0, 6).map(tag),
+      markedByHand: k.others().filter(x => x.pickable && x.state === 'hand' && x.kind === 'month').slice(-6).map(tag)
     };
   };
   const ids = new Map();
@@ -1640,10 +1710,10 @@ export function aiMatchPrompt(credits, roster) {
     'Credits not matched yet (id, date, amount, payer, reference, description):',
     JSON.stringify(credits),
     'Match a credit to a family only when the evidence is good: the payer\'s name is the parent, the other parent (same surname as a student), or a name that bank has shown before; the reference contains part of the family\'s code; or the payer name plus an exact owed amount agree.',
-    'Parents often pay SEVERAL MONTHS in one transfer: an unpaid earlier month plus this month, or months ahead. "unpaid" lists each family\'s unpaid months (YYYY-MM, or YYYY-MM..YYYY-MM for two months billed as one) with the amount due; "monthlyFee" is one month of fees; "nextMonths" are the months after this one not paid yet.',
+    'Parents often pay SEVERAL MONTHS in one transfer: an unpaid earlier month plus this month, or months ahead. "unpaid" lists each family\'s unpaid months (YYYY-MM, or YYYY-MM..YYYY-MM for two months billed as one) with the amount due; "monthlyFee" is one month of fees; "nextMonths" are the months after this one not paid yet; "markedByHand" are months the office already ticked as paid without a bank payment, which this credit may be the money for when its reference names them.',
     'So an amount is ALSO good evidence when it equals the sum of some of the family\'s unpaid amounts, or that plus a whole number of monthly fees for the next months (e.g. 3 x 220 = 660). Months written in the reference or description ("OCT NOV", "Oct-Dec", "3 months", "Term 1") tell you which months were meant.',
     'Reply with JSON only: {"matches":[{"tx":"T1","family":"F3","confidence":0.0,"months":["YYYY-MM"],"why":"one short reason"}]}',
-    'months: every month the credit pays for, oldest first, as YYYY-MM (for a pair billed as one, its first month). Only months from that family\'s "unpaid" or "nextMonths". Use [] when you cannot tell.',
+    'months: every month the credit pays for, oldest first, as YYYY-MM (for a pair billed as one, its first month). Only months from that family\'s "unpaid" or "nextMonths", or from "markedByHand" when the reference names them. Use [] when you cannot tell.',
     'confidence is 0 to 1. Leave a credit out entirely when you are not at least 0.5 sure. Use only ids from the lists above; never invent one.'
   ].join('\n');
 }
@@ -1675,17 +1745,22 @@ export function matchTransactions(transactions, families, invoices, opts) {
   const invByFam = new Map();
   if (planCtx) o.allInvoices.forEach(inv => { const a = invByFam.get(inv.familyId) || []; a.push(inv); invByFam.set(inv.familyId, a); });
   const famById = new Map(fams.map(f => [f.id, f]));
-  const plans = new Map();
-  const planFor = (id, amount) => {
+  const plans = new Map(), cands = new Map();
+  // v1.20.0: `named` = the months the bank line says in words, tried first.
+  const planFor = (id, amount, named) => {
     if (!planCtx || !famById.has(id)) return null;
-    const key = id + '|' + round2(amount);
-    if (!plans.has(key)) plans.set(key, paymentPlan(amount, famById.get(id), invByFam.get(id) || [], planCtx));
+    const key = id + '|' + round2(amount) + '|' + (named || []).join(',');
+    if (!plans.has(key)) {
+      // A family's months are the same whatever the amount: worked out once each.
+      if (!cands.has(id)) cands.set(id, planCandidates(famById.get(id), invByFam.get(id) || [], planCtx));
+      plans.set(key, paymentPlan(amount, famById.get(id), invByFam.get(id) || [], Object.assign({ candidates: cands.get(id) }, planCtx, named && named.length ? { periods: named, named: true } : {})));
+    }
     return plans.get(key);
   };
-  const amountFits = (id, amount, owedOnly) => {
+  const amountFits = (id, amount, owedOnly, named) => {
     const list = owing.get(id) || [];
     if (list.some(x => sameMoney(x.out, amount)) || sameMoney(totalOwed(id), amount)) return true;
-    const p = planFor(id, amount);
+    const p = planFor(id, amount, named);
     return !!(p && p.exact && (!owedOnly || p.owedOnly));
   };
   const aliasIndex = [];
@@ -1730,12 +1805,13 @@ export function matchTransactions(transactions, families, invoices, opts) {
     const top = scored.length ? scored.filter(x => x.score === scored[0].score) : [];
     if (top.length === 1) {
       const f = top[0].f;
-      const fits = amountFits(f.id, tx.amount);
+      const named = planCtx ? namedMonths(tx, f) : [];
+      const fits = amountFits(f.id, tx.amount, false, named);
       // Several months: say which; months AHEAD are for a person to confirm.
       const list = owing.get(f.id) || [];
       const single = list.some(x => sameMoney(x.out, tx.amount)) || sameMoney(totalOwed(f.id), tx.amount);
-      const plan = fits && !single ? planFor(f.id, tx.amount) : null;
-      const sure = fits && top[0].score === 3 && (!plan || plan.owedOnly);
+      const plan = fits && (!single || named.length) ? planFor(f.id, tx.amount, named) : null;
+      const sure = fits && top[0].score === 3 && (!plan || (plan.owedOnly && !plan.needsCheck));
       tx.match = {
         familyId: f.id, how: fits ? 'name+amount' : 'name', confidence: sure ? 'high' : 'medium', period: '',
         ...(plan && plan.exact ? { periods: plan.periods } : {}),
@@ -1797,6 +1873,9 @@ export function applyAiMatches(transactions, aiJson, idMaps) {
 export function autoTick(tx, invoices) {
   const m = tx && tx.match;
   if (!m || !m.familyId || tx.unverified) return false;
+  // v1.20.0: the bank line names other months than the plan pays, or a month is
+  // one nobody is owed for (marked by hand, before they joined): a person looks first.
+  if (tx.plan && tx.plan.needsCheck) return false;
   if (m.confidence === 'high') return true;
   if (m.how === 'ai' && (m.aiConfidence || 0) >= 0.85) {
     if (tx.plan && tx.plan.exact && tx.plan.owedOnly && tx.familyId === m.familyId) return true;
@@ -1869,6 +1948,18 @@ export function payerAliasFor(tx) {
    first and then the oldest, and anything left over is credit — except that a
    left-over that pays one or more WHOLE months marks those months too.
 
+   v1.20.0 — months the office CHOOSES. ctx.pick is a list of item keys
+   ("m:2026-10" for a month, "i:<id>" for a custom invoice): the payment goes to
+   those and nowhere else. When they do not add up, the oldest are paid first,
+   what is left stays as credit, and `diff` / `uncovered` say so — money is never
+   moved to a month that was not chosen. Besides the months above, a month
+   nobody is owed for can be chosen (others()): one marked paid BY HAND (the
+   mark becomes this payment's, and undo puts the hand mark back), one from
+   before the family joined, a paused or package month. A month already paid by
+   an invoice or another bank payment cannot.
+   The same months can be SUGGESTED when the bank line names them ("Oct Nov
+   Dec") and they add up, but then needsCheck is set and nothing is pre-ticked.
+
    Invoices get the money as before; months without an invoice get a mark in
    the family's payment record (paidMonths, with the payment's id, so undoing
    the payment takes it off again). A month marked this way is not invoiced by
@@ -1877,8 +1968,11 @@ export const PLAN_AHEAD_MAX = 12;
 const PLAN_SUBSET_MAX = 12;
 function planItemShort(x) {
   if (x.kind === 'invoice' && x.custom) return x.label;
-  return periodRangeShort(x.period, x.periodTo) + (x.kind === 'ahead' ? ' (ahead)' : '');
+  return periodRangeShort(x.period, x.periodTo) + (x.state === 'hand' ? ' (was marked by hand)' : x.kind === 'ahead' ? ' (ahead)' : '');
 }
+// What identifies a month (or a custom invoice) when the office chooses it. A
+// month keeps its key whether or not it has been invoiced.
+export function planItemKey(x) { return x.custom ? 'i:' + x.invoiceId : 'm:' + x.period; }
 // "Oct 2026 + Nov–Dec 2026 + Jan 2027 (ahead)"
 export function planText(items) {
   return (items || []).map(planItemShort).filter(Boolean).join(' + ');
@@ -1902,9 +1996,11 @@ export function planCandidates(family, invoices, ctx) {
       amount: invoiceOutstanding(inv), label: inv.custom ? invoiceTitle(inv, st) : billingPeriodLabel(inv.period, st)
     };
   }).sort((a, b) => a.period.localeCompare(b.period) || Number(a.custom) - Number(b.custom));
-  const monthItems = fee > 0 ? rec.unpaid.filter(u => u.key === 'none' && !u.invoiceId).map(u => ({
-    kind: 'month', invoiceId: '', custom: false, period: u.period, periodTo: u.periodTo || '', amount: fee, label: billingPeriodLabel(u.period, st)
-  })) : [];
+  // A family that joined in December owes "December": still the one Nov–Dec choice.
+  const monthItems = fee > 0 ? rec.unpaid.filter(u => u.key === 'none' && !u.invoiceId).map(u => {
+    const j = jointMonth(u.period, st);
+    return { kind: 'month', invoiceId: '', custom: false, period: j ? j.lead : u.period, periodTo: j ? j.covered : '', amount: fee, label: billingPeriodLabel(u.period, st) };
+  }) : [];
   const taken = new Set();
   [...invoiceItems, ...monthItems].forEach(x => { if (!x.custom) { taken.add(x.period); if (x.periodTo) taken.add(x.periodTo); } });
   const recBy = new Map(rec.months.map(m => [m.period, m]));
@@ -1919,34 +2015,116 @@ export function planCandidates(family, invoices, ctx) {
       ahead.push({ kind: 'ahead', invoiceId: '', custom: false, period: p, periodTo: j && j.lead === p ? j.covered : '', amount: fee, label: billingPeriodLabel(p, st) });
     }
   }
-  return { fee, invoiceItems, monthItems, ahead, thisMonth };
+  // v1.20.0: every other month since the record began, with why it is not in the
+  // lists above and whether the office may still choose it for a payment.
+  let othersList = null;
+  const others = () => {
+    if (othersList) return othersList;
+    const known = new Set([...taken, ...ahead.flatMap(x => [x.period, x.periodTo])].filter(Boolean));
+    const start = familyStartMonth(f);
+    const out = [];
+    for (let p = RECORD_START; p <= addMonths(thisMonth, PLAN_AHEAD_MAX); p = addMonths(p, 1)) {
+      if (known.has(p) || isCoveredMonth(p, st)) continue;
+      const j = jointMonth(p, st);
+      const periodTo = j && !known.has(j.covered) ? j.covered : '';
+      const m = recBy.get(p) || { key: 'none' };
+      const marks = f.paidMonths.filter(x => x.period === p || (periodTo && x.period === periodTo));
+      const byBank = marks.find(x => x.paymentId);
+      let state = m.key, why = '', pickable = fee > 0;
+      if (byBank) { state = 'paid'; pickable = false; why = 'already paid' + (byBank.date ? ' on ' + prettyDate(byBank.date) : ''); }
+      else if (m.key === 'paid') {
+        const inv = invs.find(i => i.id === m.invoiceId);
+        const day = ((inv && inv.payments) || []).map(x => x && x.date).filter(isDayKey).sort().pop();
+        pickable = false; why = 'invoice already paid' + (day ? ' on ' + prettyDate(day) : '');
+      } else if (m.invoiceId) { pickable = false; why = 'on another invoice'; }
+      else if (m.key === 'hand') { const d = marks.map(x => x.date).filter(Boolean).sort().pop(); why = 'marked paid by hand' + (d ? ' on ' + prettyDate(d) : ''); }
+      else if (m.key === 'package') why = 'covered by a package';
+      else if (m.key === 'paused') why = 'paused';
+      else if (m.key === 'gone' || familyStateIn(f, p) === 'withdrawn') why = 'after they left';
+      else if (start && p < start) { state = 'before'; why = 'before they joined'; }
+      else why = 'not billed';
+      out.push({
+        kind: p > thisMonth ? 'ahead' : 'month', invoiceId: '', custom: false, period: p, periodTo, amount: fee, label: billingPeriodLabel(p, st),
+        extra: true, state, why, pickable, replaces: state === 'hand' ? marks : []
+      });
+    }
+    return (othersList = out);
+  };
+  return { fee, invoiceItems, monthItems, ahead, thisMonth, others };
 }
 export function paymentPlan(amount, family, invoices, ctx) {
   const c = ctx || {};
   const amt = round2(amount);
-  const cand = planCandidates(family, invoices, c);
+  const cand = c.candidates || planCandidates(family, invoices, c);
   const { fee, invoiceItems, monthItems, ahead } = cand;
   const owed = [...invoiceItems, ...monthItems.slice().sort((a, b) => a.period.localeCompare(b.period))];
   const all = [...owed, ...ahead];
   const sum = list => round2(list.reduce((n, x) => n + x.amount, 0));
   const want = [...new Set((c.periods || []).filter(isPeriod))];
-  const finish = (chosen, how, exact, credit) => {
+  const pick = Array.isArray(c.pick) ? [...new Set(c.pick.map(String))] : null;
+  let more = null;
+  const others = () => more || (more = cand.others());   // worked out once, only when needed
+  const isWanted = x => !x.custom && (want.includes(x.period) || !!(x.periodTo && want.includes(x.periodTo)));
+  const byMonth = (a, b) => a.period.localeCompare(b.period) || Number(a.custom) - Number(b.custom);
+  const finish = (chosen, how, exact, credit, info) => {
     const allocations = chosen.filter(x => x.kind === 'invoice').map(x => ({ invoiceId: x.invoiceId, period: x.period, amount: x.amount }));
-    const marks = chosen.filter(x => x.kind !== 'invoice').map(x => ({ period: x.period, periodTo: x.periodTo, amount: x.amount, ahead: x.kind === 'ahead', label: x.label }));
-    const items = chosen.map(x => Object.assign({}, x)).sort((a, b) => a.period.localeCompare(b.period) || Number(a.custom) - Number(b.custom));
+    const marks = chosen.filter(x => x.kind !== 'invoice').map(x => ({ period: x.period, periodTo: x.periodTo, amount: x.amount, ahead: x.kind === 'ahead', label: x.label, ...(x.replaces && x.replaces.length ? { was: x.replaces } : {}) }));
+    const items = chosen.map(x => Object.assign({}, x, { key: planItemKey(x) })).sort(byMonth);
     const months = items.filter(x => !x.custom);
+    // What a person should look at before this is recorded.
+    const notes = [];
+    if (amt > 0 && !pick && c.named && want.length && how !== 'named' && months.some(x => !isWanted(x))) {
+      const open = [...all, ...others().filter(x => x.pickable)].filter(isWanted).sort(byMonth);
+      const paid = others().filter(x => !x.pickable && isWanted(x));
+      const st = normalizeSettings(c.settings);
+      const leads = [...new Set(want.map(p => billingPeriodOf(p, st)))].sort();
+      notes.push('The bank line names ' + leads.map(p => { const j = jointMonth(p, st); return periodRangeShort(p, j ? j.covered : ''); }).join(' + ')
+        + (paid.length ? '. ' + paid.map(x => periodRangeShort(x.period, x.periodTo) + ': ' + x.why).join('. ') + '.' : open.length ? ', which ' + (open.length === 1 ? 'is ' : 'come to ') + money(sum(open)) + ', not ' + money(amt) + '.' : '.'));
+    }
+    if (!pick && how && how !== 'named' && !notes.length && items.some(x => x.kind === 'ahead')) {
+      // Months ahead, while months around the payment were only marked by hand:
+      // this may well be the money for those.
+      const pay = isDayKey(c.payDay) ? c.payDay.slice(0, 7) : cand.thisMonth;
+      const hand = others().filter(x => x.pickable && x.state === 'hand' && x.period >= addMonths(pay, -1) && x.period <= addMonths(pay, 1));
+      if (hand.length) notes.push(listJoin(hand.map(x => periodRangeShort(x.period, x.periodTo))) + (hand.length === 1 ? ' is' : ' are') + ' already marked paid by hand. If this is that money, choose ' + (hand.length === 1 ? 'that month' : 'those months') + ' instead.');
+    }
+    const options = c.options ? [...all, ...others()].map(x => Object.assign({}, x, { key: planItemKey(x), pickable: x.pickable !== false, short: planItemShort(Object.assign({}, x, { kind: x.custom ? x.kind : 'month', state: '' })) })).sort(byMonth) : [];
     return {
+      want, named: !!c.named, notes, options, chosen: !!pick, missing: [], diff: 0, chosenTotal: 0, uncovered: '',
+      needsCheck: !pick && (notes.length > 0 || items.some(x => x.extra)),
       exact, how, amount: amt, fee, items, allocations, marks, credit: round2(Math.max(0, credit || 0)),
       periods: months.map(x => x.period), monthCount: months.length,
-      aheadCount: items.filter(x => x.kind === 'ahead').length, owedOnly: !items.some(x => x.kind === 'ahead'),
-      several: items.length > 1, text: planText(items)
+      aheadCount: items.filter(x => x.kind === 'ahead').length, owedOnly: !items.some(x => x.kind === 'ahead' || x.extra),
+      several: items.length > 1, text: planText(items), ...(info || {})
     };
   };
+  // 0. The months the office chose: those, and nothing else.
+  if (pick && amt > 0) {
+    const can = new Map([...others().filter(x => x.pickable), ...all].map(x => [planItemKey(x), x]));
+    const chosen = pick.map(k => can.get(k)).filter(Boolean).sort(byMonth);
+    const missing = pick.filter(k => !can.has(k));
+    const total = sum(chosen);
+    const info = { missing, missingText: others().filter(x => missing.includes(planItemKey(x))).map(x => periodRangeShort(x.period, x.periodTo) + ' (' + x.why + ')').join(', '), chosenTotal: total, diff: round2(amt - total) };
+    if (chosen.length && sameMoney(total, amt)) return finish(chosen, 'chosen', true, 0, Object.assign(info, { diff: 0 }));
+    let rest = amt;
+    const got = [], not = [];
+    chosen.forEach(x => {
+      // An invoice can be part paid; a month with no invoice is paid or not.
+      const take = x.kind === 'invoice' ? round2(Math.min(rest, x.amount)) : (rest >= x.amount - 0.005 ? x.amount : 0);
+      if (take > 0) { got.push(Object.assign({}, x, { amount: take })); rest = round2(rest - take); }
+      if (!sameMoney(take, x.amount)) not.push(planItemShort(x) + ' (' + money(x.amount - take) + ' still to pay)');
+    });
+    return finish(got, 'chosen', false, rest, Object.assign(info, { uncovered: not.join(', ') }));
+  }
   if (!(amt > 0)) return finish([], '', false, 0);
   // 1. The months the parent (or ChatGPT) named.
   if (want.length) {
-    const hit = all.filter(x => !x.custom && (want.includes(x.period) || (x.periodTo && want.includes(x.periodTo))));
+    const hit = all.filter(isWanted);
     if (hit.length && sameMoney(sum(hit), amt)) return finish(hit, 'named', true, 0);
+    // v1.20.0: …also when one of them is not owed any more (marked paid by hand,
+    // before they joined). A suggestion for a person to confirm (needsCheck).
+    const wide = [...hit, ...others().filter(x => x.pickable && isWanted(x))];
+    if (wide.length > hit.length && sameMoney(sum(wide), amt)) return finish(wide, 'named', true, 0);
   }
   // 2. Oldest first: invoices, then months with no invoice, then months ahead.
   let run = 0;
@@ -1994,6 +2172,30 @@ export function paymentPlan(amount, family, invoices, ctx) {
   }
   return finish(chosen, chosen.length ? 'partly' : '', false, left);
 }
+// Which months a credit asks for: the ones typed after the family's code, else
+// the ones the bank line names in words (v1.20.0), else ChatGPT's or the guess
+// the match was made with.
+export function planWants(t, family) {
+  const m = (t && t.match) || {};
+  const own = m.familyId === t.familyId || !m.familyId;
+  const from = own ? (m.periods && m.periods.length ? m.periods : (m.period ? [m.period] : [])) : [];
+  if (m.how === 'reference' && from.length) return { periods: from, named: false };
+  const words = namedMonths(t, family);
+  return words.length ? { periods: words, named: true } : { periods: from, named: false };
+}
+// Two plans that would record exactly the same thing. Apply works the plan out
+// again from the records as they are at that moment, and stops if it differs
+// from the one on the screen.
+export function samePlan(a, b) {
+  const sig = p => p ? JSON.stringify([p.items.map(x => [planItemKey(x), round2(x.amount)]), round2(p.credit)]) : '';
+  return sig(a) === sig(b);
+}
+// Payments whose months the office chose take them first, then the rest by date:
+// a suggestion never uses up a month somebody has chosen for another payment.
+// Apply records them in this same order.
+export function planOrder(a, b) {
+  return Number(Array.isArray(b.pick)) - Number(Array.isArray(a.pick)) || String(a.date || '').localeCompare(String(b.date || ''));
+}
 // The plan for every credit on a statement, in date order, each one seeing the
 // months the credits before it already paid (only TICKED credits count as paid,
 // unless ctx.all). Returns one plan (or null) per credit, in the same order.
@@ -2004,12 +2206,10 @@ export function planStatement(txs, families, invoices, ctx) {
   const plans = (txs || []).map(() => null);
   const order = (txs || []).map((t, i) => [t, i])
     .filter(([t]) => t && t.familyId && !t.dup && fams.has(t.familyId))
-    .sort((a, b) => String(a[0].date || '').localeCompare(String(b[0].date || '')) || a[1] - b[1]);
+    .sort((a, b) => planOrder(a[0], b[0]) || a[1] - b[1]);
   order.forEach(([t, i]) => {
     const f = fams.get(t.familyId);
-    const m = t.match || {};
-    const periods = m.familyId === t.familyId ? (m.periods && m.periods.length ? m.periods : (m.period ? [m.period] : [])) : [];
-    const plan = paymentPlan(t.amount, f, invs, Object.assign({}, c, { periods }));
+    const plan = paymentPlan(t.amount, f, invs, Object.assign({}, c, planWants(t, f), { payDay: t.date, options: true, ...(Array.isArray(t.pick) ? { pick: t.pick } : {}) }));
     plans[i] = plan;
     if (!(c.all || t.tick)) return;
     invs = invs.map(inv => {
@@ -2017,7 +2217,7 @@ export function planStatement(txs, families, invoices, ctx) {
       return al ? invoiceWithPayment(inv, al.amount, { paymentId: 'plan-' + i, amount: al.amount, date: t.date || '' }) : inv;
     });
     if (plan.marks.length) {
-      f.paidMonths = normalizePaidMonths([...(f.paidMonths || []), ...plan.marks.map(mk => ({ period: mk.period, amount: mk.amount, date: isDayKey(t.date) ? t.date : '', paymentId: 'plan-' + i }))]);
+      f.paidMonths = withPlanMarks(f.paidMonths, planMarks(plan, { date: t.date, paymentId: 'plan-' + i }));
     }
     if (plan.credit > 0) f.credit = round2((Number(f.credit) || 0) + plan.credit);
   });
@@ -2030,16 +2230,26 @@ export function planMarks(plan, entry) {
     period: mk.period, date: isDayKey(e.date) ? e.date : '', amount: mk.amount,
     note: (mk.ahead ? 'Paid ahead' : 'Paid') + (e.amount ? ' with ' + money(e.amount) + (isDayKey(e.date) ? ' on ' + prettyDateShort(e.date) : '') : '')
       + (e.reference ? ' · ' + String(e.reference).slice(0, 60) : ''),
-    by: String(e.by || 'bank').slice(0, 120), paymentId: String(e.paymentId || '')
+    by: String(e.by || 'bank').slice(0, 120), paymentId: String(e.paymentId || ''),
+    ...(mk.was && mk.was.length ? { was: normalizePaidMonths(mk.was) } : {})
   }));
 }
 // The family's paidMonths with a payment's marks added, or taken off again.
+// v1.20.0: a mark that was made by hand and is now this payment's (`was`) makes
+// way for it, and comes back when the payment is undone.
 export function withPlanMarks(paidMonths, marks) {
-  const have = new Set(normalizePaidMonths(paidMonths).map(p => p.period));
-  return normalizePaidMonths([...normalizePaidMonths(paidMonths), ...(marks || []).filter(m => !have.has(m.period))]);
+  const was = new Set((marks || []).flatMap(m => (m.was || []).map(x => x.period)));
+  const kept = normalizePaidMonths(paidMonths).filter(p => p.paymentId || !was.has(p.period));
+  const have = new Set(kept.map(p => p.period));
+  return normalizePaidMonths([...kept, ...(marks || []).filter(m => !have.has(m.period))]);
 }
-export function withoutPaymentMarks(paidMonths, paymentId) {
-  return normalizePaidMonths(paidMonths).filter(p => !(paymentId && p.paymentId === paymentId));
+export function withoutPaymentMarks(paidMonths, paymentId, marks) {
+  const list = normalizePaidMonths(paidMonths);
+  const mine = new Set(list.filter(p => paymentId && p.paymentId === paymentId).map(p => p.period));
+  const kept = list.filter(p => !(paymentId && p.paymentId === paymentId));
+  const have = new Set(kept.map(p => p.period));
+  const back = (marks || []).filter(m => m && mine.has(m.period)).flatMap(m => normalizePaidMonths(m.was)).filter(p => !have.has(p.period));
+  return normalizePaidMonths([...kept, ...back]);
 }
 // A month already paid by a bank payment that covered it (so nobody invoices it).
 export function monthPrepaid(family, period, settings) {

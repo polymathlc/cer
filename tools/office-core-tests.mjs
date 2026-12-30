@@ -1654,6 +1654,164 @@ test('months paid by one payment are marked with its id, are not invoiced, and c
   assert.deepEqual(C.allocatePayment(200, invs, ['2026-11', '2026-10']).allocations.map(a => a.period), ['2026-11', '2026-10']);
 });
 
+/* ---- 🗓 The months a payment covers, chosen or named in words (v1.23.0) ---- */
+// Zhi Kai: "this parent paid for 2026 oct, nov and dec which is 2 months as nov
+// and december is considered one month but i have no option to attribute it that
+// way when i upload pdf for tallying." The screen offered Jan + Feb 2027. Every
+// family and payment below is made up.
+test('months named in words are read; dates and people\'s names are not', () => {
+  const w = (text, day, ignore) => C.monthsInWords(text, day || '2026-11-16', ignore);
+  assert.deepEqual(w('Tessa ONG Oct Nov Dec'), ['2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(w('Oct, Nov and Dec fees'), ['2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(w('OCT-DEC'), ['2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(w('October to December 2026'), ['2026-10', '2026-11', '2026-12']);
+  assert.deepEqual(w('NOVDEC26'), ['2026-11', '2026-12']);
+  assert.deepEqual(w('Sept/Oct tuition'), ['2026-09', '2026-10']);
+  // The year is the one nearest the payment, unless it is typed.
+  assert.deepEqual(w('Nov Dec', '2027-01-04'), ['2026-11', '2026-12']);
+  assert.deepEqual(w('Jan Feb', '2026-12-28'), ['2027-01', '2027-02']);
+  assert.deepEqual(w('Jan to Dec', '2026-12-28'), Array.from({ length: 12 }, (_, i) => '2027-' + String(i + 1).padStart(2, '0')));
+  assert.deepEqual(w('Nov Dec Jan 27', '2026-11-16'), ['2026-11', '2026-12', '2027-01']);
+  assert.deepEqual(w('Dec 26 Jan | Dec 26 Jan', '2026-12-16'), ['2026-12', '2027-01'], 'a reference printed twice is read once');
+  assert.deepEqual(w('Oct 26 Nov 26', '2026-11-16'), ['2026-10', '2026-11']);
+  // Not months of fees.
+  assert.deepEqual(w('Inward PayNow 16 Nov 2026 SGD 410'), []);
+  assert.deepEqual(w('16NOV 20261116DBSSSGSG 00000'), []);
+  assert.deepEqual(w('VALUE DATE NOV 16 2026'), []);
+  assert.deepEqual(w('MAY TAN'), []);
+  assert.deepEqual(w('May fee', '2027-05-03'), ['2027-05']);
+  assert.deepEqual(w('April Oct', '2026-11-16', ['April Lim']), ['2026-10'], 'a name in the family is not a month');
+  assert.deepEqual(w('DECOR MARKET OCTOPUS JANET'), []);
+});
+
+const PICK_FAM = { id: 'p', code: 'T6W2QX', parentName: 'Ong Bee Lian', status: 'active', signUpDate: '2026-09-01', payerNames: [], paidMonths: ['2026-09'],
+  students: [{ id: 'p1', name: 'Tessa Ong', status: 'active', monthlyFee: 205, startDate: '2026-09-01' }] };
+const PICK_CTX = { today: '2026-12-31', settings: {}, schedule: REC_SCHEDULE };
+const pickTx = x => Object.assign({ key: 'k1', date: '2026-11-16', amount: 410, payer: 'ONG BEE LIAN (LIM X)', reference: 'Tessa ONG Oct Nov Dec', description: 'Inward PayNow · Tessa ONG Oct Nov Dec · 00000 · OTHER · SGD 410' }, x || {});
+const HAND = [{ period: '2026-10', date: '2026-10-05', by: 'admin@x', note: 'screenshot' }, { period: '2026-11', date: '2026-11-16' }, { period: '2026-12', date: '2026-11-16' }];
+const reviewOf = (fam, tx, extra) => {
+  const [t] = C.matchTransactions([pickTx(tx)], [fam], [], Object.assign({ allInvoices: [] }, PICK_CTX));
+  t.familyId = t.match.familyId; Object.assign(t, extra || {});
+  t.plan = C.planStatement([t], [fam], [], Object.assign({ all: true }, PICK_CTX))[0];
+  return t;
+};
+
+test('"Oct Nov Dec" with two months\' money pays October and Nov–Dec, as two months', () => {
+  const t = reviewOf(PICK_FAM);
+  assert.equal(t.familyId, 'p');
+  assert.deepEqual([t.plan.how, t.plan.exact, t.plan.text], ['named', true, 'Oct 2026 + Nov–Dec 2026']);
+  assert.equal(t.plan.needsCheck, false, 'both are owed: nothing unusual to look at');
+  assert.ok(C.autoTick(t, []));
+});
+
+test('the bug: with those months marked by hand the payment went to Jan + Feb; now it is suggested for the months it names', () => {
+  const fam = Object.assign({}, PICK_FAM, { paidMonths: ['2026-09', ...HAND] });
+  // The amount alone still says Jan + Feb, as before, but it says why to look twice.
+  const blind = C.paymentPlan(410, fam, [], Object.assign({ payDay: '2026-11-16' }, PICK_CTX));
+  assert.equal(blind.text, 'Jan 2027 (ahead) + Feb 2027 (ahead)');
+  assert.ok(blind.needsCheck);
+  assert.match(blind.notes[0], /^Oct 2026 and Nov–Dec 2026 are already marked paid by hand\. If this is that money, choose those months instead\.$/);
+  const t = reviewOf(fam);
+  assert.deepEqual([t.plan.how, t.plan.text], ['named', 'Oct 2026 (was marked by hand) + Nov–Dec 2026 (was marked by hand)']);
+  assert.ok(t.plan.needsCheck); assert.ok(!C.autoTick(t, []), 'a person confirms it');
+  // Recorded: the hand marks become this payment's, December follows November, and nothing is ahead.
+  const marks = C.planMarks(t.plan, { date: t.date, amount: 410, paymentId: 'pay9', by: 'admin@x' });
+  assert.deepEqual(marks.map(m => [m.period, m.amount, m.was.map(x => x.period)]), [['2026-10', 205, ['2026-10']], ['2026-11', 205, ['2026-11', '2026-12']]]);
+  const after = Object.assign({}, fam, { paidMonths: C.withPlanMarks(fam.paidMonths, marks) });
+  assert.deepEqual(after.paidMonths.map(x => [x.period, x.paymentId || '']), [['2026-09', ''], ['2026-10', 'pay9'], ['2026-11', 'pay9']]);
+  const rec = C.familyPaymentRecord(after, [], [], { today: '2026-12-31', settings: {} });
+  assert.deepEqual(['2026-10', '2026-11', '2026-12', '2027-01'].map(p => rec.months.find(m => m.period === p).key), ['hand', 'hand', 'hand', 'none']);
+  assert.equal(rec.unpaidCount, 0);
+  ['2026-10', '2026-11', '2026-12'].forEach(p => assert.ok(C.monthPrepaid(after, p, {}), p + ' is never invoiced'));
+  assert.ok(!C.monthPrepaid(after, '2027-01', {}), 'January is invoiced as usual');
+  // Undo puts the hand marks back exactly.
+  assert.deepEqual(C.withoutPaymentMarks(after.paidMonths, 'pay9', marks), C.normalizePaidMonths(fam.paidMonths));
+  // …but not one the office has cleared since.
+  assert.deepEqual(C.withoutPaymentMarks(after.paidMonths.filter(x => x.period !== '2026-10'), 'pay9', marks).map(x => x.period), ['2026-09', '2026-11', '2026-12']);
+});
+
+test('other reasons a month is not on the list: before they joined, paused, a package; still choosable, never pre-ticked', () => {
+  const cases = [
+    [{ signUpDate: '2027-01-02', students: [Object.assign({}, PICK_FAM.students[0], { startDate: '2027-01-02' })] }, 'before they joined'],
+    [{ status: 'paused', pauseFrom: '2026-10', pauseUntil: '2026-12' }, 'paused']
+  ];
+  cases.forEach(([over, why]) => {
+    const t = reviewOf(Object.assign({}, PICK_FAM, over));
+    assert.deepEqual([t.plan.how, t.plan.periods], ['named', ['2026-10', '2026-11']], why);
+    assert.equal(t.plan.options.find(o => o.key === 'm:2026-10').why, why);
+    assert.ok(!C.autoTick(t, []));
+  });
+});
+
+test('choosing the months: Nov–Dec is one choice, a paid month cannot be chosen, nothing goes elsewhere', () => {
+  const fam = Object.assign({}, PICK_FAM, { paidMonths: ['2026-09', { period: '2026-10', date: '2026-10-03', paymentId: 'old' }] });
+  const t = reviewOf(fam);
+  const opt = k => t.plan.options.find(o => o.key === k);
+  assert.deepEqual(t.plan.options.slice(0, 4).map(o => o.short), ['Sep 2026', 'Oct 2026', 'Nov–Dec 2026', 'Jan 2027']);
+  assert.ok(!opt('m:2026-12'), 'December is never a choice of its own');
+  assert.equal(new Set(t.plan.options.map(o => o.key)).size, t.plan.options.length);
+  assert.deepEqual([opt('m:2026-10').pickable, opt('m:2026-10').why], [false, 'already paid on 3 Oct 2026']);
+  assert.ok(!C.autoTick(t, []));
+  assert.match(t.plan.notes[0], /^The bank line names Oct 2026 \+ Nov–Dec 2026\. Oct 2026: already paid on 3 Oct 2026\.$/);
+  const plan = pick => C.paymentPlan(410, fam, [], Object.assign({ pick }, PICK_CTX));
+  let p = plan(['m:2026-11', 'm:2027-01']);
+  assert.deepEqual([p.how, p.exact, p.text, p.needsCheck], ['chosen', true, 'Nov–Dec 2026 + Jan 2027 (ahead)', false]);
+  // Too little chosen: the rest is credit, not another month.
+  p = plan(['m:2026-11']);
+  assert.deepEqual([p.exact, p.periods, p.diff, p.credit], [false, ['2026-11'], 205, 205]);
+  // Too much chosen: the oldest is paid and the shortfall is named.
+  p = plan(['m:2027-02', 'm:2026-11', 'm:2027-01']);
+  assert.deepEqual([p.exact, p.periods, p.diff, p.credit], [false, ['2026-11', '2027-01'], -205, 0]);
+  assert.equal(p.uncovered, 'Feb 2027 (ahead) ($205.00 still to pay)');
+  // A paid month asked for anyway is refused, not swapped.
+  p = plan(['m:2026-10', 'm:2026-11']);
+  assert.deepEqual([p.missing, p.exact, p.periods], [['m:2026-10'], false, ['2026-11']]);
+  // Nothing chosen: all credit.
+  p = plan([]);
+  assert.deepEqual([p.items.length, p.credit], [0, 410]);
+});
+
+test('chosen months that have an invoice pay the invoice; a small payment is a part payment on it', () => {
+  const nov = Object.assign(C.buildInvoice(PICK_FAM, '2026-11', { schedule: REC_SCHEDULE, settings: {}, today: '2026-11-01' }), { status: 'sent', sentAt: 1 });
+  assert.equal(nov.total, 205);
+  const plan = (amt, pick) => C.paymentPlan(amt, PICK_FAM, [nov], Object.assign({ pick }, PICK_CTX));
+  let p = plan(410, ['m:2026-10', 'm:2026-11']);
+  assert.deepEqual([p.exact, p.allocations, p.marks.map(m => m.period)], [true, [{ invoiceId: nov.id, period: '2026-11', amount: 205 }], ['2026-10']]);
+  p = plan(300, ['m:2026-10', 'm:2026-11']);
+  assert.deepEqual([p.exact, p.allocations[0].amount, p.marks.map(m => m.period), p.credit, p.diff], [false, 95, ['2026-10'], 0, -110]);
+  p = plan(100, ['m:2026-10']);
+  assert.deepEqual([p.items.length, p.credit, p.diff], [0, 100, -105], 'a month with no invoice is paid or not: the money waits as credit');
+  assert.ok(C.samePlan(plan(410, ['m:2026-10', 'm:2026-11']), plan(410, ['m:2026-11', 'm:2026-10'])));
+  assert.ok(!C.samePlan(plan(410, ['m:2026-10', 'm:2026-11']), plan(300, ['m:2026-10', 'm:2026-11'])));
+});
+
+test('a choice is kept through the statement, and a later payment sees the months it took', () => {
+  const mk = (key, date, amount, extra) => Object.assign({ key, date, amount, payer: 'ONG BEE LIAN', reference: '', description: 'PAYNOW', familyId: 'p', tick: true, match: { familyId: 'p', how: 'alias', confidence: 'high' } }, extra || {});
+  const txs = [mk('a', '2026-11-16', 410, { pick: ['m:2026-11', 'm:2027-01'] }), mk('b', '2026-12-20', 205)];
+  const plans = C.planStatement(txs, [PICK_FAM], [], PICK_CTX);
+  assert.equal(plans[0].text, 'Nov–Dec 2026 + Jan 2027 (ahead)');
+  assert.equal(plans[1].text, 'Oct 2026', 'October is the month left');
+  assert.equal(plans[1].options.find(o => o.key === 'm:2026-11').pickable, false);
+  // A month chosen for a LATER payment is not used up by an earlier one's suggestion.
+  const later = [mk('a', '2026-11-16', 205), mk('b', '2026-12-20', 205, { pick: ['m:2026-10'] })];
+  assert.deepEqual(C.planStatement(later, [PICK_FAM], [], PICK_CTX).map(p => p.text), ['Nov–Dec 2026', 'Oct 2026']);
+  assert.deepEqual(later.slice().sort(C.planOrder).map(t => t.key), ['b', 'a'], 'and Apply uses the same order');
+  // The same month chosen twice: the second is told it has gone.
+  const twice = C.planStatement([mk('a', '2026-11-16', 205, { pick: ['m:2026-10'] }), mk('b', '2026-12-20', 205, { pick: ['m:2026-10'] })], [PICK_FAM], [], PICK_CTX);
+  assert.deepEqual([twice[1].missing, twice[1].items.length, twice[1].missingText], [['m:2026-10'], 0, 'Oct 2026 (already paid on 16 Nov 2026)']);
+  // A choice wins over a reference code that names another month.
+  const coded = mk('c', '2026-11-16', 205, { pick: ['m:2026-10'], match: { familyId: 'p', how: 'reference', confidence: 'high', period: '2026-11', periods: ['2026-11'] } });
+  assert.equal(C.planStatement([coded], [PICK_FAM], [], PICK_CTX)[0].text, 'Oct 2026');
+});
+
+test('a family that joined in December is offered Nov–Dec once, and years billed separately stay separate', () => {
+  const fam = Object.assign({}, PICK_FAM, { signUpDate: '2026-12-02', paidMonths: [], students: [Object.assign({}, PICK_FAM.students[0], { startDate: '2026-12-02' })] });
+  const o = C.planStatement([{ key: 'x', date: '2026-12-10', amount: 205, familyId: 'p', tick: true, match: {} }], [fam], [], PICK_CTX)[0];
+  assert.deepEqual([o.text, o.options.filter(x => /^m:2026-1[12]/.test(x.key)).length], ['Nov–Dec 2026', 1]);
+  const next = C.paymentPlan(410, fam, [], { today: '2027-12-05', settings: {}, schedule: REC_SCHEDULE, options: true });
+  assert.ok(next.options.some(x => x.key === 'm:2027-11') && next.options.some(x => x.key === 'm:2027-12'), 'only the years in Settings are joined');
+});
+
 /* ---- 👋 Withdrawn students leave every class list at once (v1.15.0) ---- */
 // Zhi Kai: "wayne has withdrawn but his name is still in the list. it should be
 // placed in the withdrawn list and not be in the timetable or other view."
