@@ -100,6 +100,27 @@ Stripe or in the GitHub secrets.
 The products page's **Hide card payment** switch (`shop_settings/config.cardPayments`)
 hides card payment on the booking form too, and the server refuses it.
 
+## The Polymath Papers plan on /papers
+
+`papersPlan` sells the monthly plan for polymathlc.com.sg/papers through the same Stripe
+account, keys and webhook. Nothing new is needed in Stripe or in the GitHub secrets: the
+S$49.90 monthly price is made in Stripe the first time somebody starts.
+
+1. The page asks `status` with the person's Firebase sign-in. Approved students, class-PIN
+   children and staff are answered as free and never see a card page.
+2. Somebody else reads the terms, ticks the box and presses start. The words, their version
+   and the time are kept in `trialSettings/papersPlan/members/{uid}/agreements/{n}`, and
+   Stripe's own page takes the card (7 days free the first time, once per person).
+3. Coming back, or any later visit, the server asks Stripe how the subscription stands.
+   A failed renewal closes Papers until it is paid; cancelling ends it at the end of the
+   free trial or paid month.
+4. `papersApproval` runs when the centre approves a student on /student: a running plan is
+   set to end, so an approved student is not charged again.
+
+Useful in the Stripe dashboard (optional, Settings → Billing → Subscriptions and emails):
+the reminder email before a free trial ends, and emails for failed payments.
+Refunds are made by hand in Stripe.
+
 ## Firestore
 
 The functions use the Admin SDK, so `shop_checkouts` and `shop_checkout_limits`
@@ -116,6 +137,7 @@ because the deploy account cannot manage Cloud Scheduler jobs.)
 - `functions/receipt.js`: the receipt email (text and HTML).
 - `functions/order-alert.js`: the centre's new-order email.
 - `functions/booking.js`, `functions/booking-mail.js`: card-paid trials and enrolments on /schedule, and their emails.
+- `functions/papers-plan.js`: the Polymath Papers plan, its terms and its trigger (`functions/test/papers-plan.test.js`, `papers-fakes.js`).
 - `functions/test/booking.test.js`: the booking tests (`npm test` runs both).
 - `functions/repository.js`: Firestore reads and the transactions.
 - `functions/test/order-alert.test.js`: the new-order email and who the shop's admins are.

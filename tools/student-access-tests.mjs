@@ -227,7 +227,7 @@ test('the publisher reads, tests or publishes — and only publishes when asked'
 
 test('the gate, the dashboard and the rules name the same three admins and the same email', () => {
   const gate = loadGate();
-  assert.equal(gate.version, '1.4.0');
+  assert.equal(gate.version, '1.5.0');
   assert.deepEqual([...gate.core.ACCESS_ADMINS], ACCESS_ADMINS);
   assert.deepEqual(JSON.parse(JSON.stringify(gate.core.ACCESS_MAIL)), ACCESS_MAIL);
   assert.equal(gate.core.MAX_CHILDREN, MAX_CHILDREN);
@@ -516,7 +516,7 @@ test('the remembered answer keeps the subjects, and an old remembered answer (no
   assert.equal(core.cleanSubjectList(undefined), null);
   assert.equal(core.cleanSubjectList('math'), null);
   assert.ok(/subjects: cleanSubjectList\(parsed\.subjects\)/.test(GATE_SOURCE));
-  assert.ok(GATE_SOURCE.includes("var BLOCKING = { checking: true, form: true, pending: true, revoked: true, error: true, subject: true, verify: true, trial: true, trialEnded: true };"));
+  assert.ok(GATE_SOURCE.includes("var BLOCKING = { checking: true, form: true, pending: true, revoked: true, error: true, subject: true, verify: true, trial: true, trialEnded: true, plan: true };"));
 });
 
 test('the "not in your subjects" screen names both subjects, links back to My Polymath and escapes nothing unsafe', () => {
@@ -524,6 +524,54 @@ test('the "not in your subjects" screen names both subjects, links back to My Po
   assert.ok(GATE_SOURCE.includes("var DASHBOARD = 'https://polymathlc.com.sg/student/';"));
   assert.ok(GATE_SOURCE.includes('Open My Polymath'));
   assert.ok(GATE_SOURCE.includes("APP_SUBJECT = cleanAppSubject(script && script.getAttribute('data-subject'));"));
+});
+
+/* 💳 A page people can pay for (gate v1.5.0). The gate's own flow, run with a stand-in page and Firestore. */
+async function gateFlow({ record, plan, user = { uid: 'u1', email: 'mum@example.com', emailVerified: true, providerData: [{ providerId: 'google.com' }] } }) {
+  const phases = [], timers = [];
+  let listen;
+  const sandbox = { setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout: id => { timers[id - 1] = null; }, setInterval: () => 1, clearInterval() {}, Promise, URL, console,
+    addEventListener() {}, location: { href: 'https://polymathlc.github.io/tutor/papers.html', hostname: 'polymathlc.github.io', pathname: '/tutor/papers.html', protocol: 'https:' },
+    firebase: { apps: [1], auth: () => ({ onAuthStateChanged: fn => { listen = fn; }, currentUser: user }) },
+    fetch: async url => ({ status: /protection-probe/.test(url) ? 403 : record ? 200 : 404, ok: !!record, text: async () => record ? JSON.stringify({ fields: sandbox.PolymathAccess.core.encodeFields(record) }) : '' }) };
+  if (plan) sandbox.POLYMATH_ACCESS_PLAN = plan;
+  sandbox.window = sandbox;
+  // No page to draw on: `document` is there for the gate to start, and draws nothing.
+  sandbox.document = { currentScript: null, addEventListener() {}, querySelector: () => ({}), visibilityState: 'visible' };
+  vm.runInNewContext(GATE_SOURCE, sandbox);
+  delete sandbox.document.addEventListener;
+  sandbox.PolymathAccess.onChange(s => phases.push(s.phase));
+  sandbox.document = undefined;
+  listen({ ...user, getIdToken: async () => 'token' });
+  for (let i = 0; i < 60; i++) await Promise.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  return { phase: phases.at(-1), phases, access: sandbox.PolymathAccess, timers, settle: () => new Promise(resolve => setImmediate(resolve)) };
+}
+const asks = answer => { const plan = { asked: 0, check: async () => { plan.asked++; if (answer instanceof Error) throw answer; return answer; }, draw() {} }; return plan; };
+
+test('💳 a page with no plan, and an approved student on a page with one, meet the gate they always met', async () => {
+  const approved = { status: 'approved', children: [{ level: 'P5', subjects: 'both' }] };
+  for (const [record, phase] of [[null, 'form'], [{ status: 'pending' }, 'pending'], [{ status: 'revoked' }, 'revoked'], [approved, 'approved']])
+    assert.equal((await gateFlow({ record })).phase, phase);
+  const plan = asks('choose');
+  assert.equal((await gateFlow({ record: approved, plan })).phase, 'approved');
+  assert.equal(plan.asked, 0, 'nobody asks an approved student about money');
+});
+
+test('💳 paid opens; not paid sees the prices; waiting for approval keeps its own screen', async () => {
+  for (const record of [null, { status: 'pending' }, { status: 'revoked' }]) assert.equal((await gateFlow({ record, plan: asks('open') })).phase, 'member');
+  assert.equal((await gateFlow({ record: null, plan: asks('choose') })).phase, 'plan');
+  assert.equal((await gateFlow({ record: { status: 'revoked' }, plan: asks('choose') })).phase, 'plan');
+  assert.equal((await gateFlow({ record: { status: 'pending' }, plan: asks('choose') })).phase, 'pending');
+  assert.equal((await gateFlow({ record: { status: 'approved', trial: true, trialEndsAt: new Date(0), trialEnded: true }, plan: asks('choose') })).phase, 'plan');
+});
+
+test('💳 a plan that fails, answers nonsense or never answers leaves the gate exactly as it was: shut', async () => {
+  for (const answer of [new Error('down'), '', true, 'approved', undefined]) assert.equal((await gateFlow({ record: null, plan: asks(answer) })).phase, 'form', String(answer));
+  const slow = await gateFlow({ record: null, plan: { check: () => new Promise(() => {}), draw() {} } });
+  assert.equal(slow.phase, 'checking');
+  slow.timers.filter(Boolean).forEach(fn => fn()); await slow.settle();
+  assert.equal(slow.phases.at(-1), 'form');
 });
 
 test('an Office block still on its older admin list is not re-tested here (its own workflow upgrades it)', async () => {

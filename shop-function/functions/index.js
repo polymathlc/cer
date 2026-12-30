@@ -18,6 +18,7 @@ const { createRevisionStore } = require('./revision-store');
 const { createRepository } = require('./repository');
 const { createStripe } = require('./stripe');
 const { createMapsService, createMapsStore, MAPS_SOURCE } = require('./maps');
+const { createPapersPlan, createPapersStore } = require('./papers-plan');
 const { createNotebookService } = require('./notebook');
 const { createNotebookStore } = require('./notebook-store');
 const { createSchoolResultsService, createSchoolResultsStore } = require('./school-results');
@@ -71,6 +72,11 @@ const maps = createMapsService({
   store: createMapsStore(getFirestore(), Timestamp), stripe, http: createHttp(report),
   verifyIdToken: token => getAuth().verifyIdToken(token), report
 });
+// Polymath Papers on /papers: 7 days free, then a monthly plan; free for approved students.
+const papers = createPapersPlan({
+  store: createPapersStore(getFirestore()), stripe, http: createHttp(report), configured: !!process.env.STRIPE_SECRET_KEY,
+  verifyIdToken: token => getAuth().verifyIdToken(token), report
+});
 // The mistake notebook on /notebook: every wrong worksheet and live-lesson question, and the weekly redo quiz.
 const notebook = createNotebookService({
   store: createNotebookStore(getFirestore(), { bucket: getStorage().bucket('mathgen--app.firebasestorage.app') }),
@@ -111,6 +117,7 @@ const service = createService({
   repository, stripe,
   webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
   paidSessionHandlers: { [BOOKING_SOURCE]: bookings.handlePaidSession, [REVISION_SOURCE]: revision.handlePaidSession, [MAPS_SOURCE]: maps.handlePaidSession },
+  planEvents: papers.planEvents,
   // The admin's Google sign-in on the products page, for sendShopReceipt.
   verifyIdToken: token => getAuth().verifyIdToken(token),
   report
@@ -137,6 +144,14 @@ exports.trialMaterial = onRequest(Object.assign({}, web, { timeoutSeconds: 120, 
 exports.revisionPack = onRequest(Object.assign({}, web, { timeoutSeconds: 120, concurrency: 10 }), revision.revisionPack);
 exports.revisionPackAdmin = onRequest(web, revision.revisionPackAdmin);
 exports.mapsLibrary = onRequest(web, maps.mapsLibrary);
+exports.papersPlan = onRequest(web, papers.papersPlan);
+// 📚 The centre approves a family that pays for Papers: their plan is set to end, so an
+// approved student is never charged again, whether or not they open the page.
+exports.papersApproval = onDocumentWritten({ document: 'studentAccess/{uid}', region: 'us-central1', timeoutSeconds: 60,
+  memory: '256MiB', maxInstances: 3, retry: true }, async event => {
+  const after = event.data && event.data.after;
+  if (after && after.exists) await papers.accessChanged(event.params.uid, after.data());
+});
 exports.mistakeNotebook = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB' }), notebook.mistakeNotebook);
 exports.schoolResults = onRequest(web, schoolResults.schoolResults);
 exports.dailyQuestion = onRequest(Object.assign({}, web, { timeoutSeconds: 60, memory: '512MiB', secrets: [openaiKey, geminiKey] }), dailyQuestions.dailyQuestion);

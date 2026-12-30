@@ -72,6 +72,20 @@
   and the server's 30-minute sweep ends any trial nobody opened. The parent can
   then send the ordinary enrolment form; an admin's Approve makes a full student.
 
+  A PAGE PEOPLE CAN PAY FOR (v1.5.0, Zhi Kai, 31 Dec 2026: Polymath Papers, 7 days
+  free and then a monthly plan, free for approved students). A page may set
+  window.POLYMATH_ACCESS_PLAN before this script runs:
+      { check(user) → Promise<'open' | 'choose' | ''>, draw(box, tools) }
+  It is asked ONLY about an account that would otherwise meet the enrolment
+  form, "waiting", "paused" or "trial ended", never about an approved student:
+      'open'    this account has paid (the centre's server says so): phase 'member'
+      'choose'  phase 'plan': the page draws its prices in this pop-up, with
+                tools.askFree() for "my child is a student: ask for free access"
+                A family waiting for approval keeps that screen, with a link to the prices.
+      ''        or an error, or no answer in 12 s: exactly what happened before
+  Only Papers sets it (polymathlc/tutor papers-plan.js). The answer decides what is
+  shown; the servers behind Papers ask the same question again themselves.
+
   Tests: tools/student-access-tests.mjs (logic, rules, every app's script tag),
   tools/trial-access-tests.mjs (free trial links).
 */
@@ -81,7 +95,7 @@
   var root = typeof window !== 'undefined' ? window : this;
   if (root.PolymathAccess && root.PolymathAccess.version) return;   // loaded twice: the first one wins
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var EMAIL_SIGN_IN = 'email-sign-in.js?v=1.3.0';
   var EMAIL_SIGN_IN_FALLBACK = 'https://polymathlc.github.io/cer/student/' + EMAIL_SIGN_IN;
   // Centre usernames are stored as username@this-domain (no inbox to verify).
@@ -585,6 +599,11 @@
   var trialNotice = '';      // a link that was not needed: 'already-enrolled' / 'trial-already-used'
   var trialDraft = { parentName: '', childName: '' };
   var trialTimer = null;
+  // 💳 A page people can pay for (v1.5.0)
+  var PLAN_ANSWER_MS = 12000;
+  var wantsFree = '';        // the account that pressed "ask for free access" on the prices
+  var wantsPlan = '';        // the account that is waiting for approval and pressed "See the prices"
+  var planOffered = false;   // this page has prices to go back to
 
   function publicState() {
     return {
@@ -892,6 +911,9 @@
     editing = false;
     state.record = null;
     state.error = '';
+    if (!user || wantsFree !== user.uid) wantsFree = '';
+    if (!user || wantsPlan !== user.uid) wantsPlan = '';
+    planOffered = false;
     trialError = ''; trialBusy = false;
     if (trialTimer) { root.clearTimeout(trialTimer); trialTimer = null; }
     if (!user) { state.user = null; return setPhase('idle'); }
@@ -931,26 +953,53 @@
           trialNotice = raw === 'approved' && !isTrial(record) ? 'already-enrolled' : (isTrial(record) && !trialOver(record) ? '' : 'trial-already-used');
           forgetTrial();
         }
-        if (status === 'trialEnded') {
-          if (statusOf(record) === 'approved') endOwnTrial(user);   // the server ends it now, not at its next sweep
-          return setPhase('trialEnded');
-        }
-        if (status === 'approved') {
-          if (isTrial(record)) scheduleTrialEnd(mine, timeOf(record.trialEndsAt));
-          if (!subjectAllowed(record, APP_SUBJECT)) { setPhase('subject'); return scheduleRecheck(); }
-          return setPhase('approved');
-        }
-        if (status === 'none' && mustVerifyFirst(user, record) && !skippedThisVisit[user.uid] && !verifySkipped(user.uid)) { setPhase('verify'); return startVerify(mine); }
-        if (status === 'none') { if (!draft) draft = draftFrom(null, user); return setPhase('form'); }
-        if (!editing) draft = draftFrom(record, user);
-        setPhase(status);
-        if (status === 'pending') scheduleRecheck();
+        if (status === 'approved') return settle(user, record, status, mine);
+        return askPlan(user).then(function (answer) {
+          if (mine !== runToken) return;
+          if (answer === 'open') return setPhase('member');
+          planOffered = answer === 'choose';
+          // A family waiting for approval keeps its own screen, with the prices one tap away.
+          if (planOffered && wantsFree !== user.uid && (status !== 'pending' || wantsPlan === user.uid)) {
+            if (status === 'trialEnded' && statusOf(record) === 'approved') endOwnTrial(user);
+            return setPhase('plan');
+          }
+          return settle(user, record, status, mine);
+        });
       });
     }).catch(function (error) {
       if (mine !== runToken) return;
       if (quiet) return;   // approved before: a network hiccup never locks them out
       setPhase('error', { error: describeError(error) });
     });
+  }
+
+  /** 💳 What the page's own plan says of an account that is not approved: 'open', 'choose' or ''. */
+  function askPlan(user) {
+    var plan = root.POLYMATH_ACCESS_PLAN;
+    if (!plan || typeof plan.check !== 'function' || typeof plan.draw !== 'function') return Promise.resolve('');
+    return new Promise(function (resolve) {
+      var timer = root.setTimeout(function () { resolve(''); }, PLAN_ANSWER_MS);
+      var done = function (answer) { root.clearTimeout(timer); resolve(answer === 'open' || answer === 'choose' ? answer : ''); };
+      try { Promise.resolve(plan.check(user)).then(done, function () { done(''); }); } catch (error) { done(''); }
+    });
+  }
+
+  /** The gate's own answer, from the record alone. */
+  function settle(user, record, status, mine) {
+    if (status === 'trialEnded') {
+      if (statusOf(record) === 'approved') endOwnTrial(user);   // the server ends it now, not at its next sweep
+      return setPhase('trialEnded');
+    }
+    if (status === 'approved') {
+      if (isTrial(record)) scheduleTrialEnd(mine, timeOf(record.trialEndsAt));
+      if (!subjectAllowed(record, APP_SUBJECT)) { setPhase('subject'); return scheduleRecheck(); }
+      return setPhase('approved');
+    }
+    if (status === 'none' && mustVerifyFirst(user, record) && !skippedThisVisit[user.uid] && !verifySkipped(user.uid)) { setPhase('verify'); return startVerify(mine); }
+    if (status === 'none') { if (!draft) draft = draftFrom(null, user); return setPhase('form'); }
+    if (!editing) draft = draftFrom(record, user);
+    setPhase(status);
+    if (status === 'pending') scheduleRecheck();
   }
 
   function describeError(error) {
@@ -1137,7 +1186,7 @@
   /*  The pop-up (its own shadow root: no app's CSS can reach it)         */
   /* ================================================================== */
   var host = null, shadow = null, observer = null, madeInert = false, savedOverflow = null;
-  var BLOCKING = { checking: true, form: true, pending: true, revoked: true, error: true, subject: true, verify: true, trial: true, trialEnded: true };
+  var BLOCKING = { checking: true, form: true, pending: true, revoked: true, error: true, subject: true, verify: true, trial: true, trialEnded: true, plan: true };
 
   var STYLE = [
     ':host{all:initial}',
@@ -1259,7 +1308,7 @@
   }
 
   function helpLine() {
-    return '<p class="help">Questions? WhatsApp us on <a href="' + WHATSAPP_LINK + '" target="_blank" rel="noopener">' + WHATSAPP_NUMBER + '</a>.</p>';
+    return (planOffered && state.phase !== 'plan' ? '<p class="help"><button type="button" class="link" data-action="see-plan">See the prices</button></p>' : '') + '<p class="help">Questions? WhatsApp us on <a href="' + WHATSAPP_LINK + '" target="_blank" rel="noopener">' + WHATSAPP_NUMBER + '</a>.</p>';
   }
 
   function options(list, selected, placeholder) {
@@ -1474,10 +1523,21 @@
     else if (state.phase === 'verify') body = verifyHtml();
     else if (state.phase === 'trial') body = trialHtml();
     else if (state.phase === 'trialEnded') body = trialEndedHtml();
+    else if (state.phase === 'plan') body = header() + '<div data-plan></div>' + signedInAs() + '<div class="actions"><button type="button" class="link" data-action="sign-out">Sign out</button></div>' + helpLine();
     else body = checkingHtml();
     var focusName = null, active = shadow.activeElement;
     if (active && active.name) focusName = active.name;
     shadow.innerHTML = '<style>' + STYLE + '</style><div class="veil" role="dialog" aria-modal="true" aria-labelledby="pa-title"><div class="card">' + body.replace('<h1>', '<h1 id="pa-title">') + '</div></div>';
+    if (state.phase === 'plan') {
+      var box = shadow.querySelector('[data-plan]');
+      try {
+        root.POLYMATH_ACCESS_PLAN.draw(box, {
+          user: state.user, status: phaseOf(state.record), signOut: signOut,
+          recheck: function () { setPhase('checking'); check(runToken, false); },
+          askFree: function () { if (state.user) { wantsFree = state.user.uid; wantsPlan = ''; setPhase('checking'); check(runToken, false); } }
+        });
+      } catch (error) { wantsFree = state.user ? state.user.uid : ''; root.setTimeout(function () { setPhase('checking'); check(runToken, false); }, 0); }
+    }
     if (focusName && !errors) {
       var again = shadow.querySelector('[name="' + focusName + '"]');
       if (again && again.focus) { try { again.focus({ preventScroll: true }); } catch (error) { again.focus(); } }
@@ -1528,6 +1588,7 @@
     if (!target) return;
     var action = target.getAttribute('data-action');
     if (action === 'sign-out') { signOut(); }
+    else if (action === 'see-plan') { wantsFree = ''; wantsPlan = state.user ? state.user.uid : ''; editing = false; stopRecheck(); stopVerify(); setPhase('checking'); check(runToken, false); }
     else if (action === 'trial-skip') {
       forgetTrial();
       trialNotice = '';

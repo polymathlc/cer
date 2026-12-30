@@ -318,8 +318,10 @@ function createHttp(report = () => {}) {
 // paidSessionHandlers: { [metadata.source]: async session => result } for paid
 // Stripe sessions that are not shop orders, such as schedule bookings (booking.js).
 // They share this one webhook endpoint and its signing secret.
+// planEvents: { owns(event), handle(event) } for a monthly plan with a free trial
+// (papers-plan.js), whose first session is complete with nothing paid.
 function createService({ repository, stripe, webhookSecret, verifyIdToken = async () => { throw new Error('no auth'); },
-  now = Date.now, random = randomInt, report = () => {}, paidSessionHandlers = {} }) {
+  now = Date.now, random = randomInt, report = () => {}, paidSessionHandlers = {}, planEvents = null }) {
   let lastSweep = -Infinity;
   async function sweep() {
     const at = now();
@@ -394,6 +396,14 @@ function createService({ repository, stripe, webhookSecret, verifyIdToken = asyn
     }
     // Everything below answers 200 unless storage fails, so Stripe stops retrying
     // events that are not ours or not for a payment.
+    if (planEvents && planEvents.owns(event)) {
+      try {
+        return res.status(200).json(Object.assign({ received: true }, await planEvents.handle(event)));
+      } catch {
+        report('stripe-webhook-plan-failed');
+        return res.status(500).json({ received: false });
+      }
+    }
     if (!PAID_EVENTS.includes(event.type)) return res.status(200).json({ received: true, ignored: 'event-type' });
     const session = event.data && event.data.object;
     const other = session && session.metadata && Object.prototype.hasOwnProperty.call(paidSessionHandlers, session.metadata.source)
