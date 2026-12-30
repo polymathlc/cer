@@ -51,6 +51,7 @@ async function wayBack(page) {
   const { page, context, errors } = await open({ user: null });
   await page.waitForSelector('.hero');
   check('signed out: the Google sign-in screen shows', await page.locator('[data-action="sign-in"]').isVisible());
+  check('signed out: nothing tells families to wait for an invitation', !/invit/i.test(await page.locator('.hero').innerText()));
   check('signed out: no Live lesson or Zoom buttons for a visitor', (await page.locator('#liveBtn').isHidden()) && (await page.locator('#zoomBtn').isHidden()) && (await page.locator('.join-card').count()) === 0);
   // ⬅ v1.37.0: a parent opened Worksheets from My Polymath and could not get back, not even by signing out.
   for (const width of [320, 390, 820, 1280]) {
