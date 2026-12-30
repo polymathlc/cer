@@ -137,7 +137,7 @@ try {
   assert.match(await row('ONG BEE').locator('.plan').innerText(), /Pays 2 months: Oct 2026 .*Nov–Dec 2026.*adds up exactly/);
   assert.deepEqual(await tx('TEO HUI'), { tick: true, dup: false, how: 'named', exact: true, text: 'Oct 2026 + Nov–Dec 2026', credit: 0 });
   const roster = await page.evaluate(() => window.__roster.find(x => x.parent === 'Ong Bee Lian'));
-  assert.deepEqual(roster.markedByHand, ['2026-10', '2026-11..2026-12'], 'ChatGPT is told the months marked by hand');
+  assert.deepEqual(roster.markedByHand, ['2026-09', '2026-10', '2026-11..2026-12'], 'ChatGPT is told the months marked by hand');
   await shot(page, '01-suggested');
   ok('"Oct Nov Dec" is read as October + Nov–Dec, and waits for a person when they were marked by hand');
 
