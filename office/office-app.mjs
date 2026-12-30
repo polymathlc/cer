@@ -41,10 +41,10 @@
      mail/polymath-office-*    emails for the Trigger Email extension
    Reads: schedule_config/main (the /schedule page's own document).
    ═══════════════════════════════════════════════════════════════════════════ */
-import * as C from './office-core.mjs?v=1.19.0';
+import * as C from './office-core.mjs?v=1.20.0';
 import * as PDF from './invoice-pdf.mjs?v=1.0.0';
 
-const OFFICE_VERSION = 'v1.22.0';
+const OFFICE_VERSION = 'v1.23.0';
 
 /* ═══════════════ Firebase — the CER project ═══════════════ */
 firebase.initializeApp({
@@ -1306,7 +1306,7 @@ VIEWS.payments = function () {
       : '<div class="table-wrap" style="box-shadow:none;"><table class="t"><thead><tr><th>Date</th><th>Family</th><th class="r">Amount</th><th>Paid for</th><th>How</th><th></th></tr></thead><tbody>'
         + pays.map(p => '<tr><td class="nowrap">' + esc(C.prettyDate(p.date)) + '</td><td>' + esc(p.parentName || (famById(p.familyId) || {}).parentName || '?') + '</td>'
           + '<td class="r num"><b>' + money(p.amount) + '</b></td>'
-          + '<td class="small">' + (p.allocations || []).map(a => esc(C.periodLabel(a.period)) + ' ' + money(a.amount)).join('<br>') + (p.credit > 0 ? '<br><span class="pill green">+' + money(p.credit) + ' credit</span>' : '') + '</td>'
+          + '<td class="small">' + (p.allocations || []).map(a => esc((C.isCustomInvoiceId(a.invoiceId) ? C.periodLabel(a.period) : C.billingPeriodLabel(a.period, S.settings))) + ' ' + money(a.amount)).concat((p.marks || []).map(a => esc(C.billingPeriodLabel(a.period, S.settings)) + ' ' + money(a.amount))).join('<br>') + (p.credit > 0 ? '<br><span class="pill green">+' + money(p.credit) + ' credit</span>' : '') + '</td>'
           + '<td><span class="how ' + esc(String(p.how || '').replace('+', '-')) + '">' + esc(howLabel(p.how)) + '</span></td>'
           + '<td class="r"><button class="btn xs ghost" data-act="undoPayment" data-id="' + esc(p.id) + '">Undo</button></td></tr>').join('')
         + '</tbody></table></div>') + '</div>';
@@ -2468,8 +2468,13 @@ async function applyPayment(tx, opts) {
   // v1.14.0: the months this payment pays — the ones shown on the review screen
   // (tx.plan), else the ones in the reference or from ChatGPT.
   const m0 = tx.match || {};
-  const wanted = tx.plan && tx.plan.exact ? tx.plan.periods
-    : (m0.familyId === fid || !m0.familyId) ? ((m0.periods && m0.periods.length) ? m0.periods : (m0.period ? [m0.period] : [])) : [];
+  // v1.23.0: months the office chose, or a plan that adds up, are paid exactly as
+  // shown; the plan is worked out again below from the records as they are now,
+  // and nothing is recorded when it no longer comes to the same thing.
+  const shown = tx.plan && (tx.plan.chosen || tx.plan.exact) ? tx.plan : null;
+  const wants = shown ? { pick: Array.isArray(tx.pick) ? tx.pick : shown.items.map(x => x.key) }
+    : tx.plan ? C.planWants(tx, famById(fid))
+      : { periods: m0.periods && m0.periods.length ? m0.periods : (m0.period ? [m0.period] : []) };
   const alias = o.remember ? C.payerAliasFor(tx) : '';
   return db.runTransaction(async t => {
     const pSnap = await t.get(pRef);
@@ -2483,7 +2488,8 @@ async function applyPayment(tx, opts) {
     const fresh = new Map(invs.map(i => [i.id, i]));
     const famInvs = invoicesOf(fid).map(i => fresh.get(i.id) || i);
     invs.forEach(i => { if (!famInvs.some(x => x.id === i.id)) famInvs.push(i); });
-    const plan = C.paymentPlan(tx.amount, Object.assign({}, fam, { id: fid }), famInvs, { today: today(), settings: S.settings, schedule: S.schedule, periods: wanted, preferPeriod: m0.period || '' });
+    const plan = C.paymentPlan(tx.amount, Object.assign({}, fam, { id: fid }), famInvs, Object.assign({ today: today(), settings: S.settings, schedule: S.schedule, preferPeriod: m0.period || '' }, wants));
+    if (shown && !C.samePlan(shown, plan)) throw new Error((fam.parentName || 'this family') + '\'s months changed while this page was open, so nothing was recorded for this payment. Upload the statement again.');
     const allocations = plan.allocations;
     const credit = plan.credit;
     const marks = C.planMarks(plan, { date: tx.date || today(), amount: tx.amount, reference: tx.reference || '', by: S.user.email, paymentId: pRef.id });
@@ -2504,7 +2510,7 @@ async function applyPayment(tx, opts) {
     t.set(pRef, {
       key: tx.key, date: tx.date || today(), amount: C.round2(tx.amount), familyId: fid, parentName: fam.parentName || '',
       allocations, credit, how, why: (tx.match && tx.match.why) || tx.note || '', payer: tx.payer || '', reference: tx.reference || '',
-      marks: marks.map(mk => ({ period: mk.period, amount: mk.amount })), months: plan.text, monthCount: plan.monthCount,
+      marks: marks.map(mk => ({ period: mk.period, amount: mk.amount, ...(mk.was ? { was: mk.was } : {}) })), months: plan.text, monthCount: plan.monthCount,
       description: String(tx.description || '').slice(0, 400), statementId: o.statementId || '', method: tx.method || 'bank',
       appliedAt: ts(), appliedBy: S.user.email
     });
@@ -2521,7 +2527,7 @@ async function sendReceipt(res, tx) {
 async function undoPayment(id) {
   if (!requireProtected()) return;
   const p = S.payments.find(x => x.id === id);
-  if (!p || !confirm('Undo ' + money(p.amount) + ' from ' + (p.parentName || 'this family') + '? The ' + (p.marks && p.marks.length ? 'months' : 'invoices') + ' it paid become unpaid again.')) return;
+  if (!p || !confirm('Undo ' + money(p.amount) + ' from ' + (p.parentName || 'this family') + '? The ' + (p.marks && p.marks.length ? 'months' : 'invoices') + ' it paid become unpaid again.' + ((p.marks || []).some(x => x.was && x.was.length) ? ' Months that were marked by hand before this payment go back to that.' : ''))) return;
   try {
     await db.runTransaction(async t => {
       const snap = await t.get(payRef(id));
@@ -2541,7 +2547,7 @@ async function undoPayment(id) {
         if (pay.credit > 0) fu.credit = Math.max(0, C.round2((Number(fSnap.data().credit) || 0) - pay.credit));
         // v1.14.0: months this payment marked paid (no invoice) are unpaid again.
         const pm = fSnap.data().paidMonths || [];
-        if (C.normalizePaidMonths(pm).some(x => x.paymentId === id)) fu.paidMonths = C.withoutPaymentMarks(pm, id);
+        if (C.normalizePaidMonths(pm).some(x => x.paymentId === id)) fu.paidMonths = C.withoutPaymentMarks(pm, id, pay.marks);
         if (Object.keys(fu).length) t.update(famRef(pay.familyId), Object.assign(fu, { updatedAt: ts() }));
       }
       t.delete(payRef(id));
@@ -2715,15 +2721,63 @@ async function handleStatementFile(file) {
 // The months each credit on the review screen pays, given what is ticked.
 function refreshPlans(txs) {
   const list = txs || (S.review && S.review.txs) || [];
-  C.planStatement(list, S.families, S.invoices, { today: today(), settings: S.settings, schedule: S.schedule, payments: S.payments }).forEach((p, i) => { list[i].plan = p; });
+  const ctx = { today: today(), settings: S.settings, schedule: S.schedule, payments: S.payments };
+  const work = () => C.planStatement(list, S.families, S.invoices, ctx).forEach((p, i) => { list[i].plan = p; });
+  work();
+  // A chosen month that another payment on this statement has just taken: that
+  // choice needs a look again, so its tick comes off.
+  const lost = list.filter(t => t.tick && Array.isArray(t.pick) && t.plan && t.plan.missing.length);
+  if (lost.length) { lost.forEach(t => { t.tick = false; }); work(); }
 }
 function planHtml(t) {
   const p = t.plan;
-  if (!p || !p.items.length || (!p.several && !p.marks.length)) return '';
+  if (!p) return '';
+  const notes = p.notes.map(n => '<div class="why plan-note">⚠ ' + esc(n) + '</div>').join('');
+  if (p.chosen) return chosenHtml(t, p);
+  if (!p.items.length) return notes ? notes + '<div class="why">' + money(t.amount) + ' is kept as credit.</div>' : '';
+  if (!notes && !p.several && !p.marks.length) return '';
   const tone = p.exact ? 'ok-t' : 'warn-t';
-  return '<div class="why plan"><span class="' + tone + '">' + (p.exact ? '🗓 Pays ' + C.plural(p.items.length, 'month') : '🗓 Pays') + ':</span> ' + esc(p.text)
+  return notes + '<div class="why plan"><span class="' + tone + '">' + (p.exact ? '🗓 Pays ' + C.plural(p.items.length, 'month') : '🗓 Pays') + ':</span> ' + esc(p.text)
     + (p.exact ? ' ✓ adds up exactly' : '') + (p.credit > 0 ? ' · ' + money(p.credit) + ' kept as credit' : '')
     + (p.aheadCount ? '<br><span class="small muted">Months ahead are marked paid and will not be invoiced.</span>' : '') + '</div>';
+}
+// v1.23.0: the months the office chose for this payment, and any difference in
+// plain dollars. Money is never moved to a month that was not chosen.
+function chosenHtml(t, p) {
+  const gone = p.missing.length ? '<div class="why plan-note">⚠ Not available any more: ' + esc(p.missingText || 'a month you chose') + '</div>' : '';
+  return gone + chosenLine(t, p);
+}
+function chosenLine(t, p) {
+  if (p.exact) return '<div class="why plan"><span class="ok-t">🗓 You chose:</span> ' + esc(p.text) + ' ✓ adds up exactly</div>';
+  if (!p.chosenTotal) return '<div class="why plan"><span class="warn-t">🗓 No month chosen:</span> all ' + money(t.amount) + ' is kept as credit for their next invoice.</div>';
+  const bits = [];
+  if (p.items.length) bits.push('Pays ' + p.text + '.');
+  if (p.uncovered) bits.push('Not covered: ' + p.uncovered + '.');
+  if (p.credit > 0) bits.push(money(p.credit) + ' is kept as credit for their next invoice.');
+  return '<div class="why plan"><span class="warn-t">⚠ ' + (p.diff < 0 ? money(-p.diff) + ' short:' : money(p.diff) + ' extra:') + '</span> the months you chose come to ' + money(p.chosenTotal) + ', the payment is ' + money(t.amount) + '.<br>' + esc(bits.join(' ')) + '</div>';
+}
+// The "Choose months" panel under a payment: every month from September 2026 to
+// a year ahead, Nov–Dec 2026 as ONE choice, months already paid greyed out.
+function monthPickerHtml(t, i) {
+  const p = t.plan;
+  if (!p) return '';
+  const on = new Set(Array.isArray(t.pick) ? t.pick : p.items.map(x => x.key));
+  if (!t.pickOpen) return '<div class="rv-pickline"><button type="button" class="btn xs ghost" data-act="rvPickOpen" data-i="' + i + '" aria-expanded="false">🗓 ' + (p.chosen ? 'Change months' : 'Choose months') + '</button>'
+    + (p.chosen ? '<button type="button" class="linkbtn small" data-act="rvPickReset" data-i="' + i + '">Back to the suggestion</button>' : '') + '</div>';
+  const thisMonth = C.sgMonthKey();
+  const chip = x => {
+    const tick = on.has(x.key);
+    const why = x.why || (x.custom ? 'invoice not paid' : x.kind === 'invoice' ? 'invoiced, not paid' : x.kind === 'ahead' ? 'not paid yet' : 'unpaid, no invoice');
+    return '<label class="rv-mo' + (tick ? ' on' : '') + (x.pickable ? '' : ' no') + '"><input type="checkbox" data-ch="rvMonth" data-i="' + i + '" data-k="' + esc(x.key) + '" ' + (tick ? 'checked' : '') + (x.pickable ? '' : ' disabled') + '>'
+      + '<span><b>' + esc(x.short) + '</b>' + (x.pickable ? ' ' + money(x.amount) : '') + '<small>' + esc(why) + '</small></span></label>';
+  };
+  const past = p.options.filter(x => x.period <= thisMonth), next = p.options.filter(x => x.period > thisMonth);
+  return '<div class="rv-pick" role="group" aria-label="Months this payment covers"><div class="rv-pick-h">Which months does this ' + money(t.amount) + ' pay for?</div>'
+    + (p.fee > 0 ? '' : '<div class="why warn-t">This family has no monthly fee, so only unpaid invoices can be chosen. Add their classes on the family first.</div>')
+    + (past.length ? '<div class="rv-pick-s">Up to this month</div><div class="rv-mos">' + past.map(chip).join('') + '</div>' : '')
+    + (next.length ? '<div class="rv-pick-s">Months ahead</div><div class="rv-mos">' + next.map(chip).join('') + '</div>' : '')
+    + '<div class="rv-pickline"><button type="button" class="btn xs" data-act="rvPickClose" data-i="' + i + '">Done</button>'
+    + (p.chosen ? '<button type="button" class="linkbtn small" data-act="rvPickReset" data-i="' + i + '">Back to the suggestion</button>' : '') + '</div></div>';
 }
 function reviewHtml() {
   const r = S.review;
@@ -2748,7 +2802,7 @@ function reviewHtml() {
       + '<div class="desc">' + (t.payer ? '<b>' + esc(t.payer) + '</b><br>' : '') + esc([t.reference, t.description].filter(Boolean).join(' · ').slice(0, 220)) + '</div>'
       + '<div class="to">' + famSelect(t, i)
       + (t.match.how ? '<div class="why"><span class="how ' + esc(t.match.how.replace('+', '-')) + '">' + esc(howLabel(t.match.how)) + '</span> ' + esc(t.match.why || '') + '</div>' : '')
-      + (f ? (planHtml(t) || '<div class="why">' + (owe > 0 ? 'Owes ' + money(owe) + (fits ? ' ✓ exact' : (t.amount > owe ? ' — ' + money(t.amount - owe) + ' becomes credit' : ' — part payment')) : 'Owes nothing — kept as credit') + '</div>') : '')
+      + (f ? (planHtml(t) || '<div class="why">' + (owe > 0 ? 'Owes ' + money(owe) + (fits ? ' ✓ exact' : (t.amount > owe ? ' — ' + money(t.amount - owe) + ' becomes credit' : ' — part payment')) : 'Owes nothing — kept as credit') + '</div>') + (t.dup ? '' : monthPickerHtml(t, i)) : '')
       + '</div></div>';
   };
   const groups = [
@@ -2804,7 +2858,7 @@ function receiptLine(r, picked) {
 async function applyReview() {
   if (!requireProtected()) return;
   const r = S.review;
-  const picked = r.txs.filter(t => t.tick && t.familyId && !t.dup).slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  const picked = r.txs.filter(t => t.tick && t.familyId && !t.dup).slice().sort(C.planOrder);
   const receipts = reviewSendsReceipts(r);
   if (receipts) {
     const fams = receiptFamilies(picked);
@@ -3275,13 +3329,29 @@ const ACT = {
   pickStatement() { $('file-statement').click(); },
   cancelReview() { S.review = null; render(); },
   dismissApply() { S.lastApply = null; render(); },
+  // v1.23.0: choose which months a payment covers.
+  rvPickOpen(el) { S.review.txs[+el.dataset.i].pickOpen = true; render(); },
+  rvPickClose(el) { S.review.txs[+el.dataset.i].pickOpen = false; render(); },
+  rvPickReset(el) {
+    const t = S.review.txs[+el.dataset.i];
+    delete t.pick; t.pickOpen = false;
+    refreshPlans();
+    t.tick = !t.dup && C.autoTick(t, S.invoices);
+    refreshPlans();
+    render();
+  },
   rvTickGroup(el) {
     const on = el.dataset.on === '1';
+    let left = 0;
     S.review.txs.forEach(t => {
       if (t.dup || !t.familyId) return;
       const sure = t.match.confidence === 'high' && t.match.how !== 'manual';
-      if ((el.dataset.g === 'sure') === sure) t.tick = on;
+      if ((el.dataset.g === 'sure') !== sure) return;
+      // v1.23.0: months that need a look are ticked one at a time.
+      if (on && !t.tick && t.plan && (t.plan.needsCheck || (t.plan.chosen && !t.plan.exact))) { left++; return; }
+      t.tick = on;
     });
+    if (left) toast(C.plural(left, 'payment') + ' left unticked: check the months first, then tick ' + (left === 1 ? 'it' : 'each one') + '.');
     refreshPlans();
     render();
   },
@@ -3634,8 +3704,21 @@ const CHG = {
   rvFam(el) {
     const t = S.review.txs[+el.dataset.i];
     t.familyId = el.value;
+    delete t.pick; t.pickOpen = false;   // the months belonged to the other family
     if (el.value && el.value !== t.match.familyId) t.match = Object.assign({}, t.match, { how: 'manual', confidence: 'medium', why: 'Chosen by you', candidates: t.match.candidates });
     t.tick = !!el.value;
+    refreshPlans();
+    render();
+  },
+  // One month ticked or unticked. A choice that adds up ticks the payment; one
+  // that does not waits for the office to tick it, with the difference shown.
+  rvMonth(el) {
+    const t = S.review.txs[+el.dataset.i];
+    const now = new Set(Array.isArray(t.pick) ? t.pick : ((t.plan && t.plan.items) || []).map(x => x.key));
+    if (el.checked) now.add(el.dataset.k); else now.delete(el.dataset.k);
+    t.pick = [...now];
+    refreshPlans();
+    t.tick = !!(t.plan && t.plan.exact);
     refreshPlans();
     render();
   },

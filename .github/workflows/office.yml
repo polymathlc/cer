@@ -49,6 +49,13 @@ jobs:
           OFFICE_SHOTS: artifacts/office
         run: node tools/office-browser.mjs
 
+      - name: Choosing the months a payment covers, in a browser
+        env:
+          PW: ${{ runner.temp }}/office-libs/node_modules/playwright/index.mjs
+          OFFICE_LIBS: ${{ runner.temp }}/office-libs/node_modules
+          OFFICE_SHOTS: artifacts/office/months
+        run: node tools/office-months-browser.mjs
+
       - name: Referral rewards in a browser
         env:
           PW: ${{ runner.temp }}/office-libs/node_modules/playwright/index.mjs
