@@ -130,6 +130,8 @@ try {
   const row = name => page.locator('.rv', { has: page.locator('.desc b', { hasText: name }) });
   const tx = name => page.evaluate(n => { const t = window.PolymathOffice.S.review.txs.find(x => x.payer.includes(n)); return { tick: t.tick, dup: t.dup, how: t.plan && t.plan.how, exact: t.plan && t.plan.exact, text: t.plan && t.plan.text, credit: t.plan && t.plan.credit }; }, name);
   const month = (name, label) => row(name).locator('.rv-mo', { has: page.locator('b', { hasText: new RegExp('^' + label + '$') }) });
+  // The page draws on the next frame after a click.
+  const act = async done => { await done; await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); };
   await upload();
 
   /* 1. The months in the reference are what is suggested. */
@@ -142,7 +144,7 @@ try {
   ok('"Oct Nov Dec" is read as October + Nov–Dec, and waits for a person when they were marked by hand');
 
   /* 2. The picker: one Nov–Dec, paid months greyed out, the reason under each. */
-  await row('GOH SWEE').locator('[data-act="rvPickOpen"]').click();
+  await act(row('GOH SWEE').locator('[data-act="rvPickOpen"]').click());
   assert.equal(await month('GOH SWEE', 'Nov–Dec 2026').count(), 1);
   assert.equal(await month('GOH SWEE', 'Nov 2026').count() + await month('GOH SWEE', 'Dec 2026').count(), 0, 'never offered apart');
   assert.ok(await month('GOH SWEE', 'Oct 2026').locator('input').isDisabled());
@@ -150,38 +152,38 @@ try {
   assert.match(await month('GOH SWEE', 'Nov–Dec 2026').innerText(), /\$205\.00\s*unpaid, no invoice/);
   // It starts from the suggestion (Nov–Dec + January ahead). Take January off: $205 over.
   assert.ok(await month('GOH SWEE', 'Jan 2027').locator('input').isChecked());
-  await month('GOH SWEE', 'Jan 2027').locator('input').uncheck();
+  await act(month('GOH SWEE', 'Jan 2027').locator('input').uncheck());
   await row('GOH SWEE').locator('text=$205.00 extra:').waitFor();
   assert.match(await row('GOH SWEE').locator('.plan').innerText(), /come to \$205\.00, the payment is \$410\.00\.\s*Pays Nov–Dec 2026\. \$205\.00 is kept as credit/);
   assert.equal((await tx('GOH SWEE')).tick, false, 'a choice that does not add up is not ticked by itself');
   await shot(page, '02-picker-extra');
   // Three months: $205 short, and the last one is named.
-  await month('GOH SWEE', 'Jan 2027').locator('input').check();
+  await act(month('GOH SWEE', 'Jan 2027').locator('input').check());
   assert.deepEqual([(await tx('GOH SWEE')).tick, (await tx('GOH SWEE')).how], [true, 'chosen']);
-  await month('GOH SWEE', 'Feb 2027').locator('input').check();
+  await act(month('GOH SWEE', 'Feb 2027').locator('input').check());
   assert.match(await row('GOH SWEE').locator('.plan').innerText(), /\$205\.00 short:[\s\S]*Not covered: Feb 2027/);
-  await month('GOH SWEE', 'Feb 2027').locator('input').uncheck();
-  await month('GOH SWEE', 'Jan 2027').locator('input').uncheck();
-  await month('GOH SWEE', 'Mar 2027').locator('input').check();
+  await act(month('GOH SWEE', 'Feb 2027').locator('input').uncheck());
+  await act(month('GOH SWEE', 'Jan 2027').locator('input').uncheck());
+  await act(month('GOH SWEE', 'Mar 2027').locator('input').check());
   assert.deepEqual(await tx('GOH SWEE'), { tick: true, dup: false, how: 'chosen', exact: true, text: 'Nov–Dec 2026 + Mar 2027 (ahead)', credit: 0 });
-  await row('GOH SWEE').locator('[data-act="rvPickClose"]').click();
+  await act(row('GOH SWEE').locator('[data-act="rvPickClose"]').click());
   assert.match(await row('GOH SWEE').locator('.plan').innerText(), /You chose: Nov–Dec 2026 \+ Mar 2027 \(ahead\) ✓ adds up exactly/);
-  await row('GOH SWEE').locator('[data-act="rvPickReset"]').click();
+  await act(row('GOH SWEE').locator('[data-act="rvPickReset"]').click());
   assert.equal((await tx('GOH SWEE')).how, 'oldest', 'back to the suggestion');
   ok('months can be chosen, and a difference is shown in dollars');
 
   /* 3. Another family's months are never carried over. */
-  await row('GOH SWEE').locator('[data-act="rvPickOpen"]').click();
-  await month('GOH SWEE', 'Mar 2027').locator('input').check();
-  await row('GOH SWEE').locator('select[data-ch="rvFam"]').selectOption('teo');
+  await act(row('GOH SWEE').locator('[data-act="rvPickOpen"]').click());
+  await act(month('GOH SWEE', 'Mar 2027').locator('input').check());
+  await act(row('GOH SWEE').locator('select[data-ch="rvFam"]').selectOption('teo'));
   assert.equal(await page.evaluate(() => window.PolymathOffice.S.review.txs.find(x => x.payer.includes('GOH')).pick), undefined);
-  await row('GOH SWEE').locator('select[data-ch="rvFam"]').selectOption('goh');
+  await act(row('GOH SWEE').locator('select[data-ch="rvFam"]').selectOption('goh'));
   ok('changing the family starts the months afresh');
 
   /* 4. Apply the $410 to October and Nov–Dec only. */
-  await row('GOH SWEE').locator('input[data-ch="rvTick"]').uncheck();
-  await row('TEO HUI').locator('input[data-ch="rvTick"]').uncheck();
-  await row('ONG BEE').locator('input[data-ch="rvTick"]').check();
+  await act(row('GOH SWEE').locator('input[data-ch="rvTick"]').uncheck());
+  await act(row('TEO HUI').locator('input[data-ch="rvTick"]').uncheck());
+  await act(row('ONG BEE').locator('input[data-ch="rvTick"]').check());
   await shot(page, '03-ready-to-apply');
   await page.click('[data-act="rvApply"]');
   await page.waitForSelector('text=/1 payment recorded/');
@@ -216,7 +218,7 @@ try {
   /* 7. A month paid on another computer while this page was open: nothing is recorded. */
   await upload();
   await page.evaluate(() => { const f = window.__fakeStore.get('officeFamilies/teo'); f.paidMonths = [...f.paidMonths, { period: '2026-10', paymentId: 'elsewhere' }]; });
-  await row('GOH SWEE').locator('input[data-ch="rvTick"]').uncheck();
+  await act(row('GOH SWEE').locator('input[data-ch="rvTick"]').uncheck());
   assert.equal((await tx('TEO HUI')).tick, true);
   await page.click('[data-act="rvApply"]');
   await page.waitForSelector('text=Some payments were not recorded');
@@ -230,7 +232,7 @@ try {
   await page.evaluate(() => { document.querySelectorAll('#modal [data-act="closeModal"]').forEach(b => b.click()); });
   await page.setViewportSize({ width: 390, height: 844 });
   await upload();
-  await row('ONG BEE').locator('[data-act="rvPickOpen"]').click();
+  await act(row('ONG BEE').locator('[data-act="rvPickOpen"]').click());
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(wide <= 1, 'nothing runs off the side of a phone (' + wide + ')');
   const small = await page.evaluate(() => [...document.querySelectorAll('.rv-mo')].filter(e => e.getBoundingClientRect().height < 44).length);

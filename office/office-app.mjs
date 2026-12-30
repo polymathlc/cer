@@ -2768,7 +2768,7 @@ function monthPickerHtml(t, i) {
   const chip = x => {
     const tick = on.has(x.key);
     const why = x.why || (x.custom ? 'invoice not paid' : x.kind === 'invoice' ? 'invoiced, not paid' : x.kind === 'ahead' ? 'not paid yet' : 'unpaid, no invoice');
-    return '<label class="rv-mo' + (tick ? ' on' : '') + (x.pickable ? '' : ' no') + '"><input type="checkbox" data-ch="rvMonth" data-i="' + i + '" data-k="' + esc(x.key) + '" ' + (tick ? 'checked' : '') + (x.pickable ? '' : ' disabled') + '>'
+    return '<label class="rv-mo' + (tick ? ' on' : '') + (x.pickable ? '' : ' no') + '"><input type="checkbox" data-ch="rvMonth" data-i="' + i + '" data-k="' + esc(x.key) + '" data-keep="rvmo-' + i + '-' + esc(x.key) + '" ' + (tick ? 'checked' : '') + (x.pickable ? '' : ' disabled') + '>'
       + '<span><b>' + esc(x.short) + '</b>' + (x.pickable ? ' ' + money(x.amount) : '') + '<small>' + esc(why) + '</small></span></label>';
   };
   const past = p.options.filter(x => x.period <= thisMonth), next = p.options.filter(x => x.period > thisMonth);
