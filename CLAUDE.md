@@ -2,6 +2,16 @@
 
 Guidance for Claude when working in this repo.
 
+## 💳 Polymath Papers is paid: 7 days free, then S$49.90 a month (access-gate v1.5.0, 31 Dec 2026)
+
+- Zhi Kai: "I want to monetize it. Use the same Stripe information for the papers. Add a pricing column and a 7-day free trial … students that are in our polymathlc.com.sg/student, if they're under the approved list, they don't have to pay". Price in his last words: "sorry change to $49.90 / mth".
+- **The server is `shop-function/functions/papers-plan.js`** (endpoint `papersPlan`, trigger `papersApproval`), on the /products Stripe account, key and webhook. Price, free days and the words of the terms live ONLY there (`PRICE_CENTS`, `TRIAL_DAYS`, `termsFor`); the page draws what `offer` answers. Change the words of the terms and you must change `TERMS_VERSION`; change the price and Stripe gets a new price by itself (old subscribers keep theirs).
+- **Who is free**: staff, class PIN / name / personal link children, and `studentAccess/{uid}` approved (a trial link only while its days run). Everybody else needs a plan. An approval while paying sets the subscription to end by itself; nothing is refunded automatically, because Zhi Kai has not decided what the centre refunds.
+- **Stripe is the truth**: every status asks Stripe again when its copy is over 10 minutes old or its time has run out. Events only say "look again", so repeated or late ones do no harm, and the live webhook needs no new event types.
+- **Records**: `trialSettings/papersPlan/members/{uid}`, `/agreements/{n}` (the words agreed to, version and time) and `/emails/{hash}` (one free trial per address). `trialSettings/**` is already closed to browsers, so no rules to publish. polymathlc/tutor `functions/papers-plan-guard.js` reads `members/{uid}`: change its shape in both.
+- **The gate**: a page may set `window.POLYMATH_ACCESS_PLAN = {check, draw}` BEFORE `access-gate.js`. It is asked only about accounts that are not approved; no answer means the gate behaves exactly as before. Only `papers.html` (polymathlc/tutor `papers-plan.js`) sets it.
+- Never create a live Stripe session in a test or the smoke run. Run `npm test --prefix shop-function/functions` (`test/papers-plan.test.js`), `node --test tools/student-access-tests.mjs` and `node tools/shop-deploy-tests.mjs`.
+
 ## Polymath Slides: the PowerPoint replacement at polymathlc.com.sg/ppt (v1.4.0, 29 Dec 2026)
 
 - Zhi Kai: "code me a complete replacement of microsoft power point that can edit and save ppt file on my mac", "make it browser based. polymathlc.com.sg/ppt use my github repo". Private page (noindex, not in the sitemap, no tile on /student). No account, no server: files stay on the computer.

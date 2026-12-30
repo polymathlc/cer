@@ -61,7 +61,13 @@ function createStripe({ secretKey, fetchImpl = globalThis.fetch } = {}) {
     listPrices: params => call('GET', '/prices?' + encodeBody(params || {})),
     createPrice: (params, idempotencyKey) => call('POST', '/prices', params, idempotencyKey),
     updatePrice: (id, params) => call('POST', '/prices/' + encodeURIComponent(id), params),
-    createBillingPortalSession: params => call('POST', '/billing_portal/sessions', params)
+    createBillingPortalSession: params => call('POST', '/billing_portal/sessions', params),
+    // The Polymath Papers plan (papers-plan.js): closing a card page nobody finished, ending
+    // a subscription at once, and a new card for one that is running.
+    expireCheckoutSession: id => call('POST', '/checkout/sessions/' + encodeURIComponent(id) + '/expire'),
+    cancelSubscription: id => call('DELETE', '/subscriptions/' + encodeURIComponent(id)),
+    retrieveSetupIntent: id => call('GET', '/setup_intents/' + encodeURIComponent(id)),
+    payInvoice: (id, params, idempotencyKey) => call('POST', '/invoices/' + encodeURIComponent(id) + '/pay', params, idempotencyKey)
   };
 }
 
