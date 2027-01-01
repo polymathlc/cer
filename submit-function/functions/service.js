@@ -164,16 +164,19 @@ export function createService({ store, now = Date.now }) {
       const { W, H } = Marks.sizeOf(s.w, s.h), was = before.get(p.n);
       return { run, n: p.n, marks: Marks.cleanMarks(p.marks, W, H), note: (was && was.note) || '', placed: true };
     });
+    // Until his first real change, what is there is still Chung GPT's own.
+    const firsts = d.edited ? [] : pages.map((p) => before.get(p.n)).filter((p) => p && p.run && p.marks.length && p.marks.every((m) => m.by === 'ai'));
     for (const p of pages) before.set(p.n, p);
     const score = Marks.score([...before.values()].map((p) => p.marks));
     const change = { score, ...(r.quiet ? {} : { edited: true, editedAt: now() }) };
-    if (!await store.saveMarking(r.id, r.rev, pages, change)) throw new SubmitError(409, 'changed', 'This worksheet was changed on another screen.');
+    if (!await store.saveMarking(r.id, r.rev, pages, change, firsts)) throw new SubmitError(409, 'changed', 'This worksheet was changed on another screen.');
     return { rev: r.rev + 1, submission: viewForAdmin(r.id, { ...d, ...change }) };
   }
   async function remark(token, r) {
     const d = await sentWork(token, r.id), at = now();
     if (d.released) throw new SubmitError(409, 'returned', 'Take it back from the student first, then mark it again.');
     if (d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking') && !isStale(d.ai, at)) return { submission: viewForAdmin(r.id, d) };
+    if (d.edited) { const his = await store.marking(r.id); if (his.length) await store.keepFinal(r.id, his); }
     const ai = queued(d.ai, at);
     await store.update(r.id, { ai });
     return { submission: viewForAdmin(r.id, { ...d, ai }) };

@@ -1,0 +1,58 @@
+name: Compare marking models
+
+# Marks the two MADE-UP pages in tools/submit-fixtures a few times with each model named, using
+# exactly the request Submit for marking sends, and prints how many marks were fair, where they
+# landed, how long a page took and what it cost (tools/marker-model-check.mjs).
+# Run it before the marking model is changed. It reads the two AI keys the functions already use
+# from Secret Manager, masks them, keeps nothing and deploys nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Models, with commas'
+        type: string
+        default: 'gpt-6.1-sol,gpt-6.3-astra,gemini-4-hydrogen,gemini-4-neon'
+      runs:
+        description: 'Times each page is marked by each model (1-6)'
+        type: string
+        default: '3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marker-model-check
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.repository == 'polymathlc/cer' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The keys
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/firebase-sa.json" --quiet >/dev/null 2>&1 || true
+          for name in OPENAI_API_KEY GEMINI_API_KEY; do
+            KEY="$(gcloud secrets versions access latest --secret=$name --project=mathgen--app 2>/dev/null || true)"
+            if [ -z "$KEY" ]; then echo "::error::$name could not be read."; exit 1; fi
+            echo "::add-mask::$KEY"
+            { echo "$name<<__KEY__"; echo "$KEY"; echo "__KEY__"; } >> "$GITHUB_ENV"
+          done
+          rm -f "$RUNNER_TEMP/firebase-sa.json"
+      - name: Mark the made-up pages
+        env:
+          MODELS: ${{ inputs.models }}
+          RUNS: ${{ inputs.runs }}
+        run: node tools/marker-model-check.mjs

@@ -236,6 +236,31 @@ test('the teacher changes anything: saved marks are what the PDF and the score u
   await w.run(TEACHER, { action: 'save', id: ID('a'), rev: saved.rev, pages: [{ n: 1, marks: [] }, { n: 2, marks: [] }] });
   await refused(w.run(TEACHER, { action: 'release', id: ID('a'), released: true }), 'nothing-marked');
 });
+test('what Chung GPT gave first is kept beside his changes, through a fresh marking too, and no family is told', async () => {
+  const w = world();
+  await w.send(ONE, ID('a')); await w.settle();
+  const open = await w.run(TEACHER, { action: 'marking', id: ID('a') }), theirs = structuredClone(w.marking.get(ID('a')).get(1).marks);
+  const edit = async (rev, text) => w.run(TEACHER, { action: 'save', id: ID('a'), rev, pages: [{ n: 1, marks: M.place(open.pages[0].marks, 1000, 1414.4, null).map((m, i) => (i ? { ...M.setVerdict(m, 'right'), text } : m)) }] });
+  const one = await edit(open.rev, 'first thought'), two = await edit(one.rev, 'second thought');
+  let first = await w.store.firstMarking(ID('a'));
+  assert.deepEqual(first.map((p) => [p.run, p.n]), [[1, 1], [1, 2]]);
+  assert.deepEqual(first[0].marks, theirs, 'the first marks are word for word Chung GPT\'s');
+  assert.ok(w.marking.get(ID('a')).get(1).marks.some((m) => m.text === 'second thought'));
+  // Marked before the first marks were kept: the first save keeps them, a later one cannot.
+  w.first.clear();
+  await edit(two.rev, 'third');
+  assert.equal(w.first.size, 0, 'his own marks are never filed as Chung GPT\'s');
+  w.items.get(ID('a')).edited = false; w.marking.get(ID('a')).get(1).marks = theirs;
+  await edit(two.rev + 1, 'fourth');
+  first = await w.store.firstMarking(ID('a'));
+  assert.deepEqual(first.map((p) => p.marks), [theirs]);
+  // Mark again: his marks are put by, and the new run has its own first marks.
+  await w.run(TEACHER, { action: 'remark', id: ID('a') }); await w.settle();
+  assert.ok(w.final.get(ID('a') + '/1-1').marks.some((m) => m.text === 'fourth'));
+  assert.deepEqual((await w.store.firstMarking(ID('a'))).map((p) => [p.run, p.n]), [[1, 1], [2, 1], [2, 2]]);
+  await w.run(TEACHER, { action: 'release', id: ID('a'), released: true });
+  for (const who of [ONE, TEACHER]) for (const action of ['mine', 'list']) if (who === TEACHER || action === 'mine') assert.ok(!/first|final/.test(Object.keys((await w.run(who, { action })).items[0] || {}).join()));
+});
 test('a failure never loses the work: it is in the list unmarked, says why, and can be tried again', async () => {
   let broken = true;
   const w = world({ ai: { async markPage(p) { if (broken) throw new Ai.AiError('no-credit'); return { marks: Ai.marksFrom({ answers: [answer()] }, p.w, p.h), note: '' }; } } });

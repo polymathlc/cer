@@ -3,6 +3,8 @@
 // onlineSettings/submissions/items/{id}            whose, which worksheet, when, marked
 // onlineSettings/submissions/items/{id}/pages/{n}  one page picture (JPEG bytes)
 // onlineSettings/submissions/items/{id}/marking/{n} the marks on that page (marks.cjs), and whose run made them
+// onlineSettings/submissions/items/{id}/first/{run-n}  what Chung GPT gave that page FIRST, never written over
+// onlineSettings/submissions/items/{id}/final/{run-n}  the teacher's own marks on a page that is being marked afresh
 // onlineSettings/submissions/keys/{worksheet_day}  an answer key as words, read once for a whole class
 // onlineSettings/submissions/spend/{day}           what Chung GPT cost that day, all together
 //
@@ -22,6 +24,10 @@ export function createStore(db, { fetchImpl = fetch } = {}) {
   const home = db.collection('onlineSettings').doc('submissions');
   const items = db.collection('onlineSettings').doc('submissions').collection('items');
   const markingOf = (id) => items.doc(id).collection('marking');
+  // 🧠 BEFORE AND AFTER (Zhi Kai, 2 Jan 2027). The teacher's save replaces marking/{n}, so what
+  // Chung GPT gave first was gone with the first tap. `first` keeps it beside the teacher's marks:
+  // written once by the run that made it, never by a save. Nobody is shown it, families least of all.
+  const firstOf = (id, run, n) => items.doc(id).collection('first').doc(run + '-' + n);
   const rows = (snap) => snap.docs.map((x) => ({ id: x.id, data: x.data() }));
   return {
     async sender(token) {
@@ -61,12 +67,28 @@ export function createStore(db, { fetchImpl = fetch } = {}) {
 
     /* ---- Marks ---- */
     async marking(id) { return (await markingOf(id).get()).docs.map((x) => x.data()).sort((a, b) => a.n - b.n); },
-    putMarking(id, n, data) { return markingOf(id).doc(String(n)).set(data); },
-    /** The teacher's save: whole pages of marks, and only on top of the version that was on screen. */
-    async saveMarking(id, rev, pages, change) {
+    putMarking(id, n, data) {
+      const batch = db.batch();
+      batch.set(markingOf(id).doc(String(n)), data);
+      batch.set(firstOf(id, data.run, n), data);
+      return batch.commit();
+    },
+    /** Chung GPT's first marks, every run of them: [{ run, n, marks, note }]. */
+    async firstMarking(id) { return (await items.doc(id).collection('first').get()).docs.map((x) => x.data()).sort((a, b) => a.run - b.run || a.n - b.n); },
+    /** The teacher's marks are put by before a fresh marking takes their place. */
+    async keepFinal(id, pages) {
+      const batch = db.batch();
+      for (const p of pages) batch.set(items.doc(id).collection('final').doc((p.run || 0) + '-' + p.n), p);
+      await batch.commit();
+    },
+    /** The teacher's save: whole pages of marks, and only on top of the version that was on screen.
+        `firsts`: pages marked before the first marks were kept. They are kept now, if nothing is there. */
+    async saveMarking(id, rev, pages, change, firsts = []) {
       return db.runTransaction(async (tx) => {
         const s = await tx.get(items.doc(id));
         if (!s.exists || (s.data().rev || 0) !== rev) return false;
+        const there = await Promise.all(firsts.map((p) => tx.get(firstOf(id, p.run, p.n))));
+        firsts.forEach((p, i) => { if (!there[i].exists) tx.set(firstOf(id, p.run, p.n), p); });
         for (const p of pages) tx.set(markingOf(id).doc(String(p.n)), p);
         tx.update(items.doc(id), { ...change, rev: rev + 1 });
         return true;
