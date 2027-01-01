@@ -1,4 +1,4 @@
-// Firebase Cloud Function: onlineSubmissions  (📤 Submit for marking, v1.2.0)
+// Firebase Cloud Function: onlineSubmissions  (📤 Submit for marking, v1.3.0)
 //
 // Students of Polymath Online (polymathlc.com.sg/online) photograph or upload a finished
 // worksheet; the pages are kept privately and the teacher opens each submission as one PDF.

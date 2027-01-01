@@ -95,6 +95,8 @@ ok(ai.state === 'ready', 'Chung GPT marked them in ' + Math.round((Date.now() - 
 if (ai.state === 'ready') {
   const pages = await store.marking(mid), all = pages.flatMap((p) => p.marks.map((m) => ({ ...m, n: p.n })));
   for (const m of all) console.log('   p' + m.n + ' ' + JSON.stringify([m.q, m.v, m.got + '/' + m.of, m.text, m.said, m.doubt, [m.b.x, m.b.y, m.b.w, m.b.h].map(Math.round), m.keyed]));
+  const first = await store.firstMarking(mid);
+  ok(first.length === pages.length && JSON.stringify(first.map((p) => p.marks.length)) === JSON.stringify(pages.map((p) => p.marks.length)), 'what Chung GPT gave first is kept apart (' + first.length + ' pages)');
   const truth = JSON.parse(fx('truth.json').toString()), flat = (q) => String(q).replace(/[^0-9a-z]/gi, '').toLowerCase();
   const find = (n, q) => all.find((m) => m.n === n && flat(m.q) === flat(q)) || {};
   // What any fair marker gives these answers.
@@ -117,7 +119,7 @@ if (ai.state === 'ready') {
   const clear = await post({ action: 'pdf', id: mid }, idToken);
   ok(clear.status === 200 && !clear.bytes.toString('latin1').includes(' RG '), 'and their PDF has no marks on it');
 }
-for (const [what, url] of [['the marks', kept + '/' + mid + '/marking/1'], ['an answer key', kept.replace(/items$/, 'keys') + '/selftest'], ['the spending', kept.replace(/items$/, 'spend')]]) {
+for (const [what, url] of [['the marks', kept + '/' + mid + '/marking/1'], ['the first marks', kept + '/' + mid + '/first/1-1'], ['an answer key', kept.replace(/items$/, 'keys') + '/selftest'], ['the spending', kept.replace(/items$/, 'spend')]]) {
   for (const headers of [{}, { Authorization: 'Bearer ' + idToken }]) ok((await fetch(url, { headers })).status === 403, 'a browser cannot read ' + what);
 }
 const cleaned = await post({ action: 'clean' }, idToken);
