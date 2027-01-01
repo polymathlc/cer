@@ -12,9 +12,9 @@ import { memoryStore, madeUpAi } from './trainer-memory-store.mjs';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const DAY = 86400000;
-function setup({ bank = SELF_TEST_BANK, at = Date.UTC(2027, 0, 5), random, ai = madeUpAi() } = {}) {
-  const store = memoryStore(bank), clock = { at };
-  const run = createService({ store, makeAi: ai, objectives: JSON.parse(read('trainer-function/functions/science-objectives.json')).objectives, now: () => clock.at++, random: random || (() => 0.3), wait: async () => {},
+function setup({ bank = SELF_TEST_BANK, at = Date.UTC(2027, 0, 5), random, ai = madeUpAi(), model, store = memoryStore(bank) } = {}) {
+  const clock = { at };
+  const run = createService({ store, makeAi: ai, ...(model ? { model } : {}), objectives: JSON.parse(read('trainer-function/functions/science-objectives.json')).objectives, now: () => clock.at++, random: random || (() => 0.3), wait: async () => {},
     fetchImpl: async () => new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2]), { headers: { 'content-type': 'application/octet-stream' } }) });
   return { store, run, clock, log: ai.log, go: (action, more = {}) => run({ action, ...more }) };
 }
@@ -168,6 +168,24 @@ test('a hidden question teaches it nothing, and is also marked as if it had lear
   assert.equal(x.of, 3); assert.equal((await t.go('scores')).scores.tests.length, 1);
 });
 
+test('a change of model: what he taught stays, and no model is scored on another\'s marks', async () => {
+  const a = setup({ model: 'gpt-6.3-astra' });
+  for (let i = 0; i < 4; i++) await round(a);
+  // The first evening's marks did not say whose they were: they were Astra's.
+  for (const m of a.store.box.marks.values()) delete m.model;
+  assert.equal((await a.go('scores')).scores.all.n, 12);
+  const open = (await a.go('next')).round; await a.go('answer', { id: open.id, text: open.before, why: '' }); await a.go('think', { id: open.id });
+  const b = setup({ store: a.store, at: a.clock.at, model: 'gpt-6.1-sol' });
+  let s = (await b.go('scores')).scores;
+  assert.deepEqual([s.marked, s.other, s.exam, s.all.n, s.hidden.n, s.plain.n, s.now.n, s.line.length], [12, 12, 3, 0, 0, 0, 0, 0]); assert.equal((await b.go('state')).score.n, 0);
+  const r = (await b.go('marks', { id: open.id, marks: [2, 1, 0] })).round; assert.equal(r.stage, 'compare');
+  assert.equal(b.store.box.rounds.get(open.id).model, 'gpt-6.1-sol', 'a mark the old model had ready is made afresh');
+  assert.ok(b.log.filter((x) => x.what === 'mark').at(-1).input.examples.length, 'and it still learns from every mark he gave');
+  let t = (await b.go('test')).test; while (!t.done) t = (await b.go('test', { id: t.id })).test;
+  s = (await b.go('scores')).scores; assert.deepEqual([s.now.n, s.plain.n, s.tests.length], [3, 3, 1], 'both bars are the new model\'s');
+  const back = setup({ store: a.store, at: b.clock.at, model: 'gpt-6.3-astra' }); s = (await back.go('scores')).scores; assert.deepEqual([s.hidden.n, s.tests.length, s.plain.n], [3, 0, 0]);
+});
+
 test('his edit that changes nothing teaches nothing and costs nothing', async () => {
   const t = setup(), r = (await t.go('next')).round, n = t.log.length;
   const after = (await t.go('answer', { id: r.id, text: ' the water evaporated ', why: '' })).round;
@@ -245,7 +263,7 @@ test('a word he puts right joins his list for the microphone', async () => {
 test('what is sent to ChatGPT: the model, nothing kept, the long part first', () => {
   const part = partsOf('st-towel', SELF_TEST_BANK['st-towel'])[0], base = { part, key: part.answer, images: ['data:image/png;base64,AA'], objectives: [], lessons: [{ text: 'Say what gained heat.', topic: 'Water' }], examples: [{ ask: 'Why?', text: 'It dried', his: 0, ai: 1, max: 2, why: 'no heat' }], text: 'The water went away.' };
   const b = Ai.markRequest(base);
-  assert.equal(b.model, 'gpt-6.3-astra'); assert.equal(b.store, false); assert.equal(b.text.format.strict, true);
+  assert.equal(b.model, 'gpt-6.1-sol'); assert.equal(b.store, false); assert.equal(b.text.format.strict, true);
   assert.match(b.instructions, /exactly as Mr Chung/); assert.match(b.instructions, /\[Water\] Say what gained heat\./); assert.match(b.instructions, /Mr Chung gave: 0\/2\nHis reason: no heat\n\(You had given 1\.\)/);
   assert.match(b.input[0].content.at(-1).text, /The water went away\./); assert.ok(!b.input[0].content[0].text.includes('went away'));
   assert.ok(!/Mr Chung/.test(Ai.markRequest({ ...base, lessons: [], examples: [] }).instructions), 'plain ChungGPT is told nothing of him');
@@ -261,7 +279,7 @@ test('asking ChatGPT: two reads agree, a third settles it, and trouble is said p
   const part = partsOf('st-towel', SELF_TEST_BANK['st-towel'])[0], input = { part, key: 'k', images: [], objectives: [], lessons: [], examples: [], text: 'x' };
   const reply = (mark) => new Response(JSON.stringify({ status: 'completed', output: [{ content: [{ type: 'output_text', text: JSON.stringify({ points: [], mark, reason: 'r', sure: true }) }] }], usage: { input_tokens: 1000, output_tokens: 100, input_tokens_details: { cached_tokens: 500 } } }));
   const make = (list, more = {}) => { let usd = 0; const q = list.slice(); return { ai: Ai.createAi({ apiKey: () => 'k', fetchImpl: async () => q.shift(), wait: async () => {}, spent: async (x) => { usd += x; }, ...more }), usd: () => usd, left: q }; };
-  const a = make([reply(1), reply(1), reply(2)]); assert.equal((await a.ai.mark(input)).mark, 1); assert.equal(a.left.length, 1); assert.ok(Math.abs(a.usd() - 2 * (500 * 8 + 500 * 0.4 + 100 * 40) / 1e6) < 1e-9);
+  const a = make([reply(1), reply(1), reply(2)]); assert.equal((await a.ai.mark(input)).mark, 1); assert.equal(a.left.length, 1); assert.ok(Math.abs(a.usd() - 2 * (500 * 2 + 500 * 0.1 + 100 * 10) / 1e6) < 1e-9);
   const b = await make([reply(1), reply(2), reply(2)]).ai.mark(input); assert.equal(b.mark, 2); assert.equal(b.sure, false);
   assert.equal((await make([reply(7), reply(7)]).ai.mark(input)).mark, 2, 'never above the marks there are');
   const no = (status, error) => new Response(JSON.stringify({ error }), { status });

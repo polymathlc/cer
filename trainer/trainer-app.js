@@ -276,11 +276,12 @@ async function scoreTab() {
   let s;
   try { s = (await call('scores')).scores; } catch (e) { if (mine === turn) broken(e, scoreTab); return; }
   if (mine !== turn) return;
-  const n = s.hidden.n, last = s.tests[s.tests.length - 1];
+  const n = s.exam, last = s.tests[s.tests.length - 1];
   view.innerHTML = `<section class="card"><div><h1>${s.ready.ok ? 'It marks as steadily as you do' : 'Can it mark for you yet?'}</h1><p class="soft">${esc(s.ready.why)}</p></div>
       <h3>How often it gives your exact mark on test questions</h3>
       ${meter('ChungGPT, nothing taught', s.plain, true)}${meter('ChungGPT, taught by you', s.now)}${meter('You, marking twice', s.you, true)}
-      <p class="small soft">${n ? count(n, 'test answer') + ' so far. It gives more than you on ' + s.now.kind + '% and less on ' + s.now.strict + '%.' : 'One question in four is a test question. ChungGPT never learns from those.'}${last ? ' Last tested with ' + count(last.lessons, 'lesson') + '.' : ''}</p>
+      <p class="small soft">${n ? count(n, 'test answer') + ' so far.' + (s.now.n ? ' It gives more than you on ' + s.now.kind + '% and less on ' + s.now.strict + '%.' : '') : 'One question in four is a test question. ChungGPT never learns from those.'}${last ? ' Last tested with ' + count(last.lessons, 'lesson') + '.' : ''}</p>
+      ${s.other ? `<p class="small soft">ChungGPT changed to another AI model after ${count(s.other, 'answer')}. It still learns from your marks on those, but they are not counted here.${s.now.n ? '' : ' Test it again to see the score of the new one.'}</p>` : ''}
       <div class="row"><button class="btn" type="button" id="test"${n ? '' : ' disabled'}>Test it again with all it knows now</button></div></section>` +
     (s.line.length ? `<section class="card"><div><h2>In the order you marked them</h2><p class="soft">How often it gave your exact mark, in groups of answers.</p></div><div class="cols">${s.line.map((p) => `<div tabindex="0" role="img" aria-label="Up to answer ${p.to}: ${p.same}%"><span>Up to answer ${p.to}: ${p.same}%</span><i style="height:${p.same}%"></i></div>`).join('')}</div>
       <details><summary>See the numbers</summary><div class="scroll"><table><tr><th>Up to answer</th><th>Same mark</th><th>It gave more</th><th>It gave less</th></tr>${s.line.map((p) => `<tr><td>${p.to}</td><td>${p.same}%</td><td>${p.kind}%</td><td>${p.strict}%</td></tr>`).join('')}</table></div></details></section>` : '') +

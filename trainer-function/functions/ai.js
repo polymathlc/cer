@@ -14,8 +14,8 @@
 import { LIMITS, clean, line, halves, settle } from './core.js';
 import { partWords } from './bank.js';
 
-export const MODEL = 'gpt-6.3-astra';
-export const PRICE = Object.freeze({ in: 8, cached: 0.4, out: 40 });                    // US$ per million tokens
+export const MODEL = 'gpt-6.1-sol';
+export const PRICE = Object.freeze({ in: 2, cached: 0.1, out: 10 });                    // US$ per million tokens
 export const SPEECH = 'gpt-transcribe', SPEECH_MINUTE = 0.0045;
 export const SPEECH_TWO = 'gemini-4-neon', SPEECH_TWO_PRICE = Object.freeze({ in: 3, out: 15 });
 const API = 'https://api.openai.com/v1/';

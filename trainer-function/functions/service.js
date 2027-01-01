@@ -16,10 +16,10 @@
 // ChungGPT marks before his marks are in, from what it had learnt by then, and the page is
 // told nothing until his are kept. So the score can never be helped by his answer.
 import {
-  LIMITS, TrainerError, bad, clean, line, changed, cleanWords, fixedWords, cleanMark, isHidden, roundKind, pickPart, nearest, lessonsFor, tally, scoreboard, day, month,
+  LIMITS, TrainerError, bad, modelOf, marksBy, clean, line, changed, cleanWords, fixedWords, cleanMark, isHidden, roundKind, pickPart, nearest, lessonsFor, tally, scoreboard, day, month,
 } from './core.js';
 import { picturesOf, pictureType } from './bank.js';
-import { AiError, targets } from './ai.js';
+import { AiError, MODEL, targets } from './ai.js';
 
 const SAID = {
   'no-credit': 'ChatGPT is out of credit. Top up the OpenAI account, then try again.',
@@ -29,7 +29,7 @@ const SAID = {
 };
 export const aiTrouble = (e) => Object.assign(new TrainerError(503, 'ai-' + e.code, SAID[e.code] || 'ChungGPT could not answer that one. Please try again.'), { detail: e.detail });
 
-export function createService({ store, makeAi, objectives = [], fetchImpl = fetch, now = Date.now, random = Math.random, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+export function createService({ store, makeAi, model = MODEL, objectives = [], fetchImpl = fetch, now = Date.now, random = Math.random, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const keys = () => [day(now()), month(now())];
   const ai = makeAi({
     spent: (usd) => store.addSpend(keys(), usd).catch(() => {}),
@@ -73,7 +73,7 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
     const [mem, before] = await Promise.all([memory(), store.doneRounds()]);
     const used = new Set(before.map((r) => r.partKey)), skipped = new Set(before.filter((r) => r.stage === 'skipped').map((r) => r.partKey));
     const byTopic = {};
-    for (const m of mem.marks) if (Number.isFinite(m.his) && Number.isFinite(m.ai)) (byTopic[m.topic] = byTopic[m.topic] || []).push(m);
+    for (const m of marksBy(mem.marks, model)) (byTopic[m.topic] = byTopic[m.topic] || []).push(m);
     for (const t of Object.keys(byTopic)) byTopic[t] = tally(byTopic[t]);
     const kind = roundKind(before.filter((r) => r.stage === 'done').length, list.parts);
     // Some questions turn out unusable: a picture that is gone, or an answer that must be drawn.
@@ -134,11 +134,12 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
 
   /** ChungGPT marks the three answers, before his marks are in, and nobody is told. */
   async function think(r) {
-    if (r.ai) return r;
+    // Marks another model had ready before a change are made afresh (his are never part of the request).
+    if (r.ai && modelOf(r) === model) return r;
     const mem = await memory(), images = await load(r.part).catch(() => []), key = r.after || r.part.answer;
     const taught = marking(r.part, key, images, mem), plain = r.kind === 'test' ? marking(r.part, key, images, mem, { taught: false }) : null;
     const [got, bare] = await Promise.all([Promise.all(r.students.map((s) => taught(s.text))), plain ? Promise.all(r.students.map((s) => plain(s.text))) : null]);
-    const more = { ai: got, ...(bare ? { plain: bare.map((x) => x.mark) } : {}), knew: { lessons: mem.lessons.filter((l) => l.on !== false).length, examples: mem.marks.filter((m) => m.kind === 'learn').length } };
+    const more = { model, ai: got, ...(bare ? { plain: bare.map((x) => x.mark) } : {}), knew: { lessons: mem.lessons.filter((l) => l.on !== false).length, examples: mem.marks.filter((m) => m.kind === 'learn').length } };
     await store.setRound(r.id, more);
     return { ...r, ...more };
   }
@@ -146,7 +147,7 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
     const end = { ...more, stage: 'done', doneAt: now() };
     for (let i = 0; i < r.students.length; i++) {
       await store.putMark(r.id + '-' + i, { kind: r.kind, qid: r.part.qid, partKey: r.partKey, round: r.id, i, topic: r.part.topic, ask: r.part.ask, max: r.part.marks, text: r.students[i].text, at: r.markedAt || now(),
-        his: r.his[i], ai: r.ai[i].mark, reason: r.ai[i].reason, why: (more.whys || r.whys || [])[i] || '', ...(r.plain ? { plain: r.plain[i] } : {}) });
+        his: r.his[i], ai: r.ai[i].mark, reason: r.ai[i].reason, why: (more.whys || r.whys || [])[i] || '', ...(r.plain ? { plain: r.plain[i] } : {}), model: modelOf(r) });
     }
     const s = await store.state();
     await store.setState({ open: s.open === r.id ? '' : s.open || '', rounds: (s.rounds || 0) + 1 });
@@ -172,7 +173,7 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
       const due = marks.filter((m) => Number.isFinite(m.his) && !Number.isFinite(m.again) && now() - m.at >= LIMITS.remarkAfterMs).length;
       const last = s.open ? await store.round(s.open) : null;
       return { open: last && last.stage !== 'done' && last.stage !== 'skipped' ? view(last) : null, rounds: s.rounds || 0, marked: marks.length, lessons: lessons.filter((l) => l.on !== false).length,
-        due: Math.min(due, LIMITS.remark), score: tally(marks.filter((m) => Number.isFinite(m.his) && Number.isFinite(m.ai)).slice(-30)), spend: { month: spend[1], limit: LIMITS.monthUsd }, words: s.words || [], voice: voiceOf(s), ready: !!s.next };
+        due: Math.min(due, LIMITS.remark), score: tally(marksBy(marks, model).slice(-30)), spend: { month: spend[1], limit: LIMITS.monthUsd }, words: s.words || [], voice: voiceOf(s), ready: !!s.next };
     },
     async next() {
       const s = await store.state();
@@ -255,14 +256,14 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
     },
 
     /* ---- the score ---- */
-    async scores() { const [marks, tests] = await Promise.all([store.marks(), store.tests()]); return { scores: scoreboard(marks, tests.filter((t) => t.done)) }; },
+    async scores() { const [marks, tests] = await Promise.all([store.marks(), store.tests()]); return { scores: scoreboard(marks, tests.filter((t) => t.done), model) }; },
     /** The whole exam again with all it knows today, a few answers a call so that no call is long. */
     async test({ id }) {
       const mem = await memory(), hidden = mem.marks.filter((m) => m.kind === 'test' && Number.isFinite(m.his)).slice(-LIMITS.testMost);
       if (!hidden.length) throw new TrainerError(409, 'no-test', 'There are no hidden answers yet. One question in four is a hidden one.');
       let t = id ? await store.test(String(id)) : null;
-      if (!t || t.done) {
-        t = { at: now(), got: {}, done: false, lessons: mem.lessons.filter((l) => l.on !== false).length, examples: mem.marks.filter((m) => m.kind === 'learn').length, ids: hidden.map((m) => m.id) };
+      if (!t || t.done || modelOf(t) !== model) {
+        t = { model, at: now(), got: {}, done: false, lessons: mem.lessons.filter((l) => l.on !== false).length, examples: mem.marks.filter((m) => m.kind === 'learn').length, ids: hidden.map((m) => m.id) };
         t.id = await store.addTest(t);
       }
       const left = t.ids.filter((x) => !(x in t.got)).slice(0, LIMITS.testStep), byId = new Map(mem.marks.map((m) => [m.id, m]));
@@ -272,7 +273,11 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
         const round = r && await r;
         if (!round) { t.got[x] = null; return; }
         const images = await load(round.part).catch(() => []);
-        t.got[x] = (await marking(round.part, round.part.answer, images, mem)(m.text)).mark;
+        // After a change of model, "nothing taught" is marked afresh too, so that both bars are the same model's.
+        const stale = (m.plainModel || modelOf(m)) !== model;
+        const [taught, bare] = await Promise.all([marking(round.part, round.part.answer, images, mem)(m.text), stale ? marking(round.part, round.part.answer, images, mem, { taught: false })(m.text) : null]);
+        if (bare) await store.setMark(x, { plain: bare.mark, plainModel: model });
+        t.got[x] = taught.mark;
       }));
       const done = t.ids.every((x) => x in t.got);
       const score = tally(t.ids.filter((x) => Number.isFinite(t.got[x]) && byId.has(x)).map((x) => ({ ai: t.got[x], his: byId.get(x).his, max: byId.get(x).max })));
