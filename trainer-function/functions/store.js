@@ -2,6 +2,7 @@
 //
 // onlineSettings/trainer                     only that it exists: this one document can be read by the online admins
 // onlineSettings/trainer/private/state       counters, his word list, the round that is open and the one made ready
+// onlineSettings/trainer/private/taught      what the apps' own servers may use of it (taught.cjs, publish.js)
 // onlineSettings/trainer/rounds/{id}         one question part: what ChungGPT wrote, his edit, the made-up answers, his marks
 // onlineSettings/trainer/lessons/{id}        what it has learnt, each rule accepted by him
 // onlineSettings/trainer/marks/{id}          every answer he has marked, beside ChungGPT's mark (the memory and the exam)
@@ -28,6 +29,8 @@ export function createStore(db, { root = 'trainer', bank = null } = {}) {
   return {
     async state() { const s = await state.get(); return s.exists ? s.data() : {}; },
     setState(more) { return state.set(more, { merge: true }); },
+    setTaught(doc) { return col('private').doc('taught').set({ at: doc.at, v: JSON.stringify(doc) }); },
+    async taught() { const s = await col('private').doc('taught').get(); return s.exists ? JSON.parse(s.data().v) : null; },
     /** One maker at a time: two taps, or a tap while the next one is being made, must not make two. */
     claim(now, forMs) {
       return db.runTransaction(async (t) => {

@@ -1,4 +1,4 @@
-// 📤 Submit for marking — the pure rules of the onlineSubmissions function (v1.3.2).
+// 📤 Submit for marking — the pure rules of the onlineSubmissions function (v1.4.0).
 //
 // No Firebase and no network here, so tools/submit-work-tests.mjs tests it directly:
 //   • who may send work, for which child and which class
@@ -11,7 +11,7 @@
 // student/family-child.js familyChildren). They are written out again because the
 // function is deployed on its own; the tests run both side by side.
 
-export const VERSION = '1.3.2';
+export const VERSION = '1.4.0';
 
 // Keep equal to ONLINE_ADMINS in online/portal.js (a test compares them).
 export const ADMINS = Object.freeze(['chungzhikai@gmail.com', 'elsielcr@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']);

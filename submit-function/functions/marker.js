@@ -8,6 +8,7 @@
 // The submission itself is never touched by a failure: it is in the teacher's list either way.
 import Marks from './marks.cjs';
 import { AiError, MODEL, BACKUP, costOf, keyWords } from './ai.js';
+import Taught from './taught.cjs';
 
 export const MARKING = Object.freeze({
   atOnce: 5,                                 // pages
@@ -21,7 +22,7 @@ export const MARKING = Object.freeze({
 });
 export const day = (at) => new Date(at + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
-export function createMarker({ store, ai, now = Date.now, clock = Date.now, log = () => {} }) {
+export function createMarker({ store, ai, taught = { notes: async () => Taught.NOTHING }, now = Date.now, clock = Date.now, log = () => {} }) {
   async function theKey(d, opts) {
     // The deploy check brings its own made-up key; everybody else's comes from Ans Key.
     const src = d.selfTest ? await store.selfTestKey() : await store.keySource(d.courseId, d.worksheetId).catch((e) => { log('key source', { code: e.message }); return null; });
@@ -55,6 +56,8 @@ export function createMarker({ store, ai, now = Date.now, clock = Date.now, log 
         log('key', { code: e.code || e.message });
       }
       const words = key.answers && key.answers.length ? keyWords(key.answers) : '';
+      // How he marks, on the topics where that made ChungGPT closer to him; nothing at all otherwise.
+      const his = await taught.notes({ app: 'online', use: 'mark', subject: d.subject, text: words || d.worksheetName || '' }, d.selfTest ? { uid: Taught.SELF_TEST_UID, claims: { chungTrainerSelfTest: 'online' } } : {});
       const done = new Map((await store.marking(id)).filter((p) => p.run === run).map((p) => [p.n, p]));
       const left = [];
       for (let n = 1; n <= d.pages; n++) if (!done.has(n)) left.push(n);
@@ -65,7 +68,7 @@ export function createMarker({ store, ai, now = Date.now, clock = Date.now, log 
           const n = left.shift();
           try {
             const [page, before] = await Promise.all([store.page(id, n), n > 1 ? store.page(id, n - 1) : null]);
-            const out = await ai.markPage({ level: d.level, subject: d.subject, key: words, jpeg: page.jpeg, w: page.w, h: page.h, before: before && before.jpeg, n, total: d.pages }, opts);
+            const out = await ai.markPage({ level: d.level, subject: d.subject, key: words, taught: his, jpeg: page.jpeg, w: page.w, h: page.h, before: before && before.jpeg, n, total: d.pages }, opts);
             await store.putMarking(id, n, { run, n, marks: out.marks, note: out.note, placed: false, ...(out.backup ? { backup: true } : {}) });
           } catch (e) {
             last = e; failed.push(n);
@@ -80,7 +83,7 @@ export function createMarker({ store, ai, now = Date.now, clock = Date.now, log 
       const all = (await store.marking(id)).filter((p) => p.run === run);
       if (!all.length) throw last || new AiError('nothing');
       const s = Marks.score(all.map((p) => p.marks));
-      return await end('ready', { code: '', model: all.some((p) => p.backup) ? BACKUP : MODEL, backup: all.some((p) => p.backup), usd: (d.ai.usd || 0) + usd, keyFrom: key.from, keyDay: key.day || '', missed: failed.sort((a, b) => a - b), score: s });
+      return await end('ready', { code: '', model: all.some((p) => p.backup) ? BACKUP : MODEL, taught: his.lessons + his.examples, backup: all.some((p) => p.backup), usd: (d.ai.usd || 0) + usd, keyFrom: key.from, keyDay: key.day || '', missed: failed.sort((a, b) => a - b), score: s });
     } catch (e) {
       log('failed', { code: e.code || e.message });
       return end('failed', { code: e instanceof AiError ? e.code : 'error', usd: (d.ai.usd || 0) + usd });

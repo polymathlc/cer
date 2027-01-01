@@ -272,7 +272,7 @@ test('what is sent to ChatGPT: the model, nothing kept, the long part first', ()
   schemas.forEach((x) => strict(x.text.format.schema));
   for (let i = 0; i < 200; i++) for (const max of [1, 2, 3, 5]) { const w = Ai.targets(max); assert.equal(w.length, 3); assert.ok(w.every((v) => v >= 0 && v <= max && v * 2 % 1 === 0) && w.includes(max)); }
   const old = [{ id: 'L1', text: 'old one' }];
-  assert.deepEqual(Ai.cleanLessons({ understood: 'You want\nmore', lessons: [{ text: 'New.', only_this_topic: true, replaces: 1 }, { text: '', only_this_topic: false, replaces: 0 }] }, old), { understood: 'You want more', lessons: [{ text: 'New.', here: true, replaces: 'L1', old: 'old one' }] });
+  assert.deepEqual(Ai.cleanLessons({ understood: 'You want\nmore', lessons: [{ text: 'New.', only_this_topic: true, replaces: 1 }, { text: '', only_this_topic: false, replaces: 0 }] }, old), { understood: 'You want more', lessons: [{ text: 'New.', here: true, kind: 'both', replaces: 'L1', old: 'old one' }] });
 });
 
 test('asking ChatGPT: two reads agree, a third settles it, and trouble is said plainly', async () => {
@@ -296,4 +296,100 @@ test('the website, the backup and the syllabus list keep step with the trainer',
   const B = await import('./firebase-backup-core.mjs');
   assert.equal(B.isPrivatePath('onlineSettings/trainer'), true); assert.equal(B.isPrivatePath('onlineSettings/trainer/marks'), true); assert.equal(B.isPrivatePath('onlineSettings/trainer-selftest/rounds'), true);
   assert.equal(B.isPrivatePath('onlineSettings/submissions/items'), false); assert.equal(B.isPrivatePath('onlineSettings'), false);
+});
+
+/* ================= What the apps may use (publish.js, taught.cjs) ================= */
+const Taught = (await import('../trainer-function/functions/taught.cjs')).default;
+const { pack, gate } = await import('../trainer-function/functions/publish.js');
+const NOW = 'gpt-6.1-sol';
+const testMarks = (topic, n, taught, bare) => Array.from({ length: n }, (_, i) => ({ id: topic + i, kind: 'test', qid: 'hidden' + i, topic, ask: 'SECRET exam question ' + i, text: 'SECRET exam answer', his: 1, max: 2, ai: taught, plain: bare, model: NOW, at: i }));
+const learnt = (topic, more = {}) => ({ id: 'l' + topic, kind: 'learn', qid: seenId, partKey: seenId + '.0', topic, ask: 'Why did the wet towel dry in the sun?', text: 'The water evaporated.', his: 0.5, max: 2, ai: 1, why: 'The gain of heat is missing.', model: NOW, at: 1, ...more });
+const [seenId, hiddenId] = [false, true].map((h) => Array.from({ length: 50 }, (_, i) => 'q' + i).find((x) => Core.isHidden(x) === h));
+const LESSONS = [
+  { id: 'a', kind: 'answer', topic: '', text: 'Name what gains the heat before you say that the water in it evaporates.', on: true },
+  { id: 'b', kind: 'answer', topic: 'Heat', text: 'End with the temperature of both objects.', on: true },
+  { id: 'c', kind: 'mark', topic: 'Heat', text: 'Give no mark for evaporation when the gain of heat is not written down.', on: true },
+  { id: 'd', kind: 'mark', topic: 'Light', text: 'A shadow needs the light being blocked.', on: true },
+  { id: 'e', kind: 'answer', topic: '', text: 'DROPPED', on: false },
+];
+const round1 = { id: 'r', kind: 'learn', stage: 'done', partKey: seenId + '.0', part: { topic: 'Heat', ask: 'Why did the wet towel dry in the sun?' }, before: 'The water evaporated.', after: 'The water in the towel gained heat from the sun and evaporated.', why: 'Heat gain first.', doneAt: 1 };
+const packed = (more = {}) => pack({ lessons: LESSONS, rounds: [round1], marks: [learnt('Heat'), learnt('Light', { id: 'x' }), ...testMarks('Heat', 6, 1, 2), ...testMarks('Light', 3, 1, 2)], tests: [], model: NOW, topics: ['Heat', 'Light', 'Magnets'], at: 5, ...more });
+const ask = (use, topic = 'Heat', more = {}) => Taught.cleanAsk({ app: 'cer', use, subject: 'Science', topic, text: 'Why did the wet towel on the line dry in the sun?', ...more });
+
+test('marking is switched on one topic at a time, only where the hidden answers show it is closer', () => {
+  const rows = (marks, tests = []) => Object.fromEntries(gate({ marks, lessons: LESSONS, tests, model: NOW }).map((r) => [r.topic, r.why]));
+  assert.deepEqual(rows([learnt('Heat'), ...testMarks('Heat', 6, 1, 2), ...testMarks('Light', 3, 1, 2), ...testMarks('Magnets', 6, 1, 2)]), { Heat: 'closer', Light: 'early', Magnets: 'nothing' });
+  assert.equal(rows(testMarks('Heat', 6, 1, 1)).Heat, 'same', 'no closer, no switch'); assert.equal(rows(testMarks('Heat', 6, 2, 1)).Heat, 'same', 'and never when it is worse');
+  assert.equal(rows(testMarks('Heat', 6, 1, 2).map((m) => ({ ...m, model: 'gpt-6.3-astra' }))).Heat, 'early', 'another model\'s marks switch nothing on');
+  assert.equal(rows(testMarks('Heat', 6, 1, 2), [{ done: true, model: NOW, got: Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => ['Heat' + i, 2])) }]).Heat, 'same', 'a newer exam that goes worse switches it off again');
+  assert.deepEqual(packed().subjects.science.markOn, ['Heat']);
+});
+test('no hidden question, its answer or its mark ever reaches the apps', () => {
+  const doc = packed({ marks: [learnt('Heat'), learnt('Heat', { id: 'y', qid: hiddenId, ask: 'SECRET slipped in' }), ...testMarks('Heat', 6, 1, 2)], rounds: [round1, { ...round1, partKey: hiddenId + '.0', after: 'SECRET' }, { ...round1, kind: 'test', after: 'SECRET' }] });
+  assert.ok(!/SECRET|DROPPED/.test(JSON.stringify(doc))); assert.equal(doc.subjects.science.marks.length, 1); assert.equal(doc.subjects.science.pairs.length, 1);
+});
+test('writing lessons and marking lessons never mix', () => {
+  const doc = packed(), mark = Taught.build(doc, ask('mark')), answer = Taught.build(doc, ask('answer')), help = Taught.build(doc, ask('help'));
+  assert.ok(/no mark for evaporation/.test(mark.text) && /The gain of heat is missing/.test(mark.text) && !/Name what gains|End with the temperature/.test(mark.text));
+  assert.ok(/Name what gains/.test(answer.text) && /End with the temperature/.test(answer.text) && /He made it: The water in the towel gained/.test(answer.text) && !/no mark for evaporation|He gave/.test(answer.text));
+  assert.ok(/Name what gains/.test(help.text) && !/He made it/.test(help.text), 'live help is never given an earlier answer');
+  assert.ok(!/shadow/.test(mark.text + answer.text + help.text));
+});
+test('nothing taught for a topic, another subject, or a switch that is off: the app is told nothing', () => {
+  const doc = packed();
+  for (const a of [ask('mark', 'Light'), ask('mark', 'Magnets'), ask('answer', 'Heat', { subject: 'Maths' }), ask('answer', 'Heat', { app: 'somewhere' }), ask('gen'), null]) assert.equal(Taught.build(doc, a).text, '');
+  const off = packed({ off: { apps: { cer: true }, topics: { Heat: true } } });
+  assert.equal(Taught.build(off, ask('answer')).text, ''); assert.equal(Taught.build(off, ask('answer', 'Heat', { app: 'tutor' })).text, ''); assert.equal(Taught.build(off, ask('mark', '', { app: 'online' })).text, '');
+  assert.ok(Taught.build(off, ask('answer', 'Magnets', { app: 'papers' })).text && !/temperature of both/.test(Taught.build(off, ask('answer', '', { app: 'papers' })).text));
+  assert.equal(Taught.build(pack({ lessons: [], rounds: [], marks: [], tests: [], model: NOW, at: 1 }), ask('answer')).text, '');
+  assert.ok(/on: Heat\./.test(Taught.build(doc, ask('mark', '')).text), 'a page of many questions is told which topics it is for');
+});
+test('the apps read it once a minute, never wait long for it, and carry on without it', async () => {
+  let t = 1e6, reads = 0, broken = false, slow = 0;
+  const doc = packed(), make = () => Taught.createTaught({ now: () => t, waitMs: 30, read: async (p) => { reads++; assert.equal(p, Taught.DOC); if (slow) await new Promise((r) => setTimeout(r, slow)); if (broken) throw new Error('down'); return { v: JSON.stringify(doc) }; } });
+  const taught = make(); assert.ok((await taught.notes(ask('answer'))).text); await taught.notes(ask('help')); assert.equal(reads, 1);
+  t += 61000; slow = 50; const began = Date.now(); assert.ok((await taught.notes(ask('answer'))).text); assert.ok(Date.now() - began < 25, 'the old copy is used while a new one is fetched'); await new Promise((r) => setTimeout(r, 60)); assert.equal(reads, 2);
+  const cold = make(); assert.equal((await cold.notes(ask('answer'))).text, '', 'too slow: without it'); await new Promise((r) => setTimeout(r, 60)); assert.ok((await cold.notes(ask('answer'))).text);
+  slow = 0; broken = true; const down = make(); assert.equal((await down.notes(ask('answer'))).text, ''); t += 700000; assert.equal((await taught.notes(ask('answer'))).text, '', 'ten minutes without a reading and it is not used');
+  const check = Taught.createTaught({ read: async (p) => ({ v: JSON.stringify(p === 'onlineSettings/trainer-selftest/private/taught' ? doc : { apps: {}, subjects: {} }) }) });
+  assert.equal((await check.notes(ask('answer'), { uid: Taught.SELF_TEST_UID })).text, '', 'the name alone is not enough'); assert.ok((await check.notes(ask('answer'), { uid: Taught.SELF_TEST_UID, claims: { chungTrainerSelfTest: true } })).text);
+});
+test('a reply never recites a lesson, whole or streamed, and stays a whole reply', () => {
+  const notes = Taught.build(packed(), ask('answer')), lesson = LESSONS[0].text;
+  const evil = JSON.stringify({ a: 'Sure. ' + lesson + ' That is all.', b: 'ok' }), out = Taught.scrub(evil, notes, '');
+  assert.ok(!/gains the heat before you say/.test(out)); const back = JSON.parse(out); assert.ok(/^Sure\./.test(back.a) && /That is all\.$/.test(back.a)); assert.equal(back.b, 'ok');
+  const fine = 'The water in the towel gains heat from the sun. Name what gains the heat, then say it evaporates.'; assert.equal(Taught.scrub(fine, notes, ''), fine);
+  assert.equal(Taught.scrub('I see: ' + lesson, notes, 'the student typed ' + lesson), 'I see: ' + lesson, 'the asker\'s own words are left alone');
+  const s = Taught.createScrubber(notes.secret), parts = []; for (const c of 'Hello there. ' + lesson + ' Bye now.') parts.push(s.push(c)); parts.push(s.end());
+  assert.ok(!/gains the heat before you say/.test(parts.join('')) && /^Hello there\./.test(parts.join('')) && /Bye now\.$/.test(parts.join(''))); assert.equal(s.cut, 1);
+});
+test('his switches, his lessons and his marks reach the apps at once', async () => {
+  const s = setup(); await round(s);
+  let doc = s.store.box.taught; assert.ok(doc.subjects.science.writing.length >= 1 && !doc.subjects.science.marking.length);
+  let a = (await s.go('setUse', { app: 'papers', on: false })).apps; assert.equal(a.apps.find((x) => x.id === 'papers').on, false); assert.equal(s.store.box.taught.apps.papers, false);
+  a = (await s.go('setUse', { topic: 'Heat', on: false })).apps; assert.ok(s.store.box.taught.subjects.science.off.includes('Heat'));
+  await s.go('setUse', { topic: 'Heat', on: true }); assert.deepEqual(s.store.box.taught.subjects.science.off, []);
+  await assert.rejects(s.go('setUse', { app: 'else', on: true })); await assert.rejects(s.go('setUse', {}));
+  const l = (await s.go('lessons')).lessons.find((x) => x.kind === 'answer'); await s.go('setLesson', { id: l.id, on: false }); assert.ok(!JSON.stringify(s.store.box.taught.subjects.science.writing).includes(l.text));
+  await s.go('addLesson', { text: 'Start with the object that the question names.', kind: 'answer' }); assert.ok(JSON.stringify(s.store.box.taught).includes('Start with the object'));
+  s.store.setTaught = async () => { throw new Error('down'); }; await s.go('addLesson', { text: 'Another rule.', kind: 'mark' });
+});
+
+test('each rule he keeps says what it is for, and he can change it; what he saved before keeps its kind', async () => {
+  const s = setup(); let r = (await s.go('next')).round; r = (await s.go('answer', { id: r.id, text: 'The water in the towel gained heat and evaporated.', why: 'x' })).round;
+  assert.ok(r.proposed.lessons.every((l) => ['answer', 'mark', 'both'].includes(l.kind)));
+  await s.go('lesson', { id: r.id, lessons: [{ i: 0, keep: true, kind: 'both' }, { i: 1, keep: true }] });
+  const kinds = async () => Object.fromEntries((await s.go('lessons')).lessons.map((l) => [l.id, l.kind])); let k = await kinds(); assert.ok(Object.values(k).includes('both') && Object.values(k).includes('answer'));
+  const [id] = Object.entries(k).find(([, v]) => v === 'answer'); await s.go('setLesson', { id, kind: 'mark' }); assert.equal((await kinds())[id], 'mark'); await s.go('setLesson', { id, on: false }); assert.equal((await kinds())[id], 'mark'); await s.go('setLesson', { id, kind: 'x' }); assert.equal((await kinds())[id], 'mark');
+  assert.deepEqual(['writing', 'marking', 'both', undefined].map((use_for) => Ai.cleanLessons({ lessons: [{ text: 'A.', use_for, replaces: 0 }] }, []).lessons[0].kind), ['answer', 'mark', 'both', 'both']);
+  const doc = pack({ lessons: [{ id: 'z', kind: 'both', topic: 'Heat', text: 'Name the gain of heat.', on: true }], rounds: [], marks: testMarks('Heat', 6, 1, 2), tests: [], model: NOW, at: 1 }).subjects.science;
+  assert.deepEqual([doc.writing.length, doc.marking.length], [1, 1], 'one piece of feedback helps writing, and marking once the test allows it'); assert.equal(pack({ lessons: [{ id: 'z', kind: 'both', topic: 'Heat', text: 'Name it.', on: true }], rounds: [], marks: [], tests: [], model: NOW, at: 1 }).subjects.science.marking.length, 0);
+});
+test('his work is copied before a deploy, once a day, and only ever to a backup', async () => {
+  const { backup } = await import('./trainer-backup.mjs'); const box = new Map([['onlineSettings/trainer/lessons/a', { text: 'x' }], ['onlineSettings/trainer/marks/b', { his: 1 }]]), wrote = [];
+  const col = (p) => ({ doc: (id) => doc(p + '/' + id), get: async () => { const docs = [...box].filter(([k]) => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/')).map(([k, v]) => ({ id: k.split('/').pop(), data: () => v })); return { size: docs.length, docs }; }, count: () => ({ get: async () => ({ data: () => ({ count: [...box.keys()].filter((k) => k.startsWith(p + '/')).length }) }) }) });
+  const doc = (p) => ({ path: p, collection: (n) => col(p + '/' + n), get: async () => ({ exists: box.has(p) }), set: async (v) => { wrote.push(p); box.set(p, v); } });
+  const db = { doc, batch: () => { const todo = []; return { set: (d, v) => todo.push([d.path, v]), commit: async () => todo.forEach(([p, v]) => { wrote.push(p); box.set(p, v); }) }; } };
+  const got = await backup(db, { to: 'onlineSettings/trainer-backup-2027-01-02' }); assert.deepEqual([got.lessons, got.marks], [1, 1]); assert.ok(wrote.every((p) => p.startsWith('onlineSettings/trainer-backup-2027-01-02'))); assert.equal(await backup(db, { to: 'onlineSettings/trainer-backup-2027-01-02' }), null);
+  await assert.rejects(backup(db, { to: 'onlineSettings/trainer' }));
 });

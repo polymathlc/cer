@@ -68,6 +68,10 @@ jobs:
       - name: Install the Firebase CLI
         run: npm install -g firebase-tools --no-audit --no-fund
 
+      # Before anything new runs. Counts only in this public log.
+      - name: Copy what he taught it
+        run: TRAINER_DEPS=trainer-function/functions node tools/trainer-backup.mjs
+
       - name: Deploy the trainer codebase
         run: firebase deploy --project "$FIREBASE_PROJECT" --config trainer-function/firebase.json --only functions:trainer --non-interactive --force
 

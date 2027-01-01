@@ -14,6 +14,7 @@
 // the subject. `store: false`, and the key is the project's own secret OPENAI_API_KEY.
 // https://developers.openai.com/api/docs/guides/images-vision (boxes need detail "original")
 import Marks from './marks.cjs';
+import Taught from './taught.cjs';
 
 export const MODEL = 'gpt-6.1-sol';
 export const BACKUP = 'gemini-4-neon';
@@ -67,7 +68,7 @@ export const PAGE_SCHEMA = obj({
     box: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 999 }, minItems: 4, maxItems: 4 },
   }) },
 });
-export function markSystem({ level, subject, key }) {
+export function markSystem({ level, subject, key, taught = '' }) {
   const math = subject === 'math';
   return `You are an experienced Singapore tuition teacher marking one page of a ${[level, SUBJECTS[subject]].filter(Boolean).join(' ')} worksheet that a student has done by hand. Your marking goes to the teacher, who checks it, and then to the student.
 
@@ -99,15 +100,15 @@ WHERE IT IS
 - "box" is [x_min, y_min, x_max, y_max] round what the student wrote for that answer, in whole numbers from 0 to 999, with 0,0 at the top left corner of the page to mark and 999,999 at its bottom right. Tight round the student's own writing, not the printed question. For a blank answer, the empty space or lines where it should have been. Two answers never share a box.
 
 "page" is "work" when there is something to mark, "no-work" for a cover, notes or a page with no questions (then no answers), "unreadable" when it is too blurred or dark to mark fairly, "sideways" when the page lies on its side or upside down. Still mark what you can on the last two.
-${key ? '\nANSWER KEY (the centre\'s own; page | number | question [marks])\n<<<\n' + key + '\n>>>' : ''}`;
+${key ? '\nANSWER KEY (the centre\'s own; page | number | question [marks])\n<<<\n' + key + '\n>>>' : ''}${taught ? '\n\n' + taught : ''}`;
 }
-export function pageRequest({ level, subject, key, jpeg, before, n, total, effort = 'low' }) {
+export function pageRequest({ level, subject, key, taught, jpeg, before, n, total, effort = 'low' }) {
   const picture = (buf, detail) => ({ type: 'input_image', image_url: 'data:image/jpeg;base64,' + buf.toString('base64'), detail });
   const content = [];
   if (before) content.push({ type: 'input_text', text: 'FOR REFERENCE ONLY: the page before. A question may begin here and be answered on the page to mark. Never list an answer that stands on this picture.' }, picture(before, 'high'));
   content.push({ type: 'input_text', text: 'THE PAGE TO MARK: page ' + n + ' of ' + total + ' of the student\'s work. Count its questions first, then check that your reply has every one of them.' }, picture(jpeg, 'original'));
   return {
-    model: MODEL, store: false, reasoning: { effort }, max_output_tokens: 30000, instructions: markSystem({ level, subject, key }),
+    model: MODEL, store: false, reasoning: { effort }, max_output_tokens: 30000, instructions: markSystem({ level, subject, key, taught: taught && taught.text }),
     input: [{ role: 'user', content }],
     text: { format: { type: 'json_schema', name: 'marked_page', strict: true, schema: PAGE_SCHEMA } },
   };
@@ -219,6 +220,9 @@ export function createAi({ apiKey, backupKey = () => '', fetchImpl = fetch, now 
     },
     async markPage(page, opts) {
       const { data, backup: second } = await ask(pageRequest(page), opts);
+      // What Mr Chung taught ChungGPT is for the marker, never for the page.
+      const secret = page.taught || Taught.NOTHING;
+      if (secret.text) for (const a of Array.isArray(data && data.answers) ? data.answers : []) for (const k of ['why_lost', 'look_at', 'correct_answer']) if (a && typeof a[k] === 'string') a[k] = Taught.scrub(a[k], secret, page.key);
       return { marks: marksFrom(data, page.w, page.h), note: PAGE_NOTES[data.page] || '', kind: data.page, backup: second };
     },
   };

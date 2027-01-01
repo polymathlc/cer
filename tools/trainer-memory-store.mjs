@@ -18,6 +18,7 @@ export function memoryStore(bank) {
     box,
     async state() { return copy(box.state); },
     async setState(more) { firestoreSafe(more); Object.assign(box.state, copy(more)); },
+    async setTaught(doc) { box.taught = copy(doc); }, async taught() { return copy(box.taught || null); },
     async claim(now, forMs) { if (box.state.making && now - box.state.making < forMs) return false; box.state.making = now; return true; },
     async round(id) { return one(box.rounds, id); }, async addRound(d) { return add(box.rounds, d); }, async setRound(id, more) { set(box.rounds, id, more); },
     async firstMarks(id, his, at) { const d = box.rounds.get(id); if (!d || d.his) return false; set(box.rounds, id, { his, markedAt: at }); return true; },
