@@ -11,7 +11,7 @@
 // student/family-child.js familyChildren). They are written out again because the
 // function is deployed on its own; the tests run both side by side.
 
-export const VERSION = '1.4.0';
+export const VERSION = '1.4.1';
 
 // Keep equal to ONLINE_ADMINS in online/portal.js (a test compares them).
 export const ADMINS = Object.freeze(['chungzhikai@gmail.com', 'elsielcr@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']);

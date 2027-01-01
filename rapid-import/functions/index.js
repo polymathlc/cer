@@ -21,7 +21,8 @@ const firebaseApp = initializeApp();
 Object.assign(globalThis, {DOMMatrix, ImageData, Path2D});
 const db = getFirestore();
 // taught.cjs is the same file as in trainer-function. Read at most once a minute; nothing read in time = nothing added.
-const taught = Taught.createTaught({read:async path=>{const s=await db.doc(path).get();return s.exists?s.data():null;}});
+// Writing a key takes many seconds anyway, so a slow first read is waited for, not skipped.
+const taught = Taught.createTaught({waitMs:5000,read:async path=>{const s=await db.doc(path).get();return s.exists?s.data():null;}});
 const bucket = () => getStorage().bucket('mathgen--app.firebasestorage.app');
 const key = defineSecret('GEMINI_API_KEY');
 const openaiKey = defineSecret('OPENAI_API_KEY');

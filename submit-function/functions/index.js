@@ -1,4 +1,4 @@
-// Firebase Cloud Function: onlineSubmissions  (📤 Submit for marking, v1.4.0)
+// Firebase Cloud Function: onlineSubmissions  (📤 Submit for marking, v1.4.1)
 //
 // Students of Polymath Online (polymathlc.com.sg/online) photograph or upload a finished
 // worksheet; the pages are kept privately and the teacher opens each submission as one PDF.
@@ -41,7 +41,8 @@ import Taught from './taught.cjs';
 initializeApp();
 const store = createStore(getFirestore());
 // What Zhi Kai taught ChungGPT on /trainer, read on the server only (taught.cjs).
-const taught = Taught.createTaught({ read: async (path) => { const s = await getFirestore().doc(path).get(); return s.exists ? s.data() : null; } });
+// Nobody is waiting on this marking, so a slow first read is waited for, not skipped.
+const taught = Taught.createTaught({ waitMs: 5000, read: async (path) => { const s = await getFirestore().doc(path).get(); return s.exists ? s.data() : null; } });
 const run = createService({ store });
 // Chung GPT's two keys, the ones /test and Homework Helper already use. Only the marking trigger can read them.
 const openaiKey = defineSecret('OPENAI_API_KEY'), geminiKey = defineSecret('GEMINI_API_KEY');
