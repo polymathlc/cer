@@ -505,6 +505,7 @@
       // scrolling over a comment never moves it (the chosen one alone has touch-action: none).
       var drag = null;
       root.addEventListener('pointerdown', function (e) {
+        chose = 0;
         var b = e.target.closest('.mk-hit'); if (!b || e.button > 0) return;
         var n = Number(b.closest('.mk-page').dataset.n), m = find(b.dataset.id, n); if (!m) return;
         var can = !busyAi() && b.dataset.part !== 'b' && (e.pointerType === 'mouse' || b.classList.contains('is-on'));
