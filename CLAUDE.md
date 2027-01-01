@@ -17,6 +17,7 @@ Guidance for Claude when working in this repo.
 - Zhi Kai, on Papers: "i tried to sign in on ipad but it doesnt show that it is signed in. it keeps needing me to sign in but nothing happens".
 - **Never `signInWithRedirect` on these pages.** The sign-in site (firebaseapp.com) is not this site, so Safari keeps its storage apart and the page comes back signed out, saying nothing. It was the fallback for a refused window, and Safari refuses a window asked for after the tap, which is when Firebase asks.
 - **My Polymath, Online and the lesson videos** call `PolymathGoogleWindow.signIn(auth, provider)` straight from the click, nothing awaited before it, and show `.words(error)`. The same logic is `signInWindow` in polymathlc/tutor index.html: change both together.
+- **From an iPhone's Home Screen** Firebase presses a link of its own, and Google's page there never reports back. So `navigator.standalone` reads false until Firebase has asked for our window (v1.0.2).
 - Still on the old fallback, for staff or not linked from the student apps: office, trainer, homework, mindmap, question, notebook, cs, cc, shopguard, polymath.html, mistakes.html.
 - Tests: `tools/google-window-tests.mjs`.
 

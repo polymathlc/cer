@@ -1,5 +1,5 @@
 /*
-  THE GOOGLE WINDOW, ON AN iPAD TOO  (v1.0.1, 2 Jan 2027)
+  THE GOOGLE WINDOW, ON AN iPAD TOO  (v1.0.2, 2 Jan 2027)
   ======================================================
   PolymathGoogleWindow.signIn(auth, provider) is auth.signInWithPopup(provider) for Firebase's
   compat SDK, with one difference: on Apple's browsers the window is opened here, inside the tap.
@@ -19,18 +19,26 @@
 */
 (function (root) {
   'use strict';
-  var VERSION = '1.0.1';
+  var VERSION = '1.0.2';
   var ownOpen = null;      // the browser's own window.open while ours stands in for it
 
-  /**
-   * Safari, and every browser on an iPhone or iPad (they are all Safari inside). Not an app opened from
-   * an iPhone's Home Screen: Firebase presses a link of its own there instead of opening a window, so an
-   * empty one of ours would only be in its way.
-   */
-  function needsTap(ua, standalone) {
+  /** Safari, and every browser on an iPhone or iPad (they are all Safari inside). */
+  function needsTap(ua) {
     ua = ua || '';
-    if (standalone && (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile/i.test(ua)))) return false;
     return /AppleWebKit\//.test(ua) && !/Chrome\/|Chromium\/|Android/.test(ua);
+  }
+
+  /**
+   * Opened from an iPhone's Home Screen, Firebase presses a link of its own instead of asking for a
+   * window, and the Google page it opens can never report back. Until it has asked for ours, it is not
+   * told about the Home Screen.
+   */
+  function homeScreen(told) {
+    var nav = root.navigator;
+    try {
+      if (told) delete nav.standalone;
+      else if ('standalone' in nav) Object.defineProperty(nav, 'standalone', { configurable: true, get: function () { return false; } });
+    } catch (e) { /* then it is Firebase's own way, as before */ }
   }
 
   function openInTap() {
@@ -45,20 +53,22 @@
     function hand(url) {
       if (!/\/auth\/handler\?/.test(String(url))) return real.apply(root, arguments);
       used = true;
+      homeScreen(true);
       w.location.replace(url);
       return w;
     }
     ownOpen = real;
     root.open = hand;
+    homeScreen(false);
     return function done() {
-      if (root.open === hand) { root.open = real; ownOpen = null; }
+      if (root.open === hand) { root.open = real; ownOpen = null; homeScreen(true); }
       if (!used) { try { w.close(); } catch (e) { /* gone already */ } }
     };
   }
 
   function signIn(auth, provider) {
     var done = null;
-    if (needsTap(root.navigator && root.navigator.userAgent, root.navigator && root.navigator.standalone)) {
+    if (needsTap(root.navigator && root.navigator.userAgent)) {
       done = openInTap();
       if (!done) return Promise.reject(Object.assign(new Error('The browser stopped the Google window.'), { code: 'auth/popup-blocked' }));
     }
