@@ -1,0 +1,88 @@
+name: Try a newer AI model
+
+# Compares a newer ChatGPT or Gemini model with the ones the apps use now, on MADE-UP work only
+# (tools/submit-fixtures), with the apps' own prompts: how fast, how fair, what it costs.
+# It changes no app. Run it by hand, before moving an app to a new model.
+#
+# It publishes one throwaway function (modelTrial, codebase "model-trial") that holds the
+# existing Firebase secrets OPENAI_API_KEY and GEMINI_API_KEY, so this workflow never reads a
+# key, then deletes it. Only the account this workflow mints can call it. About US$5 a run.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT. No rules are changed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      repeats:
+        description: 'How many times to ask each question (1-5)'
+        type: string
+        default: '3'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-trial
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    # Only reviewed code on main is ever deployed, and never from a fork.
+    if: github.repository == 'polymathlc/cer' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FIREBASE_PROJECT: mathgen--app
+      TRIAL_URL: https://us-central1-mathgen--app.cloudfunctions.net/modelTrial
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read the live tutor's own instructions
+        uses: actions/checkout@v4
+        with:
+          repository: polymathlc/tutor
+          path: .trial/tutor
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install and check
+        run: |
+          npm install --prefix tools/model-trial/functions --no-audit --no-fund
+          node --check tools/model-trial/functions/index.js
+          node --check tools/model-trial/run.mjs
+
+      - name: Prepare credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is missing."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-sa.json" >> "$GITHUB_ENV"
+
+      - name: Install the Firebase CLI
+        run: npm install -g firebase-tools --no-audit --no-fund
+
+      - name: Publish the throwaway function
+        run: firebase deploy --project "$FIREBASE_PROJECT" --config tools/model-trial/firebase.json --only functions:model-trial --non-interactive --force
+
+      - name: Try the models on made-up work
+        env:
+          TUTOR_DIR: ${{ github.workspace }}/.trial/tutor
+          REPEATS: ${{ inputs.repeats }}
+        run: node tools/model-trial/run.mjs "$REPEATS"
+
+      - name: Delete the throwaway function
+        if: always()
+        run: firebase functions:delete modelTrial --region us-central1 --project "$FIREBASE_PROJECT" --force --non-interactive
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
