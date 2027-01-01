@@ -188,10 +188,10 @@ export function scoreboard(marks, tests) {
 }
 /** When may it stand in for him? Only the hidden questions say, and only beside his own second marking. */
 export function verdict(now, you) {
-  if (now.n < 100) return { ok: false, why: 'Too early to say: ' + now.n + ' of 100 hidden answers marked.' };
+  if (now.n < 100) return { ok: false, why: 'Too early to say: ' + now.n + ' of 100 test answers marked.' };
   if (you.n < 40) return { ok: false, why: 'Mark ' + (40 - you.n) + ' of your older answers again first, so there is something fair to compare with.' };
   return now.same >= you.same - 2
-    ? { ok: true, why: 'On hidden questions it gives your mark ' + now.same + '% of the time. You give your own mark again ' + you.same + '% of the time.' }
+    ? { ok: true, why: 'On test questions it gives your mark ' + now.same + '% of the time. You give your own mark again ' + you.same + '% of the time.' }
     : { ok: false, why: 'Not yet: it gives your mark ' + now.same + '% of the time, and you give your own mark again ' + you.same + '% of the time.' };
 }
 

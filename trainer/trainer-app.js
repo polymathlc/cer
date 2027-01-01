@@ -183,7 +183,7 @@ function agree() {
   const b = $('#agree'); b.onclick = () => step(b, 'Saving…', async () => show((await call('lesson', { id: round.id, lessons: draft.lessons })).round));
 }
 function show(r) {
-  stopMic(true);
+  stopMic(true); say('');
   round = r; draft = recall();
   stages[r.stage] ? stages[r.stage]() : load();
   window.scrollTo(0, 0);
@@ -286,7 +286,7 @@ async function scoreTab() {
 
 /* ---------------- start ---------------- */
 function go(name) {
-  stopMic(true);
+  stopMic(true); say('');
   document.querySelectorAll('nav button').forEach((b) => { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (name === 'lessons') lessonsTab(); else if (name === 'score') scoreTab(); else { round = null; load(); }
 }
