@@ -445,6 +445,10 @@
       function onView() { var v = window.visualViewport; root.style.height = v.scale < 1.05 && v.height < innerHeight - 80 ? v.height + 'px' : ''; }
 
       /* ---- Hands ---- */
+      // Choosing a mark moves the page and opens the panel before the same tap's click arrives.
+      // That click would land on whatever is now under the finger, so it is let go.
+      var chose = 0;
+      root.addEventListener('click', function (e) { if (Date.now() - chose < 500 && e.detail) { e.preventDefault(); e.stopPropagation(); } chose = 0; }, true);
       root.addEventListener('click', function (e) {
         var b = e.target.closest('[data-mk]');
         if (!b) {
@@ -530,7 +534,7 @@
         if (!drag || e.pointerId !== drag.pointer) return;
         var d = drag; drag = null; root.classList.remove('is-dragging');
         if (d.moved) { var now = pageOf(d.n).marks; pageOf(d.n).marks = d.before; change(d.n, now); }
-        else if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) select(d.n, d.id);
+        else if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) { chose = Date.now(); select(d.n, d.id); }
       }
       function onCancel() { if (drag && drag.moved) { pageOf(drag.n).marks = drag.before; drawPage(pageOf(drag.n)); } drag = null; root.classList.remove('is-dragging'); }
 

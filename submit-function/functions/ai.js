@@ -113,6 +113,8 @@ export function pageRequest({ level, subject, key, jpeg, before, n, total, effor
   };
 }
 
+// cm2 and cm3 as a teacher writes them.
+const units = (s) => String(s || '').replace(/\b(mm|cm|km|m)([23])\b/g, (_, u, n) => u + (n === '2' ? '²' : '³'));
 const VERDICT = { correct: 'right', partial: 'part', wrong: 'wrong', blank: 'blank' };
 /** One page's answer as marks (marks.cjs), with no tick or comment placed yet. */
 export function marksFrom(data, w, h) {
@@ -123,8 +125,8 @@ export function marksFrom(data, w, h) {
     const [x0, x1] = [a.box[0], a.box[2]].map((v) => Math.min(999, Math.max(0, Number(v) || 0))).sort((p, q) => p - q);
     const [y0, y1] = [a.box[1], a.box[3]].map((v) => Math.min(999, Math.max(0, Number(v) || 0))).sort((p, q) => p - q);
     const total = Math.max(0.5, Math.min(20, Number(a.marks_total) || 1)), given = Math.min(total, Math.max(0, Number(a.marks_given) || 0));
-    let m = { id: 'a' + (out.length + 1), k: 'q', q: a.number, v: VERDICT[a.verdict], got: given, of: total, text: a.verdict === 'correct' || a.verdict === 'blank' ? '' : a.why_lost,
-      said: a.wrote, key: a.correct_answer, doubt: a.sure === false ? Marks.tidy(a.look_at, 200) || 'Chung GPT was not sure about this one.' : '', by: 'ai', keyed: a.from_key === true,
+    let m = { id: 'a' + (out.length + 1), k: 'q', q: a.number, v: VERDICT[a.verdict], got: given, of: total, text: a.verdict === 'correct' || a.verdict === 'blank' ? '' : units(a.why_lost),
+      said: a.wrote, key: units(a.correct_answer), doubt: a.sure === false ? Marks.tidy(a.look_at, 200) || 'Chung GPT was not sure about this one.' : '', by: 'ai', keyed: a.from_key === true,
       b: { x: x0 / 999 * W, y: y0 / 999 * H, w: Math.max(10, (x1 - x0) / 999 * W), h: Math.max(10, (y1 - y0) / 999 * H) } };
     // The verdict and the marks can disagree: the marks say how much, and the teacher is told.
     const agree = m.v === 'right' ? given === total : m.v === 'part' ? given > 0 && given < total : m.v === 'blank' || given === 0;

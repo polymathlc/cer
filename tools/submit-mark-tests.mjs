@@ -338,6 +338,11 @@ test('the same worksheet in the class this one shares from is found as Polymath 
   assert.equal(C.sameSheet('b2', docs.b2, ['a1', 'a2'], docs), 'a2');
 });
 
+test('units are written as a teacher writes them', () => {
+  const m = Ai.marksFrom({ answers: [answer({ verdict: 'wrong', marks_given: 0, why_lost: 'Write 30 000 cm3, and 5 m2.', correct_answer: '30 000 cm3' })] }, 1414, 2000)[0];
+  assert.equal(m.text, 'Write 30 000 cm³, and 5 m².'); assert.equal(m.key, '30 000 cm³');
+});
+
 test('every screen calls it Chung GPT, as every Polymath app does', () => {
   for (const f of ['online/submit-core.js', 'online/submit-work.js', 'online/submit-mark.js', 'online/index.html']) {
     const said = read(f).replace(/\/\*[\s\S]*?\*\//g, '').match(/[^'"\n]*ChatGPT[^'"\n]*/g) || [];
