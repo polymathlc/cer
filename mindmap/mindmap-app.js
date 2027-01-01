@@ -576,7 +576,7 @@ async function checkQuestionPart(id, key) {
     if (pending.length) {
       st.busy[key] = 'check'; rerenderQuestion(id);
       try {
-        const { text } = await aiText(blankMarkingPrompt(q, pending), { json: true, maxTokens: 300 + pending.length * 40, temperature: 0.1, order: ['gemini', 'openai-light', 'openai'] });
+        const { text } = await aiText(blankMarkingPrompt(q, pending), { json: true, maxTokens: 300 + pending.length * 40, temperature: 0.1, order: ['gemini', 'openai'] });
         const parsed = parseAiJson(text);
         const arr = Array.isArray(parsed) ? parsed : ((parsed && parsed.items) || []);
         for (const v of arr) if (v && typeof v.i === 'number' && pending[v.i]) blanks[pending[v.i].i] = String(v.verdict || '').toLowerCase() === 'correct' ? 'correct' : 'incorrect';
@@ -593,7 +593,7 @@ async function checkQuestionPart(id, key) {
   st.busy[key] = 'check';
   rerenderQuestion(id);
   try {
-    const { text } = await aiText(openMarkingPrompt(q, it, student), { json: true, maxTokens: 900, temperature: 0.2, order: ['gemini', 'openai-light', 'openai'] });
+    const { text } = await aiText(openMarkingPrompt(q, it, student), { json: true, maxTokens: 900, temperature: 0.2, order: ['gemini', 'openai'] });
     let parsed = parseAiJson(text);
     if (Array.isArray(parsed)) parsed = parsed[0];
     const v = String(parsed && parsed.verdict || '').toLowerCase();
@@ -616,7 +616,7 @@ async function hintQuestionPart(id, key) {
   st.busy[key] = 'hint';
   rerenderQuestion(id);
   try {
-    const { text } = await aiText(hintPrompt(found.q, found.it), { maxTokens: 300, temperature: 0.4, order: ['gemini', 'openai-light', 'openai'] });
+    const { text } = await aiText(hintPrompt(found.q, found.it), { maxTokens: 300, temperature: 0.4, order: ['gemini', 'openai'] });
     st.hints[key] = String(text || '').replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 400) || 'Read the question again slowly and underline the key words.';
   } catch (e) {
     st.hints[key] = 'No hint just now. Read the question again and look at the key words.';
@@ -1894,7 +1894,7 @@ async function expandWithAi(nodeId, count, withNotes, btn) {
   if (!n) return;
   busy(btn, true);
   try {
-    const { text } = await aiText(expandPrompt(S.map, nodeId, count), { json: true, maxTokens: 2000, order: ['gemini', 'openai-light', 'openai'] });
+    const { text } = await aiText(expandPrompt(S.map, nodeId, count), { json: true, maxTokens: 2000, order: ['gemini', 'openai'] });
     const data = parseAiJson(text);
     const ideas = (Array.isArray(data) ? data : data.ideas || []).filter(i => i && (i.text || typeof i === 'string')).slice(0, count);
     if (!ideas.length) throw new Error('The AI had no ideas this time. Try again.');
@@ -1923,7 +1923,7 @@ async function explainNote(nodeId, btn) {
   busy(btn, true);
   try {
     const parent = n.parentId ? nodeById(S.map, n.parentId) : null;
-    const { text } = await aiText(`In a mind map titled "${S.map.title}", under "${nodeLabel(parent)}", a student wants a short note${n.text && n.text !== 'Note' ? ' titled "' + n.text + '"' : ''}. ${n.note ? 'Improve and complete this draft: ' + n.note : 'Write it.'} Write 2-4 clear sentences a 10-year-old in Singapore understands, correct for the Singapore primary syllabus, British spelling. Reply with the note text only.`, { maxTokens: 600, order: ['gemini', 'openai-light', 'openai'] });
+    const { text } = await aiText(`In a mind map titled "${S.map.title}", under "${nodeLabel(parent)}", a student wants a short note${n.text && n.text !== 'Note' ? ' titled "' + n.text + '"' : ''}. ${n.note ? 'Improve and complete this draft: ' + n.note : 'Write it.'} Write 2-4 clear sentences a 10-year-old in Singapore understands, correct for the Singapore primary syllabus, British spelling. Reply with the note text only.`, { maxTokens: 600, order: ['gemini', 'openai'] });
     commit(() => { n.note = text.replace(/^["']|["']$/g, '').slice(0, LIMITS.note); }, { keepInspector: false });
     flashDone(btn, '✓ Written');
   } catch (e) { toast(e.message, 'error'); }
@@ -2391,7 +2391,7 @@ async function handleCommand(text) {
     if (S.levels.length && bankState().status === 'ready') topics = bankTopics(pickableQuestions({ staff: S.staff, levels: S.levels })).map(t => t.topic);
     const { text: raw } = await aiText(voiceUserPrompt(S.map, S.selected, text, voice.recent), {
       system: voiceSystemPrompt({ topicNames: topics, levels: S.levels.length ? S.levels : BANK_LEVELS }),
-      json: true, maxTokens: 5000, temperature: 0.3, order: ['gemini', 'openai-light', 'openai']
+      json: true, maxTokens: 5000, temperature: 0.3, order: ['gemini', 'openai']
     });
     const plan = parseAiJson(raw);
     const ops = Array.isArray(plan.ops) ? plan.ops : Array.isArray(plan) ? plan : [];

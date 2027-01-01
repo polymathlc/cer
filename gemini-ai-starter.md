@@ -28,7 +28,7 @@ const firebaseConfig = {
 const RECAPTCHA_SITE_KEY = "6Le98gwtAAAAAAzkjJTZXFM5D8tpjx_P4rtRuhuH";
 
 // Model used app-wide (text + vision)
-const AI_MODEL = "gemini-4-hydrogen";
+const AI_MODEL = "gemini-4-neon";
 // The floor of the thinking scale — Gemini 4 Hydrogen is not sent the "minimal" level
 // 3.6 took, with a 400, so "low" is the cheapest level it will accept.
 const AI_THINK_MIN = "low";
@@ -52,7 +52,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.
 
 const firebaseConfig = { /* …from section 1… */ };
 const RECAPTCHA_SITE_KEY = "6Le98gwtAAAAAAzkjJTZXFM5D8tpjx_P4rtRuhuH";
-const AI_MODEL = "gemini-4-hydrogen";
+const AI_MODEL = "gemini-4-neon";
 // The floor of the thinking scale — Gemini 4 Hydrogen is not sent the "minimal" level
 // 3.6 took, with a 400, so "low" is the cheapest level it will accept.
 const AI_THINK_MIN = "low";

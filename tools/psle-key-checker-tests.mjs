@@ -489,8 +489,8 @@ test('box AI: every answer box gets the bar, and a result goes through the ordin
   for (const fn of ['pkcAiField', 'pkcAiUndo']) assert.ok(new RegExp('^window\\.' + fn + ' = ' + fn + ';', 'm').test(APP), fn + ' is on window');
 });
 
-test('the Gemini model: Gemini 4 Hydrogen, with the previous model behind it', async () => {
-  assert.match(APP, /^const AI_MODEL = "gemini-4-hydrogen";/m);
+test('the Gemini model: Gemini 4 Neon, with the previous model behind it', async () => {
+  assert.match(APP, /^const AI_MODEL = "gemini-4-neon";/m);
   assert.match(APP, /^const AI_MODEL_FALLBACK = "gemini-3\.8-flash";/m);
   const direct = APP.slice(APP.indexOf('async function askGeminiDirect('), APP.indexOf('function aiRouteReport('));
   assert.match(direct, /await _geminiGenerate\(request\)/, 'every Gemini text call goes through the one generator');
@@ -498,14 +498,14 @@ test('the Gemini model: Gemini 4 Hydrogen, with the previous model behind it', a
   // the SHIPPED detector + generator, on fake models
   const src = APP.slice(APP.indexOf('function _geminiModelMissing('), APP.indexOf('// Image generation / editing models'));
   const make = () => new Function('world', `
-    const AI_MODEL = 'gemini-4-hydrogen', AI_MODEL_FALLBACK = 'gemini-3.8-flash', AI_MODEL_DOWN_MS = 600000;
+    const AI_MODEL = 'gemini-4-neon', AI_MODEL_FALLBACK = 'gemini-3.8-flash', AI_MODEL_DOWN_MS = 600000;
     let geminiModel = world.primary, geminiFallbackModel = null, _geminiDownUntil = 0, _aiInstance = {};
     const getGenerativeModel = (ai, o) => { world.built.push(o.model); return world.fallback; };
     const console = { warn() {} };
     ${src}
     return { _geminiModelMissing, _geminiGenerate, clock: v => { _geminiDownUntil = v; }, until: () => _geminiDownUntil };`);
   const missingFn = make()({ built: [] })._geminiModelMissing;
-  for (const m of ['[404] models/gemini-4-hydrogen is not found for API version v1beta', 'Model gemini-4-hydrogen does not exist', 'NOT_FOUND: unknown model', 'The model gemini-4-hydrogen is not supported for generateContent'])
+  for (const m of ['[404] models/gemini-4-neon is not found for API version v1beta', 'Model gemini-4-neon does not exist', 'NOT_FOUND: unknown model', 'The model gemini-4-neon is not supported for generateContent'])
     assert.equal(missingFn(new Error(m)), true, m);
   assert.equal(missingFn({ code: 404, message: 'x' }), true);
   for (const m of ['429 quota exceeded', 'Failed to fetch', 'SAFETY', 'Gemini returned an empty response.', '400 INVALID_ARGUMENT: thinking level', '503 The model is overloaded'])
@@ -514,10 +514,10 @@ test('the Gemini model: Gemini 4 Hydrogen, with the previous model behind it', a
   // 1. the new model answers → it is used, the old one is never built
   let w = { built: [], calls: [], primary: { generateContent: async () => { w.calls.push('new'); return 'N'; } }, fallback: { generateContent: async () => { w.calls.push('old'); return 'O'; } } };
   let g = make()(w);
-  assert.deepEqual(await g._geminiGenerate({}), { res: 'N', model: 'gemini-4-hydrogen' });
+  assert.deepEqual(await g._geminiGenerate({}), { res: 'N', model: 'gemini-4-neon' });
   assert.deepEqual(w.built, []);
   // 2. the new model is missing → the previous one carries this call and the next, without asking the new one again
-  w = { built: [], calls: [], primary: { generateContent: async () => { w.calls.push('new'); throw new Error('[404] models/gemini-4-hydrogen is not found'); } }, fallback: { generateContent: async () => { w.calls.push('old'); return 'O'; } } };
+  w = { built: [], calls: [], primary: { generateContent: async () => { w.calls.push('new'); throw new Error('[404] models/gemini-4-neon is not found'); } }, fallback: { generateContent: async () => { w.calls.push('old'); return 'O'; } } };
   g = make()(w);
   assert.deepEqual(await g._geminiGenerate({}), { res: 'O', model: 'gemini-3.8-flash' });
   assert.deepEqual(await g._geminiGenerate({}), { res: 'O', model: 'gemini-3.8-flash' });

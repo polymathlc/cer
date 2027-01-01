@@ -692,7 +692,7 @@ test('✨ Rapid add Plus is stored on the job and stamps each question with the 
     if(plus) {
       assert.equal(q.rapidPlus.asked,'gpt-6.3-astra');
       assert.equal(q.rapidPlus.engine,'gemini','no OpenAI key here, so Gemini read it and the stamp says so');
-      assert.equal(q.rapidPlus.model,'gemini-4-hydrogen');
+      assert.equal(q.rapidPlus.model,'gemini-4-neon');
     } else assert.equal(q.rapidPlus,undefined);
   }
 });

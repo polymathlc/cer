@@ -19,28 +19,31 @@ function load(saved = {}, reply = {}) {
   return {api, calls, values, storage, fetch};
 }
 
-test('fresh browser defaults to GPT 6.1 Sol, including the engine', () => {
+test('fresh browser defaults to GPT-6.3 Astra, including the engine', () => {
   const {api} = load();
   assert.equal(api.getAiEngine(), 'openai');
-  assert.equal(api.getOpenAiModel(), 'gpt-6.1-sol');
+  assert.equal(api.getOpenAiModel(), 'gpt-6.3-astra');
 });
 
 test('former defaults migrate once and a subsequent deliberate model pick survives', () => {
-  for (const model of ['gpt-5.6-sol', 'gpt-6-astra']) {
-    const {api, storage, fetch, values} = load({sq_openai_model: model, sq_openai_model_gen: 'astra'});
-    assert.equal(api.getOpenAiModel(), 'gpt-6.1-sol');
+  for (const model of ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.1-sol']) {
+    const {api, storage, fetch, values} = load({sq_openai_model: model, sq_openai_model_gen: 'sol61'});
+    assert.equal(api.getOpenAiModel(), 'gpt-6.3-astra');
     values.set('sq_openai_model', model);
     const reloaded = new Function('localStorage', 'fetch', prelude + '\nreturn getOpenAiModel();')(storage, fetch);
     assert.equal(reloaded, model);
   }
-  assert.equal(load({sq_openai_model: 'gpt-4.1'}).api.getOpenAiModel(), 'gpt-4.1');
+  assert.equal(load({sq_openai_model: 'gpt-6.1-sol', sq_openai_model_choice: 'manual'}).api.getOpenAiModel(), 'gpt-6.1-sol', 'a pick made by hand is kept');
+  // OpenAI switches the gpt-4 models off on 14 Jan 2027, so even a pick made by hand moves.
+  for (const gone of ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini'])
+    assert.equal(load({sq_openai_model: gone, sq_openai_model_choice: 'manual'}).api.getOpenAiModel(), 'gpt-6.3-astra', gone);
 });
 
-test('vision and thinking use Sol with a supported effort and no sampling parameters', async () => {
+test('vision and thinking use Astra with a supported effort and no sampling parameters', async () => {
   const {api, calls} = load();
   await api.askOpenAI('Read the diagram', [{mimeType: 'image/png', data: 'aW1hZ2U='}], {maxOutputTokens: 2048, temperature: 0.3, reasoningEffort: 'high'});
   const body = calls[0].body;
-  assert.equal(body.model, 'gpt-6.1-sol');
+  assert.equal(body.model, 'gpt-6.3-astra');
   assert.equal(body.reasoning_effort, 'high');
   assert.equal(body.max_completion_tokens, 6144);
   assert.ok(!('temperature' in body));

@@ -20,7 +20,7 @@ function deferred() { let resolve, reject; const promise = new Promise((a, b) =>
 function build() {
   const env = { author: true, store: new Map(), calls: [], toasts: [], block: { id: 'app1', type: 'widget', html: oldHtml, maxTokens: 2048 }, status: {}, fetchHook: null };
   const api = new Function('env', 'helpers', 'crypto', 'token', 'migrateDecisionsReviewState', `
-    const window = { QuestionApps: helpers }, AI_THINK_MIN = 'low';
+    const window = { QuestionApps: helpers }, AI_THINK_MIN = 'low', AI_THINK_ROOM = 4096;
     let currentUser = { uid: 'author1' }, blocks = [env.block], geminiModel = null;
     const document = { getElementById: id => env.status[id] || null };
     const console = { warn() {}, error() {} };

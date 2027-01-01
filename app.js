@@ -13,7 +13,7 @@ import { questionRepairTargets, normalizeQuestionRepairPlan, applyQuestionRepair
 import { TUTOR_NAME, TUTOR_COLLECTION, TUTOR_MAX_DOC_CHARS, htmlToPlain, extractImages, normalizeTutorPaper, tutorPaperId, tutorUrl, tutorQrSvg } from './polymath-tutor-core.mjs?v=1';
 import * as PKC from './psle-key-check-core.mjs?v=9';
 import * as PMR from './psle-marks-core.mjs?v=2';
-import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=3';
+import { AI_DEFAULT_PRICES, AI_PRICES_AS_OF, AI_ROUTE_NAMES, mergePrices, priceFor, normalizeUsage, estimateUsage, costOf, createTally, tallyAdd, formatMoney, estimateCheckCost } from './ai-cost-core.mjs?v=4';
 import { NAV_LAYOUT_VERSION, NAV_LAYOUT_TOP, NAV_LAYOUT_LIMITS, cleanText, emptyLayout, emptyAudienceLayout, isEmptyAudienceLayout, normalizeLayout, planSidebar, canonicalLayout, sameLayout, planSummary, layoutMove, layoutNudge, layoutSetHidden, layoutShowAll, layoutSetLabel, layoutSetIcon, layoutAddGroup, layoutRemoveGroup, layoutAddLink, layoutUpdateLink, layoutRemoveLink, layoutSetLockHidden } from './sidebar-layout-core.mjs?v=1.451.0';
 import { measureCrop, figureFacts, figureHardIssues, questionFacts, questionHardIssues, decideReview, failuresToFindings, recropReasons, migrateDecisionsReviewState, DECISIONS_MAY_SKIP } from './decisions-review-core.mjs?v=2';
 import { findRapidDuplicates, rapidDuplicateThreshold, rapidDuplicateFingerprint, rapidDuplicatePairCurrent } from './rapid-duplicates.js';
@@ -177,7 +177,7 @@ const googleProvider = new GoogleAuthProvider();
 //         Until a real key is pasted, App Check stays off and AI still
 //         works while App Check enforcement is disabled.
 const RECAPTCHA_SITE_KEY = "6Le98gwtAAAAAAzkjJTZXFM5D8tpjx_P4rtRuhuH";
-const AI_MODEL = "gemini-4-hydrogen"; // Gemini 4 Hydrogen: the newest Flash-tier model (12 Nov 2026), free tier kept
+const AI_MODEL = "gemini-4-neon"; // Gemini 4 Neon: Google's strongest stable model (18 Nov 2026), billed project only
 // The model this one replaced. A model id is a thing that gets renamed and
 // rolled out project by project, and an id this project cannot reach yet is a
 // 404 on EVERY Gemini call in the app. So `askGeminiDirect` tries AI_MODEL
@@ -187,13 +187,16 @@ const AI_MODEL = "gemini-4-hydrogen"; // Gemini 4 Hydrogen: the newest Flash-tie
 const AI_MODEL_FALLBACK = "gemini-3.8-flash";
 const AI_MODEL_DOWN_MS = 10 * 60 * 1000;
 // The FLOOR of the thinking scale, and the only one this app asks for by
-// default. Gemini 4 Hydrogen (like 3.7 and 3.8 Flash before it) is not sent the "minimal"
+// default. Gemini 4 Neon (like Hydrogen and 3.8 Flash before it) is not sent the "minimal"
 // level 3.6 accepted — sending it comes back 400 INVALID_ARGUMENT, so every
 // call in the app would fail.
-// The scale is low / medium / high (medium is the model's own default); "low"
+// The scale is low / medium / high (high is Neon's own default); "low"
 // is the nearest thing to the old "minimal" and keeps the token budget going
 // to the answer rather than to reasoning. Change the model, change this.
 const AI_THINK_MIN = "low";
+// Gemini 4 Neon always thinks, and its thinking is counted inside maxOutputTokens, so every
+// call gets this much on top of the answer's own budget or a short answer comes back cut off.
+const AI_THINK_ROOM = 4096;
 
 let ainsteinAppCheck = null;
 if (RECAPTCHA_SITE_KEY && !RECAPTCHA_SITE_KEY.startsWith("PASTE_")) {
@@ -404,17 +407,19 @@ function transcribeRouteNote() {
 // would be a key handed to the whole school; it lives in the admin's own
 // browser and is read from there.
 const AI_ENGINE_STORE = { engine: 'sq_ai_engine', key: 'sq_openai_key', model: 'sq_openai_model', imageModel: 'sq_openai_image_model', kimiKey: 'sq_kimi_key', kimiModel: 'sq_kimi_model', modelGen: 'sq_openai_model_gen', modelChoice: 'sq_openai_model_choice', engineGen: 'sq_ai_engine_gen', engineChoice: 'sq_ai_engine_choice', authorEngine: 'sq_ai_author_engine', imageEngine: 'sq_ai_image_engine', imageGen: 'sq_openai_image_gen' };
-const OPENAI_DEFAULT_MODEL = 'gpt-6.1-sol';
+const OPENAI_DEFAULT_MODEL = 'gpt-6.3-astra';
 /* ⚡ THE LIGHT MODEL — GPT-6 Luna for the jobs a smaller model cannot get
    wrong in a way that matters. It is the cheapest GPT-6 tier ($0.10 / $0.50
-   per million tokens) and it serves exactly SIX call sites, named in the
+   per million tokens) and it serves exactly THREE call sites, named in the
    census in tools/ai-routes-tests.mjs: 🏷 tag suggestions (`aiSuggestTags`),
-   🎯 topic re-filing (`aiPickTopic`), 🎯 objective suggestions
-   (`loSuggestLos`), and the three text tools — ✨ Improve, ✂️ Shorten and
-   ✍️ AI complete. Every one of them is classification or a short rewrite
-   whose output the code already checks (an off-list topic is snapped back
-   and flagged, a suggestion is never written until the author saves, a
-   rewrite is one Ctrl+Z from gone).
+   🎯 topic re-filing (`aiPickTopic`) and 🎯 objective suggestions
+   (`loSuggestLos`). Every one of them only DECIDES — it picks from a list the
+   code already holds and checks (an off-list topic is snapped back and
+   flagged, a suggestion is never written until the author saves).
+
+   ✨ Improve, ✂️ Shorten and ✍️ AI complete WRITE, so they moved to the main
+   model on 2 Jan 2027 ("update all chatgpt models to astra 6.3 except decision
+   and image models").
 
    NOTHING ELSE MAY USE IT. Marking, reading a page into questions, the
    checkers, the cross-check and every explanation stay on the main model,
@@ -439,7 +444,11 @@ const OPENAI_LIGHT_MODEL = 'gpt-6-luna';
    (`q.rapidPlus`), so a fallback is never labelled Astra. The online PDF
    worker does the same with its own copy of the id (rapid-import's
    `RAPID_PLUS_OPENAI_MODEL`); a browser asks for Plus, it never names a model
-   to the worker. */
+   to the worker.
+
+   Since 2 Jan 2027 the main model IS GPT-6.3 Astra, so both doors read on the
+   same model. The button and its stamp are kept: an admin who picks another
+   model in the AI Engine dialog still gets Astra for a Plus read. */
 const OPENAI_PLUS_MODEL = 'gpt-6.3-astra';
 const OPENAI_PLUS_LABEL = 'GPT-6.3 Astra';
 /* A REASONING MODEL IS A FAMILY, NOT ONE ID, and this is the one place the
@@ -458,8 +467,11 @@ const OPENAI_REASONING_RE = /^(gpt-[5-9]|o[1-9])/;
    that was only ever a default is lifted to the new one ONCE, per device, and
    the flag is what makes a DELIBERATE pick of the old model stick: it is still
    in the dropdown, and choosing it there has to mean something. */
-const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra'];
-const OPENAI_MODEL_GEN = 'sol61';
+const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.1-sol'];
+// OpenAI switches these off on 14 Jan 2027, so a browser still holding one is moved
+// even when it was picked by hand: after that date every ask of it would fail.
+const OPENAI_RETIRED_MODELS = ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini'];
+const OPENAI_MODEL_GEN = 'astra63';
 (function _openAiLiftDefaultOnce() {
   try {
     if (localStorage.getItem(AI_ENGINE_STORE.engineGen) !== OPENAI_MODEL_GEN) {
@@ -470,7 +482,7 @@ const OPENAI_MODEL_GEN = 'sol61';
     if (localStorage.getItem(AI_ENGINE_STORE.modelGen) === OPENAI_MODEL_GEN) return;
     localStorage.setItem(AI_ENGINE_STORE.modelGen, OPENAI_MODEL_GEN);
     var m = (localStorage.getItem(AI_ENGINE_STORE.model) || '').trim();
-    if (m && OPENAI_SUPERSEDED_MODELS.indexOf(m) >= 0 && localStorage.getItem(AI_ENGINE_STORE.modelChoice) !== 'manual') localStorage.setItem(AI_ENGINE_STORE.model, OPENAI_DEFAULT_MODEL);
+    if (m && (OPENAI_RETIRED_MODELS.indexOf(m) >= 0 || (OPENAI_SUPERSEDED_MODELS.indexOf(m) >= 0 && localStorage.getItem(AI_ENGINE_STORE.modelChoice) !== 'manual'))) localStorage.setItem(AI_ENGINE_STORE.model, OPENAI_DEFAULT_MODEL);
   } catch (e) { /* private browsing: nothing is stored, so there is nothing to lift */ }
 })();
 function getAiEngine() { try { return localStorage.getItem(AI_ENGINE_STORE.engine) || 'openai'; } catch (e) { return 'openai'; } }
@@ -609,7 +621,7 @@ function _aiEngineFromDoc(d) {
    where this read is ever denied. */
 /* An UNSET authoring field is not "follow" — it is the DEFAULT, which is
    ChatGPT. That distinction is the whole feature: a centre that has never
-   opened the dialog gets GPT 6.1 Sol on its question building, and an admin who
+   opened the dialog gets GPT-6.3 Astra on its question building, and an admin who
    deliberately chose "same as the main engine" has that stored and honoured.
    Anything unreadable falls back to the default rather than to null, so the
    setting can never come back meaning something nobody chose. */
@@ -1020,11 +1032,11 @@ async function askKimi(prompt, media, opts) {
 
 /* The raw Gemini call, factored out so the loop above has one thing to run.
    Both doors used to carry their own copy of it. */
-async function askGeminiDirect(prompt, media, { maxOutputTokens = 512, temperature = 0.3, json = false, reasoningEffort = 'low' } = {}) {
+async function askGeminiDirect(prompt, media, { maxOutputTokens = 512, temperature = 0.3, json = false, reasoningEffort = 'low', exactOutputBudget = false } = {}) {
   if (!geminiModel) throw new Error('AI is not configured yet');
   const parts = [{ text: prompt }];
   (media || []).forEach(m => parts.push({ inlineData: { mimeType: m.mimeType, data: m.data } }));
-  const generationConfig = { maxOutputTokens, temperature, thinkingConfig: { thinkingLevel: ['high', 'xhigh', 'max'].includes(reasoningEffort) ? 'high' : reasoningEffort === 'medium' ? 'medium' : AI_THINK_MIN } };
+  const generationConfig = { maxOutputTokens: exactOutputBudget ? maxOutputTokens : maxOutputTokens + AI_THINK_ROOM, temperature, thinkingConfig: { thinkingLevel: ['high', 'xhigh', 'max'].includes(reasoningEffort) ? 'high' : reasoningEffort === 'medium' ? 'medium' : AI_THINK_MIN } };
   if (json) generationConfig.responseMimeType = 'application/json';
   const request = { contents: [{ role: 'user', parts }], generationConfig };
   // AI_MODEL first, the previous model behind it when the id is missing here
@@ -1823,8 +1835,8 @@ function renderAiEngineStatus() {
   const author = r.authorSame
     ? `<div style="margin-top:12px;color:var(--text-muted);">Adding a question uses the same order.</div>`
     : `<div style="font-weight:600;margin:14px 0 6px;">Adding a question — tried in this order</div>${list(r.authorOrder)}`;
-  const light = `<div style="font-weight:600;margin:14px 0 6px;">⚡ Light jobs — tags, topic and objective suggestions, ✨ Improve, ✂️ Shorten, ✍️ AI complete</div>${list(r.lightOrder)}` +
-    `<div style="margin-top:6px;color:var(--text-muted);">On ChatGPT these ask for <b>${escapeHtml(r.lightModel)}</b>, the cheapest GPT-6 tier. Marking, question building and checking never do.</div>`;
+  const light = `<div style="font-weight:600;margin:14px 0 6px;">⚡ Light jobs — tags, topic and objective suggestions</div>${list(r.lightOrder)}` +
+    `<div style="margin-top:6px;color:var(--text-muted);">On ChatGPT these ask for <b>${escapeHtml(r.lightModel)}</b>, the cheapest GPT-6 tier. Marking, question building, checking and writing never do.</div>`;
   const notes = r.notes.map(n => `<div style="margin-top:8px;color:var(--text-muted);">${escapeHtml(n)}</div>`).join('');
   // The mic is its own model and its own failure, so it gets its own line:
   // an app quietly transcribing on the general model looks exactly like one
@@ -4841,7 +4853,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.503.2';
+const APP_VERSION = 'v1.504.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -6303,7 +6315,7 @@ async function selectPortal(user, epoch) {
   const theme = document.createElement('link');
   theme.rel = 'stylesheet';
   theme.media = 'not all';
-  theme.href = 'portal-ui.css?v=1.503.2';
+  theme.href = 'portal-ui.css?v=1.504.0';
   try {
     const loaded = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('Theme timed out')), 8000);
@@ -6311,7 +6323,7 @@ async function selectPortal(user, epoch) {
       theme.onerror = () => { clearTimeout(timer); reject(Error('Theme unavailable')); };
       document.head.appendChild(theme);
     });
-    const [ui] = await Promise.all([import('./portal-ui.js?v=1.503.2'), loaded]);
+    const [ui] = await Promise.all([import('./portal-ui.js?v=1.504.0'), loaded]);
     if (!active() || (mode === 'owner' && acting())) { theme.remove(); return active(); }
     const canPublish = () => active() && !acting() && !_practiceAs &&
       currentUser?.role === 'admin' && currentUser.uid === user.uid && user.email === SUPER_ADMIN_EMAIL;
@@ -10023,7 +10035,7 @@ function renderWidgetBlockEditor(block) {
     <select class="form-input" style="width:auto;min-width:130px;" ${busy ? 'disabled' : ''}
             onchange="saveBlockField('${block.id}', 'engine', this.value)">
       <option value="gemini" ${block.engine === 'gemini' ? 'selected' : ''}>✨ Gemini</option>
-      <option value="openai" ${block.engine !== 'gemini' ? 'selected' : ''}>🤖 ChatGPT 6.1 Sol</option>
+      <option value="openai" ${block.engine !== 'gemini' ? 'selected' : ''}>🤖 ChatGPT 6.3 Astra</option>
     </select>`;
   const effortSel = `
     <select class="form-input" style="width:auto;min-width:150px;" ${busy ? 'disabled' : ''}
@@ -10801,7 +10813,7 @@ document.addEventListener('click', async function (e) {
   const orig = btn.innerHTML; btn.disabled = true; btn.innerHTML = '✨ …';
   try {
     const prompt = 'Improve the writing of the text below (it is from a Singapore primary-school science question or its answer). Fix grammar, spelling and punctuation, and improve the sentence structure and phrasing so it reads clearly and naturally. Keep the EXACT same meaning and all science facts and keywords — do not add new information, do not answer or extend it, and do not add quotation marks, labels or commentary. Return ONLY the improved text.\n\nText:\n' + text;
-    const out = (await askGemini(prompt, { maxOutputTokens: 500, temperature: 0.3, light: true }) || '').trim();
+    const out = (await askGemini(prompt, { maxOutputTokens: 500, temperature: 0.3 }) || '').trim();
     if (out) { setText(out); showToast('Improved with AI ✓', 'success'); }
     else showToast('AI returned nothing — try again', 'error');
   } catch (err) { console.error('improve failed', err); showToast('Improve failed: ' + (err && err.message ? err.message : err), 'error'); }
@@ -10874,7 +10886,7 @@ document.addEventListener('click', async function (e) {
       '5. Keep the same order of ideas, the same paragraph/line breaks, and exam-style phrasing a P6 pupil could write.\n' +
       '6. Plain text only — no markdown, no quotation marks, no labels, no commentary, no [[brackets]].\n' +
       'Return ONLY the shortened text.\n\nText:\n' + text;
-    const out = (await askGemini(prompt, { maxOutputTokens: 700, temperature: 0.2, light: true }) || '')
+    const out = (await askGemini(prompt, { maxOutputTokens: 700, temperature: 0.2 }) || '')
       .replace(/^\s*```[a-z]*\s*|\s*```\s*$/gi, '')
       .replace(/\[\[|\]\]/g, '')
       .trim();
@@ -11055,7 +11067,7 @@ document.addEventListener('click', async function (e) {
       voiceQ = _tvQuestionOfBlock(blockId);
       try { await tvPrimeFor(voiceQ, topic, 1500); } catch (e2) {}
     }
-    const reply = _aicUnquote((await askGemini(_aicPrompt(text, topic, voiceQ), { maxOutputTokens: 400, temperature: 0.5, light: true }) || '')
+    const reply = _aicUnquote((await askGemini(_aicPrompt(text, topic, voiceQ), { maxOutputTokens: 400, temperature: 0.5 }) || '')
       .replace(/^\s*```[a-z]*\s*|\s*```\s*$/gi, '')
       .replace(/\[\[|\]\]/g, '')
       .trim());

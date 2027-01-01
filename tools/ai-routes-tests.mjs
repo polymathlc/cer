@@ -41,7 +41,7 @@ const api = new Function(`
 var _pref = 'gemini', _key = '', _gemini = true, _kimiKey = '', _kimiOk = true, _openaiOk = true;
 function getAiEngine() { return _pref; }
 function getOpenAiKey() { return _key; }
-function getOpenAiModel() { return "gpt-6.1-sol"; }
+function getOpenAiModel() { return "gpt-6.3-astra"; }
 var _author = '';
 var localStorage = {
   getItem: function (k) { return /kimi_key/.test(k) ? _kimiKey : (/author/.test(k) ? _author : ''); },
@@ -55,7 +55,7 @@ async function fetch(url) {
 }
 var geminiModel = { generateContent: () => ({ response: { text: () => 'gemini said so' } }) };
 Object.defineProperty(globalThis, 'x', { value: 1, configurable: true });
-var app = {}, AI_THINK_MIN = 'low';
+var app = {}, AI_THINK_MIN = 'low', AI_THINK_ROOM = 4096;
 function getFunctions() { return {}; }
 var _callData = null;
 function httpsCallable(_f, name) { return async (data) => { if (name === 'askOpenAi') _callData = data; if (name === 'askOpenAi' && !_openaiOk) throw new Error('OpenAI unavailable'); return { data: { text: name === 'askKimi' ? 'kimi server said so' : 'server said so' } }; }; }
@@ -439,8 +439,9 @@ ok('the chooser SAYS the authoring order separately',
 /* =====================================================================
    ⚡ THE LIGHT JOBS ANSWER ON GPT-6 LUNA
    ---------------------------------------------------------------------
-   Six call sites — tags, topic re-filing, objective suggestions, ✨ Improve,
-   ✂️ Shorten, ✍️ AI complete — ask for the cheapest GPT-6 tier. Both
+   Three call sites — tags, topic re-filing, objective suggestions — ask for
+   the cheapest GPT-6 tier. They only pick from a list. ✨ Improve, ✂️ Shorten
+   and ✍️ AI complete WRITE, so they are on the main model since 2 Jan 2027. Both
    directions are silent: a light job that stops passing the flag goes back
    to the full model and the bill does not move; a flag that SPREADS puts a
    marking or question-building call on a smaller model, which looks exactly
@@ -459,7 +460,7 @@ ok('a light job asks the server for GPT-6 Luna by name',
    api.callData && api.callData.model === 'gpt-6-luna', JSON.stringify(api.callData && api.callData.model));
 await api._aiAsk('mark this', null, {}, ['openai']);
 ok('…and an ordinary call still asks for the chosen model',
-   api.callData && api.callData.model === 'gpt-6.1-sol', JSON.stringify(api.callData && api.callData.model));
+   api.callData && api.callData.model === 'gpt-6.3-astra', JSON.stringify(api.callData && api.callData.model));
 /* A refusal of Luna by name says nothing certain about the ROUTE — it may
    only be that model — so it must not send every marking call on ChatGPT to
    the back of the queue for ten minutes. */
@@ -490,11 +491,10 @@ ok('both OpenAI routes honour a named model',
 ok('the chooser SAYS which jobs run on the light model',
    /lightOrder: aiEngineOrder\('light'\)/.test(src) && /Light jobs — tags, topic and objective suggestions/.test(src));
 
-/* THE LIGHT CENSUS. Three named functions and three click handlers (found by
-   the button they answer), every one of their calls flagged — and not one
-   flag anywhere else. */
+/* THE LIGHT CENSUS. Three named functions, every one of their calls flagged —
+   and not one flag anywhere else, the three writing buttons included. */
 const LIGHT_FUNCTIONS = ['aiSuggestTags', 'aiPickTopic', 'loSuggestLos'];
-const LIGHT_HANDLERS = ["closest('.improve-btn')", "closest('.shorten-btn')", "closest('.complete-btn')"];
+const WRITING_HANDLERS = ["closest('.improve-btn')", "closest('.shorten-btn')", "closest('.complete-btn')"];
 function _lightBody(start) {
   const end = src.indexOf('\n});', start);
   return src.slice(start, end < 0 ? start + 6000 : end);
@@ -511,14 +511,13 @@ for (const name of LIGHT_FUNCTIONS) {
   ok('…asks the AI', asks.length > 0);
   ok('…and every one of its calls is light', asks.length > 0 && asks.every(a => /light: true/.test(a)), asks.join(' | ').slice(0, 300));
 }
-for (const sel of LIGHT_HANDLERS) {
+for (const sel of WRITING_HANDLERS) {
   const at = src.indexOf(sel);
   ok('the ' + sel + ' handler exists', at >= 0);
   if (at < 0) continue;
   const body = _lightBody(at);
-  lightRegions.push([at, at + body.length]);
   const asks = body.match(/await askGemini(Vision)?\([\s\S]*?\}\)/g) || [];
-  ok('…its AI call is light', asks.length === 1 && /light: true/.test(asks[0]), asks.join(' | ').slice(0, 300));
+  ok('…its AI call writes on the main model', asks.length === 1 && !/light: true/.test(asks[0]), asks.join(' | ').slice(0, 300));
 }
 const lightFlags = [];
 const flagRe = /light: true/g;
@@ -531,7 +530,7 @@ const stray = lightFlags.filter(i => !lightRegions.some(([a, b]) => i >= a && i 
 ok('the light flag has not spread to any other call', stray.length === 0,
    stray.map(i => src.slice(Math.max(0, i - 120), i + 20).replace(/\s+/g, ' ')).join('\n       ') +
    '\n       add it to the census with a reason, or take the flag off — a smaller model there looks exactly like a correct answer');
-ok('…and exactly six calls carry it', lightFlags.length === 6, String(lightFlags.length));
+ok('…and exactly three calls carry it', lightFlags.length === 3, String(lightFlags.length));
 
 /* ---------- THE CENSUS ---------- */
 /* A question-building path added next month that forgets the flag is one

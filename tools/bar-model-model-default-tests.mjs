@@ -15,7 +15,7 @@ const routing = section('  async function barGeminiVision(', '  /* ── Admin 
 function fixture(saved = {}, failures = {}) {
   const values = new Map(Object.entries(saved)), calls = [];
   const ctx = vm.createContext({
-    window: {}, firebaseApp: {}, AI_THINK_MIN: 'low', Date,
+    window: {}, firebaseApp: {}, AI_THINK_MIN: 'low', AI_THINK_ROOM: 4096, Date,
     localStorage: {
       getItem: key => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, String(value)),
@@ -52,25 +52,27 @@ test('every inline script still parses', () => {
   }
 });
 
-test('new devices use GPT 6.1 Sol for server vision and low reasoning', async () => {
+test('new devices use GPT-6.3 Astra for server vision and low reasoning', async () => {
   const f = fixture();
-  assert.equal(f.run('getStoredOpenAiModel()'), 'gpt-6.1-sol');
+  assert.equal(f.run('getStoredOpenAiModel()'), 'gpt-6.3-astra');
   assert.equal(f.run('getStoredMarkingEngine()'), 'openai');
   assert.equal(await f.run("window.askGeminiVision('Mark the image', 'pixels', 'image/png', { json: true })"), 'openai reply');
-  assert.equal(f.calls[0].payload.model, 'gpt-6.1-sol');
+  assert.equal(f.calls[0].payload.model, 'gpt-6.3-astra');
   assert.equal(f.calls[0].payload.reasoningEffort, 'low');
   assert.equal(f.calls[0].payload.media[0].data, 'pixels');
 });
 
 test('stored old defaults migrate once; explicit choices survive', () => {
   const old = fixture({ pbms_openai_model: 'gpt-6-astra', pbms_marking_engine: 'gemini' });
-  assert.equal(old.run('getStoredOpenAiModel()'), 'gpt-6.1-sol');
+  assert.equal(old.run('getStoredOpenAiModel()'), 'gpt-6.3-astra');
   assert.equal(old.run('getStoredMarkingEngine()'), 'openai');
-  assert.equal(old.values.get('pbms_openai_model_gen'), 'sol61');
+  assert.equal(old.values.get('pbms_openai_model_gen'), 'astra63');
+  assert.equal(fixture({ pbms_openai_model: 'gpt-6.1-sol', pbms_openai_model_gen: 'sol61' }).run('getStoredOpenAiModel()'), 'gpt-6.3-astra', 'yesterday\'s default moves too');
+  assert.equal(fixture({ pbms_openai_model: 'gpt-4o', pbms_openai_model_choice: 'manual' }).run('getStoredOpenAiModel()'), 'gpt-6.3-astra', 'a model that stops on 14 Jan 2027 is moved');
   const manual = fixture({ pbms_openai_model: 'gpt-6-astra', pbms_openai_model_choice: 'manual', pbms_marking_engine: 'gemini', pbms_marking_engine_choice: 'manual' });
   assert.equal(manual.run('getStoredOpenAiModel()'), 'gpt-6-astra');
   assert.equal(manual.run('getStoredMarkingEngine()'), 'gemini');
-  const after = fixture({ pbms_openai_model: 'gpt-6-astra', pbms_openai_model_gen: 'sol61' });
+  const after = fixture({ pbms_openai_model: 'gpt-6-astra', pbms_openai_model_gen: 'astra63' });
   assert.equal(after.run('getStoredOpenAiModel()'), 'gpt-6-astra');
 });
 
@@ -78,6 +80,7 @@ test('server refusal reaches Gemini with the original attachment', async () => {
   const f = fixture({}, { openai: new Error('quota') });
   assert.equal(await f.run("window.askGeminiVision('Read this', 'pixels', 'image/jpeg')"), 'gemini reply');
   assert.deepEqual(f.calls.map(c => c.engine), ['openai', 'gemini']);
+  assert.equal(f.calls[1].payload.generationConfig.maxOutputTokens, 1200 + 4096, 'Neon has room to think as well as answer');
   assert.equal(f.calls[1].payload.contents[0].parts[1].inlineData.mimeType, 'image/jpeg');
   assert.equal(f.run('window.barAiLastCall.engine'), 'gemini');
   assert.equal(f.run('window.barAiLastCall.fellBack'), true);
@@ -95,7 +98,7 @@ test('browser key is a fallback behind the server, with correct JPEG and reasoni
   assert.equal(await f.run("window.askGeminiVision('Reply JSON', 'pixels', 'image/jpeg', { maxOutputTokens: 800 })"), 'browser reply');
   assert.deepEqual(f.calls.map(c => c.engine), ['openai', 'openaiKey']);
   const body = f.calls[1].payload;
-  assert.equal(body.model, 'gpt-6.1-sol');
+  assert.equal(body.model, 'gpt-6.3-astra');
   assert.equal(body.reasoning_effort, 'low');
   assert.equal(body.max_completion_tokens, 4896);
   assert.equal(body.messages[0].content[1].image_url.url, 'data:image/jpeg;base64,pixels');

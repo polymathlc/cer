@@ -13,6 +13,6 @@ test('every defineString has a value in .env.mathgen--app', () => {
   assert.ok(names.includes('RAPID_IMPORT_PLUS_OPENAI_MODEL'), 'the census found no Plus model param');
   const have = new Map(env.split('\n').filter(l => /^[A-Z0-9_]+=/.test(l)).map(l => [l.split('=')[0], l.slice(l.indexOf('=') + 1).trim()]));
   for (const n of names) assert.ok(have.get(n), n + ' has no value in .env.mathgen--app, so the non-interactive deploy will stop');
-  assert.equal(have.get('RAPID_IMPORT_OPENAI_MODEL'), 'gpt-6.1-sol', 'normal Rapid add must stay on GPT-6.1 Sol');
+  assert.equal(have.get('RAPID_IMPORT_OPENAI_MODEL'), 'gpt-6.3-astra', 'normal Rapid add reads on the centre\'s main model');
   assert.equal(have.get('RAPID_IMPORT_PLUS_OPENAI_MODEL'), 'gpt-6.3-astra');
 });

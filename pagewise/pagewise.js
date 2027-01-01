@@ -1,7 +1,7 @@
 import {whole, valid, detect, flatten, resize, rotate, pdf} from './scan.js';
 
 const $=id=>document.getElementById(id);
-const sourceLimit=2400, model='gpt-6.1-sol';
+const sourceLimit=2400, model='gpt-6.3-astra';
 let source, corrected, page, corners, draft, turns=0, transcription='';
 let selected=-1, dragging=false, textOnly=false;
 let pending, identity='', activeUser='', imageVersion=0, cameraVersion=0;

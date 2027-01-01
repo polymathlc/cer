@@ -206,8 +206,9 @@ test('the page builds nothing from the document as HTML, and wears only The Poly
   assert.doesNotMatch(PAGE + UI, /Chung GPT/, 'a student never sees the engine\'s other name');
   assert.match(PAGE, /<title>The Polymath<\/title>/);
   assert.ok(PAGE.includes("model: 'gemini-4-hydrogen'"));
-  const appModel = APP.match(/const AI_MODEL = "([^"]+)"/)[1];
-  assert.ok(PAGE.includes(`model: '${appModel}'`), 'the page runs the same model as the portal');
+  // A pupil waits on every reply here, so the page stays on the quicker Gemini while the
+  // portal's own backup is Gemini 4 Neon (timed on 2 Jan 2027: about 6 s to start against 2 s).
+  assert.ok(!PAGE.includes("model: 'gemini-4-neon'"), 'the live page is not moved to the slower model');
   assert.match(PAGE, /TUTOR_COLLECTION/);
   assert.equal(core.TUTOR_BASE_URL.replace(/[^/]+$/, 'question-app.html'), createRequire(import.meta.url)('../question-apps.js').VIEWER_URL, 'served beside the question-app viewer');
 });

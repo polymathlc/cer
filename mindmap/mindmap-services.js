@@ -43,13 +43,12 @@ export const firebaseConfig = {
 };
 // App Check (reCAPTCHA v3) — the same site key as every Polymath app.
 const RECAPTCHA_SITE_KEY = '6Le98gwtAAAAAAzkjJTZXFM5D8tpjx_P4rtRuhuH';
-// The cer app's text model and the floor of its thinking scale (Gemini 4 Hydrogen is not sent "minimal").
+// Gemini LEADS here and a pupil is waiting on it, so this page keeps Gemini 4 Hydrogen: on 2 Jan 2027
+// Gemini 4 Neon took about 6 seconds to start a short hint against Hydrogen's 2. (Not sent "minimal".)
 export const AI_MODEL = 'gemini-4-hydrogen';
 const AI_THINK_MIN = 'low';
 // Image models, tried in order (cer app.js AI_IMAGE_MODELS).
 export const AI_IMAGE_MODELS = ['gemini-nano-banana-2.1', 'gemini-3.1-flash-image'];
-// The light ChatGPT tier any account may name (cheaper than the default).
-export const OPENAI_LIGHT_MODEL = 'gpt-6-luna';
 // Keep equal to ACCESS_ADMINS in ../student/access-gate.js.
 export const ACCESS_ADMINS = ['chungzhikai@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg', 'vanessachan@polymathlc.com.sg'];
 export const STAFF_EMAILS = ACCESS_ADMINS.concat(['elsielcr@gmail.com', 'abigail.yew@stanfordmanpower.com', 'pkeertana21@gmail.com']);
@@ -178,11 +177,10 @@ async function geminiText(prompt, { system = '', json = false, maxTokens = 2048,
   return out.trim();
 }
 
-async function openAiText(prompt, { system = '', json = false, maxTokens = 2048, light = false, effort = 'low' } = {}) {
+async function openAiText(prompt, { system = '', json = false, maxTokens = 2048, effort = 'low' } = {}) {
   const call = httpsCallable(functions, 'askOpenAi', { timeout: 240000 });
   const body = { prompt: String(prompt), json: !!json, maxOutputTokens: maxTokens, reasoningEffort: effort };
   if (system) body.system = system;
-  if (light) body.model = OPENAI_LIGHT_MODEL;
   const res = await call(body);
   const text = res && res.data && res.data.text;
   if (typeof text !== 'string' || !text.trim()) throw new Error('ChatGPT sent back an empty answer.');
@@ -190,7 +188,7 @@ async function openAiText(prompt, { system = '', json = false, maxTokens = 2048,
 }
 
 /**
- * Ask the AI. `order` is the routes to try: 'gemini', 'openai', 'openai-light'.
+ * Ask the AI. `order` is the routes to try: 'gemini', 'openai'.
  * Returns { text, route }.
  */
 export async function aiText(prompt, opts = {}) {
@@ -203,7 +201,6 @@ export async function aiText(prompt, opts = {}) {
       let text;
       if (route === 'gemini') text = await geminiText(prompt, opts);
       else if (route === 'openai') text = await openAiText(prompt, opts);
-      else if (route === 'openai-light') text = await openAiText(prompt, { ...opts, light: true });
       else continue;
       markUp(route);
       return { text, route };
@@ -231,7 +228,7 @@ export function friendlyAiError(e) {
 }
 
 export function aiRouteReport() {
-  return ['gemini', 'openai', 'openai-light', 'imgServer', 'imgGemini'].map(r => ({ route: r, down: isDown(r), why: why.get(r) || '' }));
+  return ['gemini', 'openai', 'imgServer', 'imgGemini'].map(r => ({ route: r, down: isDown(r), why: why.get(r) || '' }));
 }
 
 /* ------------------------------------------------------------------ */
