@@ -353,6 +353,7 @@ for (const [label, width, height, touch] of [['laptop', 1366, 768, false], ['iPa
   await page.screenshot({ path: path.join(shots, '80-submitted-' + label + '.png') });
   if (label === 'laptop') {
     await page.selectOption('#subSort', 'child');
+    await page.waitForFunction(() => /Ada/.test(document.querySelector('.sub-name').textContent));
     const names = await page.$$eval('.sub-name', (els) => els.map((e) => e.firstChild.textContent));
     check('teacher: sorting by child works', names.join() === names.slice().sort().join() && names.length > 2, names.join());
     await page.selectOption('#subGroup', 'P4 Science');
