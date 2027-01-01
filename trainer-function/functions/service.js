@@ -18,7 +18,7 @@
 import {
   LIMITS, TrainerError, bad, clean, line, changed, cleanWords, fixedWords, cleanMark, isHidden, roundKind, pickPart, nearest, lessonsFor, tally, scoreboard, day, month,
 } from './core.js';
-import { picturesOf } from './bank.js';
+import { picturesOf, pictureType } from './bank.js';
 import { AiError, targets } from './ai.js';
 
 const SAID = {
@@ -45,10 +45,9 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
   async function load(part) {
     return Promise.all(picturesOf(part).map(async (url) => {
       const r = await fetchImpl(url, { signal: AbortSignal.timeout(20000) });
-      const type = String(r.headers.get('content-type') || '').split(';')[0];
-      if (!r.ok || !/^image\/(png|jpeg|webp|gif)$/.test(type)) throw new Error('picture');
-      const bytes = Buffer.from(await r.arrayBuffer());
-      if (bytes.length > 8 * 1024 * 1024) throw new Error('picture');
+      if (!r.ok) throw new Error('picture');
+      const bytes = Buffer.from(await r.arrayBuffer()), type = pictureType(bytes);
+      if (!type || bytes.length > 8 * 1024 * 1024) throw new Error('picture');
       return 'data:' + type + ';base64,' + bytes.toString('base64');
     }));
   }

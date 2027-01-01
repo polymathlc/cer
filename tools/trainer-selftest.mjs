@@ -10,7 +10,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { SELF_TEST_UID, isHidden } from '../trainer-function/functions/core.js';
-import { partsOf, picturesOf } from '../trainer-function/functions/bank.js';
+import { partsOf, picturesOf, pictureType } from '../trainer-function/functions/bank.js';
 import { createStore } from '../trainer-function/functions/store.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,9 +93,11 @@ ok(!Object.keys(await store.state()).length && !(await store.marks()).length, 't
 const own = await store.ownerUid(); let questions = 0, broken = 0; const parts = [];
 for await (const d of db.collection('users').doc(own || 'none').collection('questions').select('blocks', 'topic', 'level', 'notInSyllabus').stream()) { questions++; try { parts.push(...partsOf(d.id, d.data())); } catch (_) { broken++; } }
 ok(parts.length > 50 && !broken, 'the CER bank: ' + questions + ' questions, ' + parts.length + ' open-ended parts, ' + parts.filter((p) => isHidden(p.qid)).length + ' of them hidden, ' + new Set(parts.map((p) => p.topic)).size + ' topics, ' + broken + ' unreadable');
-const urls = parts.flatMap(picturesOf), some = urls.filter((_, i) => i % Math.max(1, Math.floor(urls.length / 20)) === 0).slice(0, 20);
-const got = await Promise.all(some.map((u) => fetch(u, { signal: AbortSignal.timeout(20000) }).then((r) => r.ok && /^image\/(png|jpeg|webp|gif)/.test(r.headers.get('content-type') || ''), () => false)));
-ok(!some.length || got.filter(Boolean).length >= some.length * 0.7, 'pictures: ' + got.filter(Boolean).length + ' of ' + some.length + ' tried can be opened');
+const urls = parts.flatMap(picturesOf), some = urls.filter((_, i) => i % Math.max(1, Math.floor(urls.length / 100)) === 0).slice(0, 100);
+const tried = await Promise.all(some.map(async (u) => { try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); return r.ok ? pictureType(Buffer.from(await r.arrayBuffer())) || 'another kind, labelled ' + (r.headers.get('content-type') || 'nothing') : 'refused with ' + r.status; } catch (_) { return 'no answer'; } }));
+const kinds = tried.reduce((m, k) => ({ ...m, [k]: (m[k] || 0) + 1 }), {});
+ok(!some.length || tried.filter((k) => k.startsWith('image/')).length >= some.length * 0.7, 'pictures, ' + some.length + ' tried: ' + Object.entries(kinds).map(([k, n]) => n + ' ' + k).join(', '));
+console.log('   where pictures are kept: ' + Object.entries(urls.reduce((m, u) => { const h = new URL(u).hostname; return { ...m, [h]: (m[h] || 0) + 1 }; }, {})).map(([h, n]) => n + ' at ' + h).join(', '));
 const size = parts.map((p) => p.answer.length).sort((a, b) => a - b); console.log('   marks ' + JSON.stringify(parts.reduce((m, p) => ({ ...m, [p.marks]: (m[p.marks] || 0) + 1 }), {})) + ', middle answer ' + size[Math.floor(size.length / 2)] + ' letters, with a picture ' + parts.filter((p) => picturesOf(p).length).length);
 if (failures) { console.error(failures + ' check(s) failed.'); process.exit(1); }
 console.log('All live checks passed.');
