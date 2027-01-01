@@ -44,6 +44,12 @@ const signIn = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:s
 const idToken = (await signIn.json()).idToken;
 ok(!!idToken, 'the self-test account signs in (' + signIn.status + ')');
 
+// A made-up rule, silly on purpose so that it shows, kept where only this check's marking looks.
+// It goes in before the first send: a server keeps what it read, and "nothing taught" too, for a minute.
+const ruleHome = getFirestore().doc('onlineSettings/trainer-selftest-online'), TOPIC = 'Water and the water cycle';
+const rule = 'On every question about water, begin the reason for a lost mark with the two words "Second look" and then a colon.';
+await ruleHome.collection('private').doc('taught').set({ at: Date.now(), v: JSON.stringify({ at: Date.now(), apps: {}, subjects: { science: { topics: [TOPIC], off: [], writing: [], pairs: [], markOn: [TOPIC], marking: [{ text: rule, topic: TOPIC }], marks: [] } } }) });
+ok(Taught.selfTestDoc('online') === ruleHome.path + '/private/taught', 'the made-up rule is where the marking looks');
 ok((await post({ action: 'mine' })).status === 401, 'without a sign-in it refuses');
 const id = 'selftest' + Date.now().toString(36).padStart(16, '0');
 const kept = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/onlineSettings/submissions/items';
@@ -79,11 +85,6 @@ const fx = (name) => fs.readFileSync(path.join(root, 'tools/submit-fixtures', na
 const home = getFirestore().collection('onlineSettings').doc('submissions');
 await home.collection('keys').doc('selftest-read').delete();
 await home.collection('keys').doc('selftest').set({ pdf: fx('key.pdf'), pages: 2 });
-// A made-up rule, silly on purpose so that it shows, kept where only this check's marking looks.
-const ruleHome = getFirestore().doc('onlineSettings/trainer-selftest-online'), TOPIC = 'Water and the water cycle';
-const rule = 'On every question about water, begin the reason for a lost mark with the two words "Second look" and then a colon.';
-await ruleHome.collection('private').doc('taught').set({ at: Date.now(), v: JSON.stringify({ at: Date.now(), apps: {}, subjects: { science: { topics: [TOPIC], off: [], writing: [], pairs: [], markOn: [TOPIC], marking: [{ text: rule, topic: TOPIC }], marks: [] } } }) });
-ok(Taught.selfTestDoc('online') === ruleHome.path + '/private/taught', 'the made-up rule is where the marking looks');
 const mid = 'selfmark' + Date.now().toString(36).padStart(16, '0');
 await post({ action: 'start', id: mid, courseId: SELF_TEST_COURSE.id, worksheetId: SELF_TEST_COURSE.worksheetIds[0], child: 'test-one', pages: 2 }, idToken);
 for (const n of [1, 2]) await post({ action: 'page', id: mid, n, jpeg: fx('page-' + n + '.jpg').toString('base64') }, idToken);
