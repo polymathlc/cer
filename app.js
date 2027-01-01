@@ -811,7 +811,7 @@ function _openAiSameModel(reported, asked) {
    key into. Same modular app as auth and App Check, so the callable carries
    the signed-in user and the function refuses anybody it cannot name. */
 let _aiFns = null;
-async function askOpenAiServer(prompt, media, { maxOutputTokens = 512, temperature, json = false, reasoningEffort = 'low', exactOutputBudget = false, model: modelOverride = '', strictModel = false } = {}) {
+async function askOpenAiServer(prompt, media, { maxOutputTokens = 512, temperature, json = false, reasoningEffort = 'low', exactOutputBudget = false, model: modelOverride = '', strictModel = false, taught = null } = {}) {
   if (!_aiFns) _aiFns = getFunctions(app);
   const call = httpsCallable(_aiFns, 'askOpenAi', { timeout: 240000 });
   const res = await call({
@@ -824,7 +824,8 @@ async function askOpenAiServer(prompt, media, { maxOutputTokens = 512, temperatu
     // dialog chose. The server decides whether either is allowed.
     model: modelOverride || getOpenAiModel(),
     reasoningEffort,
-    exactOutputBudget
+    exactOutputBudget,
+    ...(taught ? { taught } : {})
   });
   const text = res && res.data && res.data.text;
   // 💲 The callable returns the text and the model it used; if it ever
@@ -922,7 +923,7 @@ async function askKimiDirect(prompt, media, { maxOutputTokens = 512, temperature
    redeploy a Cloud Function to follow it. The function only accepts a
    Moonshot-shaped id, so this is not a client naming somebody else's
    expensive model; it is a client naming which Kimi. */
-async function askKimiServer(prompt, media, { maxOutputTokens = 512, temperature, json = false, reasoningEffort = 'low', exactOutputBudget = false } = {}) {
+async function askKimiServer(prompt, media, { maxOutputTokens = 512, temperature, json = false, reasoningEffort = 'low', exactOutputBudget = false, taught = null } = {}) {
   if (!_aiFns) _aiFns = getFunctions(app);
   const call = httpsCallable(_aiFns, 'askKimi', { timeout: 240000 });
   const res = await call({
@@ -933,7 +934,8 @@ async function askKimiServer(prompt, media, { maxOutputTokens = 512, temperature
     temperature,
     model: getKimiModel(),
     reasoningEffort,
-    exactOutputBudget
+    exactOutputBudget,
+    ...(taught ? { taught } : {})
   });
   const text = res && res.data && res.data.text;
   const usedKimi = (res && res.data && res.data.model) || getKimiModel();
@@ -974,11 +976,35 @@ function _aiRun(engine, prompt, media, opts) {
   if (engine === 'openaiKey') return askOpenAI(prompt, media, opts);
   if (engine === 'kimi') return askKimiServer(prompt, media, opts);
   if (engine === 'kimiKey') return askKimiDirect(prompt, media, opts);
-  return askGeminiDirect(prompt, media, opts);
+  return Promise.resolve(opts && opts.taught ? askTaughtGemini(prompt, media, opts) : '').then(text => text || askGeminiDirect(prompt, media, opts));
 }
 
+/* The Gemini backup of a call that carries the trainer's mark goes through the server, which adds
+   what Mr Chung taught. `untaught`, or any trouble there, and this page's own Gemini answers as
+   always; it is then not sent the long way round again for a while. */
+const TAUGHT_NONE_MS = 5 * 60 * 1000;
+const _taughtNone = {};
+async function askTaughtGemini(prompt, media, opts) {
+  const key = opts.taught.use + '|' + opts.taught.topic;
+  if (Date.now() - (_taughtNone[key] || 0) < TAUGHT_NONE_MS) return '';
+  try {
+    if (!_aiFns) _aiFns = getFunctions(app);
+    const res = await httpsCallable(_aiFns, 'askOpenAi', { timeout: 200000 })({ engine: 'gemini', taught: opts.taught, prompt, json: !!opts.json, maxOutputTokens: opts.maxOutputTokens || 512,
+      media: (media || []).filter(m => m && m.data).map(m => ({ mimeType: m.mimeType || 'image/jpeg', data: m.data })) });
+    const text = String((res && res.data && res.data.text) || '').trim();
+    if (text) return text;
+  } catch (e) { console.warn('The taught Gemini backup stood down:', e); }
+  _taughtNone[key] = Date.now();
+  return '';
+}
 async function _aiAsk(prompt, media, opts, order) {
   if (!order.length) throw new Error('AI is not configured yet');
+  // 🧠 The trainer's mark (`taughtMark`) never goes out in the words.
+  if (typeof taughtTake === 'function') {
+    const took = taughtTake(prompt);
+    prompt = took.text;
+    if (took.ask) opts = Object.assign({}, opts, { taught: took.ask });
+  }
   let first = null;
   for (let i = 0; i < order.length; i++) {
     const engine = order[i];
@@ -2903,7 +2929,37 @@ function _tvReset() { _tvLoadedFor = ''; if (_tvReader) _tvReader.reset(); }
 // `q` is the question text in hand, when there is one: it is what the
 // exemplars and the raw corrections are RETRIEVED for, so a call site that has
 // the question and does not pass it is served whatever happens to be newest.
+/* 🧠 WHAT MR CHUNG TAUGHT CHUNGGPT on polymathlc.com.sg/trainer (v1.506.0). The SERVER adds it,
+   so this page never holds a word of it. `taughtMark` leaves a small mark in the prompt that says
+   only what the call is for, `_aiAsk` lifts it out again (`taughtTake`) before anything is sent,
+   and `askOpenAi` / `askKimi` (polymathlc/math) or the Rapid Add worker add the lessons that fit.
+   Nothing taught, or switched off on his Score page = the request is what it always was.
+     answer, gen → his writing lessons (an answer key read off a paper with none printed too)
+     teach       → his writing lessons, as help       mark → his marking lessons, never the others
+     check       → nothing: a second reader must not flag an answer for its wording
+   Keys already saved stay as they are: this is used when one is written. */
+const TAUGHT_USE = { answer: 'answer', gen: 'answer', teach: 'help', mark: 'mark' };
+function taughtMark(kind, topic, q) {
+  const use = TAUGHT_USE[kind];
+  if (!use) return '';
+  const ask = { app: 'cer', use, subject: 'science', topic: String(topic || '').slice(0, 120), text: String(q || '').replace(/<[^>]*>/g, ' ').slice(0, 1500) };
+  if (kind === 'gen') ask.alone = true;
+  return '\u2063[[taught:' + encodeURIComponent(JSON.stringify(ask)) + ']]\u2063';
+}
+function taughtTake(text) {
+  let ask = null;
+  const rest = String(text == null ? '' : text).replace(/\u2063\[\[taught:([^\]]*)\]\]\u2063/g, (_, v) => {
+    try { ask = ask || JSON.parse(decodeURIComponent(v)); } catch (e) { /* not ours */ }
+    return '';
+  });
+  return { text: rest, ask };
+}
+/* Is there anything of the teacher's own notes in it, beside the mark? */
+function groundWords(g) { return taughtTake(g).text.trim(); }
 function aiGrounding(kind, topic, q, voiceQ) {
+  return _aiGroundingNotes(kind, topic, q, voiceQ) + taughtMark(kind, topic, q);
+}
+function _aiGroundingNotes(kind, topic, q, voiceQ) {
   _notesLedgerReset(kind);
   // What the teacher has taught this app by REWRITING it. Appended here
   // rather than woven into a digest, so a teacher with no uploaded notes at
@@ -4852,7 +4908,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.505.0';
+const APP_VERSION = 'v1.506.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -6314,7 +6370,7 @@ async function selectPortal(user, epoch) {
   const theme = document.createElement('link');
   theme.rel = 'stylesheet';
   theme.media = 'not all';
-  theme.href = 'portal-ui.css?v=1.505.0';
+  theme.href = 'portal-ui.css?v=1.506.0';
   try {
     const loaded = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('Theme timed out')), 8000);
@@ -6322,7 +6378,7 @@ async function selectPortal(user, epoch) {
       theme.onerror = () => { clearTimeout(timer); reject(Error('Theme unavailable')); };
       document.head.appendChild(theme);
     });
-    const [ui] = await Promise.all([import('./portal-ui.js?v=1.505.0'), loaded]);
+    const [ui] = await Promise.all([import('./portal-ui.js?v=1.506.0'), loaded]);
     if (!active() || (mode === 'owner' && acting())) { theme.remove(); return active(); }
     const canPublish = () => active() && !acting() && !_practiceAs &&
       currentUser?.role === 'admin' && currentUser.uid === user.uid && user.email === SUPER_ADMIN_EMAIL;
@@ -10521,7 +10577,7 @@ async function aiGenerateBlockAnswer(blockId, btn) {
   const voiceHit = _tvVerdict(notesDb);
   const prompt =
     `You are a Singapore primary-school (PSLE) science teacher writing the MODEL ANSWER for one answer box of the question below.\n` +
-    (notesDb ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard PSLE syllabus knowledge only where the database does not cover it.\n` : '') +
+    (groundWords(notesDb) ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard PSLE syllabus knowledge only where the database does not cover it.\n` : notesDb) +
     (title || topic ? `Question: "${title}"${topic ? ' — topic: ' + topic : ''}.\n` : '') +
     `THE QUESTION, in order${media.length ? ' (diagrams attached as images)' : ''}:\n${ctxBits.join('\n').slice(0, 3500)}\n` +
     `Write the model answer for the box marked >>> WRITE THIS ONE <<< only — the part of the question immediately before it.\n` +
@@ -10563,7 +10619,7 @@ async function aiGenerateBlockAnswer(blockId, btn) {
       ? '🤖 Answer crafted the way you answered this question in Ans Key — review it before saving'
       : voiceHit === 'similar'
         ? '🤖 Answer crafted with your method from a similar question you answered in Ans Key — review it before saving'
-        : notesDb ? '🤖 Answer crafted from your Teaching Notes database — review it before saving' : '🤖 Answer crafted — no Teaching Notes matched, so standard PSLE knowledge was used. Review it before saving', 'success');
+        : groundWords(notesDb) ? '🤖 Answer crafted from your Teaching Notes database — review it before saving' : '🤖 Answer crafted — no Teaching Notes matched, so standard PSLE knowledge was used. Review it before saving', 'success');
   } catch (e) {
     console.error('AI answer failed', e);
     showToast('Could not craft the answer: ' + (e && e.message ? e.message : e), 'error');
@@ -10712,7 +10768,7 @@ async function aiGenerateBlockExplanation(blockId, btn, level) {
   const qLv = getTopicLevel(topic || '');
   const prompt =
     `You are a Singapore ${schoolFor(qLv)} science teacher writing the EXPLANATION box of the practice question below — ${full ? '8-14 sentences' : more ? '4-6 sentences' : '2-4 sentences'}${deep && depth.hasAnswer ? ' of teaching commentary that goes BEYOND the model answer already written above' : ''} for ${audienceFor(qLv)} student explaining WHY the correct answer is correct.\n` +
-    (notesDb ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard PSLE syllabus knowledge only where the database does not cover it.\n` : '') +
+    (groundWords(notesDb) ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard PSLE syllabus knowledge only where the database does not cover it.\n` : notesDb) +
     (title || topic ? `Question: "${title}"${topic ? ' — topic: ' + topic : ''}.\n` : '') +
     `THE QUESTION, in order${media.length ? ' (diagrams attached as images)' : ''}:\n${ctxBits.join('\n').slice(0, 3500)}\n` +
     (scoped
@@ -10739,7 +10795,7 @@ async function aiGenerateBlockExplanation(blockId, btn, level) {
     styleNoteGenerated(block.id, 'content', askedAbout, block.content, block);
     renderBlocks();
     const lead = full ? '📚 Long explanation written' : more ? '📖 Expanded explanation written' : '🤖 Explanation written';
-    showToast(notesDb ? lead + ' from your Teaching Notes database — review it before saving' : lead + ' — no Teaching Notes matched, so standard PSLE knowledge was used. Review it before saving', 'success');
+    showToast(groundWords(notesDb) ? lead + ' from your Teaching Notes database — review it before saving' : lead + ' — no Teaching Notes matched, so standard PSLE knowledge was used. Review it before saving', 'success');
   } catch (e) {
     console.error('AI explanation failed', e);
     showToast('Could not write the ' + (deep ? 'expanded ' : '') + 'explanation: ' + (e && e.message ? e.message : e), 'error');
@@ -17911,7 +17967,7 @@ async function aiAnswerAndExplain() {
     const notesDb = aiGrounding('answer', (topicEl && topicEl.value) || '', context);
     const prompt =
       `You are a Singapore ${schoolFor(aeLv)} science teacher. Read this WHOLE question` + (media.length ? ' (diagrams are attached — study them)' : '') + ` and work out the correct answer and an explanation for ${audienceFor(aeLv)} student.\n` +
-      (notesDb ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard PSLE syllabus knowledge only where the database does not cover it.\n` : '') +
+      (groundWords(notesDb) ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard PSLE syllabus knowledge only where the database does not cover it.\n` : notesDb) +
       (mg ? `Teacher marking guide (follow it): ${mg}\n` : '') +
       `QUESTION:\n${context}\n\n` +
       `Return ONLY JSON: { ${wants.join(', ')} }. Plain text only — no markdown, no [[brackets]].`;
@@ -28113,7 +28169,7 @@ function _partExplPrompt(q, missing, blocks, pmap, hasMedia) {
   const flags = missing.map(p => _explAnswerContext(blocks, pmap, p, true));
   const rule = _explDepthRules(flags.some(f => f.hasAnswer), flags.some(f => f.asksExplain), '');
   return `You are a Singapore ${schoolFor(qLv)} science teacher writing the EXPLANATION that goes under EACH lettered part of the question below, on the answer key.\n` +
-    (notesDb ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard syllabus knowledge only where the database does not cover it.\n` : '') +
+    (groundWords(notesDb) ? notesDb + `\nBase the science and the wording on this database FIRST; fall back to standard syllabus knowledge only where the database does not cover it.\n` : notesDb) +
     ((q && q.title) || topic ? `Question: "${(q && q.title) || ''}"${topic ? ' — topic: ' + topic : ''}.\n` : '') +
     (stem ? `SHARED WORDING, printed above every part${hasMedia ? ' (the page itself is attached as an image)' : ''}:\n${stem}\n\n` : '') +
     `THE PARTS:\n${body}\n\n` +

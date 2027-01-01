@@ -166,7 +166,7 @@ const tok = (uid, email) => ({ uid, email, email_verified: true, name: uid, fire
 const ONE = tok('one', 'one@example.com'), OTHER = tok('other', 'o@example.com'), TEACHER = tok('t', 'chungzhikai@gmail.com');
 const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 2000 >> 8, 2000 & 255, 1414 >> 8, 1414 & 255, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0xff, 0xda]), Buffer.alloc(500, 7)]);
 const ID = (c) => c.repeat(24);
-function world({ ai = {}, key = null, auto = true } = {}) {
+function world({ ai = {}, key = null, auto = true, taught } = {}) {
   const clock = { t: 1_767_000_000_000 }, asked = [], logs = [], runs = [];
   const mem = memoryStore({
     async sender(t) { return { record: { status: 'approved', children: [{ name: t.uid === 'one' ? 'Ada Test' : 'Ben Test', level: 'P5', subjects: 'science' }] }, member: null }; },
@@ -178,7 +178,7 @@ function world({ ai = {}, key = null, auto = true } = {}) {
     async markPage(p, opts) { asked.push(p.n); await opts.spent({ in: 10000, out: 2000 }); return { marks: Ai.marksFrom({ answers: [answer(), answer({ number: p.n + 'b', verdict: 'wrong', marks_given: 0, why_lost: 'Water vapour, not steam.', box: [100, 400, 500, 430], sure: p.n !== 2, look_at: 'Hard to read.' })] }, p.w, p.h), note: '', kind: 'work' }; },
     ...ai,
   };
-  const marker = createMarker({ store: mem.store, ai: fakeAi, now: () => clock.t, clock: () => clock.t, log: (...a) => logs.push(a) });
+  const marker = createMarker({ store: mem.store, ai: fakeAi, ...(taught ? { taught } : {}), now: () => clock.t, clock: () => clock.t, log: (...a) => logs.push(a) });
   const run = createService({ store: mem.store, now: () => clock.t });
   const settle = async () => { await new Promise((r) => setTimeout(r, 0)); for (let i = 0; i < runs.length; i++) await runs[i]; await new Promise((r) => setTimeout(r, 0)); if (runs.some((r) => r.seen !== true)) { runs.forEach((r) => { r.seen = true; }); await settle(); } };
   async function send(who, id, pages = 2) {
@@ -189,6 +189,19 @@ function world({ ai = {}, key = null, auto = true } = {}) {
   return { ...mem, run, marker, clock, asked, logs, send, settle };
 }
 const refused = (p, code) => assert.rejects(p, (e) => { assert.equal(e.code, code); return true; });
+test('what Mr Chung taught ChungGPT goes into the marking, and is never written on the page', async () => {
+  const Taught = (await import('../submit-function/functions/taught.cjs')).default;
+  for (const f of ['submit-function']) assert.equal(read(f + '/functions/taught.cjs'), read('trainer-function/functions/taught.cjs'), f + ': the same file as the trainer\'s');
+  const lesson = 'Give no mark for evaporation when the gain of heat is not written down.', doc = { apps: {}, subjects: { science: { topics: ['Water'], off: [], markOn: ['Water'], marking: [{ text: lesson, topic: '' }], marks: [], writing: [{ text: 'WORDING', topic: '' }], pairs: [] } } };
+  const his = Taught.build(doc, Taught.cleanAsk({ app: 'online', use: 'mark', subject: 'science', text: 'evaporation' }));
+  const page = { level: 'P5', subject: 'science', key: 'p1 | 1 | Water\n   ANSWER: evaporation', jpeg: Buffer.from('x'), n: 1, total: 1 };
+  const plain = Ai.pageRequest(page).instructions, with_ = Ai.pageRequest({ ...page, taught: his }).instructions;
+  assert.equal(with_, plain + '\n\n' + his.text); assert.ok(with_.includes(lesson) && !with_.includes('WORDING')); assert.equal(Ai.pageRequest({ ...page, taught: Taught.NOTHING }).instructions, plain, 'nothing taught: the same request as before');
+  const sent = []; const gpt = Ai.createAi({ apiKey: () => 'k', fetchImpl: async (_, o) => { sent.push(JSON.parse(o.body)); return reply({ page: 'work', answers: [answer({ verdict: 'wrong', marks_given: 0, why_lost: 'He says: ' + lesson })] }); } });
+  const out = await gpt.markPage({ ...page, taught: his, w: 1414, h: 2000 }, {}); assert.ok(!out.marks[0].text.includes('when the gain of heat is not') && out.marks[0].text.startsWith('He says:'));
+  const seen = [], w = world({ taught: { notes: async (...a) => { seen.push(a); return his; } }, ai: {} }); await w.send(ONE, ID('t'), 1); await w.settle();
+  assert.deepEqual([seen.length, seen[0][0].app, seen[0][0].use, seen[0][0].subject, seen[0][1]], [1, 'online', 'mark', 'science', {}]);
+});
 test('sending starts the marking; the teacher sees it, the family does not until it is returned', async () => {
   const w = world({ key: { id: 'k1', ws: 'ws1', day: '2026-12-18', url: 'u', pages: 4, from: 'own' } });
   const sent = await w.send(ONE, ID('a'));

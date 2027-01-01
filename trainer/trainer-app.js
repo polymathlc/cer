@@ -171,22 +171,24 @@ const stages = {
     $('#more').onclick = nextRound; $('#stop').onclick = () => { round = null; load(); };
   },
 };
+const kindRow = (kind) => `<div class="seg" role="group" aria-label="What it is for">${[['answer', 'Writing answers'], ['mark', 'Marking'], ['both', 'Both']].map(([k, name]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${name}</button>`).join('')}</div>`;
 /** What ChungGPT thinks it learnt: he keeps, rewords or drops each lesson. */
 function agree() {
   const p = round.proposed, topic = round.part.topic;
-  if (!draft.lessons || draft.lessons.length !== p.lessons.length) draft.lessons = p.lessons.map((l) => ({ i: l.i, keep: true, text: l.text, here: l.here }));
+  if (!draft.lessons || draft.lessons.length !== p.lessons.length) draft.lessons = p.lessons.map((l) => ({ i: l.i, keep: true, text: l.text, here: l.here, kind: l.kind }));
   view.innerHTML = `<section class="card"><div><h2>What ChungGPT learnt</h2><p class="soft">${esc(p.understood)}</p></div>` + p.lessons.map((l, i) => `<div class="lesson" data-l="${i}"><textarea rows="2" aria-label="Lesson ${i + 1}">${esc(draft.lessons[i].text)}</textarea>${l.old ? `<p class="small soft">Replaces: ${esc(l.old)}</p>` : ''}
-      <div class="row"><div class="seg" role="group" aria-label="Keep or drop"><button type="button" data-keep="1">Keep</button><button type="button" data-keep="">Drop</button></div><div class="seg" role="group" aria-label="Where it applies"><button type="button" data-here="">Every topic</button><button type="button" data-here="1">Only ${esc(topic)}</button></div></div></div>`).join('') +
+      <div class="row"><div class="seg" role="group" aria-label="Keep or drop"><button type="button" data-keep="1">Keep</button><button type="button" data-keep="">Drop</button></div><div class="seg" role="group" aria-label="Where it applies"><button type="button" data-here="">Every topic</button><button type="button" data-here="1">Only ${esc(topic)}</button></div>${kindRow(draft.lessons[i].kind || l.kind)}</div></div>`).join('') +
     '<div class="row stack"><button class="btn main" type="button" id="agree">Continue</button></div></section>';
   const paint = () => { keep(); view.querySelectorAll('[data-l]').forEach((el) => {
     const d = draft.lessons[el.dataset.l]; el.classList.toggle('off', !d.keep);
     el.querySelectorAll('[data-keep]').forEach((b) => b.setAttribute('aria-pressed', String(!!b.dataset.keep === d.keep)));
     el.querySelectorAll('[data-here]').forEach((b) => b.setAttribute('aria-pressed', String(!!b.dataset.here === d.here)));
+    el.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === d.kind)));
   }); };
   view.querySelectorAll('[data-l]').forEach((el) => {
     const d = draft.lessons[el.dataset.l];
     $('textarea', el).oninput = (e) => { d.text = e.target.value; keep(); };
-    el.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { if ('keep' in b.dataset) d.keep = !!b.dataset.keep; else d.here = !!b.dataset.here; paint(); }; });
+    el.querySelectorAll('.seg button').forEach((b) => { b.onclick = () => { if ('keep' in b.dataset) d.keep = !!b.dataset.keep; else if ('kind' in b.dataset) d.kind = b.dataset.kind; else d.here = !!b.dataset.here; paint(); }; });
   });
   paint();
   const b = $('#agree'); b.onclick = () => step(b, 'Saving…', async () => show((await call('lesson', { id: round.id, lessons: draft.lessons })).round));
@@ -235,19 +237,20 @@ function showOld() {
 }
 
 /* ---------------- Lessons ---------------- */
-const KIND = { answer: 'Writing answers', mark: 'Marking', both: 'Writing and marking' };
+let newKind = 'both';
 async function lessonsTab() {
   const mine = ++turn; wait('Opening the lessons…');
   let list, words;
   try { const [a, b] = await Promise.all([call('lessons'), call('state')]); list = a.lessons; words = b.words; } catch (e) { if (mine === turn) broken(e, lessonsTab); return; }
   if (mine !== turn) return;
   const paint = () => {
-    view.innerHTML = `<section class="card"><div><h1>What it has learnt</h1><p class="soft">${list.length ? 'ChungGPT follows these in every answer and every mark.' : 'Nothing yet. Lessons appear here as you correct it.'}</p></div>
-        <div class="field"><textarea id="newLesson" rows="2" aria-label="A rule of your own" placeholder="Add a rule of your own"></textarea><div class="row">${micButton('newLesson', 'a rule of your own')}<button class="btn" type="button" id="add">Add it</button></div></div></section>` +
-      (list.length ? '<section class="card">' + list.map((l) => `<div class="lesson${l.on ? '' : ' off'}" data-id="${esc(l.id)}"><div class="row"><span class="chip">${KIND[l.kind] || ''}</span><span class="small soft">${esc(l.topic || 'Every topic')}</span></div><textarea rows="2" aria-label="Lesson">${esc(l.text)}</textarea><div class="row"><div class="seg" role="group" aria-label="On or off"><button type="button" data-on="1" aria-pressed="${l.on}">On</button><button type="button" data-on="" aria-pressed="${!l.on}">Off</button></div><button class="btn" type="button" data-save hidden>Save</button><button class="btn quiet push" type="button" data-remove>Remove</button></div></div>`).join('') + '</section>' : '') +
+    view.innerHTML = `<section class="card"><div><h1>What it has learnt</h1><p class="soft">${list.length ? 'ChungGPT follows these, here and in your apps.' : 'Nothing yet. Lessons appear here as you correct it.'}</p></div>
+        <div class="field"><textarea id="newLesson" rows="2" aria-label="A rule of your own" placeholder="Add a rule of your own"></textarea><div id="newKind">${kindRow(newKind)}</div><div class="row">${micButton('newLesson', 'a rule of your own')}<button class="btn" type="button" id="add">Add it</button></div></div></section>` +
+      (list.length ? '<section class="card">' + list.map((l) => `<div class="lesson${l.on ? '' : ' off'}" data-id="${esc(l.id)}"><div class="row"><span class="small soft">${esc(l.topic || 'Every topic')}</span></div><textarea rows="2" aria-label="Lesson">${esc(l.text)}</textarea><div class="row">${kindRow(l.kind)}<div class="seg" role="group" aria-label="On or off"><button type="button" data-on="1" aria-pressed="${l.on}">On</button><button type="button" data-on="" aria-pressed="${!l.on}">Off</button></div><button class="btn" type="button" data-save hidden>Save</button><button class="btn quiet push" type="button" data-remove>Remove</button></div></div>`).join('') + '</section>' : '') +
       `<section class="card"><div><h2>Words for the microphone</h2><p class="soft">Names and science words it should listen for, one on each line.</p></div><div class="field"><textarea id="words" rows="4" aria-label="Words for the microphone" placeholder="photosynthesis">${esc(words.join('\n'))}</textarea><div><button class="btn" type="button" id="saveWords">Save words</button></div></div></section>
       <section class="card"><div><h2>Your own copy</h2><p class="soft">All your lessons and marks in one file. The nightly backup email leaves them out, because it also goes to the centre's shared inbox.</p></div><div><button class="btn" type="button" id="copy">Download a copy</button></div></section>`;
-    $('#add').onclick = (e) => { const t = $('#newLesson').value.trim(); if (t) step(e.currentTarget, 'Adding…', async () => { list = (await call('addLesson', { text: t, kind: 'both' })).lessons; paint(); }); };
+    view.querySelectorAll('#newKind button').forEach((b) => { b.onclick = () => { newKind = b.dataset.kind; view.querySelectorAll('#newKind button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; });
+    $('#add').onclick = (e) => { const t = $('#newLesson').value.trim(); if (t) step(e.currentTarget, 'Adding…', async () => { list = (await call('addLesson', { text: t, kind: newKind })).lessons; paint(); }); };
     $('#saveWords').onclick = (e) => step(e.currentTarget, 'Saving…', async () => { words = (await call('words', { words: $('#words').value.split('\n') })).words; paint(); say('Saved.'); });
     $('#copy').onclick = (e) => step(e.currentTarget, 'Preparing…', async () => {
       const { copy } = await call('copy'), a = document.createElement('a');
@@ -258,6 +261,7 @@ async function lessonsTab() {
       const id = el.dataset.id, t = $('textarea', el), was = t.value, save = $('[data-save]', el), gone = $('[data-remove]', el);
       const send = (b, busy, more) => step(b, busy, async () => { list = (await call('setLesson', { id, ...more })).lessons; paint(); });
       t.oninput = () => { save.hidden = t.value.trim() === was || !t.value.trim(); }; save.onclick = () => send(save, 'Saving…', { text: t.value });
+      el.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => send(null, '', { kind: b.dataset.kind }); });
       el.querySelectorAll('[data-on]').forEach((b) => { b.onclick = () => send(null, '', { on: !!b.dataset.on }); });
       gone.onclick = () => {
         if (gone.dataset.sure) { send(gone, 'Removing…', { remove: true }); return; }
@@ -271,10 +275,26 @@ async function lessonsTab() {
 
 /* ---------------- Score ---------------- */
 const meter = (label, t, calm) => `<div class="meter${calm ? ' calm' : ''}"><span>${esc(label)}</span><div class="track"><i style="width:${t.n ? t.same : 0}%"></i></div><b>${t.n ? t.same + '%' : 'None'}</b></div>`;
+/** Where his apps use what he taught: one switch an app, one a topic. */
+function appsCard(a) {
+  const two = (on, data, label) => `<div class="seg" role="group" aria-label="${esc(label)}"><button type="button" ${data} data-to="1" aria-pressed="${on}">On</button><button type="button" ${data} data-to="" aria-pressed="${!on}">Off</button></div>`;
+  const state = (t) => (t.off ? 'You switched it off' : t.why === 'closer' ? 'Used for marking: ' + t.taught + '% away from your marks, ' + t.plain + '% without your teaching' : t.why === 'early' ? 'Marking not yet: ' + t.n + ' of ' + a.need + ' test answers' : t.why === 'same' ? 'Marking not yet: no closer to you than before' : 'Nothing taught yet');
+  const used = a.topics.filter((t) => t.why !== 'nothing' || t.off);
+  return `<section class="card" id="apps"><div><h2>In your apps</h2><p class="soft">Model answers and live help use ${a.writing ? 'your ' + count(a.writing, 'writing lesson') : 'a writing lesson as soon as you keep it'}. Marking uses what you taught one topic at a time, once the test shows it marks closer to you.</p></div>
+      ${a.apps.map((x) => `<div class="row"><span>${esc(x.name)}</span><span class="push">${two(x.on, 'data-app="' + esc(x.id) + '"', x.name)}</span></div>`).join('')}
+      ${used.length ? `<h3>Topics</h3>${used.map((t) => `<div class="row"><span><b>${esc(t.topic)}</b><br><span class="small soft">${state(t)}</span></span><span class="push">${two(!t.off, 'data-topic="' + esc(t.topic) + '"', t.topic)}</span></div>`).join('')}` : ''}</section>`;
+}
+function wireApps() {
+  view.querySelectorAll('#apps [data-to]').forEach((b) => { b.onclick = () => { const off = $('#test').disabled; return step(null, '', async () => {
+    const out = await call('setUse', { ...(b.dataset.app ? { app: b.dataset.app } : { topic: b.dataset.topic }), on: !!b.dataset.to });
+    $('#apps').outerHTML = appsCard(out.apps); wireApps(); view.querySelectorAll('button').forEach((x) => { x.disabled = x.id === 'test' && off; });
+    say('Saved. The apps follow within a minute or two.');
+  }); }; });
+}
 async function scoreTab() {
   const mine = ++turn; wait('Adding up the marks…');
-  let s;
-  try { s = (await call('scores')).scores; } catch (e) { if (mine === turn) broken(e, scoreTab); return; }
+  let s, apps;
+  try { const [x, y] = await Promise.all([call('scores'), call('apps').catch(() => ({ apps: null }))]); s = x.scores; apps = y.apps; } catch (e) { if (mine === turn) broken(e, scoreTab); return; }
   if (mine !== turn) return;
   const n = s.exam, last = s.tests[s.tests.length - 1];
   view.innerHTML = `<section class="card"><div><h1>${s.ready.ok ? 'It marks as steadily as you do' : 'Can it mark for you yet?'}</h1><p class="soft">${esc(s.ready.why)}</p></div>
@@ -285,7 +305,8 @@ async function scoreTab() {
       <div class="row"><button class="btn" type="button" id="test"${n ? '' : ' disabled'}>Test it again with all it knows now</button></div></section>` +
     (s.line.length ? `<section class="card"><div><h2>In the order you marked them</h2><p class="soft">How often it gave your exact mark, in groups of answers.</p></div><div class="cols">${s.line.map((p) => `<div tabindex="0" role="img" aria-label="Up to answer ${p.to}: ${p.same}%"><span>Up to answer ${p.to}: ${p.same}%</span><i style="height:${p.same}%"></i></div>`).join('')}</div>
       <details><summary>See the numbers</summary><div class="scroll"><table><tr><th>Up to answer</th><th>Same mark</th><th>It gave more</th><th>It gave less</th></tr>${s.line.map((p) => `<tr><td>${p.to}</td><td>${p.same}%</td><td>${p.kind}%</td><td>${p.strict}%</td></tr>`).join('')}</table></div></details></section>` : '') +
-    (s.topics.length ? `<section class="card"><h2>By topic</h2><div class="scroll"><table><tr><th>Topic</th><th>Answers</th><th>Same mark</th></tr>${s.topics.map((t) => `<tr><td>${esc(t.topic)}</td><td>${t.n}</td><td>${t.same}%</td></tr>`).join('')}</table></div></section>` : '');
+    (s.topics.length ? `<section class="card"><h2>By topic</h2><div class="scroll"><table><tr><th>Topic</th><th>Answers</th><th>Same mark</th></tr>${s.topics.map((t) => `<tr><td>${esc(t.topic)}</td><td>${t.n}</td><td>${t.same}%</td></tr>`).join('')}</table></div></section>` : '') + (apps ? appsCard(apps) : '');
+  wireApps();
   const b = $('#test');
   b.onclick = () => step(b, 'Testing…', async () => {
     let t = (await call('test')).test;

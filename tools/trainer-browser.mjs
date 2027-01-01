@@ -97,7 +97,8 @@ try {
     await pic(page, name + '-answer');
     failNext = 'answer'; await press(page, 'Save my answer'); await page.getByText('ChatGPT is busy').waitFor(); ok(await page.isEnabled('#save') && (await page.inputValue('#text')).includes('from the sun'), 'a failure loses nothing');
     await press(page, 'Save my answer'); await heading(page, 'What ChungGPT learnt');
-    await page.fill('[data-l="0"] textarea', 'Name what gains heat, then say it evaporates.'); await page.locator('[data-l="1"] [data-keep=""]').click(); await pic(page, name + '-lessons');
+    await page.fill('[data-l="0"] textarea', 'Name what gains heat, then say it evaporates.'); await page.locator('[data-l="1"] [data-keep=""]').click();
+    ok(await page.locator('[data-l="0"] [data-kind][aria-pressed="true"]').count() === 1, 'what the rule is for is already picked'); await page.locator('[data-l="0"] [data-kind="both"]').click(); await pic(page, name + '-lessons');
     await press(page, 'Continue'); await heading(page, 'Mark these three answers');
     ok(await page.isDisabled('#send'), 'all three first'); ok(!/ChungGPT's reason|You \d/.test(await page.textContent('main')), 'its marks are not shown'); await pic(page, name + '-mark');
     await mark(page, [0, 0, 0]); await heading(page, /You differ on|The same marks/); await pic(page, name + '-compare');
@@ -114,12 +115,16 @@ try {
       ok(!(await page.locator('#teach').count()), 'nothing to teach on a test question');
     }
     await press(page, 'Lessons'); await heading(page, 'What it has learnt'); ok(await page.getByText('Name what gains heat, then say it evaporates.').count() > 0, 'his wording is kept');
-    await page.fill('#newLesson', 'Half a mark for the right idea without the key word.'); await press(page, 'Add it'); await page.locator('[data-id] textarea', { hasText: 'Half a mark' }).first().waitFor();
+    ok([...store.box.lessons.values()].some((l) => l.kind === 'both' && l.text.startsWith('Name what gains heat')), 'and his pick is kept');
+    await page.fill('#newLesson', 'Half a mark for the right idea without the key word.'); await page.locator('#newKind [data-kind="mark"]').click(); await press(page, 'Add it'); await page.locator('[data-id] textarea', { hasText: 'Half a mark' }).first().waitFor();
     await page.fill('#words', 'xylem\nphloem'); await press(page, 'Save words'); await page.getByText('Saved.').waitFor(); ok((await store.state()).words.join() === 'xylem,phloem', 'his words are kept');
     await pic(page, name + '-lessons-tab');
     const n = await page.locator('[data-id]').count(); await page.locator('[data-remove]').first().click(); ok(await page.locator('[data-id]').count() === n, 'one tap does not remove'); await page.getByRole('button', { name: 'Tap again to remove' }).click(); await page.waitForFunction((x) => document.querySelectorAll('[data-id]').length === x - 1, n); checks++;
     const [file] = await Promise.all([page.waitForEvent('download'), press(page, 'Download a copy')]); ok(JSON.parse(fs.readFileSync(await file.path(), 'utf8')).marks.length >= 3, 'his own copy');
     await press(page, 'Score'); await heading(page, 'Can it mark for you yet?'); await pic(page, name + '-score');
+    // Where his apps use it: a switch for each app and topic.
+    ok(await page.locator('#apps [data-app]').count() === 8 && await page.getByText('In your apps').count() === 1, 'four apps, on and off'); await page.locator('#apps [data-app="papers"][data-to=""]').click(); await page.getByText('The apps follow within').waitFor();
+    ok(store.box.taught.apps.papers === false && await page.locator('#apps [data-app="papers"][data-to=""]').getAttribute('aria-pressed') === 'true', 'off is off'); await page.locator('#apps [data-app="papers"][data-to="1"]').click(); await page.waitForFunction(() => document.querySelector('#apps [data-app="papers"][data-to="1"]').getAttribute('aria-pressed') === 'true'); ok(store.box.taught.apps.papers === true, 'and on again'); await pic(page, name + '-apps');
     if (first) { await press(page, 'Test it again with all it knows now'); await page.getByText(/Last tested with/).waitFor(); ok(store.box.tests.size === 1, 'the hidden answers were marked again'); }
     clock.off += 15 * 86400000; await press(page, 'Train'); await page.locator('#old').click(); await heading(page, 'Mark this one again'); ok(!/You gave|ChungGPT/.test(await page.textContent('main')), 'he is not reminded of his mark'); await pic(page, name + '-again');
     await page.locator('.marks button').first().click(); await page.waitForTimeout(400); ok([...store.box.marks.values()].some((m) => m.again === 0), 'his second mark is kept');

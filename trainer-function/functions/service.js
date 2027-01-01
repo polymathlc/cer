@@ -20,6 +20,8 @@ import {
 } from './core.js';
 import { picturesOf, pictureType } from './bank.js';
 import { AiError, MODEL, targets } from './ai.js';
+import { GATE, gate, pack, shown } from './publish.js';
+import Taught from './taught.cjs';
 
 const SAID = {
   'no-credit': 'ChatGPT is out of credit. Top up the OpenAI account, then try again.',
@@ -66,6 +68,17 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
     return (text) => ai.mark({ part, key, images, objectives: near, lessons, text, examples: taught ? examplesFor(mem.marks, part, text) : [] });
   }
 
+  /* ---- what the apps may use ---- */
+  // Written again after every change, whole, so the apps never see half of one.
+  async function publish() {
+    const [{ lessons, marks }, rounds, tests, s, list] = await Promise.all([memory(), store.doneRounds(), store.tests(), store.state(), store.bankList().catch(() => null)]);
+    const doc = pack({ lessons, marks, rounds, tests, model, off: s.off || {}, at: now(), topics: list ? list.parts.map((p) => p.topic) : [] });
+    await store.setTaught(doc);
+    return shown(doc, gate({ marks, lessons, tests, model }));
+  }
+  // His step never fails because of it: the Score page writes it again each time it is opened.
+  const tell = () => publish().catch(() => null);
+
   /* ---- making a round ---- */
   async function make() {
     const list = await bank();
@@ -75,10 +88,11 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
     const byTopic = {};
     for (const m of marksBy(mem.marks, model)) (byTopic[m.topic] = byTopic[m.topic] || []).push(m);
     for (const t of Object.keys(byTopic)) byTopic[t] = tally(byTopic[t]);
+    const wanted = gate({ marks: mem.marks, lessons: mem.lessons, tests: [], model }).filter((r) => r.learnt && r.n < GATE.answers).map((r) => r.topic);
     const kind = roundKind(before.filter((r) => r.stage === 'done').length, list.parts);
     // Some questions turn out unusable: a picture that is gone, or an answer that must be drawn.
     for (let tries = 0; tries < 6; tries++) {
-      const pick = pickPart(list.parts, kind, { used, skipped, byTopic, random }) || pickPart(list.parts, 'learn', { used, skipped, byTopic, random });
+      const pick = pickPart(list.parts, kind, { used, skipped, byTopic, wanted, random }) || pickPart(list.parts, 'learn', { used, skipped, byTopic, random });
       if (!pick) break;
       skipped.add(pick.key);
       const part = await store.part(pick.qid, pick.key);
@@ -115,12 +129,13 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
   }
 
   /* ---- what the page is told ---- */
-  const proposed = (p) => (p ? { understood: p.understood, lessons: p.lessons.map((l, i) => ({ i, text: l.text, here: l.here, old: l.old || '' })) } : null);
+  const KINDS = ['answer', 'mark', 'both'];
+  const proposed = (p, usual) => (p ? { understood: p.understood, lessons: p.lessons.map((l, i) => ({ i, text: l.text, here: l.here, old: l.old || '', kind: l.kind || usual })) } : null);
   function view(r) {
     const seen = !!r.his;
     return {
       id: r.id, kind: r.kind, stage: r.stage, part: { topic: r.part.topic, label: r.part.label, marks: r.part.marks, shown: r.part.shown, ask: r.part.ask },
-      before: r.before, after: r.after || '', why: r.why || '', key: r.stage === 'answer' ? '' : r.after || r.part.answer, proposed: proposed(r.stage === 'lesson' ? r.proposed : r.stage === 'lesson2' ? r.proposed2 : null),
+      before: r.before, after: r.after || '', why: r.why || '', key: r.stage === 'answer' ? '' : r.after || r.part.answer, proposed: r.stage === 'lesson' ? proposed(r.proposed, 'answer') : r.stage === 'lesson2' ? proposed(r.proposed2, 'mark') : null,
       students: r.students.map((s, i) => ({ text: s.text, ...(seen ? { his: r.his[i], ai: r.ai[i].mark, reason: r.ai[i].reason, sure: r.ai[i].sure, why: (r.whys || [])[i] || '' } : {}) })),
     };
   }
@@ -151,7 +166,9 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
     }
     const s = await store.state();
     await store.setState({ open: s.open === r.id ? '' : s.open || '', rounds: (s.rounds || 0) + 1 });
-    return change(r, end);
+    const out = await change(r, end);
+    await tell();
+    return out;
   }
   /** What he said to each proposed lesson. */
   async function decide(list, proposal, kind, r) {
@@ -161,7 +178,7 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
       const text = line(d.text === undefined ? l.text : d.text, LIMITS.lesson);
       if (d.keep !== true || !text) continue;
       if (l.replaces) await store.setLesson(l.replaces, { on: false, replacedAt: now() }).catch(() => {});
-      kept.push(await store.addLesson({ text, kind, topic: d.here === undefined ? (l.here ? r.part.topic : '') : d.here === true ? r.part.topic : '', on: true, at: now(), round: r.id, own: changed(text, l.text) }));
+      kept.push(await store.addLesson({ text, kind: KINDS.includes(d.kind) ? d.kind : l.kind || kind, topic: d.here === undefined ? (l.here ? r.part.topic : '') : d.here === true ? r.part.topic : '', on: true, at: now(), round: r.id, own: changed(text, l.text) }));
     }
     return kept;
   }
@@ -204,7 +221,8 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
     },
     async lesson({ id, lessons }) {
       const r = await open(id, ['lesson', 'lesson2']), second = r.stage === 'lesson2';
-      await decide(lessons, second ? r.proposed2 : r.proposed, second ? 'mark' : 'answer', r);
+      const learnt = await decide(lessons, second ? r.proposed2 : r.proposed, second ? 'mark' : 'answer', r);
+      if (learnt.length && !second) await tell();
       return second ? finish(r) : change(r, { stage: 'mark' });
     },
     /** Asked by the page as soon as the three answers are on screen. Tells it nothing. */
@@ -230,22 +248,24 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
 
     /* ---- what it has learnt ---- */
     async lessons() { return { lessons: (await store.lessons()).filter((l) => !l.replacedAt).reverse().map(({ id, text, kind, topic, on, at }) => ({ id, text, kind, topic, on: on !== false, at })) }; },
-    async setLesson({ id, text, on, remove }) {
+    async setLesson({ id, text, on, kind, remove }) {
       const l = (await store.lessons()).find((x) => x.id === id);
       if (!l) throw new TrainerError(404, 'no-lesson', 'That lesson is gone.');
       if (remove === true) await store.removeLesson(id);
       else {
         const t = text === undefined ? l.text : line(text, LIMITS.lesson);
         if (!t) throw bad('empty', 'A lesson needs words.');
-        await store.setLesson(id, { text: t, on: on === undefined ? l.on !== false : on === true });
+        await store.setLesson(id, { text: t, on: on === undefined ? l.on !== false : on === true, kind: KINDS.includes(kind) ? kind : l.kind });
       }
+      await tell();
       return actions.lessons();
     },
     async addLesson({ text, kind }) {
       const t = line(text, LIMITS.lesson);
       if (!t) throw bad('empty', 'A lesson needs words.');
       if ((await store.lessons()).filter((l) => l.on !== false).length >= LIMITS.lessons) throw bad('full', 'There are ' + LIMITS.lessons + ' lessons already. Please remove a few first.');
-      await store.addLesson({ text: t, kind: ['mark', 'answer', 'both'].includes(kind) ? kind : 'both', topic: '', on: true, at: now(), own: true });
+      await store.addLesson({ text: t, kind: KINDS.includes(kind) ? kind : 'both', topic: '', on: true, at: now(), own: true });
+      await tell();
       return actions.lessons();
     },
 
@@ -282,7 +302,20 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
       const done = t.ids.every((x) => x in t.got);
       const score = tally(t.ids.filter((x) => Number.isFinite(t.got[x]) && byId.has(x)).map((x) => ({ ai: t.got[x], his: byId.get(x).his, max: byId.get(x).max })));
       await store.setTest(t.id, { got: t.got, done, tally: score });
+      if (done) await tell();
       return { test: { id: t.id, done, marked: Object.keys(t.got).length, of: t.ids.length, tally: score } };
+    },
+
+    /* ---- in his apps ---- */
+    async apps() { return { apps: await publish() }; },
+    /** One switch: { app, on } or { topic, on }. Off means the apps use nothing of it. */
+    async setUse({ app, topic, on }) {
+      const s = await store.state(), off = { apps: { ...((s.off || {}).apps || {}) }, topics: { ...((s.off || {}).topics || {}) } };
+      const t = line(topic, 90);
+      if (app !== undefined ? !Object.hasOwn(Taught.APPS, String(app)) : !t) throw bad('switch', 'That switch is not known.');
+      if (app !== undefined) off.apps[app] = on !== true; else off.topics[t] = on !== true;
+      await store.setState({ off });
+      return actions.apps();
     },
 
     /* ---- himself against himself ---- */

@@ -1,0 +1,54 @@
+name: What he taught, in the apps
+
+# 🧠 What Mr Chung taught ChungGPT on /trainer, used in the Science portal, Study Buddy, Papers and
+# Submitted work (trainer-function/functions/taught.cjs). On a pull request: the page's half and the four
+# servers' shared file. By hand on main: the LIVE check (tools/taught-selftest.mjs), with made-up lessons
+# in a folder of its own, about US$0.15 a run. His own lessons are only counted.
+
+on:
+  pull_request:
+    paths: ['app.js', 'trainer-function/functions/taught.cjs', 'submit-function/functions/taught.cjs', 'rapid-import/functions/**', 'tools/taught-*', '.github/workflows/taught-live-check.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check tools/taught-selftest.mjs
+      - run: node --test tools/taught-tests.mjs
+
+  live:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'polymathlc/cer' && github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: trainer-function/functions/package-lock.json
+      - run: npm ci --prefix trainer-function/functions --no-audit --no-fund
+      - name: Prepare credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-sa.json" >> "$GITHUB_ENV"
+      - name: Live check with made-up lessons
+        run: TAUGHT_DEPS=trainer-function/functions node tools/taught-selftest.mjs
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"

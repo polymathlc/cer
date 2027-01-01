@@ -92,12 +92,13 @@ ${lessons.length ? '\nHOW HE MARKS (his own rules; they come before your habits)
     words('THE STUDENT\'S ANSWER, to mark out of ' + part.marks + '\n<<<\n' + text + '\n>>>')], { effort: 'low', max: 4000 });
 }
 
-const LESSONS = obj({ lessons: list(obj({ text: str, only_this_topic: bool, replaces: { type: 'integer' } })), understood: str });
+const LESSONS = obj({ lessons: list(obj({ text: str, only_this_topic: bool, use_for: { type: 'string', enum: ['writing', 'marking', 'both'] }, replaces: { type: 'integer' } })), understood: str });
 const LESSON_RULES = `- A lesson is one short rule (at most 35 words) that will help with OTHER questions. Say what to do, and when. "Name what gains the heat before saying it evaporates" is a lesson. "The towel gained heat" is only this answer.
 - At most two. None at all when the change teaches nothing general (a typo, a one-off fact, a matter of wording he gave no reason for). An empty list is a good answer.
 - His own reason is the best evidence. Never add a rule he did not show or say, and never water his down.
 - When a lesson sharpens or contradicts one already learnt, give that one's number in "replaces", and write the new one so that it can stand alone. Otherwise "replaces" is 0. Do not repeat a lesson already learnt.
 - "only_this_topic" is true when it is about this topic's science, false when it is about how he writes or marks anything.
+- "use_for": "both" when it names the science an answer must carry, because a model answer needs it and a student earns marks by it. "writing" when it is about wording, order, length or style, which must never cost a student marks. "marking" when it is only about how marks are given.
 - "understood": one sentence to him, at most 25 words, saying back what you understood from him. Start with "You".`;
 export function editLessonsRequest({ part, before, after, why, lessons }) {
   return request('edit_lessons', LESSONS, `You are ChungGPT. Mr Chung, a Singapore science teacher, has corrected your model answer. Work out what he is teaching you. Subject: ${SUBJECT}.
@@ -118,7 +119,7 @@ ${lessonsText(lessons)}`, [words('<<<\nTOPIC: ' + part.topic + '\n' + partWords(
 export function cleanLessons(data, lessons) {
   return { understood: line(data && data.understood, 260), lessons: (Array.isArray(data && data.lessons) ? data.lessons : []).slice(0, 2).map((l) => {
     const old = lessons[Math.floor(Number(l.replaces) || 0) - 1];
-    return { text: line(l.text, LIMITS.lesson), here: l.only_this_topic === true, ...(old ? { replaces: old.id, old: old.text } : {}) };
+    return { text: line(l.text, LIMITS.lesson), here: l.only_this_topic === true, kind: { writing: 'answer', marking: 'mark' }[l.use_for] || 'both', ...(old ? { replaces: old.id, old: old.text } : {}) };
   }).filter((l) => l.text) };
 }
 

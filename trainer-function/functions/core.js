@@ -1,4 +1,4 @@
-// 🧠 ChungGPT trainer — the pure rules of the chungTrainer function (v1.1.0).
+// 🧠 ChungGPT trainer — the pure rules of the chungTrainer function (v1.2.0).
 //
 // Zhi Kai, 2 Jan 2027: a real learning system that takes questions from the CER bank,
 // answers them, is corrected by him (typed or spoken), marks answers, is scored against
@@ -11,8 +11,9 @@
 //   • which of his past marks are most like the answer in front of us (the memory)
 //   • what the score page says
 import { createHash } from 'node:crypto';
+import Taught from './taught.cjs';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 export const OWNER = 'chungzhikai@gmail.com';
 // The deploy workflow's live check signs in with a custom token only the service account
 // can mint. It has its own made-up questions and its own store, and never sees his.
@@ -128,32 +129,8 @@ export function settle(reads) {
 }
 
 /* ================= The memory: what is most like this? ================= */
-const COMMON = new Set('a an the of to in on at is are was were be been it its this that these those and or but so as by for from with has have had can will not no he she they his her their there then than which what when where how why does do did because into more most same'.split(' '));
-const stem = (w) => w.replace(/(ations?|ating|ated|ates|ing|ed|es|s)$/, (m, _, at) => (at >= 3 ? '' : m));
-export const words = (text) => (String(text || '').toLowerCase().match(/[a-z]{2,}|\d+/g) || []).filter((w) => !COMMON.has(w)).map(stem);
-/**
- * items nearest to `query` first (tf-idf, cosine). Two fields: the question counts as well
- * as the answer, so an answer to the same kind of question comes before a stray word.
- */
-export function nearest(query, items, textOf, most, floor = 0.06) {
-  if (!items.length) return [];
-  const docs = items.map((x) => words(textOf(x))), seen = new Map();
-  for (const d of docs) for (const w of new Set(d)) seen.set(w, (seen.get(w) || 0) + 1);
-  const weigh = (list) => {
-    const v = new Map();
-    for (const w of list) v.set(w, (v.get(w) || 0) + 1);
-    let len = 0;
-    for (const [w, c] of v) { const x = (1 + Math.log(c)) * Math.log(1 + (items.length + 1) / (1 + (seen.get(w) || 0))); v.set(w, x); len += x * x; }
-    return { v, len: Math.sqrt(len) || 1 };
-  };
-  const q = weigh(words(query));
-  return items.map((item, i) => {
-    const d = weigh(docs[i]);
-    let dot = 0;
-    for (const [w, x] of q.v) dot += x * (d.v.get(w) || 0);
-    return { item, like: dot / (q.len * d.len) };
-  }).filter((x) => x.like > floor).sort((a, b) => b.like - a.like).slice(0, most);
-}
+// The same search the apps use (taught.cjs), so that what is found here is what is found there.
+export const { words, nearest } = Taught;
 /** The lessons in force for a topic: general ones, and the topic's own. */
 export const lessonsFor = (lessons, kind, topic) => lessons.filter((l) => l.on !== false && (l.kind === kind || l.kind === 'both') && (!l.topic || l.topic.toLowerCase() === String(topic || '').toLowerCase()));
 
@@ -161,12 +138,17 @@ export const lessonsFor = (lessons, kind, topic) => lessons.filter((l) => l.on !
 // Every fourth round is a hidden one. Hidden questions are drawn at random (a fair exam).
 // The others lean towards topics he has marked least and topics where the marks differ most.
 export const roundKind = (roundsDone, bank) => (roundsDone % 4 === 3 && bank.some((p) => isHidden(p.qid)) ? 'test' : 'learn');
-export function pickPart(bank, kind, { used = new Set(), skipped = new Set(), byTopic = {}, random = Math.random } = {}) {
+export function pickPart(bank, kind, { used = new Set(), skipped = new Set(), byTopic = {}, wanted = [], random = Math.random } = {}) {
   let pool = bank.filter((p) => isHidden(p.qid) === (kind === 'test') && !skipped.has(p.key));
   const fresh = pool.filter((p) => !used.has(p.key));
   if (fresh.length) pool = fresh;
   if (!pool.length) return null;
-  if (kind === 'test') return pool[Math.floor(random() * pool.length)];
+  if (kind === 'test') {
+    // Three times in four, a topic he has taught whose own exam is still too short: marking is
+    // switched on topic by topic. Which question comes up within it is still chance.
+    const due = pool.filter((p) => wanted.includes(p.topic)), from = due.length && random() < 0.75 ? due : pool;
+    return from[Math.floor(random() * from.length)];
+  }
   const topics = [...new Set(pool.map((p) => p.topic))];
   const weight = topics.map((t) => { const s = byTopic[t] || { n: 0, same: 0 }; return 1 / (1 + s.n / 3) + (s.n ? (100 - s.same) / 100 : 0.5); });
   let at = random() * weight.reduce((a, b) => a + b, 0), topic = topics[topics.length - 1];

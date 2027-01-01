@@ -1,4 +1,4 @@
-// Firebase Cloud Function: onlineSubmissions  (📤 Submit for marking, v1.3.2)
+// Firebase Cloud Function: onlineSubmissions  (📤 Submit for marking, v1.4.0)
 //
 // Students of Polymath Online (polymathlc.com.sg/online) photograph or upload a finished
 // worksheet; the pages are kept privately and the teacher opens each submission as one PDF.
@@ -36,14 +36,17 @@ import { createService } from './service.js';
 import { createStore } from './store.js';
 import { createAi } from './ai.js';
 import { createMarker } from './marker.js';
+import Taught from './taught.cjs';
 
 initializeApp();
 const store = createStore(getFirestore());
+// What Zhi Kai taught ChungGPT on /trainer, read on the server only (taught.cjs).
+const taught = Taught.createTaught({ read: async (path) => { const s = await getFirestore().doc(path).get(); return s.exists ? s.data() : null; } });
 const run = createService({ store });
 // Chung GPT's two keys, the ones /test and Homework Helper already use. Only the marking trigger can read them.
 const openaiKey = defineSecret('OPENAI_API_KEY'), geminiKey = defineSecret('GEMINI_API_KEY');
 // Never the child, the worksheet or the answers: only what failed.
-const marker = createMarker({ store, ai: createAi({ apiKey: () => openaiKey.value(), backupKey: () => geminiKey.value() }), log: (what, more) => logger.warn('onlineSubmissionMark ' + what, more) });
+const marker = createMarker({ store, taught, ai: createAi({ apiKey: () => openaiKey.value(), backupKey: () => geminiKey.value() }), log: (what, more) => logger.warn('onlineSubmissionMark ' + what, more) });
 
 export const onlineSubmissionMark = onDocumentWritten(
   { document: 'onlineSettings/submissions/items/{id}', region: 'us-central1', secrets: [openaiKey, geminiKey], timeoutSeconds: 540, memory: '1GiB', maxInstances: 5, concurrency: 1, retry: false },
