@@ -51,7 +51,7 @@ test('a dated snapshot or variant is priced as its family', () => {
 
 test('an unknown model is never free: it takes its route family and is flagged assumed', () => {
   const p = core.priceFor('gpt-9-nova', 'openai');
-  assert.equal(p.key, 'gpt-6.3-astra');
+  assert.equal(p.key, 'gpt-6.1-sol');
   assert.equal(p.assumed, true);
   const g = core.priceFor('gemini-9-pro', 'gemini');
   assert.equal(g.key, 'gemini-4-neon');

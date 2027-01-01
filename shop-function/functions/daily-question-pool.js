@@ -87,7 +87,7 @@ function isMcqDay(day) {
 // Marking limits (each typed answer is one AI call): per connection an hour and a
 // day, per connection per question a day, and for everyone a day.
 const MARK_LIMITS = Object.freeze({ perIpHour: 15, perIpDay: 40, perQuestion: 5, globalDay: 1500, answerMax: 600 });
-const MARK_MODEL = 'gpt-6.3-astra';
+const MARK_MODEL = 'gpt-6.1-sol';
 const VERDICTS = Object.freeze(['correct', 'partial', 'wrong']);
 
 const ID_PATTERN = /^(ak|cer)-[0-9a-f]{20}$/;

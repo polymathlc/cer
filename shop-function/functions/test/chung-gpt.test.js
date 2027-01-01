@@ -136,7 +136,7 @@ test('the OpenAI request itself is unchanged', async () => {
   const ai = createChungGpt({ apiKey: 'sk', geminiKey: 'gk', fetchImpl });
   assert.deepEqual(await ai.ask('q', { json: true, maxTokens: 100, images: [{ url: 'https://x/y.png' }], detail: 'low' }), { a: 1 });
   const b = fetchImpl.calls[0].body;
-  assert.equal(b.model, 'gpt-6.3-astra');
+  assert.equal(b.model, 'gpt-6.1-sol');
   assert.equal(b.max_completion_tokens, 256);
   assert.equal(b.reasoning_effort, 'low');
   assert.deepEqual(b.response_format, { type: 'json_object' });

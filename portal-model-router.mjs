@@ -5,7 +5,7 @@ const GEMINI_THINK_ROOM = 4096;
 export function createPortalModelRouter({call, gemini}) {
   return async function ask(prompt, media = [], opts = {}) {
     const {maxOutputTokens = 1024, json = true, reasoningEffort = 'low', temperature = 0.2} = opts;
-    const payload = {prompt, media, maxOutputTokens, json, reasoningEffort, model: 'gpt-6.3-astra'};
+    const payload = {prompt, media, maxOutputTokens, json, reasoningEffort, model: 'gpt-6.1-sol'};
     let firstError;
     for (const engine of ['openai', 'gemini', 'kimi']) {
       try {

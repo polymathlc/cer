@@ -23,7 +23,7 @@ const bucket = () => getStorage().bucket('mathgen--app.firebasestorage.app');
 const key = defineSecret('GEMINI_API_KEY');
 const openaiKey = defineSecret('OPENAI_API_KEY');
 // Review decisions use the shared server-side OpenAI secret.
-const openaiModel = defineString('RAPID_IMPORT_OPENAI_MODEL', {default:'gpt-6.3-astra'});
+const openaiModel = defineString('RAPID_IMPORT_OPENAI_MODEL', {default:'gpt-6.1-sol'});
 // ✨ Rapid add Plus reads each page on this model; everything else is on openaiModel (the same model since 2 Jan 2027).
 const openaiPlusModel = defineString('RAPID_IMPORT_PLUS_OPENAI_MODEL', {default:RAPID_PLUS_OPENAI_MODEL});
 const kimiModel = defineString('RAPID_IMPORT_KIMI_MODEL', {default:'kimi-k3'});

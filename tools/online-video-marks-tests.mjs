@@ -214,7 +214,7 @@ test('the words: pieces under the size limit, on the whole video\'s clock', () =
 });
 
 test('what is saved, and the error codes the log shows', () => {
-  const d = M.doneDoc({ lesson: { kind: 'live' }, wss: ['ws1', 'ws1', 'bad id!'], marks: [], pages: [], model: 'gpt-6.1-sol', durationMs: 1234.4, frames: 3, words: 4, indexSize: 5 });
+  const d = M.doneDoc({ lesson: { kind: 'live' }, wss: ['ws1', 'ws1', 'bad id!'], marks: [], pages: [], model: 'gpt-6.3-astra', durationMs: 1234.4, frames: 3, words: 4, indexSize: 5 });
   assert.equal(d.status, 'done');
   assert.equal(d.v, M.VERSION);
   assert.deepEqual(d.wss, ['ws1']);

@@ -4,6 +4,9 @@ Guidance for Claude when working in this repo.
 
 ## 🧠 Newest models everywhere: GPT-6.3 Astra and Gemini 4 Neon (v1.504.0, 2 Jan 2027)
 
+**Since v1.505.0 ChatGPT is GPT-6.1 Sol again** (value test, 2 Jan 2027: same marks as GPT-6.3 Astra at about a quarter of the price); what is written here about Astra as the default is older. Submitted work (`submit-function/`) and the trainer name their own model and are not part of this; Rapid add Plus still reads on Astra.
+
+
 - Zhi Kai: "update all chatgpt models to astra 6.3 except decision and image models. gemini update to latest neon models. auto push and merge" and "edit in a way that all student facing aspects are unchanged".
 - **ChatGPT = `gpt-6.3-astra`** ($8 / $40 per 1M, four times Sol; cached input $0.40; efforts low to max; no temperature) in `app.js` (`OPENAI_DEFAULT_MODEL`), `bar-model.html`, `portal-model-router.mjs`, `pagewise/`, the rapid-import worker, the daily question, trial tests and PSLE portal (`shop-function/functions/daily-question-ai.js`), `tools/daily-question-prepare.mjs` and `tools/online-video-marks.mjs`. One migration per device (`astra63`); a model picked by hand is kept, except the gpt-4 ones OpenAI switches off on 14 Jan 2027.
 - **Gemini = `gemini-4-neon`** ($3 / $15 per 1M, billed project only, always thinks, default effort high) wherever it is a BACKUP behind ChatGPT. Its thinking is counted inside `maxOutputTokens`, so each Gemini door adds `AI_THINK_ROOM` (4096), except a widget build, which keeps the exact ceiling the teacher picked. `gemini-3.8-flash` stays behind it in `app.js`.

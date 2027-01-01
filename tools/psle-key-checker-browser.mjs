@@ -148,7 +148,7 @@ async function _urlToDataUrlRobust() { return 'data:image/png;base64,iVBORw0KGgo
 function _parseImageDataUrl(d) { return { mime: 'image/png' }; }
 function _parseAIJson(raw) { return JSON.parse(raw); }
 function aiEngineOrder() { return ['gemini']; }
-function getKimiModel() { return 'kimi-k3'; } function getOpenAiModel() { return 'gpt-6.1-sol'; }
+function getKimiModel() { return 'kimi-k3'; } function getOpenAiModel() { return 'gpt-6.3-astra'; }
 const _meters = new Set();
 function aiMeterOpen(fn) { const m = { fn }; _meters.add(m); return { close() { _meters.delete(m); } }; }
 let _prices = null;

@@ -28,7 +28,7 @@
 //     printed under the child's message says what actually happened.
 //
 // It never logs a prompt or an answer: the repository and its Actions logs are public.
-const DEFAULT_MODEL = 'gpt-6.3-astra';
+const DEFAULT_MODEL = 'gpt-6.1-sol';
 const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 const REASONING = /^(gpt-[5-9]|o[1-9])/;
 // The Gemini backup: Rapid add's model on the same GEMINI_API_KEY (rapid-import/functions).

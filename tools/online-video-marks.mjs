@@ -100,7 +100,7 @@ async function openAiKey(admin, db) {
       if (d && d.openAiKey) { apiKey = String(d.openAiKey).trim(); from = 'admin settings'; if (!model && /^gpt-6/.test(String(d.model || '')) && !/^gpt-6(\.1-sol|-astra)$/.test(String(d.model))) model = String(d.model); break; }
     }
   }
-  return { apiKey, model: model || 'gpt-6.3-astra', from };
+  return { apiKey, model: model || 'gpt-6.1-sol', from };
 }
 
 /* ═════════ Every lesson video on an /online worksheet ═════════ */
