@@ -52,6 +52,7 @@ jobs:
             --exclude='/password-reset-function/' \
             --exclude='/rapid-import/' \
             --exclude='/reminders-function/' \
+            --exclude='/submit-function/' \
             --exclude='/tools/' \
             source/ target/
           touch target/.nojekyll
