@@ -1,8 +1,10 @@
 // Which model marks better? The two made-up pages in tools/submit-fixtures, marked a few times by
 // each model with exactly the request Submit for marking sends (submit-function/functions/ai.js).
-// Made-up work only, nothing is kept and nothing live changes. Run by marker-model-check.yml.
-//   MODELS=gpt-6.1-sol,gpt-6.3-astra RUNS=3 OPENAI_API_KEY=… GEMINI_API_KEY=… node tools/marker-model-check.mjs
+// Made-up work only, nothing is kept and nothing live changes. Run by marker-model-check.yml, which
+// publishes the throwaway function in tools/model-trial first: the keys stay on the server.
+//   MODELS=gpt-6.1-sol,gpt-6.3-astra RUNS=3 TRIAL_URL=… node tools/marker-model-check.mjs
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Ai from '../submit-function/functions/ai.js';
@@ -30,15 +32,25 @@ const KEY = [
 const FAIR = [{ '1': [1, 1], '2': [0, 0], '3(a)': [0, 1], '3(b)': [1, 2], '4(a)': [1, 1], '4(b)': [0, 0], '5': ['blank'] }, { '1': [1, 2], '2': [2, 2], '3': [1.5, 2], '4': [0, 0.5] }];
 const truth = JSON.parse(fx('truth.json').toString()), flat = (q) => String(q).replace(/[^0-9a-z]/gi, '').toLowerCase();
 
+const deps = createRequire(path.join(root, 'tools/model-trial/functions/index.js'));
+async function signIn() {
+  const { initializeApp } = deps('firebase-admin/app'), { getAuth } = deps('firebase-admin/auth');
+  initializeApp();
+  const key = /AIza[0-9A-Za-z_-]{35}/.exec(fs.readFileSync(path.join(root, 'online/portal.js'), 'utf8'))[0];
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json', Referer: 'https://polymathlc.com.sg/' },
+    body: JSON.stringify({ token: await getAuth().createCustomToken('model-trial-runner', { modelTrial: true }), returnSecureToken: true }) });
+  const d = await r.json();
+  if (!d.idToken) throw new Error('The trial account could not sign in (' + r.status + ').');
+  return d.idToken;
+}
+const idToken = await signIn();
 async function call(model, body) {
   const gem = model.startsWith('gemini');
-  const res = await fetch(gem ? 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent' : 'https://api.openai.com/v1/responses', {
-    method: 'POST', signal: AbortSignal.timeout(240000), body: JSON.stringify(gem ? Ai.backupBody(body) : { ...body, model }),
-    headers: { 'Content-Type': 'application/json', ...(gem ? { 'x-goog-api-key': process.env.GEMINI_API_KEY } : { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY }) } });
-  const d = await res.json();
-  if (!res.ok) throw new Error(res.status + ' ' + String((d.error && (d.error.code || d.error.status)) || '') + ' ' + String((d.error && d.error.message) || '').slice(0, 160));
-  if (gem) return { data: JSON.parse(d.candidates[0].content.parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('')), in: d.usageMetadata.promptTokenCount, out: (d.usageMetadata.candidatesTokenCount || 0) + (d.usageMetadata.thoughtsTokenCount || 0) };
-  return { data: JSON.parse(d.output.flatMap((o) => o.content || []).filter((c) => c.type === 'output_text').map((c) => c.text).join('')), in: d.usage.input_tokens, out: d.usage.output_tokens };
+  const res = await fetch(process.env.TRIAL_URL, { method: 'POST', signal: AbortSignal.timeout(295000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken },
+    body: JSON.stringify({ kind: gem ? 'gemini' : 'responses', model, request: gem ? Ai.backupBody(body) : body }) });
+  const d = await res.json().catch(() => ({ error: 'no reply' }));
+  if (!res.ok || d.error || !d.text) throw new Error((d.status || res.status) + ' ' + (d.error || 'nothing came back') + ' ' + (d.finish || ''));
+  return { data: JSON.parse(d.text), in: d.usage.in, out: d.usage.out };
 }
 function judge(marks, page) {
   let fair = 0, placed = 0; const odd = [], t = [truth.science, truth.maths][page], k = 1000 / 1414;
@@ -54,7 +66,7 @@ function judge(marks, page) {
   return { fair, placed, extra: marks.length - Object.keys(FAIR[page]).length, reasons: why.filter((m) => m.text.length > 8).length + '/' + why.length, odd };
 }
 const sum = {};
-await Promise.all(MODELS.flatMap((model) => Array.from({ length: RUNS }, (_, run) => [0, 1].map(async (page) => {
+const jobs = MODELS.flatMap((model) => Array.from({ length: RUNS }, (_, run) => [0, 1].map((page) => async () => {
   const s = (sum[model] = sum[model] || { fair: 0, placed: 0, of: 0, usd: 0, ms: [], odd: [], failed: 0 });
   const body = Ai.pageRequest({ level: 'P5', subject: page ? 'math' : 'science', key: Ai.keyWords(KEY[page]), jpeg: fx('page-' + (page + 1) + '.jpg'), n: 1, total: 1 });
   const began = Date.now();
@@ -63,7 +75,8 @@ await Promise.all(MODELS.flatMap((model) => Array.from({ length: RUNS }, (_, run
     s.fair += j.fair; s.placed += j.placed; s.of += Object.keys(FAIR[page]).length; s.ms.push(Date.now() - began); s.usd += (r.in * p[0] + r.out * p[1]) / 1e6;
     s.odd.push(...j.odd.map((o) => 'run ' + (run + 1) + ' page ' + (page + 1) + ' ' + o));
   } catch (e) { s.failed++; s.odd.push('run ' + (run + 1) + ' page ' + (page + 1) + ' failed: ' + e.message); }
-})).flat()));
+})).flat());
+await Promise.all(Array.from({ length: 8 }, async () => { for (let j; (j = jobs.shift());) await j(); }));
 for (const m of MODELS) {
   const s = sum[m];
   console.log('\n' + m + ': ' + s.fair + ' of ' + s.of + ' marks fair, ' + s.placed + ' of ' + s.of + ' in the right place, ' + s.failed + ' calls failed, ' +
