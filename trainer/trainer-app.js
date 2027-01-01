@@ -285,11 +285,11 @@ function appsCard(a) {
       ${used.length ? `<h3>Topics</h3>${used.map((t) => `<div class="row"><span><b>${esc(t.topic)}</b><br><span class="small soft">${state(t)}</span></span><span class="push">${two(!t.off, 'data-topic="' + esc(t.topic) + '"', t.topic)}</span></div>`).join('')}` : ''}</section>`;
 }
 function wireApps() {
-  view.querySelectorAll('#apps [data-to]').forEach((b) => { b.onclick = () => step(null, '', async () => {
+  view.querySelectorAll('#apps [data-to]').forEach((b) => { b.onclick = () => { const off = $('#test').disabled; return step(null, '', async () => {
     const out = await call('setUse', { ...(b.dataset.app ? { app: b.dataset.app } : { topic: b.dataset.topic }), on: !!b.dataset.to });
-    $('#apps').outerHTML = appsCard(out.apps); wireApps(); view.querySelectorAll('button').forEach((x) => { if (x.id !== 'test') x.disabled = false; });
+    $('#apps').outerHTML = appsCard(out.apps); wireApps(); view.querySelectorAll('button').forEach((x) => { x.disabled = x.id === 'test' && off; });
     say('Saved. The apps follow within a minute or two.');
-  }); });
+  }); }; });
 }
 async function scoreTab() {
   const mine = ++turn; wait('Adding up the marks…');
