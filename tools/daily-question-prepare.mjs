@@ -667,7 +667,7 @@ async function openAll() {
       if (d && d.openAiKey) { apiKey = String(d.openAiKey).trim(); keyFrom = 'admin settings'; if (!model && /^gpt-6/.test(String(d.model || '')) && !/^gpt-6(\.1-sol|-astra)$/.test(String(d.model))) model = String(d.model); break; }
     }
   }
-  return { store: createDailyQuestionStore(db, admin.firestore.Timestamp), src, canvasKit, crop, apiKey, model: model || 'gpt-6.3-astra', keyFrom };
+  return { store: createDailyQuestionStore(db, admin.firestore.Timestamp), src, canvasKit, crop, apiKey, model: model || 'gpt-6.1-sol', keyFrom };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

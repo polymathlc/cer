@@ -41,7 +41,7 @@ const api = new Function(`
 var _pref = 'gemini', _key = '', _gemini = true, _kimiKey = '', _kimiOk = true, _openaiOk = true;
 function getAiEngine() { return _pref; }
 function getOpenAiKey() { return _key; }
-function getOpenAiModel() { return "gpt-6.3-astra"; }
+function getOpenAiModel() { return "gpt-6.1-sol"; }
 var _author = '';
 var localStorage = {
   getItem: function (k) { return /kimi_key/.test(k) ? _kimiKey : (/author/.test(k) ? _author : ''); },
@@ -460,7 +460,7 @@ ok('a light job asks the server for GPT-6 Luna by name',
    api.callData && api.callData.model === 'gpt-6-luna', JSON.stringify(api.callData && api.callData.model));
 await api._aiAsk('mark this', null, {}, ['openai']);
 ok('…and an ordinary call still asks for the chosen model',
-   api.callData && api.callData.model === 'gpt-6.3-astra', JSON.stringify(api.callData && api.callData.model));
+   api.callData && api.callData.model === 'gpt-6.1-sol', JSON.stringify(api.callData && api.callData.model));
 /* A refusal of Luna by name says nothing certain about the ROUTE — it may
    only be that model — so it must not send every marking call on ChatGPT to
    the back of the queue for ten minutes. */

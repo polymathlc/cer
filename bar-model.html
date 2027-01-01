@@ -14,7 +14,7 @@
   chosen bar-model concept, draw their own bar model on the canvas
   using the drawing toolbar, and submit it for AI marking.
 
-  Marking stack: authenticated ChatGPT gpt-6.3-astra via the shared Polymath
+  Marking stack: authenticated ChatGPT gpt-6.1-sol via the shared Polymath
   Firebase project "mathgen--app", with Gemini and Kimi automatic backups.
   Server keys remain in the shared Cloud Functions. Low reasoning keeps
   marking responsive; strict JSON uses the existing tolerant repair parser.
@@ -1725,7 +1725,7 @@ input, button, select, textarea { font-family: inherit; }
           </div>
           <div class="admin-engine-option selected" data-engine="openai" role="button" tabindex="0">
             ChatGPT
-            <span class="engine-note">gpt-6.3-astra &middot; default &middot; server key</span>
+            <span class="engine-note">gpt-6.1-sol &middot; default &middot; server key</span>
           </div>
           <div class="admin-engine-option" data-engine="kimi" role="button" tabindex="0">
             Kimi
@@ -1745,8 +1745,8 @@ input, button, select, textarea { font-family: inherit; }
       <div class="admin-field">
         <label for="openaiModelSelect">ChatGPT model</label>
         <select id="openaiModelSelect">
-          <option value="gpt-6.3-astra" selected>gpt-6.3-astra &mdash; default (recommended)</option>
-          <option value="gpt-6.1-sol">gpt-6.1-sol &mdash; the previous default</option>
+          <option value="gpt-6.1-sol" selected>gpt-6.1-sol &mdash; default (recommended)</option>
+          <option value="gpt-6.3-astra">gpt-6.3-astra &mdash; the previous default</option>
           <option value="gpt-6-astra">gpt-6-astra</option>
           <option value="gpt-6-astra-fast">gpt-6-astra-fast &mdash; same model, quicker</option>
           <option value="gpt-5.6-sol">gpt-5.6-sol &mdash; the previous flagship</option>
@@ -1774,7 +1774,7 @@ input, button, select, textarea { font-family: inherit; }
 
 <!-- ══════════════════════════════════════════════════════════════════
      SHARED AI ROUTES — module script
-     ChatGPT gpt-6.3-astra is first for text, vision and thinking; Gemini and
+     ChatGPT gpt-6.1-sol is first for text, vision and thinking; Gemini and
      Kimi are automatic backups. The shared authenticated callables hold
      the server keys. Speech keeps its specialised transcription model.
      ══════════════════════════════════════════════════════════════════ -->
@@ -4214,14 +4214,14 @@ var STORAGE_KEYS = {
 
 (function () {
   try {
-    if (localStorage.getItem(STORAGE_KEYS.modelGen) === 'astra63') return;
+    if (localStorage.getItem(STORAGE_KEYS.modelGen) === 'sol61b') return;
     var oldModel = localStorage.getItem(STORAGE_KEYS.openaiModel);
     // The gpt-4 models stop answering on 14 Jan 2027, so those are moved even when picked by hand.
     var retired = ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini'].indexOf(oldModel) >= 0;
-    if (retired || (['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.1-sol'].indexOf(oldModel) >= 0 && localStorage.getItem(STORAGE_KEYS.modelChoice) !== 'manual')) {
-      localStorage.setItem(STORAGE_KEYS.openaiModel, 'gpt-6.3-astra');
+    if (retired || (['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.3-astra'].indexOf(oldModel) >= 0 && localStorage.getItem(STORAGE_KEYS.modelChoice) !== 'manual')) {
+      localStorage.setItem(STORAGE_KEYS.openaiModel, 'gpt-6.1-sol');
     }
-    localStorage.setItem(STORAGE_KEYS.modelGen, 'astra63');
+    localStorage.setItem(STORAGE_KEYS.modelGen, 'sol61b');
   } catch (e) { /* a blocked store has no persisted default to migrate */ }
 })();
 
@@ -4233,8 +4233,8 @@ function getStoredOpenAiKey() {
 }
 
 function getStoredOpenAiModel() {
-  try { return localStorage.getItem(STORAGE_KEYS.openaiModel) || 'gpt-6.3-astra'; }
-  catch (e) { return 'gpt-6.3-astra'; }
+  try { return localStorage.getItem(STORAGE_KEYS.openaiModel) || 'gpt-6.1-sol'; }
+  catch (e) { return 'gpt-6.1-sol'; }
 }
 
 function getStoredMarkingEngine() {
@@ -4249,7 +4249,7 @@ function getStoredMarkingEngine() {
 async function askOpenAiVision(promptText, pngBase64, apiKey, mimeType, options) {
   options = options || {};
   var model = getStoredOpenAiModel();
-  // A REASONING MODEL IS A FAMILY, NOT ONE ID: gpt-5.x and gpt-6.3-astra both
+  // A REASONING MODEL IS A FAMILY, NOT ONE ID: gpt-5.x and gpt-6.1-sol both
   // take max_completion_tokens and both refuse a temperature, so a test that
   // named only gpt-5 would send the newer model a request it 400s on.
   var isReasoning = /^(gpt-[5-9]|o[1-9])/.test(model);
@@ -4465,7 +4465,7 @@ adminSaveBtn.addEventListener('click', function () {
     if (key) { localStorage.setItem(STORAGE_KEYS.openaiKey, key); }
     else { localStorage.removeItem(STORAGE_KEYS.openaiKey); }
     localStorage.setItem(STORAGE_KEYS.openaiModel, openaiModelSelect.value);
-    if (openaiModelSelect.value !== 'gpt-6.3-astra') localStorage.setItem(STORAGE_KEYS.modelChoice, 'manual');
+    if (openaiModelSelect.value !== 'gpt-6.1-sol') localStorage.setItem(STORAGE_KEYS.modelChoice, 'manual');
     else localStorage.removeItem(STORAGE_KEYS.modelChoice);
     localStorage.setItem(STORAGE_KEYS.markingEngine, engine);
     localStorage.setItem(STORAGE_KEYS.engineChoice, 'manual');

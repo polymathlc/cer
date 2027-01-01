@@ -7,7 +7,7 @@ test('standalone vision and thinking requests start on GPT-6.3 Astra', async () 
   const ask = createPortalModelRouter({call: async (name, data) => {assert.equal(name, 'askOpenAi'); payload = data; return 'answer';}, gemini: () => {throw new Error('should not run');}});
   const image = {mimeType:'image/png',data:'aW1hZ2U='};
   assert.equal(await ask('Read JSON', [image], {reasoningEffort:'high'}), 'answer');
-  assert.equal(payload.model, 'gpt-6.3-astra');
+  assert.equal(payload.model, 'gpt-6.1-sol');
   assert.equal(payload.reasoningEffort, 'high');
   assert.deepEqual(payload.media, [image]);
 });

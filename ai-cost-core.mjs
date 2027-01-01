@@ -75,7 +75,7 @@ const FAMILY_RULES = [
 ];
 // The family default for an id the table has never seen.
 const ROUTE_DEFAULT = {
-  gemini: 'gemini-4-neon', openai: 'gpt-6.3-astra', openaiKey: 'gpt-6.3-astra',
+  gemini: 'gemini-4-neon', openai: 'gpt-6.1-sol', openaiKey: 'gpt-6.1-sol',
   kimi: 'kimi-k3', kimiKey: 'kimi-k3',
   imgServer: 'gpt-image-2.6', imgKey: 'gpt-image-2.6', imgGemini: 'gemini-image',
 };
@@ -103,7 +103,7 @@ function num(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 
 export function priceKeyFor(model, route) {
   const id = String(model || '').trim();
   for (const [re, key] of FAMILY_RULES) if (re.test(id)) return { key, known: true };
-  const fallback = ROUTE_DEFAULT[route] || (/image/i.test(id) ? 'gpt-image-2.6' : /gemini/i.test(id) ? 'gemini-4-neon' : /kimi|moonshot/i.test(id) ? 'kimi-k3' : 'gpt-6.3-astra');
+  const fallback = ROUTE_DEFAULT[route] || (/image/i.test(id) ? 'gpt-image-2.6' : /gemini/i.test(id) ? 'gemini-4-neon' : /kimi|moonshot/i.test(id) ? 'kimi-k3' : 'gpt-6.1-sol');
   return { key: fallback, known: false };
 }
 

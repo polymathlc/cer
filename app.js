@@ -407,7 +407,7 @@ function transcribeRouteNote() {
 // would be a key handed to the whole school; it lives in the admin's own
 // browser and is read from there.
 const AI_ENGINE_STORE = { engine: 'sq_ai_engine', key: 'sq_openai_key', model: 'sq_openai_model', imageModel: 'sq_openai_image_model', kimiKey: 'sq_kimi_key', kimiModel: 'sq_kimi_model', modelGen: 'sq_openai_model_gen', modelChoice: 'sq_openai_model_choice', engineGen: 'sq_ai_engine_gen', engineChoice: 'sq_ai_engine_choice', authorEngine: 'sq_ai_author_engine', imageEngine: 'sq_ai_image_engine', imageGen: 'sq_openai_image_gen' };
-const OPENAI_DEFAULT_MODEL = 'gpt-6.3-astra';
+const OPENAI_DEFAULT_MODEL = 'gpt-6.1-sol';
 /* ⚡ THE LIGHT MODEL — GPT-6 Luna for the jobs a smaller model cannot get
    wrong in a way that matters. It is the cheapest GPT-6 tier ($0.10 / $0.50
    per million tokens) and it serves exactly THREE call sites, named in the
@@ -446,9 +446,8 @@ const OPENAI_LIGHT_MODEL = 'gpt-6-luna';
    `RAPID_PLUS_OPENAI_MODEL`); a browser asks for Plus, it never names a model
    to the worker.
 
-   Since 2 Jan 2027 the main model IS GPT-6.3 Astra, so both doors read on the
-   same model. The button and its stamp are kept: an admin who picks another
-   model in the AI Engine dialog still gets Astra for a Plus read. */
+   The main model is GPT-6.1 Sol again (the value test of 2 Jan 2027: same marks,
+   about a quarter of the price), so Plus is once more the dearer, separate read. */
 const OPENAI_PLUS_MODEL = 'gpt-6.3-astra';
 const OPENAI_PLUS_LABEL = 'GPT-6.3 Astra';
 /* A REASONING MODEL IS A FAMILY, NOT ONE ID, and this is the one place the
@@ -467,11 +466,11 @@ const OPENAI_REASONING_RE = /^(gpt-[5-9]|o[1-9])/;
    that was only ever a default is lifted to the new one ONCE, per device, and
    the flag is what makes a DELIBERATE pick of the old model stick: it is still
    in the dropdown, and choosing it there has to mean something. */
-const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.1-sol'];
+const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.3-astra'];
 // OpenAI switches these off on 14 Jan 2027, so a browser still holding one is moved
 // even when it was picked by hand: after that date every ask of it would fail.
 const OPENAI_RETIRED_MODELS = ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini'];
-const OPENAI_MODEL_GEN = 'astra63';
+const OPENAI_MODEL_GEN = 'sol61b';
 (function _openAiLiftDefaultOnce() {
   try {
     if (localStorage.getItem(AI_ENGINE_STORE.engineGen) !== OPENAI_MODEL_GEN) {
@@ -621,7 +620,7 @@ function _aiEngineFromDoc(d) {
    where this read is ever denied. */
 /* An UNSET authoring field is not "follow" — it is the DEFAULT, which is
    ChatGPT. That distinction is the whole feature: a centre that has never
-   opened the dialog gets GPT-6.3 Astra on its question building, and an admin who
+   opened the dialog gets GPT-6.1 Sol on its question building, and an admin who
    deliberately chose "same as the main engine" has that stored and honoured.
    Anything unreadable falls back to the default rather than to null, so the
    setting can never come back meaning something nobody chose. */
@@ -4853,7 +4852,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.504.0';
+const APP_VERSION = 'v1.505.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -6315,7 +6314,7 @@ async function selectPortal(user, epoch) {
   const theme = document.createElement('link');
   theme.rel = 'stylesheet';
   theme.media = 'not all';
-  theme.href = 'portal-ui.css?v=1.504.0';
+  theme.href = 'portal-ui.css?v=1.505.0';
   try {
     const loaded = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('Theme timed out')), 8000);
@@ -6323,7 +6322,7 @@ async function selectPortal(user, epoch) {
       theme.onerror = () => { clearTimeout(timer); reject(Error('Theme unavailable')); };
       document.head.appendChild(theme);
     });
-    const [ui] = await Promise.all([import('./portal-ui.js?v=1.504.0'), loaded]);
+    const [ui] = await Promise.all([import('./portal-ui.js?v=1.505.0'), loaded]);
     if (!active() || (mode === 'owner' && acting())) { theme.remove(); return active(); }
     const canPublish = () => active() && !acting() && !_practiceAs &&
       currentUser?.role === 'admin' && currentUser.uid === user.uid && user.email === SUPER_ADMIN_EMAIL;
@@ -10035,7 +10034,7 @@ function renderWidgetBlockEditor(block) {
     <select class="form-input" style="width:auto;min-width:130px;" ${busy ? 'disabled' : ''}
             onchange="saveBlockField('${block.id}', 'engine', this.value)">
       <option value="gemini" ${block.engine === 'gemini' ? 'selected' : ''}>✨ Gemini</option>
-      <option value="openai" ${block.engine !== 'gemini' ? 'selected' : ''}>🤖 ChatGPT 6.3 Astra</option>
+      <option value="openai" ${block.engine !== 'gemini' ? 'selected' : ''}>🤖 ChatGPT 6.1 Sol</option>
     </select>`;
   const effortSel = `
     <select class="form-input" style="width:auto;min-width:150px;" ${busy ? 'disabled' : ''}
