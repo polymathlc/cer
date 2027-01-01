@@ -305,7 +305,9 @@ body.is-playing { position: fixed; inset: 0; height: auto; min-height: 0; overfl
   .equation { font-size: 30px; }
   .message { min-height: 44px; }
   .message p { font-size: 14.5px; }
-  .pad { --key: 46px; }
+  .stage { grid-template-columns: minmax(0, 1fr) minmax(324px, 38%); }
+  .pad { --key: 46px; gap: 5px; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.4fr); }
+  .pad .check { font-size: 17px; }
   .pad button { font-size: 21px; }
   .board { gap: 5px; }
   .tools .button { min-height: 44px; font-size: 15px; }
