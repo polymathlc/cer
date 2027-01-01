@@ -103,6 +103,7 @@ html.sw-open :is(.pt-floating, .pt-hint, .pt-wait, .pwa-fab) { display: none !im
 .sw-look-pic img { max-width: 100%; max-height: 100%; background: #fff; }
 .sw-look-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
 .sw-look-foot .btn { min-height: 48px; }
+@media (max-width: 640px) { .sw-look-foot { gap: 8px; padding-left: 10px; padding-right: 10px; } .sw-look-foot .btn { padding-inline: 12px; font-size: .92rem; } }
 
 /* ---- The teacher's tab ---- */
 .sub-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 14px 0; }
@@ -126,6 +127,7 @@ html.sw-open :is(.pt-floating, .pt-hint, .pt-wait, .pwa-fab) { display: none !im
 .sub-box { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--ui-line-strong, #CFD6DE); background: #fff; }
 .sub-mark[aria-pressed="true"] .sub-box { color: #fff; background: var(--ui-good, #1B6B47); border-color: var(--ui-good, #1B6B47); }
 .sub-box .pl-icon { width: 15px; height: 15px; }
+#submittedTab .section-head .btn { min-height: 44px; }
 .sub-older { margin-top: 14px; text-align: center; }
 @media (max-width: 900px) { .sub-row { flex-direction: column; align-items: stretch; } .sub-acts .btn { flex: 1 1 0; justify-content: center; padding-inline: 8px; } }
 @media (max-width: 640px) {
