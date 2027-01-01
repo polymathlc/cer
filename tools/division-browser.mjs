@@ -122,6 +122,7 @@ async function run(engine, screen, browser) {
     await page.waitForFunction(() => document.documentElement.dataset.ready === 'yes');
     await page.waitForFunction(() => document.getElementById('logo').naturalWidth > 0);
     await shot('01-home');
+    assert.ok(await page.evaluate(() => new Set([...document.querySelectorAll('.chain span')].map(node => Math.round(node.getBoundingClientRect().top))).size === 1), 'the three sums stand in one line');
     await fits('home');
     await press(page.getByRole('radio', { name: 'Primary 3' }));
     assert.deepEqual(await page.locator('#tables [aria-pressed=true]').allTextContents(), ['6', '7', '8', '9']);
@@ -200,6 +201,7 @@ async function run(engine, screen, browser) {
     await type(6);
     await press(page.locator('#check'));
     assert.equal(await say(), 'Yes! 5 plates of 6 make 30.');
+    assert.ok(await page.locator('#undo').isDisabled() && await page.locator('#again').isDisabled(), 'an answered picture stays as it is');
     await still();
     await fits('answered');
     await shot('08-right');

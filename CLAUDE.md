@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## Division drills for lower primary: polymathlc.com.sg/division (v1.0.0, 1 Jan 2027)
+## Division drills for lower primary: polymathlc.com.sg/division (v1.0.1, 1 Jan 2027)
 
 - Zhi Kai: "code a mobile friendly app meant for lower primary students that gives drills such as 5 x ___ = 30, then follow by ___ x 5 = 30 and 6 x ___ = 30. then have visual aids like beads and buttons and different stuff like strawberries that can help students visualise by dragging them into groups."
 - ONE self-contained file, `division/index.html`: no sign-in, no server, no outside request. Only the home page's choices are kept (`polymath_division_choices` on the device), never a child's answers. noindex, not in the sitemap, no tile on /student (he did not ask for one).
