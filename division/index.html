@@ -106,10 +106,10 @@ button:disabled { cursor: default; }
 .home-inner { max-width: 720px; margin: 0 auto; padding: 22px calc(16px + var(--safe-right)) 24px calc(16px + var(--safe-left)); }
 .home h1 { font-size: 30px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; text-align: center; }
 
-.chain { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 16px 0 24px; flex-wrap: wrap; }
-.chain span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: 17px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.chain i { display: inline-block; width: 22px; height: 22px; border-radius: 6px; background: var(--accent-wash); border: 2px dashed var(--accent); }
-.chain .icon { width: 18px; height: 18px; color: var(--ink-faint); }
+.chain { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 16px 0 24px; flex-wrap: wrap; }
+.chain span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 7px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: clamp(13px, 3.9vw, 18px); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chain i { display: inline-block; width: 1.25em; height: 1.25em; border-radius: 6px; background: var(--accent-wash); border: 2px dashed var(--accent); }
+.chain .icon { width: 15px; height: 15px; color: var(--ink-faint); }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 18px; margin-bottom: 16px; }
 .panel h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 12px; }
@@ -141,7 +141,9 @@ button:focus-visible[aria-checked="true"], button:focus-visible[aria-pressed="tr
 
 @media (min-width: 680px) {
   .home h1 { font-size: 38px; }
+  .chain { gap: 8px; }
   .chain span { font-size: 21px; padding: 10px 16px; }
+  .chain .icon { width: 20px; height: 20px; }
   .thing-tiles button { min-height: 104px; }
   .thing-tiles .name { display: block; }
   .thing-tiles svg { width: 46px; height: 46px; }
@@ -202,6 +204,7 @@ body.is-playing { position: fixed; inset: 0; height: auto; min-height: 0; overfl
 .mat.is-locked { cursor: default; }
 .tray { position: absolute; border-radius: 14px; background: var(--sunken); transition: background-color 160ms; }
 .tray.is-over { background: #E4E9EF; }
+.tray.is-empty { background: var(--canvas); }
 .tag { --high: calc(25px * var(--small, 1)); position: absolute; z-index: 3; top: calc(var(--high) / -2); min-width: var(--high); height: var(--high); padding: 0 calc(7px * var(--small, 1)); display: grid; place-items: center; border-radius: var(--radius-pill); font-size: max(10px, calc(14px * var(--small, 1))); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; color: #FFFFFF; pointer-events: none; }
 .tag.is-left { right: 10px; background: var(--ink-soft); }
 .tag.is-number { left: -4px; background: var(--groups); }
@@ -402,7 +405,8 @@ dialog .actions { display: grid; gap: 10px; }
 
   <symbol id="art-button" viewBox="0 0 48 48">
     <circle cx="24" cy="24" r="21" fill="currentColor"/>
-    <path d="M24 45A21 21 0 0 0 45 24H42A18 18 0 0 1 24 42Z M24 45A21 21 0 0 1 9.2 38.800L11.3 36.700A18 18 0 0 0 24 42Z" fill="#000000" opacity=".16"/>
+    <circle cx="24" cy="24" r="21" fill="#000000" opacity=".2"/>
+    <circle cx="24" cy="22.4" r="19.6" fill="currentColor"/>
     <circle cx="24" cy="24" r="14.5" fill="#000000" opacity=".13"/>
     <circle cx="24" cy="24.8" r="13.3" fill="currentColor"/>
     <path d="M8 20.500A16.5 16.5 0 0 1 20.5 8" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity=".55"/>
@@ -414,7 +418,6 @@ dialog .actions { display: grid; gap: 10px; }
     <path d="M45 24A21 21 0 0 1 6.5 35.600C23 40.5 38.5 28.5 37.5 8C42.2 11.9 45 17.6 45 24Z" fill="#000000" opacity=".17"/>
     <ellipse cx="16.5" cy="14.5" rx="6.2" ry="3.9" fill="#FFFFFF" opacity=".62" transform="rotate(-36 16.5 14.5)"/>
     <ellipse cx="26" cy="26" rx="5.6" ry="5.6" fill="#16212F" opacity=".55"/>
-    <path d="M21.3 29A5.6 5.6 0 0 0 31.3 28" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
   </symbol>
 
   <symbol id="art-apple" viewBox="0 0 48 48">
@@ -978,7 +981,7 @@ dialog .actions { display: grid; gap: 10px; }
         if (trayHeight < inner.height * 0.56) {
           const top = trayHeight + SPACE.between + SPACE.tag;
           const placed = placeGroups({ x: inner.x, y: inner.y + top, width: inner.width, height: inner.height - top }, size, groups, each, SPACE);
-          if (placed) candidates.push({ side: 'top', columns, rows, size, groups: placed, tray: { x: inner.x, y: inner.y, width: inner.width, height: trayHeight }, score: placed.score + loss });
+          if (placed) candidates.push({ side: 'top', columns, rows, size, groups: placed, tray: { x: inner.x, y: inner.y, width: inner.width, height: trayHeight }, score: placed.score + loss + rows * 0.08 });
         }
         // The tray beside the groups, on a wide board.
         const trayWidth = columns * cell + 2 * SPACE.tray;
@@ -1068,7 +1071,7 @@ dialog .actions { display: grid; gap: 10px; }
   'use strict';
 
   const Core = window.DivisionCore;
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
 
   /* ===================================================================
      1. HELPERS
@@ -1398,6 +1401,7 @@ dialog .actions { display: grid; gap: 10px; }
     pad.classList.add('is-answered');
     checkButton.replaceChildren(element('span', '', 'Next'), icon('next'));
     drawProgress(play.stepIndex + 1);
+    if (play.pictureOpen) drawTools();
   }
 
   function right() {
@@ -1556,6 +1560,7 @@ dialog .actions { display: grid; gap: 10px; }
     const tag = trayNode.querySelector('.tag');
     tag.textContent = `${board.left} left`;
     tag.hidden = board.left === 0;
+    trayNode.classList.toggle('is-empty', board.left === 0);
     mat.classList.toggle('is-complete', board.status === 'complete');
     drawTools();
     mat.setAttribute('aria-label', `${Core.countOf(board.left, thing)} left to move.`);
