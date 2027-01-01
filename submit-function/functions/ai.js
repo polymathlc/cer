@@ -15,9 +15,9 @@
 // https://developers.openai.com/api/docs/guides/images-vision (boxes need detail "original")
 import Marks from './marks.cjs';
 
-export const MODEL = 'gpt-6.1-sol';
-export const BACKUP = 'gemini-4-hydrogen';
-export const PRICE = Object.freeze({ in: 2, out: 10 }), BACKUP_PRICE = Object.freeze({ in: 1.5, out: 7.5 });   // US$ per million tokens (ai-cost-core.mjs)
+export const MODEL = 'gpt-6.3-astra';
+export const BACKUP = 'gemini-4-neon';
+export const PRICE = Object.freeze({ in: 8, out: 40 }), BACKUP_PRICE = Object.freeze({ in: 3, out: 15 });   // US$ per million tokens (the makers' own pages, 2 Jan 2027)
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/' + BACKUP + ':generateContent';
 const URL_ = 'https://api.openai.com/v1/responses';
 const SUBJECTS = { math: 'Mathematics', science: 'Science' };

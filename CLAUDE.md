@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## 🤖 Chung GPT marks each submission first, Mr Chung checks it (online v1.40.0, submissions function v1.3.0, 2 Jan 2027)
+## 🤖 Chung GPT marks each submission first, Mr Chung checks it (online v1.40.0, submissions function v1.3.1, 2 Jan 2027)
 
 - Zhi Kai: "When submitting, AI will mark through using ChatGPT, and then after that I will go through. I can edit the comments if needed, and whether it's correct or wrong, put a larger tick rather than a very small tick like Tutor Buddy … if I have any issue, I can edit any of the annotation and marking. Also annotate on the screen like why they lost marks." Then: "ChungGPT marking you know what that means": every screen says **Chung GPT**, never ChatGPT, with Study Buddy's rules: the answer key first, other sound methods still right, the MOE syllabus, Gemini as the backup.
 - **Students see nothing until he presses Return to student** (`release`); until then `viewForSender` holds no mark, score or state of it. Take back undoes it. Never loosen this.
@@ -10,7 +10,7 @@ Guidance for Claude when working in this repo.
 - **One set of rules for marks**: `online/submit-marks.js` (shorter side of a page = 1000 units, tick 72 = about 15 mm on A4, comments 19). The server's `marks.cjs` is a byte-for-byte copy, tested. The screen (`submit-mark.js`) and the PDF (`pdf.js`) draw from the same shapes, so they cannot differ.
 - **His screen** `online/submit-mark.js` + `.css`: Submitted work, Check marking. Tap a mark to change right / partly / wrong / not done, marks and comment; drag it; add Tick, Cross, Comment; Remove; Undo; saves by itself with a `rev` so two devices cannot overwrite each other. Orange "to check" marks are the ones Chung GPT was unsure of.
 - **Before and after are both kept (v1.3.0, 2 Jan 2027).** His save replaces `marking/{n}`, so each run also writes `first/{run}-{n}` once, and nothing ever writes over it; Mark again puts his own marks by in `final/{run}-{n}` first. They pair up by mark `id` and are what the marking trainer may learn from one day. It is children's work: it waits for his decision and the parents' consent. No screen shows them.
-- **Before the marking model changes**, run *Compare marking models* (`marker-model-check.yml`, `tools/marker-model-check.mjs`): the made-up pages, each model a few times, fair marks, place, time and cost.
+- **Models (v1.3.1)**: GPT-6.3 Astra, backup Gemini 4 Neon, his choice. On the made-up pages on 2 Jan 2027 all four (Sol, Astra, Hydrogen, Neon) gave 33 of 33 fair marks in the right place; Astra took 8 s and US$0.059 a page, Sol 16 s and US$0.019, Neon 33 s and US$0.093. **Before the marking model changes again**, run *Compare marking models* (`marker-model-check.yml`, `tools/marker-model-check.mjs`): the made-up pages, each model a few times, fair marks, place, time and cost.
 - No rules change: all of it sits under `onlineSettings/submissions`. Pages go to OpenAI with `store: false`; nothing of a child's work or an answer is logged.
 - Run `node --test tools/submit-mark-tests.mjs tools/submit-work-tests.mjs`; browser `PW=… node tools/submit-mark-browser-check.mjs`; the live check on deploy has two made-up pages in `tools/submit-fixtures/` really marked and prints what it cost.
 
