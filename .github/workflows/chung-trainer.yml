@@ -1,0 +1,39 @@
+name: ChungGPT trainer
+
+# The private trainer (trainer/, trainer-function/): its rules and steps, then the page in a real
+# browser on a made-up bank and a made-up ChungGPT. Needs no account, no key and no network.
+
+on:
+  pull_request:
+    paths: ['trainer/**', 'trainer-function/**', 'tools/trainer-*', 'tools/firebase-backup*', 'shop-function/functions/science-objectives.json', '.github/workflows/chung-trainer.yml', '.github/workflows/sync-website.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trainer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: |
+          for f in trainer/*.js trainer-function/functions/*.js tools/trainer-*.mjs; do node --check "$f"; done
+      - name: Rules, steps and the backup
+        run: node --test tools/trainer-tests.mjs tools/firebase-backup-tests.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: The page in a real browser (computer and phone)
+        run: node tools/trainer-browser.mjs
+        env:
+          TRAINER_SCREENSHOTS: artifacts/trainer
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trainer-previews
+          path: artifacts/trainer
+          if-no-files-found: ignore

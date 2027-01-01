@@ -54,6 +54,7 @@ jobs:
             --exclude='/reminders-function/' \
             --exclude='/submit-function/' \
             --exclude='/tools/' \
+            --exclude='/trainer-function/' \
             source/ target/
           touch target/.nojekyll
 
