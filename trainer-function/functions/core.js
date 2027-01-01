@@ -1,4 +1,4 @@
-// 🧠 ChungGPT trainer — the pure rules of the chungTrainer function (v1.0.0).
+// 🧠 ChungGPT trainer — the pure rules of the chungTrainer function (v1.1.0).
 //
 // Zhi Kai, 2 Jan 2027: a real learning system that takes questions from the CER bank,
 // answers them, is corrected by him (typed or spoken), marks answers, is scored against
@@ -12,7 +12,7 @@
 //   • what the score page says
 import { createHash } from 'node:crypto';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const OWNER = 'chungzhikai@gmail.com';
 // The deploy workflow's live check signs in with a custom token only the service account
 // can mint. It has its own made-up questions and its own store, and never sees his.
@@ -182,10 +182,15 @@ export function pickPart(bank, kind, { used = new Set(), skipped = new Set(), by
  *   plain  on hidden questions: what the same AI gives with nothing learnt
  *   again  his second mark, two weeks or more later
  */
-export function scoreboard(marks, tests) {
-  const done = marks.filter((m) => Number.isFinite(m.his) && Number.isFinite(m.ai));
-  const hidden = done.filter((m) => m.kind === 'test');
-  const plain = hidden.filter((m) => Number.isFinite(m.plain)).map((m) => ({ ai: m.plain, his: m.his, max: m.max }));
+// Which model gave a mark. The first evening's marks (2 Jan 2027) were Astra's and did not say so.
+export const modelOf = (x) => (x && x.model) || 'gpt-6.3-astra';
+/** Marks the model in use gave itself: another model's marks say nothing about this one. */
+export const marksBy = (marks, model) => marks.filter((m) => Number.isFinite(m.his) && Number.isFinite(m.ai) && modelOf(m) === model);
+export function scoreboard(marks, tests, model) {
+  const all = marks.filter((m) => Number.isFinite(m.his) && Number.isFinite(m.ai)), done = marksBy(marks, model);
+  tests = tests.filter((t) => modelOf(t) === model);
+  const hidden = done.filter((m) => m.kind === 'test'), exam = all.filter((m) => m.kind === 'test');
+  const plain = exam.filter((m) => Number.isFinite(m.plain) && (m.plainModel || modelOf(m)) === model).map((m) => ({ ai: m.plain, his: m.his, max: m.max }));
   const again = marks.filter((m) => Number.isFinite(m.again)).map((m) => ({ ai: m.again, his: m.his, max: m.max }));
   const topics = {};
   for (const m of done) (topics[m.topic || 'Other'] = topics[m.topic || 'Other'] || []).push(m);
@@ -195,7 +200,7 @@ export function scoreboard(marks, tests) {
   const last = tests.length ? tests[tests.length - 1] : null;
   const now = last ? last.tally : tally(hidden), you = tally(again);
   return {
-    marked: done.length, all: tally(done), hidden: tally(hidden), plain: tally(plain), you, now, line: line_,
+    marked: all.length, other: all.length - done.length, exam: exam.length, all: tally(done), hidden: tally(hidden), plain: tally(plain), you, now, line: line_,
     topics: Object.entries(topics).map(([topic, rows]) => ({ topic, ...tally(rows) })).sort((a, b) => b.n - a.n).slice(0, 30),
     tests: tests.slice(-12).map((t) => ({ at: t.at, lessons: t.lessons, examples: t.examples, ...t.tally })),
     ready: verdict(now, you),

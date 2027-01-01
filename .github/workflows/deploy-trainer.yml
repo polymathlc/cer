@@ -7,7 +7,7 @@ name: Deploy ChungGPT trainer
 # real ChungGPT, and it is all removed. No rules are changed: everything is kept under
 # onlineSettings, which the published polymath-online-v1 rules already close to every browser.
 # The function uses the existing Firebase secrets OPENAI_API_KEY and GEMINI_API_KEY; this
-# workflow never reads them. About US$1 a deploy. No scheduled functions.
+# workflow never reads them. About US$0.10 a deploy. No scheduled functions.
 # Needs the repository secret FIREBASE_SERVICE_ACCOUNT.
 
 on:

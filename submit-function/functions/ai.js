@@ -15,9 +15,9 @@
 // https://developers.openai.com/api/docs/guides/images-vision (boxes need detail "original")
 import Marks from './marks.cjs';
 
-export const MODEL = 'gpt-6.3-astra';
+export const MODEL = 'gpt-6.1-sol';
 export const BACKUP = 'gemini-4-neon';
-export const PRICE = Object.freeze({ in: 8, out: 40 }), BACKUP_PRICE = Object.freeze({ in: 3, out: 15 });   // US$ per million tokens (the makers' own pages, 2 Jan 2027)
+export const PRICE = Object.freeze({ in: 2, out: 10 }), BACKUP_PRICE = Object.freeze({ in: 3, out: 15 });   // US$ per million tokens (the makers' own pages, 2 Jan 2027)
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/' + BACKUP + ':generateContent';
 const URL_ = 'https://api.openai.com/v1/responses';
 const SUBJECTS = { math: 'Mathematics', science: 'Science' };
@@ -101,7 +101,7 @@ WHERE IT IS
 "page" is "work" when there is something to mark, "no-work" for a cover, notes or a page with no questions (then no answers), "unreadable" when it is too blurred or dark to mark fairly, "sideways" when the page lies on its side or upside down. Still mark what you can on the last two.
 ${key ? '\nANSWER KEY (the centre\'s own; page | number | question [marks])\n<<<\n' + key + '\n>>>' : ''}`;
 }
-export function pageRequest({ level, subject, key, jpeg, before, n, total, effort = 'medium' }) {
+export function pageRequest({ level, subject, key, jpeg, before, n, total, effort = 'low' }) {
   const picture = (buf, detail) => ({ type: 'input_image', image_url: 'data:image/jpeg;base64,' + buf.toString('base64'), detail });
   const content = [];
   if (before) content.push({ type: 'input_text', text: 'FOR REFERENCE ONLY: the page before. A question may begin here and be answered on the page to mark. Never list an answer that stands on this picture.' }, picture(before, 'high'));
