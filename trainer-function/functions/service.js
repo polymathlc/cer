@@ -64,8 +64,7 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
   const examplesFor = (marks, part, text) => nearest(part.ask + ' ' + text, marks.filter((m) => m.kind === 'learn' && Number.isFinite(m.his) && m.qid !== undefined), (m) => m.ask + ' ' + m.text + ' ' + (m.why || ''), LIMITS.examples).map((x) => x.item);
   function marking(part, key, images, mem, { taught = true } = {}) {
     const near = nearObjectives(part), lessons = taught ? lessonsFor(mem.lessons, 'mark', part.topic) : [];
-    return (text, round) => ai.mark({ part, key, images, objectives: near, lessons, text, cacheKey: 'trainer-' + (round || part.key) + (taught ? '' : '-plain'),
-      examples: taught ? examplesFor(mem.marks, part, text) : [] });
+    return (text) => ai.mark({ part, key, images, objectives: near, lessons, text, examples: taught ? examplesFor(mem.marks, part, text) : [] });
   }
 
   /* ---- making a round ---- */
@@ -139,7 +138,7 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
     if (r.ai) return r;
     const mem = await memory(), images = await load(r.part).catch(() => []), key = r.after || r.part.answer;
     const taught = marking(r.part, key, images, mem), plain = r.kind === 'test' ? marking(r.part, key, images, mem, { taught: false }) : null;
-    const [got, bare] = await Promise.all([Promise.all(r.students.map((s) => taught(s.text, r.id))), plain ? Promise.all(r.students.map((s) => plain(s.text, r.id))) : null]);
+    const [got, bare] = await Promise.all([Promise.all(r.students.map((s) => taught(s.text))), plain ? Promise.all(r.students.map((s) => plain(s.text))) : null]);
     const more = { ai: got, ...(bare ? { plain: bare.map((x) => x.mark) } : {}), knew: { lessons: mem.lessons.filter((l) => l.on !== false).length, examples: mem.marks.filter((m) => m.kind === 'learn').length } };
     await store.setRound(r.id, more);
     return { ...r, ...more };
@@ -274,7 +273,7 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
         const round = r && await r;
         if (!round) { t.got[x] = null; return; }
         const images = await load(round.part).catch(() => []);
-        t.got[x] = (await marking(round.part, round.part.answer, images, mem)(m.text, m.round)).mark;
+        t.got[x] = (await marking(round.part, round.part.answer, images, mem)(m.text)).mark;
       }));
       const done = t.ids.every((x) => x in t.got);
       const score = tally(t.ids.filter((x) => Number.isFinite(t.got[x]) && byId.has(x)).map((x) => ({ ai: t.got[x], his: byId.get(x).his, max: byId.get(x).max })));
