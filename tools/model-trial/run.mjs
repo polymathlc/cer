@@ -9,18 +9,16 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { buildStartBody, buildReplyBody, parseJsonLoose } from '../../homework-function/functions/core.js';
+import { open, send } from './client.mjs';
 import { buildWebappChatBody } from '../../visualise-function/functions/prompt.js';
 
 const here = new URL('.', import.meta.url).pathname;
 const need = createRequire(import.meta.url);
-const deps = createRequire(join(here, 'functions/index.js'));
-const { initializeApp } = deps('firebase-admin/app');
-const { getAuth } = deps('firebase-admin/auth');
 const studyBuddy = need('../../shop-function/functions/study-buddy-mark.js');
 const pool = need('../../shop-function/functions/daily-question-pool.js');
 const teach = need(resolve(process.env.TUTOR_DIR, 'functions/fast-tutor-provider.js'));
 
-const URL_ = process.env.TRIAL_URL, repeats = Math.max(1, Math.min(5, Number(process.argv[2]) || 3));
+const repeats = Math.max(1, Math.min(5, Number(process.argv[2]) || 3));
 // US$ per million tokens in and out, standard rate, 2 January 2027.
 const PRICE = { 'gpt-6.1-sol': [2, 10], 'gpt-6.3-astra': [8, 40], 'gpt-6-luna': [0.1, 0.5],
   'gemini-4-neon': [3, 15], 'gemini-4-hydrogen': [1.5, 7.5], 'gemini-3.8-flash': [1.5, 7.5], 'gemini-3.7-flash': [1.5, 7.5] };
@@ -91,32 +89,11 @@ add('fix grammar', [LUNA, ASTRA], (m) => ask(m, rewrite), (t) => (/dried up/.tes
 add('build a visual app', [LUNA, SOL, ASTRA], () => body(buildWebappChatBody({ imageDataUrl: dataUrl(pages.maths), note: 'Question 1 only' })), (t) => (/<script/i.test(t) ? 'ok' : 'NO APP'), 1);
 
 /* ---------- Run them ---------- */
-initializeApp();
-async function token() {
-  const custom = await getAuth().createCustomToken('model-trial-runner', { modelTrial: true });
-  const html = await (await fetch('https://polymathlc.com.sg/online/')).text();
-  const key = process.env.FIREBASE_WEB_KEY || /AIza[0-9A-Za-z_-]{35}/.exec(html)?.[0] || /AIza[0-9A-Za-z_-]{35}/.exec(readFileSync(join(here, '../../app.js'), 'utf8'))?.[0];
-  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json', Referer: 'https://polymathlc.com.sg/' }, body: JSON.stringify({ token: custom, returnSecureToken: true }) });
-  const data = await r.json();
-  if (!data.idToken) throw new Error('The trial account could not sign in (' + r.status + ').');
-  return data.idToken;
-}
-const idToken = process.env.TRIAL_TOKEN || await token();   // TRIAL_TOKEN: a stand-in server on this machine
-// A function published a moment ago refuses everybody until its public door opens.
-for (let i = 1; ; i++) {
-  const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken }, body: '{}' }).catch(() => null);
-  if (r && r.status === 400) { console.log('The trial function is ready.'); break; }
-  if (i === 30) { console.error('The trial function never let the trial account in (' + (r ? r.status : 'no answer') + ').'); process.exit(1); }
-  await new Promise((done) => setTimeout(done, 10000));
-}
+await open();
 const queue = jobs.slice(), done = [];
 async function worker() {
   for (let j; (j = queue.shift());) {
-    let r;
-    try {
-      const reply = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken }, body: JSON.stringify({ kind: j.kind, model: j.model, request: j.request }), signal: AbortSignal.timeout(295000) });
-      r = reply.ok ? await reply.json() : { status: reply.status, error: 'the trial function answered ' + reply.status };
-    } catch (e) { r = { status: 0, error: e.name }; }
+    const r = await send(j);
     let verdict = '';
     if (r.text) { try { verdict = j.grade(r.text); } catch (e) { verdict = 'NOT READABLE'; } }
     const [pi, po] = PRICE[j.model], u = r.usage || {};

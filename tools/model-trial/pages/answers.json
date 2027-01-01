@@ -1,0 +1,114 @@
+{
+ "plants": {
+  "1": [
+   "correct"
+  ],
+  "2": [
+   "wrong"
+  ],
+  "3": [
+   "correct"
+  ],
+  "4(a)": [
+   "correct"
+  ],
+  "4(b)": [
+   "wrong"
+  ],
+  "5": [
+   "partial"
+  ],
+  "6": [
+   "wrong"
+  ],
+  "7": [
+   ""
+  ]
+ },
+ "heat": {
+  "1": [
+   "correct"
+  ],
+  "2": [
+   "wrong"
+  ],
+  "3(a)": [
+   "correct",
+   "partial"
+  ],
+  "3(b)": [
+   "correct"
+  ],
+  "4": [
+   "wrong"
+  ],
+  "5": [
+   "correct",
+   "partial"
+  ],
+  "6": [
+   "partial"
+  ],
+  "7": [
+   "wrong"
+  ]
+ },
+ "fractions": {
+  "1": [
+   "correct"
+  ],
+  "2": [
+   "correct"
+  ],
+  "3": [
+   "partial",
+   "wrong"
+  ],
+  "4": [
+   "correct"
+  ],
+  "5": [
+   "partial",
+   "wrong"
+  ],
+  "6": [
+   "wrong"
+  ],
+  "7": [
+   "partial",
+   "wrong"
+  ],
+  "8": [
+   "correct"
+  ]
+ },
+ "measures": {
+  "1": [
+   "correct"
+  ],
+  "2": [
+   "correct"
+  ],
+  "3": [
+   "partial",
+   "wrong"
+  ],
+  "4": [
+   "correct"
+  ],
+  "5": [
+   "correct"
+  ],
+  "6": [
+   "partial",
+   "wrong"
+  ],
+  "7": [
+   "wrong"
+  ],
+  "8": [
+   "partial",
+   "wrong"
+  ]
+ }
+}
