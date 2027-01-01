@@ -3,8 +3,9 @@ name: Compare marking models
 # Marks the two MADE-UP pages in tools/submit-fixtures a few times with each model named, using
 # exactly the request Submit for marking sends, and prints how many marks were fair, where they
 # landed, how long a page took and what it cost (tools/marker-model-check.mjs).
-# Run it before the marking model is changed. It reads the two AI keys the functions already use
-# from Secret Manager, masks them, keeps nothing and deploys nothing.
+# Run it before the marking model is changed. It publishes the same throwaway function as
+# model-trial.yml (tools/model-trial, which holds the two existing Firebase secrets, so no key is
+# read here) and deletes it again. Only the account this workflow mints can call it.
 
 on:
   workflow_dispatch:
@@ -22,14 +23,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: marker-model-check
+  group: model-trial            # one throwaway function, so never beside model-trial.yml
   cancel-in-progress: false
 
 jobs:
   compare:
     if: github.repository == 'polymathlc/cer' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      FIREBASE_PROJECT: mathgen--app
+      TRIAL_URL: https://us-central1-mathgen--app.cloudfunctions.net/modelTrial
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,22 +41,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: The keys
+      - name: Install and check
+        run: |
+          npm install --prefix tools/model-trial/functions --no-audit --no-fund
+          node --check tools/marker-model-check.mjs
+      - name: Prepare credentials
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is missing."; exit 1; fi
           umask 077
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
-          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/firebase-sa.json" --quiet >/dev/null 2>&1 || true
-          for name in OPENAI_API_KEY GEMINI_API_KEY; do
-            KEY="$(gcloud secrets versions access latest --secret=$name --project=mathgen--app 2>/dev/null || true)"
-            if [ -z "$KEY" ]; then echo "::error::$name could not be read."; exit 1; fi
-            echo "::add-mask::$KEY"
-            { echo "$name<<__KEY__"; echo "$KEY"; echo "__KEY__"; } >> "$GITHUB_ENV"
-          done
-          rm -f "$RUNNER_TEMP/firebase-sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-sa.json" >> "$GITHUB_ENV"
+      - name: Install the Firebase CLI
+        run: npm install -g firebase-tools --no-audit --no-fund
+      - name: Publish the throwaway function
+        run: firebase deploy --project "$FIREBASE_PROJECT" --config tools/model-trial/firebase.json --only functions:model-trial --non-interactive --force
       - name: Mark the made-up pages
         env:
           MODELS: ${{ inputs.models }}
           RUNS: ${{ inputs.runs }}
         run: node tools/marker-model-check.mjs
+      - name: Delete the throwaway function
+        if: always()
+        run: firebase functions:delete modelTrial --region us-central1 --project "$FIREBASE_PROJECT" --force --non-interactive
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"
