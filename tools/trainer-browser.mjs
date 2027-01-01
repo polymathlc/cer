@@ -88,6 +88,7 @@ try {
     await page.locator('.heard button', { hasText: 'towel' }).click();
     ok((await page.inputValue('#text')).startsWith('The water in the towel gained heat The water in the towel gained heat from the sun.'), 'his words go in at the cursor');
     ok(calls.some((c) => c.action === 'transcribe' && c.audio.length > 500) && calls.some((c) => c.action === 'heard' && c.which === 'a'), 'the recording was sent and his pick kept');
+    ok(await page.getByRole('button', { name: 'Play it back' }).count() === 1, 'he can hear it again');
     await page.fill('#text', 'The water in the towel gained heat from the sun and evaporated.'); await page.fill('#why', 'Say what gained the heat');
     // What he typed is still there after a reload.
     await page.reload(); await page.locator('#go').waitFor(); ok(await page.textContent('#go') === 'Carry on', 'a question half done'); await page.click('#go');
