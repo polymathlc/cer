@@ -7,7 +7,9 @@
 //   4. it cannot use the teacher's list; the teacher's list queries run (counts only)
 //   5. Chung GPT really marks two drawn pages against a made-up answer key (about US$0.08 a
 //      deploy), the sender is told nothing of it, and the teacher's screens stay shut to them
-//   6. everything it sent is removed again
+//   6. that marking follows a made-up rule like the ones Mr Chung teaches on /trainer, on its own topic
+//      only, and his own rules are not read for it
+//   7. everything it sent is removed again
 //   SUBMIT_DEPS=<dir with firebase-admin> node tools/submit-work-selftest.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +17,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { SELF_TEST_UID, SELF_TEST_COURSE } from '../submit-function/functions/core.js';
 import { createStore } from '../submit-function/functions/store.js';
+import Taught from '../submit-function/functions/taught.cjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(path.resolve(process.env.SUBMIT_DEPS || path.join(root, 'submit-function', 'functions')), 'package.json'));
@@ -76,6 +79,11 @@ const fx = (name) => fs.readFileSync(path.join(root, 'tools/submit-fixtures', na
 const home = getFirestore().collection('onlineSettings').doc('submissions');
 await home.collection('keys').doc('selftest-read').delete();
 await home.collection('keys').doc('selftest').set({ pdf: fx('key.pdf'), pages: 2 });
+// A made-up rule, silly on purpose so that it shows, kept where only this check's marking looks.
+const ruleHome = getFirestore().doc('onlineSettings/trainer-selftest-online'), TOPIC = 'Water and the water cycle';
+const rule = 'On every question about water, begin the reason for a lost mark with the two words "Second look" and then a colon.';
+await ruleHome.collection('private').doc('taught').set({ at: Date.now(), v: JSON.stringify({ at: Date.now(), apps: {}, subjects: { science: { topics: [TOPIC], off: [], writing: [], pairs: [], markOn: [TOPIC], marking: [{ text: rule, topic: TOPIC }], marks: [] } } }) });
+ok(Taught.selfTestDoc('online') === ruleHome.path + '/private/taught', 'the made-up rule is where the marking looks');
 const mid = 'selfmark' + Date.now().toString(36).padStart(16, '0');
 await post({ action: 'start', id: mid, courseId: SELF_TEST_COURSE.id, worksheetId: SELF_TEST_COURSE.worksheetIds[0], child: 'test-one', pages: 2 }, idToken);
 for (const n of [1, 2]) await post({ action: 'page', id: mid, n, jpeg: fx('page-' + n + '.jpg').toString('base64') }, idToken);
@@ -104,6 +112,9 @@ if (ai.state === 'ready') {
     ok(want.includes(find(n, q).v), 'page ' + n + ' question ' + q + ' is ' + want.join(' or ') + ' (' + find(n, q).v + ')');
   }
   ok(all.filter((m) => m.v === 'wrong' || m.v === 'part').every((m) => m.text.length > 8), 'every lost mark has its reason');
+  const lost = all.filter((m) => m.v === 'wrong' || m.v === 'part'), follows = (m) => /^\W*second look/i.test(m.text);
+  ok(ai.taught === 1 && follows(find(1, '3(a)')), 'the marking follows the made-up rule on water (' + ai.taught + ' rule, ' + lost.filter(follows).length + ' of ' + lost.length + ' reasons)');
+  ok(!lost.some((m) => m.n === 2 && follows(m)), 'and not on the maths page');
   // Each box must touch the writing it speaks of, or its tick would stand beside another answer.
   let off = 0;
   for (const [n, t] of [[1, truth.science], [2, truth.maths]]) for (const q of Object.keys(t).filter((k) => !/ans/.test(k))) {
@@ -122,6 +133,8 @@ if (ai.state === 'ready') {
 for (const [what, url] of [['the marks', kept + '/' + mid + '/marking/1'], ['the first marks', kept + '/' + mid + '/first/1-1'], ['an answer key', kept.replace(/items$/, 'keys') + '/selftest'], ['the spending', kept.replace(/items$/, 'spend')]]) {
   for (const headers of [{}, { Authorization: 'Bearer ' + idToken }]) ok((await fetch(url, { headers })).status === 403, 'a browser cannot read ' + what);
 }
+await getFirestore().recursiveDelete(ruleHome);
+ok(!(await ruleHome.collection('private').doc('taught').get()).exists, 'the made-up rule is removed again');
 const cleaned = await post({ action: 'clean' }, idToken);
 ok(cleaned.status === 200 && cleaned.data.removed === 2 && !(await store.get(mid)) && !(await store.marking(mid)).length && !(await store.get(id)) && !(await store.pageNumbers(id)).length, 'the made-up work is removed again');
 if (failures) { console.error(failures + ' check(s) failed.'); process.exit(1); }
