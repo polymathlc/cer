@@ -323,7 +323,7 @@ for (const [label, width, height, touch] of [['iPad upright', 820, 1180, true], 
   await page.evaluate(() => document.querySelector('.submit-btn').scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: path.join(shots, '70-button-' + label.replace(/ /g, '-') + '.png') });
   await page.click('.submit-btn');
-  check(label + ': the sheet names the child', (await page.textContent('#swWho')).startsWith(who === 'miya-test' ? 'Miya Test · P4 Science' : 'Louis Test · P6 Maths'), await page.textContent('#swWho'));
+  check(label + ': the sheet names the child', (await page.textContent('#swWho')).startsWith(who === 'miya-test' ? 'Miya Test · P4 Science' : 'Louis Test · P6 Mathematics'), await page.textContent('#swWho'));
   await page.setInputFiles('#swPics', [await picture('slanted', RED, 'one'), await picture('plain', BLUE, 'two')]);
   await ready(page, 2);
   const inside = await page.evaluate(() => { const b = document.querySelector('.sw-sheet').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1 && b.left >= 0 && b.right <= innerWidth + 1; });
