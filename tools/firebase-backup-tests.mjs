@@ -215,6 +215,9 @@ test('the walk finds every subcollection, including under missing parents, witho
   add('csLeads/L1', {a:1}); add('csLeads/L1/unlocks/u', {b:1});
   add('other/o1/settings/s', {not:'users'});
   add('mail/m1', {});
+  // The private trainer is left out, even where others keep a folder of the same name.
+  for (let i=0;i<5;i++) add(`onlineSettings/x${i}/spend/d`, {usd:i});
+  add('onlineSettings/trainer/spend/d', {usd:9}); add('onlineSettings/trainer/marks/m', {his:1}); add('onlineSettings/trainer-selftest/rounds/r', {});
   const seg = p => p.split('/').length;
   const FieldPath = { documentId: () => '__id' };
   function docsIn(colPath){ return [...data.keys()].filter(k=>k.startsWith(colPath+'/') && seg(k)===seg(colPath)+1).sort(); }
@@ -233,7 +236,8 @@ test('the walk finds every subcollection, including under missing parents, witho
   const paths = r.found.map(f => f.path);
   for (const p of ['awards', 'csLeads', 'csLeads/L1/unlocks', 'ghost/g1/sub', 'other/o1/settings', 'users', 'users/u3/settings', 'users/u9/hist', 'users/u7/hist/h7/deep'])
     assert.ok(paths.includes(p), p);
-  assert.equal(paths.length, 36);
+  assert.equal(paths.length, 41);
+  assert.ok(paths.includes('onlineSettings/x3/spend') && !paths.some(p => p.includes('trainer')), 'the private trainer is never emailed');
   assert.ok(!paths.includes('mail'));
   assert.equal(r.found.find(f => f.path === 'other/o1/settings').docs[0].data.not, 'users');
 });

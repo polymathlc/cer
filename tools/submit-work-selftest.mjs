@@ -5,7 +5,7 @@
 //   3. the self-test account (a custom token only the service account can mint) sends two
 //      made-up pages to a class that does not exist, one page twice, and gets ONE PDF back
 //   4. it cannot use the teacher's list; the teacher's list queries run (counts only)
-//   5. Chung GPT really marks two drawn pages against a made-up answer key (about US$0.15 a
+//   5. Chung GPT really marks two drawn pages against a made-up answer key (about US$0.25 a
 //      deploy), the sender is told nothing of it, and the teacher's screens stay shut to them
 //   6. everything it sent is removed again
 //   SUBMIT_DEPS=<dir with firebase-admin> node tools/submit-work-selftest.mjs

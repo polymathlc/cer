@@ -95,7 +95,7 @@ const reply = (data, more = {}) => ({ ok: true, status: 200, text: async () => J
 test('the request holds the page, the key and the level, and never who the child is', () => {
   const body = Ai.pageRequest({ level: 'P5', subject: 'science', key: 'p1 | 1 | Water changes\n   ANSWER: evaporation', jpeg: Buffer.from('page'), before: Buffer.from('prev'), n: 2, total: 3 });
   assert.equal(body.store, false);
-  assert.equal(body.model, 'gpt-6.1-sol');
+  assert.equal(body.model, 'gpt-6.3-astra');
   const parts = body.input[0].content;
   assert.deepEqual(parts.map((p) => p.type), ['input_text', 'input_image', 'input_text', 'input_image']);
   assert.ok(parts[3].detail === 'original' && parts[3].image_url.endsWith(Buffer.from('page').toString('base64')));
@@ -122,7 +122,7 @@ test('a moment\'s trouble is tried again; no credit, a bad key and nonsense are 
   let t = ask([bad(500, {}), bad(429, { message: 'Rate limit' }), good]);
   let paid = 0;
   assert.equal((await t.ai.markPage(page, { spent: (u) => { paid += Ai.costOf(u); } })).marks.length, 1);
-  assert.equal(t.calls.length, 3); assert.ok(Math.abs(paid - 0.04) < 1e-9, String(paid));
+  assert.equal(t.calls.length, 3); assert.ok(Math.abs(paid - 0.16) < 1e-9, String(paid));
   for (const [answers, code, calls] of [[[bad(429, { code: 'insufficient_quota', message: 'You exceeded your current quota' })], 'no-credit', 1], [[bad(401, {})], 'no-key', 1], [[bad(400, {})], 'refused-400', 1],
     [[Object.assign(new Error('x'), { name: 'TimeoutError' })], 'slow', 3], [[reply('{"page":')], 'unreadable', 3], [[reply({ page: 'work', answers: [] }, { status: 'incomplete' })], 'unreadable', 3]]) {
     t = ask(answers);
@@ -144,9 +144,9 @@ test('Chung GPT has its backup: the same question goes to Gemini, and no credit 
   const ai = Ai.createAi({ apiKey: () => 'k', backupKey: () => 'g', now: () => clock.t, wait: async () => {}, fetchImpl: async (u, o) => { calls.push([u, JSON.parse(o.body), o.headers]); return /google/.test(u) ? google : openai; } });
   let paid = 0;
   const out = await ai.markPage(page, { spent: (u) => { paid += Ai.costOf(u); } });
-  assert.deepEqual([out.marks.length, out.backup, paid, calls.length], [1, true, 1.5, 2]);
+  assert.deepEqual([out.marks.length, out.backup, paid, calls.length], [1, true, 3, 2]);
   const body = calls[1][1];
-  assert.match(calls[1][0], /models\/gemini-4-hydrogen:generateContent$/);
+  assert.match(calls[1][0], /models\/gemini-4-neon:generateContent$/);
   assert.equal(calls[1][2]['x-goog-api-key'], 'g');
   assert.deepEqual(body.contents[0].parts.filter((p) => p.inlineData).map((p) => [p.inlineData.mimeType, Buffer.from(p.inlineData.data, 'base64').toString()]), [['image/jpeg', 'PREV'], ['image/jpeg', 'PAGE']]);
   assert.equal(body.systemInstruction.parts[0].text, calls[0][1].instructions);
@@ -215,7 +215,7 @@ test('sending starts the marking; the teacher sees it, the family does not until
   await refused(w.run(OTHER, { action: 'pdf', id: ID('a') }), 'not-found');
   await w.run(TEACHER, { action: 'release', id: ID('a'), released: false });
   assert.ok(!/steam/.test(await pdf(ONE)) && !('returned' in (await w.run(ONE, { action: 'mine' })).items[0]), 'and it can be taken back');
-  assert.ok(Math.abs(w.spend.get(day(w.clock.t)) - 0.08) < 1e-9);
+  assert.ok(Math.abs(w.spend.get(day(w.clock.t)) - 0.32) < 1e-9);
 });
 test('the teacher changes anything: saved marks are what the PDF and the score use', async () => {
   const w = world();
