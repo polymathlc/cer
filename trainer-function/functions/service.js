@@ -27,7 +27,7 @@ const SAID = {
   busy: 'ChatGPT is busy. Please try again in a minute.', slow: 'That took too long. Please try again.', unreachable: 'ChatGPT cannot be reached just now. Please try again.',
   unreadable: 'ChungGPT\'s reply could not be read. Please try again.',
 };
-export const aiTrouble = (e) => new TrainerError(503, 'ai-' + e.code, SAID[e.code] || 'ChungGPT could not answer that one. Please try again.');
+export const aiTrouble = (e) => Object.assign(new TrainerError(503, 'ai-' + e.code, SAID[e.code] || 'ChungGPT could not answer that one. Please try again.'), { detail: e.detail });
 
 export function createService({ store, makeAi, objectives = [], fetchImpl = fetch, now = Date.now, random = Math.random, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const keys = () => [day(now()), month(now())];

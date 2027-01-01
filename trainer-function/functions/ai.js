@@ -21,7 +21,7 @@ export const SPEECH_TWO = 'gemini-4-neon', SPEECH_TWO_PRICE = Object.freeze({ in
 const API = 'https://api.openai.com/v1/';
 
 export class AiError extends Error {
-  constructor(code, again = false) { super(code); this.code = code; this.again = again; }
+  constructor(code, again = false, detail = '') { super(code); this.code = code; this.again = again; this.detail = detail; }
 }
 export const costOf = (u) => (((u.in || 0) - (u.cached || 0)) * PRICE.in + (u.cached || 0) * PRICE.cached + (u.out || 0) * PRICE.out) / 1e6;
 
@@ -129,7 +129,8 @@ export function createAi({ apiKey, geminiKey = () => '', fetchImpl = fetch, wait
     const e = (data && data.error) || {}, said = [e.code, e.type, e.status, e.message].join(' ');
     if (/quota|billing|credit/i.test(said) && !/per minute/i.test(said)) return new AiError('no-credit');
     if (status === 401 || status === 403) return new AiError('no-key');
-    return new AiError(status === 429 ? 'busy' : 'refused-' + status, status === 429 || status >= 500);
+    // For the log: their code and the setting they name, never any of the words that were sent.
+    return new AiError(status === 429 ? 'busy' : 'refused-' + status, status === 429 || status >= 500, line([e.code, e.param].filter((x) => /^[\w.[\]-]{1,60}$/.test(x || '')).join(' '), 130));
   };
   async function send(url, init, timeoutMs) {
     let res, data = null;
