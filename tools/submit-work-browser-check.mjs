@@ -383,7 +383,7 @@ for (const [label, width, height, touch] of [['laptop', 1366, 768, false], ['iPa
     }, pdf.toString('base64'));
     fs.writeFileSync(path.join(shots, '81-pdf-page-1.png'), Buffer.from(read[0].png.split(',')[1], 'base64'));
     check('teacher: one PDF, all five pages in the student\'s order', read.map((p) => nameOf(p.mid)[0]).join() === 'red,blue,green,gold,cyan', read.map((p) => nameOf(p.mid).join(':')).join());
-    check('teacher: each page says whose it is and which page', read.every((p, i) => p.text.includes('Ada Test | P5 Science | The Water Cycle'.replace(/ \| /g, '  |  ')) && p.text.includes('Page ' + (i + 1) + ' of 5')), read[0].text);
+    check('teacher: each page says whose it is and which page', read.every((p, i) => p.text.replace(/\s+/g, ' ').includes('Ada Test | P5 Science | The Water Cycle') && p.text.includes('Page ' + (i + 1) + ' of 5')), read[0].text);
     const [tab] = await Promise.all([context.waitForEvent('page'), five.locator('[data-action="sub-open"]').click()]);
     await tab.waitForTimeout(800);
     check('teacher: Open PDF opens it in a tab of its own', (await page.locator('.toast.is-error').count()) === 0);
