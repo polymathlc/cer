@@ -75,7 +75,26 @@
       .sort(function (a, b) { return b.sentAt - a.sentAt; });
   }
 
+  function newestReturned(items) {
+    return (items || []).filter(function (x) { return x.returned; }).sort(function (a, b) { return (b.returnedAt || 0) - (a.returnedAt || 0); })[0] || null;
+  }
+  function scoreWords(s) { return s && s.of ? s.got + ' / ' + s.of : ''; }
+
   /* ---- The teacher's list ---- */
+  // Where Chung GPT's marking of one submission has got to, in a few words.
+  function aiState(x) {
+    var a = (x && x.ai) || {}, score = scoreWords(x && x.score);
+    if (x && x.returned) return { kind: 'back', text: 'Returned' + (score ? ' · ' + score : '') };
+    if (a.state === 'queued' || a.state === 'marking') return { kind: 'wait', text: 'Chung GPT is marking' };
+    if (a.state === 'ready') return x.check ? { kind: 'check', text: (score ? score + ' · ' : '') + x.check + ' to check' } : { kind: 'ready', text: (score ? score + ' · ' : '') + (x.edited ? 'Changed by you' : 'Marked by Chung GPT') };
+    if (score) return { kind: 'ready', text: score + ' · Marked by you' };
+    return a.state === 'failed' ? { kind: 'bad', text: 'Chung GPT could not mark it' } : { kind: '', text: 'Not marked yet' };
+  }
+  // The one after `id` in the list as it is sorted, else the first: never one still being marked.
+  function nextToMark(rows, id) {
+    var at = rows.findIndex(function (x) { return x.id === id; }), ready = function (x) { return x.id !== id && !x.marked && !(x.ai && (x.ai.state === 'queued' || x.ai.state === 'marking')); };
+    return rows.slice(at + 1).filter(ready)[0] || rows.filter(ready)[0] || null;
+  }
   var SHOW = [['todo', 'To mark'], ['done', 'Marked'], ['all', 'All']];
   var SORT = [['new', 'Newest first'], ['old', 'Oldest first'], ['child', 'Child, A to Z'], ['class', 'Class'], ['worksheet', 'Worksheet']];
   var SUBJECT = { math: 'Maths', science: 'Science' };
@@ -118,7 +137,7 @@
   return {
     LIMITS: LIMITS, SHOW: SHOW, SORT: SORT,
     fileKind: fileKind, fitScale: fitScale, trustSheet: trustSheet, move: move, roomFor: roomFor, pagesWord: pagesWord,
-    newId: newId, draftKey: draftKey, draftFresh: draftFresh, retryable: retryable, backoff: backoff, sentFor: sentFor,
+    newId: newId, draftKey: draftKey, draftFresh: draftFresh, retryable: retryable, backoff: backoff, sentFor: sentFor, newestReturned: newestReturned, scoreWords: scoreWords, aiState: aiState, nextToMark: nextToMark,
     classWord: classWord, cleanView: cleanView, toMark: toMark, groups: groups, teacherRows: teacherRows, pdfName: pdfName
   };
 });

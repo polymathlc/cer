@@ -1359,7 +1359,8 @@
 <link rel="stylesheet" href="../assets/branding/learning-icons.css?v=1.1.0">
 <link rel="stylesheet" href="../assets/branding/learning.css?v=1.1.0">
 <link rel="stylesheet" href="video-editor.css?v=1.0.1">
-<link rel="stylesheet" href="submit-work.css?v=1.39.0">
+<link rel="stylesheet" href="submit-work.css?v=1.40.0">
+<link rel="stylesheet" href="submit-mark.css?v=1.40.0">
 <style>
   /* ✂️ 🎥 Video recordings (v1.34.0): the admin's list of lesson recordings, each with ✂️ Edit video. */
   .vr-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-sm); }
@@ -1432,11 +1433,13 @@
 <script src="portal-core.js?v=1.35.0"></script>
 <!-- 📤 Submit for marking (v1.39.0): page-fix.js is /test's page straightener, shared -->
 <script src="../test/page-fix.js?v=1.10.0"></script>
-<script src="submit-core.js?v=1.39.0"></script>
-<script src="submit-work.js?v=1.39.0"></script>
+<script src="submit-core.js?v=1.40.0"></script>
+<script src="submit-marks.js?v=1.40.0"></script>
+<script src="submit-mark.js?v=1.40.0"></script>
+<script src="submit-work.js?v=1.40.0"></script>
 <script src="video-edit-core.js?v=1.0.1"></script>
 <script src="video-editor.js?v=1.0.1"></script>
-<script src="portal.js?v=1.39.0"></script>
+<script src="portal.js?v=1.40.0"></script>
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Worksheets" data-app-key="online" data-app-icon="assets/app-icons/icon-192.png" data-accent="#00695C" data-sw="sw.js" data-floating="auto"></script>
 <!-- 🧭 Tutorial (tour.js v1.1.0, 30 Nov 2026, Zhi Kai): a yellow "Tutorial" button that walks a family
      through this page, putting a glowing border around one real button at a time. Shared script:
@@ -1475,7 +1478,7 @@
         { target: '[data-action="preview-course"]', title: 'See it as a student', text: 'Shows this class exactly as a student sees it.' },
         { target: '[data-action="edit-course"]', title: 'Change or copy the class', text: '**Edit** changes its name and time. **Duplicate** makes a copy for another time slot.' },
         { target: '[data-action="close-course"]', tap: true, title: 'Back to all classes', text: 'Tap here to go back to the list of classes.', tapText: 'Tap the glowing back button.' },
-        { target: '[data-action="tab"][data-tab="submitted"]', when: function () { return !onCourse(); }, title: 'Submitted work', text: 'Worksheets students send for marking are here, each as one PDF. The number is how many are still to mark.' },
+        { target: '[data-action="tab"][data-tab="submitted"]', when: function () { return !onCourse(); }, title: 'Submitted work', text: 'Worksheets students send for marking are here. **Chung GPT marks each one first.** Tap **Check marking** to change anything, then **Return to student**. The number is how many are still to mark.' },
         { target: '[data-action="tab"][data-tab="people"]', tap: true, when: function () { return !onCourse(); }, title: 'Students and parents', text: 'Invite families and see who has joined. Tap **Students & parents**.', tapText: 'Tap the glowing tab.' },
         { target: '#inviteForm', when: tabOn('people'), title: 'Invite a family', text: 'Type their emails and the child\'s name, pick the level and subjects, then tap **Send invitation**. They get an email with a link.' },
         { target: '[data-action="copy-link"]', when: tabOn('people'), title: 'Copy or resend', text: '**Copy link** to send it on WhatsApp, or **Resend** the email.' },

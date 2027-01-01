@@ -4,7 +4,7 @@
 // onlineSettings/submissions/items/{id}/pages/{n}  one page picture (JPEG bytes)
 // onlineSettings/submissions/items/{id}/marking/{n} the marks on that page (marks.cjs), and whose run made them
 // onlineSettings/submissions/keys/{worksheet_day}  an answer key as words, read once for a whole class
-// onlineSettings/submissions/spend/{day}           what ChatGPT cost that day, all together
+// onlineSettings/submissions/spend/{day}           what Chung GPT cost that day, all together
 //
 // WHY THERE. This is children's schoolwork, and the shared project's Storage folders and
 // most Firestore collections can be read by other accounts. Anything NESTED under

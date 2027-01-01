@@ -72,7 +72,7 @@ export function createService({ store, now = Date.now }) {
       throw e;
     }
     const at = now(), sent = { state: 'sent', pages: d.expected, sentAt: at, marked: false };
-    // ChatGPT marks it first. Writing 'queued' is what starts it (index.js onlineSubmissionMark).
+    // Chung GPT marks it first. Writing 'queued' is what starts it (index.js onlineSubmissionMark).
     // A flood from one account still arrives; only the marking waits for the teacher to ask.
     const lately = (await store.byUid(token.uid)).filter((x) => x.data.ai && x.data.ai.run && x.data.sentAt > at - 24 * HOUR).reduce((n, x) => n + (x.data.pages || 0), 0);
     sent.ai = lately + d.expected > MARKING.accountPages ? { state: 'failed', code: 'account-limit', run: 0, turn: 0, at } : queued(null, at);
@@ -154,7 +154,7 @@ export function createService({ store, now = Date.now }) {
   }
   async function save(token, r) {
     const d = await sentWork(token, r.id);
-    if (d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking')) throw new SubmitError(409, 'still-marking', 'ChatGPT is still marking this. Please wait a moment.');
+    if (d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking')) throw new SubmitError(409, 'still-marking', 'Chung GPT is still marking this. Please wait a moment.');
     const [sizes, kept] = await Promise.all([store.pageSizes(r.id), store.marking(r.id)]);
     const size = new Map(sizes.map((p) => [p.n, p])), before = new Map(kept.map((p) => [p.n, p]));
     const run = (d.ai && d.ai.run) || 0;
@@ -181,7 +181,7 @@ export function createService({ store, now = Date.now }) {
   async function release(token, r) {
     const d = await sentWork(token, r.id), at = now();
     if (r.released) {
-      if (d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking')) throw new SubmitError(409, 'still-marking', 'ChatGPT is still marking this. Please wait a moment.');
+      if (d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking')) throw new SubmitError(409, 'still-marking', 'Chung GPT is still marking this. Please wait a moment.');
       if (!(await store.marking(r.id)).some((p) => p.marks.length)) throw new SubmitError(409, 'nothing-marked', 'There are no marks on this worksheet yet.');
     }
     const change = r.released ? { released: true, releasedAt: d.released ? d.releasedAt : at, marked: true, markedAt: d.marked ? d.markedAt : at, markedBy: String(token.email || '') }

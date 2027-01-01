@@ -104,6 +104,7 @@ test('the request holds the page, the key and the level, and never who the child
   assert.match(Ai.markSystem({ level: 'P6', subject: 'math', key: '' }), /There is no answer key/);
   const strict = (s) => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties)); Object.values(s.properties).forEach(strict); } if (s.items) strict(s.items); };
   strict(Ai.PAGE_SCHEMA); strict(Ai.KEY_SCHEMA);
+  assert.match(body.instructions, /MOE syllabus for P5/); assert.match(body.instructions, /another sound method to the same answer, is still right/);
   for (const f of ['ai.js', 'marker.js']) assert.ok(!/childName|childKey|d\.email|d\.uid/.test(read('submit-function/functions/' + f)), f);
 });
 test('its answer becomes marks at the right place, and a doubt is passed on', () => {
@@ -132,6 +133,32 @@ test('a moment\'s trouble is tried again; no credit, a bad key and nonsense are 
   t = ask([reply({ answers: [{ page: 1, number: '1', question: 'Q', answer: 'A', marks: 1 }, { answer: '' }] })]);
   assert.equal((await t.ai.readKey({ pdf: Buffer.from('%PDF-'), name: 'W', pages: 18 })).length, 3, 'a long key is read eight pages at a time');
   assert.match(t.calls[2].input[0].content[1].text, /pages 17 to 18 of 18/);
+});
+
+test('Chung GPT has its backup: the same question goes to Gemini, and no credit is not asked about again and again', async () => {
+  const page = { level: 'P5', subject: 'science', key: '', jpeg: Buffer.from('PAGE'), before: Buffer.from('PREV'), w: 1414, h: 2000, n: 2, total: 2 };
+  const quota = { ok: false, status: 429, text: async () => JSON.stringify({ error: { code: 'insufficient_quota' } }) };
+  const gemini = (text, finishReason = 'STOP') => ({ ok: true, status: 200, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: 'hm', thought: true }, { text }] }, finishReason }], usageMetadata: { promptTokenCount: 1e6, candidatesTokenCount: 0 } }) });
+  const calls = [], clock = { t: 0 };
+  let google = gemini(JSON.stringify({ page: 'work', answers: [answer()] })), openai = quota;
+  const ai = Ai.createAi({ apiKey: () => 'k', backupKey: () => 'g', now: () => clock.t, wait: async () => {}, fetchImpl: async (u, o) => { calls.push([u, JSON.parse(o.body), o.headers]); return /google/.test(u) ? google : openai; } });
+  let paid = 0;
+  const out = await ai.markPage(page, { spent: (u) => { paid += Ai.costOf(u); } });
+  assert.deepEqual([out.marks.length, out.backup, paid, calls.length], [1, true, 1.5, 2]);
+  const body = calls[1][1];
+  assert.match(calls[1][0], /models\/gemini-4-hydrogen:generateContent$/);
+  assert.equal(calls[1][2]['x-goog-api-key'], 'g');
+  assert.deepEqual(body.contents[0].parts.filter((p) => p.inlineData).map((p) => [p.inlineData.mimeType, Buffer.from(p.inlineData.data, 'base64').toString()]), [['image/jpeg', 'PREV'], ['image/jpeg', 'PAGE']]);
+  assert.equal(body.systemInstruction.parts[0].text, calls[0][1].instructions);
+  assert.match(body.contents[0].parts.at(-1).text, /"marks_given"/);
+  await ai.markPage(page);
+  assert.equal(calls.length, 3, 'ChatGPT rests while it has no credit');
+  clock.t = 11 * 60000; openai = reply({ page: 'work', answers: [answer()] });
+  assert.equal((await ai.markPage(page)).backup, false, 'and is asked first again later');
+  openai = quota; google = { ok: false, status: 500, text: async () => '{}' };
+  await assert.rejects(ai.markPage(page), (e) => e.code === 'no-credit', 'both down: the one that can be put right is named');
+  const key = Ai.backupBody(Ai.keyRequest({ pdf: Buffer.from('%PDF-'), name: 'W' }));
+  assert.equal(key.contents[0].parts[0].inlineData.mimeType, 'application/pdf');
 });
 
 /* ================= A run ================= */
@@ -311,10 +338,18 @@ test('the same worksheet in the class this one shares from is found as Polymath 
   assert.equal(C.sameSheet('b2', docs.b2, ['a1', 'a2'], docs), 'a2');
 });
 
+test('every screen calls it Chung GPT, as every Polymath app does', () => {
+  for (const f of ['online/submit-core.js', 'online/submit-work.js', 'online/submit-mark.js', 'online/index.html']) {
+    const said = read(f).replace(/\/\*[\s\S]*?\*\//g, '').match(/[^'"\n]*ChatGPT[^'"\n]*/g) || [];
+    assert.ok(said.every((x) => /ChatGPT could not be reached, so the Gemini backup/.test(x)), f + ': ' + said.join(' | '));
+  }
+  assert.match(read('online/submit-mark.js'), /Chung GPT is marking/);
+});
+
 /* ================= The function ================= */
 test('only the marking trigger holds the ChatGPT key, and it starts once for each new marking', () => {
   const js = read('submit-function/functions/index.js');
-  assert.match(js, /onDocumentWritten\(\s*\{ document: 'onlineSettings\/submissions\/items\/\{id\}'[^}]*secrets: \[openaiKey\]/);
+  assert.match(js, /onDocumentWritten\(\s*\{ document: 'onlineSettings\/submissions\/items\/\{id\}'[^}]*secrets: \[openaiKey, geminiKey\]/);
   const web = js.slice(js.indexOf('export const onlineSubmissions = onRequest'));
   assert.ok(!/secrets/.test(web.slice(0, 400)));
   assert.match(js, /before\.turn === after\.turn/);

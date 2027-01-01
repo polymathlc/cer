@@ -5,7 +5,7 @@
 //   3. the self-test account (a custom token only the service account can mint) sends two
 //      made-up pages to a class that does not exist, one page twice, and gets ONE PDF back
 //   4. it cannot use the teacher's list; the teacher's list queries run (counts only)
-//   5. ChatGPT really marks two drawn pages against a made-up answer key (about US$0.15 a
+//   5. Chung GPT really marks two drawn pages against a made-up answer key (about US$0.15 a
 //      deploy), the sender is told nothing of it, and the teacher's screens stay shut to them
 //   6. everything it sent is removed again
 //   SUBMIT_DEPS=<dir with firebase-admin> node tools/submit-work-selftest.mjs
@@ -71,7 +71,7 @@ const store = createStore(getFirestore());
 const [waiting, recent] = [await store.unmarked(), await store.recent(0, 5)];
 ok(Array.isArray(waiting) && recent.length >= 1, 'the teacher\'s list can be read by the function');
 
-/* ---- ChatGPT's marking, on drawn pages (tools/submit-fixtures) ---- */
+/* ---- Chung GPT's marking, on drawn pages (tools/submit-fixtures) ---- */
 const fx = (name) => fs.readFileSync(path.join(root, 'tools/submit-fixtures', name));
 const home = getFirestore().collection('onlineSettings').doc('submissions');
 await home.collection('keys').doc('selftest-read').delete();
@@ -91,7 +91,7 @@ while (Date.now() - from < 8 * 60000) {
   await new Promise((r) => setTimeout(r, 5000));
 }
 const ai = (d && d.ai) || {};
-ok(ai.state === 'ready', 'ChatGPT marked them in ' + Math.round((Date.now() - from) / 1000) + ' s (' + ai.state + ' ' + (ai.code || '') + '), cost US$' + Number(ai.usd || 0).toFixed(3) + ', key ' + ai.keyFrom);
+ok(ai.state === 'ready', 'Chung GPT marked them in ' + Math.round((Date.now() - from) / 1000) + ' s (' + ai.state + ' ' + (ai.code || '') + '), cost US$' + Number(ai.usd || 0).toFixed(3) + ', key ' + ai.keyFrom);
 if (ai.state === 'ready') {
   const pages = await store.marking(mid), all = pages.flatMap((p) => p.marks.map((m) => ({ ...m, n: p.n })));
   for (const m of all) console.log('   p' + m.n + ' ' + JSON.stringify([m.q, m.v, m.got + '/' + m.of, m.text, m.said, m.doubt, [m.b.x, m.b.y, m.b.w, m.b.h].map(Math.round), m.keyed]));
