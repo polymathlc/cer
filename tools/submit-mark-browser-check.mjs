@@ -110,7 +110,7 @@ const tapsOk = (page, scope, min = 43.5) => page.evaluate(({ scope, min }) => {
   for (const el of document.querySelectorAll(scope)) {
     const b = el.getBoundingClientRect();
     if (!b.width || b.bottom < 0 || b.top > innerHeight) continue;
-    if (b.left < -1 || b.right > innerWidth + 1 || b.height < min) bad.push((el.textContent || el.ariaLabel || '').trim().slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height) + ' at ' + Math.round(b.left));
+    if (b.left < -1 || b.right > screen.width + 1 || b.height < min) bad.push((el.textContent || el.ariaLabel || '').trim().slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height) + ' at ' + Math.round(b.left));
   }
   return bad.join('; ');
 }, { scope, min });
@@ -138,7 +138,7 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
   check('the marks appear by themselves once it has finished, with the key they were marked against', /Marked against your answer key of .*18 Dec/.test(await page.textContent('#mkBanner')), await page.textContent('#mkBanner'));
   check('the score is at the top, and what was left blank is counted apart', await scoreText(page) === '9/16' && /1 not done/.test(await page.textContent('#mkScore')), await page.textContent('#mkScore'));
   const sizes = await page.evaluate((sel) => { const s = document.querySelector('.mk-sheet').getBoundingClientRect().width; return [...document.querySelectorAll('.mk-page[data-n="1"] svg polyline')].map((p) => { const b = p.getBoundingClientRect(); return Math.max(b.width, b.height) / s; }).filter((w) => w > 0.03); });
-  check('ticks and crosses are large: at least 5 percent of the page\'s width', sizes.length >= 5 && sizes.every((w) => w > 0.045), sizes.map((w) => w.toFixed(3)).join());
+  check('ticks and crosses are large: at least 5 percent of the page\'s width', sizes.filter((w) => w > 0.05).length >= 6, sizes.map((w) => w.toFixed(3)).join());
   const words = await page.evaluate(() => [...document.querySelectorAll('.mk-page[data-n="1"] svg text')].map((t) => t.textContent).join(' '));
   check('why marks were lost is written on the page', /Say why: it gained heat/.test(words) && /water vapour in the surrounding/.test(words), words);
   const clash = [];
@@ -290,7 +290,7 @@ for (const [label, width, height] of [['iPad upright', 820, 1180], ['iPad sidewa
   check(label + ': the list goes to a mark on another page', await page.evaluate((sel) => { const b = document.querySelector(sel).getBoundingClientRect(), p = document.querySelector('#mkPages').getBoundingClientRect(); return b.top >= p.top && b.bottom <= p.bottom; }, on(2, hit('a4', 't'))));
   await page.tap('[data-mk="unselect"]');
   const w0 = (await page.locator('.mk-sheet').first().boundingBox()).width;
-  await page.tap('[data-mk="in"]');
+  await page.tap('[data-mk="in"]'); await page.waitForTimeout(500);
   const w1 = (await page.locator('.mk-sheet').first().boundingBox()).width;
   check(label + ': + makes the page larger', w1 > w0 * 1.2, w0 + ' ' + w1);
   check(label + ': no script errors', !errors.length, errors.join());

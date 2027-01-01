@@ -250,7 +250,7 @@
         var u = s.undo.pop(); if (!u || busyAi()) return;
         s.typing = null;
         pageOf(u.n).marks = u.marks; s.sel = u.sel && find(u.sel.id, u.sel.n) ? u.sel : null;
-        touch(u.n); drawPage(pageOf(u.n)); drawHead(); drawTools(); drawSide();
+        touch(u.n); drawPage(pageOf(u.n)); drawHead(); drawBanner(); drawTools(); drawSide();
       }
 
       /* ---- Drawing ---- */
@@ -459,7 +459,7 @@
         if (b.disabled) return;
         switch (b.dataset.mk) {
           case 'close': close(); break;
-          case 'reload': s.pages.forEach(function (p) { p.asked = false; }); if (s.loaded) fetchPictures(); else load(); break;
+          case 'reload': if (s.loaded) fetchPictures(); else load(); break;
           case 'return': giveBack(); break;
           case 'remark': remark(); break;
           case 'next': var nx = env.next(s.id); close().then(function () { if (s.closed && nx) openMarking(nx); }); break;
