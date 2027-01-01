@@ -96,6 +96,14 @@ export function partsOf(id, q) {
   flush();
   return out.slice(0, PARTS);
 }
+/** What a picture really is, by its first bytes: old uploads often carry the wrong label. '' = not one ChatGPT reads. */
+export function pictureType(bytes) {
+  const hex = Buffer.from(bytes.subarray(0, 12)).toString('hex');
+  if (hex.startsWith('89504e47')) return 'image/png';
+  if (hex.startsWith('ffd8ff')) return 'image/jpeg';
+  if (hex.startsWith('47494638')) return 'image/gif';
+  return hex.startsWith('52494646') && hex.slice(16, 24) === '57454250' ? 'image/webp' : '';
+}
 /** A part as words for the AI; its pictures go beside it, in order. */
 export function partWords(part) {
   let n = 0;

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as Core from '../trainer-function/functions/core.js';
-import { partsOf, partWords, plain } from '../trainer-function/functions/bank.js';
+import { partsOf, partWords, plain, pictureType } from '../trainer-function/functions/bank.js';
 import * as Ai from '../trainer-function/functions/ai.js';
 import { createService } from '../trainer-function/functions/service.js';
 import { SELF_TEST_BANK } from '../trainer-function/functions/selftest-bank.js';
@@ -15,7 +15,7 @@ const DAY = 86400000;
 function setup({ bank = SELF_TEST_BANK, at = Date.UTC(2027, 0, 5), random, ai = madeUpAi() } = {}) {
   const store = memoryStore(bank), clock = { at };
   const run = createService({ store, makeAi: ai, objectives: JSON.parse(read('trainer-function/functions/science-objectives.json')).objectives, now: () => clock.at++, random: random || (() => 0.3), wait: async () => {},
-    fetchImpl: async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } }) });
+    fetchImpl: async () => new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2]), { headers: { 'content-type': 'application/octet-stream' } }) });
   return { store, run, clock, log: ai.log, go: (action, more = {}) => run({ action, ...more }) };
 }
 /** A whole round, marked with `his`. */
@@ -88,6 +88,13 @@ test('the bank: open-ended parts, as the CER app shows them', () => {
   assert.deepEqual(partsOf('q', { blocks: [{ type: 'image', url: 'data:image/png;base64,AA' }, { type: 'text', content: 'Explain why this happened.' }, { type: 'plainanswer', content: 'one two three four five six seven' }] }), [], 'a picture it cannot send');
   assert.equal(plain('<b>H<sub>2</sub>O</b> &amp; \\(5\\times 2\\)'), 'H 2 O & 5× 2');
   for (const [id, x] of Object.entries(SELF_TEST_BANK)) assert.equal(partsOf(id, x).length, 1, id);
+});
+
+test('a picture is known by its bytes, whatever its label says', async () => {
+  const b = (...x) => Buffer.from(x);
+  assert.equal(pictureType(b(0xff, 0xd8, 0xff, 0xe0)), 'image/jpeg'); assert.equal(pictureType(Buffer.from('RIFF1234WEBPVP8 ')), 'image/webp'); assert.equal(pictureType(Buffer.from('<svg xmlns=')), ''); assert.equal(pictureType(b()), '');
+  const t = setup({ bank: { p: { topic: 'Water', blocks: [{ type: 'image', url: 'https://x.test/a' }, { type: 'text', content: 'Explain why the droplets were formed.' }, { type: 'plainanswer', content: 'Water vapour lost heat to the cooler surface and condensed.' }] } } });
+  await t.go('next'); assert.match(t.log.find((x) => x.what === 'students').input.images[0], /^data:image\/png;base64,/);
 });
 
 test('a whole learning round: answer, his edit, lessons, marks unseen, compare, lessons', async () => {
