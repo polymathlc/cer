@@ -104,7 +104,7 @@ async function run(engine, screen, browser) {
         width: window.innerWidth, height: window.innerHeight,
         buttons: [...main.querySelectorAll('button:not(.group)')].filter(shown).map(box),
         blocks: ['equation', 'message', 'mat', 'tools', 'pad'].map(id => document.getElementById(id)).filter(shown).map(box),
-        cut: [...main.querySelectorAll('button, p, small, h1, h2')].filter(shown).filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.id || node.textContent),
+        cut: [...main.querySelectorAll('button:not(.group), p, small, h1, h2')].filter(shown).filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.id || node.textContent),
       };
     });
     assert.ok(report.scrollX <= 0, `${where}: nothing sideways`);

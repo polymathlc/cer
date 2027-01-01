@@ -123,10 +123,11 @@ button:disabled { cursor: default; }
 .table-chips button[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
 
 .thing-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.thing-tiles button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 78px; padding: 8px 2px; border-radius: var(--radius); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink-soft); min-width: 0; }
-.thing-tiles svg { width: 34px; height: 34px; }
-.thing-tiles .mix { display: grid; grid-template-columns: 17px 17px; gap: 1px; height: 34px; }
-.thing-tiles .mix svg { width: 17px; height: 17px; }
+.thing-tiles button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 62px; padding: 6px 2px; border-radius: var(--radius); border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--ink-soft); min-width: 0; }
+.thing-tiles svg { width: 40px; height: 40px; }
+.thing-tiles .mix { display: grid; grid-template-columns: 20px 20px; gap: 1px; height: 40px; }
+.thing-tiles .mix svg { width: 20px; height: 20px; }
+.thing-tiles .name { display: none; }                       /* on a phone the pictures speak for themselves */
 .thing-tiles button[aria-checked="true"] { background: var(--accent-wash); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
 
 .panel-pair { display: grid; gap: 16px; }
@@ -141,7 +142,8 @@ button:focus-visible[aria-checked="true"], button:focus-visible[aria-pressed="tr
 @media (min-width: 680px) {
   .home h1 { font-size: 38px; }
   .chain span { font-size: 21px; padding: 10px 16px; }
-  .thing-tiles button { min-height: 104px; font-size: 14px; }
+  .thing-tiles button { min-height: 104px; }
+  .thing-tiles .name { display: block; }
   .thing-tiles svg { width: 46px; height: 46px; }
   .thing-tiles .mix { grid-template-columns: 23px 23px; height: 46px; }
   .thing-tiles .mix svg { width: 23px; height: 23px; }
@@ -1239,7 +1241,8 @@ dialog .actions { display: grid; gap: 10px; }
       if (colour) art.style.color = colour;
       four.append(art);
     });
-    mix.append(four, element('span', '', 'Mix'));
+    mix.append(four, element('span', 'name', 'Mix'));
+    mix.setAttribute('aria-label', 'Mix');
     things.append(mix);
     Core.THINGS.forEach(thing => {
       const button = element('button');
@@ -1247,7 +1250,8 @@ dialog .actions { display: grid; gap: 10px; }
       button.dataset.value = thing.id;
       const art = picture(`art-${thing.id}`);
       art.style.color = colourFor(thing.id, 0);
-      button.append(art, element('span', '', capital(thing.many)));
+      button.append(art, element('span', 'name', capital(thing.many)));
+      button.setAttribute('aria-label', capital(thing.many));
       things.append(button);
     });
     radioGroup(things, choices.thing, value => { choices.thing = value; keepChoices(); });
