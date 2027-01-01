@@ -1,9 +1,10 @@
 /* ✅ The teacher's marking screen (online v1.40.0, submit-mark.js). Same look as submit-work.css. */
-.mk { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--ui-sunken, #F1F3F6); color: var(--ui-ink, #16212F); font-family: var(--font-family); }
-.mk button { font-family: inherit; }
+.mk { position: fixed; inset: 0; z-index: 90; overflow: hidden; display: flex; flex-direction: column; background: var(--ui-sunken, #F1F3F6); color: var(--ui-ink, #16212F); font-family: var(--font-family); }
+.mk button { font-family: inherit; touch-action: manipulation; }
 .mk :focus-visible { outline: 0; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ui-accent, #135E53); }
 .mk-glyph { width: 26px; height: 26px; flex: none; }
 
+.mk-head, .mk-banner, .mk-tools { flex: none; }
 .mk-head { display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px 8px; background: #fff; border-bottom: 1px solid var(--ui-line, #E5E9EE); }
 .mk-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--ui-ink-2, #4A5768); font: 400 28px/1 system-ui, sans-serif; cursor: pointer; }
 .mk-x:hover { background: var(--ui-sunken, #F1F3F6); }
@@ -41,7 +42,7 @@
 .mk-sheet svg text, .mk-glyph text { font-family: Helvetica, Arial, "Liberation Sans", sans-serif; }
 .mk-loading { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 12px; font-size: .92rem; color: var(--ui-ink-2, #4A5768); }
 .mk-hit { position: absolute; padding: 0; border: 0; background: none; cursor: grab; border-radius: 8px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.mk-hit.is-on { touch-action: none; z-index: 1; }
+.mk .mk-hit.is-on { touch-action: none; z-index: 1; }
 .mk-hit.is-fixed { cursor: pointer; }
 .mk.is-dragging, .mk.is-dragging .mk-hit { cursor: grabbing; }
 .mk.is-adding .mk-sheet { cursor: crosshair; }
@@ -117,9 +118,9 @@
   .mk-save { order: 3; }
 }
 @media (max-width: 640px) {
-  .mk-head { flex-wrap: wrap; gap: 4px 8px; padding-right: 10px; }
+  .mk-head { position: relative; gap: 4px 8px; padding-right: 10px; padding-bottom: 20px; }
   .mk-score b { font-size: 1.25rem; }
-  .mk-save { position: absolute; left: 54px; top: calc(2px + env(safe-area-inset-top)); min-width: 0; font-size: .68rem; }
+  .mk-save { position: absolute; left: 56px; bottom: 4px; min-width: 0; font-size: .75rem; line-height: 1.2; }
   .pl-online-page .mk-return { padding-inline: 14px; }
   .mk-banner { padding: 4px 12px; font-size: .85rem; }
   .mk-tool { flex-direction: column; gap: 1px; min-width: 44px; padding: 3px 4px; font-size: .74rem; flex: 1 1 0; }

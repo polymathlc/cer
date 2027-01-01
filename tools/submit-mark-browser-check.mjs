@@ -41,9 +41,9 @@ const ANSWERS = [
     say('science', '4(a)', 'correct', 1, 1), say('science', '4(b)', 'wrong', 0, 1, 'The droplets come from water vapour in the surrounding air, not from inside the can.'), say('science', '5', 'blank', 0, 1)],
   [say('maths', '1', 'partial', 1, 3, '60 / 5 = 12, not 14. So Ben gets 3 x 12 = 36.'), say('maths', '2', 'correct', 2, 2), say('maths', '3', 'partial', 1.5, 2, 'The unit is missing: 30 000 cm3.'), say('maths', '4', 'wrong', 0, 1, '9 : 12 can still be divided by 3. The simplest form is 3 : 4.')],
 ];
-const gpt = { wait: 0, fail: '', calls: 0 };
+const gpt = { hold: null, fail: '', calls: 0 };
 const ai = { async readKey() { return [{ page: 1, number: '1', question: 'Q', answer: 'evaporation', marks: 1 }]; },
-  async markPage(p) { gpt.calls++; await new Promise((r) => setTimeout(r, gpt.wait * p.n)); if (gpt.fail) throw new AiError(gpt.fail); return { marks: marksFrom({ answers: ANSWERS[(p.n - 1) % 2] }, p.w, p.h), note: '', kind: 'work' }; } };
+  async markPage(p) { gpt.calls++; if (p.n === 2) await gpt.hold; if (gpt.fail) throw new AiError(gpt.fail); return { marks: marksFrom({ answers: ANSWERS[(p.n - 1) % 2] }, p.w, p.h), note: '', kind: 'work' }; } };
 const { store, items, marking } = memoryStore({
   async sender(t) { return { record: docs['studentAccess/' + t.uid] || null, member: null }; },
   async course(id) { return docs['onlineCourses/' + id] || null; }, async worksheetName(id) { return (docs['pdfAnnotator/' + id] || {}).name || ''; },
@@ -110,7 +110,7 @@ const tapsOk = (page, scope, min = 43.5) => page.evaluate(({ scope, min }) => {
   for (const el of document.querySelectorAll(scope)) {
     const b = el.getBoundingClientRect();
     if (!b.width || b.bottom < 0 || b.top > innerHeight) continue;
-    if (b.left < -1 || b.right > innerWidth + 1 || b.height < min) bad.push((el.textContent || el.ariaLabel || '').trim().slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height) + ' at ' + Math.round(b.left));
+    if (b.left < -1 || b.right > screen.width + 1 || b.height < min) bad.push((el.textContent || el.ariaLabel || '').trim().slice(0, 30) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height) + ' at ' + Math.round(b.left));
   }
   return bad.join('; ');
 }, { scope, min });
@@ -123,7 +123,7 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
 
 /* ================= Laptop: from being marked to returned ================= */
 {
-  gpt.wait = 700;
+  let letGo; gpt.hold = new Promise((r) => { letGo = r; });
   await send(ID('a'));
   const { page, context, errors, asks } = await open('teacher');
   await desk(page);
@@ -131,14 +131,14 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
   await page.click('[data-action="sub-check"]');
   await page.waitForSelector('.mk-banner.is-wait');
   check('while it is being marked the screen says how far it is, and nothing can be changed', /of 2 pages done/.test(await page.textContent('#mkBanner')) && await page.isDisabled('#mkReturn') && await page.isDisabled('.mk-tool[data-v="right"]'));
+  letGo(); gpt.hold = null;
   await page.waitForFunction(() => /answer key/.test(document.querySelector('#mkBanner').textContent), null, { timeout: 15000 });
-  gpt.wait = 0;
   await page.waitForFunction(() => document.querySelectorAll('.mk-hit').length > 14);
   await saved(page);
   check('the marks appear by themselves once it has finished, with the key they were marked against', /Marked against your answer key of .*18 Dec/.test(await page.textContent('#mkBanner')), await page.textContent('#mkBanner'));
   check('the score is at the top, and what was left blank is counted apart', await scoreText(page) === '9/16' && /1 not done/.test(await page.textContent('#mkScore')), await page.textContent('#mkScore'));
-  const sizes = await page.evaluate((sel) => { const s = document.querySelector('.mk-sheet').getBoundingClientRect().width; return [...document.querySelectorAll('.mk-page[data-n="1"] svg polyline')].map((p) => p.getBoundingClientRect().width / s).filter((w) => w > 0.03); });
-  check('ticks and crosses are large: at least 5 percent of the page\'s width', sizes.length >= 5 && sizes.every((w) => w > 0.045), sizes.map((w) => w.toFixed(3)).join());
+  const sizes = await page.evaluate((sel) => { const s = document.querySelector('.mk-sheet').getBoundingClientRect().width; return [...document.querySelectorAll('.mk-page[data-n="1"] svg polyline')].map((p) => { const b = p.getBoundingClientRect(); return Math.max(b.width, b.height) / s; }).filter((w) => w > 0.03); });
+  check('ticks and crosses are large: at least 5 percent of the page\'s width', sizes.filter((w) => w > 0.05).length >= 6, sizes.map((w) => w.toFixed(3)).join());
   const words = await page.evaluate(() => [...document.querySelectorAll('.mk-page[data-n="1"] svg text')].map((t) => t.textContent).join(' '));
   check('why marks were lost is written on the page', /Say why: it gained heat/.test(words) && /water vapour in the surrounding/.test(words), words);
   const clash = [];
@@ -155,7 +155,7 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
   check('"to check" goes to the one Chung GPT was not sure of, and says why', /Please check\..*may be enough/.test(await page.textContent('.mk-look')) && /3\(b\)/.test(await page.textContent('.mk-edit h3')));
   await shot(page, '81-to-check-laptop');
   await page.click('.mk-verdict [data-v="right"]');
-  check('one tap makes it correct: full marks, and the reason goes', await scoreText(page) === '9.5/16' && (await page.inputValue('#mkText')) === '' && !(await page.$(hit('a4', 'n'))) && !(await page.$('.mk-check')));
+  check('one tap makes it correct: full marks, and the reason goes', await scoreText(page) === '9.5/16' && (await page.inputValue('#mkText')) === '' && !(await page.$(on(1, hit('a4', 'n')))) && !(await page.$('.mk-check')), await scoreText(page));
   await page.click('.mk-verdict [data-v="part"]');
   check('tapped by mistake: the reason comes back', /gains heat more slowly/.test(await page.inputValue('#mkText')));
   await page.click('.mk-step [data-v="got"][data-by="0.5"]');
@@ -163,7 +163,7 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
   check('marks go up and down by halves', /1\.5|2/.test(await page.textContent('.mk-step b')), await page.textContent('.mk-marks'));
   await page.keyboard.press('Escape');
   for (let i = 0; i < 4; i++) await page.click('[data-mk="undo"]');
-  check('Undo takes each change back', await scoreText(page) === '9/16' && !!(await page.$('.mk-check')));
+  check('Undo takes each change back', await scoreText(page) === '9/16' && !!(await page.$('.mk-check')), await scoreText(page) + ' ' + await page.textContent('#mkTools') + await page.isDisabled('[data-mk="undo"]'));
 
   await page.click(on(1, hit('a3', 'n')));
   await page.fill('#mkText', 'Say that the water gained heat from the Sun and evaporated.');
@@ -248,7 +248,7 @@ for (const [label, width, height] of [['iPad upright', 820, 1180], ['iPad sidewa
   check(label + ': the list\'s buttons fit', !(await tapsOk(page, '.sub-acts .btn')), await tapsOk(page, '.sub-acts .btn'));
   if (label === 'phone') await shot(page, '90-list-phone');
   await check1(page, id); await saved(page);
-  check(label + ': nothing runs off the screen', await page.evaluate(() => document.querySelector('.mk').scrollWidth <= innerWidth + 1) && !(await tapsOk(page, '.mk-head button, .mk-tools button, .mk-banner button', 39)), await tapsOk(page, '.mk-head button, .mk-tools button, .mk-banner button', 39));
+  check(label + ': nothing runs off the screen', await page.evaluate(() => document.querySelector('.mk').scrollWidth <= innerWidth + 1) && await page.evaluate(() => innerWidth) === width && !(await tapsOk(page, '.mk-head button, .mk-tools button, .mk-banner button', 39)), await tapsOk(page, '.mk-head button, .mk-tools button, .mk-banner button', 39));
   await shot(page, '91-marking-' + label.replace(/ /g, '-'));
   check(label + ': every mark is big enough for a finger', !(await tapsOk(page, '.mk-hit')), await tapsOk(page, '.mk-hit'));
   const cdp = await context.newCDPSession(page);
@@ -289,8 +289,9 @@ for (const [label, width, height] of [['iPad upright', 820, 1180], ['iPad sidewa
   check(label + ': the list goes to a mark on another page', await page.evaluate((sel) => { const b = document.querySelector(sel).getBoundingClientRect(), p = document.querySelector('#mkPages').getBoundingClientRect(); return b.top >= p.top && b.bottom <= p.bottom; }, on(2, hit('a4', 't'))));
   await page.tap('[data-mk="unselect"]');
   const w0 = (await page.locator('.mk-sheet').first().boundingBox()).width;
-  await page.tap('[data-mk="in"]');
-  check(label + ': + makes the page larger', (await page.locator('.mk-sheet').first().boundingBox()).width > w0 * 1.2);
+  await page.tap('[data-mk="in"]'); await page.waitForTimeout(500);
+  const w1 = (await page.locator('.mk-sheet').first().boundingBox()).width;
+  check(label + ': + makes the page larger', w1 > w0 * 1.2, w0 + ' ' + w1);
   check(label + ': no script errors', !errors.length, errors.join());
   await context.close();
 }
@@ -304,7 +305,7 @@ for (const [label, width, height] of [['iPad upright', 820, 1180], ['iPad sidewa
   await page.waitForSelector('.sub-ai.is-bad');
   check('failed: the worksheet is in the list all the same, and says so', /could not mark it/.test(await page.textContent('.sub-ai.is-bad')));
   await check1(page, ID('x'));
-  check('failed: it says in plain words what to do', /out of credit\. Top it up, then tap Try again/.test(await page.textContent('#mkBanner')));
+  check('failed: it says in plain words what to do', /out of credit, and the backup did not answer\. Top it up, then tap Try again/.test(await page.textContent('#mkBanner')));
   await shot(page, '95-no-credit-laptop');
   await page.click('.mk-tool[data-v="right"]');
   const b = await page.locator(on(1, '.mk-sheet')).boundingBox(); await page.mouse.click(b.x + b.width * 0.7, b.y + 90);

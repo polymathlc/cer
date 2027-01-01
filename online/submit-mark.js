@@ -74,7 +74,7 @@
         s.sub = r.submission; s.rev = r.rev;
         s.pages = r.pages.map(function (p, i) {
           var size = M.sizeOf(p.w, p.h), was = s.pages[i] || {};
-          return { n: p.n, W: size.W, H: size.H, note: p.note, done: p.done, marks: p.marks, url: was.url || '', ink: was.ink || null, asked: was.asked || false };
+          return { n: p.n, W: size.W, H: size.H, note: p.note, done: p.done, marks: p.marks, url: was.url || '', ink: was.ink || null, seen: was.seen || false };
         });
         env.changed(s.sub);
       }
@@ -250,7 +250,7 @@
         var u = s.undo.pop(); if (!u || busyAi()) return;
         s.typing = null;
         pageOf(u.n).marks = u.marks; s.sel = u.sel && find(u.sel.id, u.sel.n) ? u.sel : null;
-        touch(u.n); drawPage(pageOf(u.n)); drawHead(); drawTools(); drawSide();
+        touch(u.n); drawPage(pageOf(u.n)); drawHead(); drawBanner(); drawTools(); drawSide();
       }
 
       /* ---- Drawing ---- */
@@ -445,6 +445,10 @@
       function onView() { var v = window.visualViewport; root.style.height = v.scale < 1.05 && v.height < innerHeight - 80 ? v.height + 'px' : ''; }
 
       /* ---- Hands ---- */
+      // Choosing a mark moves the page and opens the panel before the same tap's click arrives.
+      // That click would land on whatever is now under the finger, so it is let go.
+      var chose = 0;
+      root.addEventListener('click', function (e) { if (Date.now() - chose < 500 && e.detail) { e.preventDefault(); e.stopPropagation(); } chose = 0; }, true);
       root.addEventListener('click', function (e) {
         var b = e.target.closest('[data-mk]');
         if (!b) {
@@ -459,7 +463,7 @@
         if (b.disabled) return;
         switch (b.dataset.mk) {
           case 'close': close(); break;
-          case 'reload': s.pages.forEach(function (p) { p.asked = false; }); if (s.loaded) fetchPictures(); else load(); break;
+          case 'reload': if (s.loaded) fetchPictures(); else load(); break;
           case 'return': giveBack(); break;
           case 'remark': remark(); break;
           case 'next': var nx = env.next(s.id); close().then(function () { if (s.closed && nx) openMarking(nx); }); break;
@@ -501,6 +505,7 @@
       // scrolling over a comment never moves it (the chosen one alone has touch-action: none).
       var drag = null;
       root.addEventListener('pointerdown', function (e) {
+        chose = 0;
         var b = e.target.closest('.mk-hit'); if (!b || e.button > 0) return;
         var n = Number(b.closest('.mk-page').dataset.n), m = find(b.dataset.id, n); if (!m) return;
         var can = !busyAi() && b.dataset.part !== 'b' && (e.pointerType === 'mouse' || b.classList.contains('is-on'));
@@ -530,7 +535,7 @@
         if (!drag || e.pointerId !== drag.pointer) return;
         var d = drag; drag = null; root.classList.remove('is-dragging');
         if (d.moved) { var now = pageOf(d.n).marks; pageOf(d.n).marks = d.before; change(d.n, now); }
-        else if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) select(d.n, d.id);
+        else if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 12) { chose = Date.now(); select(d.n, d.id); }
       }
       function onCancel() { if (drag && drag.moved) { pageOf(drag.n).marks = drag.before; drawPage(pageOf(drag.n)); } drag = null; root.classList.remove('is-dragging'); }
 
