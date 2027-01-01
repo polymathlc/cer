@@ -102,6 +102,13 @@ async function token() {
   return data.idToken;
 }
 const idToken = process.env.TRIAL_TOKEN || await token();   // TRIAL_TOKEN: a stand-in server on this machine
+// A function published a moment ago refuses everybody until its public door opens.
+for (let i = 1; ; i++) {
+  const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken }, body: '{}' }).catch(() => null);
+  if (r && r.status === 400) { console.log('The trial function is ready.'); break; }
+  if (i === 30) { console.error('The trial function never let the trial account in (' + (r ? r.status : 'no answer') + ').'); process.exit(1); }
+  await new Promise((done) => setTimeout(done, 10000));
+}
 const queue = jobs.slice(), done = [];
 async function worker() {
   for (let j; (j = queue.shift());) {
