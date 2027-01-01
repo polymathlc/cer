@@ -11,7 +11,7 @@ import * as Ai from '../submit-function/functions/ai.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fx = (name) => fs.readFileSync(path.join(root, 'tools/submit-fixtures', name));
-const MODELS = String(process.env.MODELS || 'gpt-6.1-sol,gpt-6.3-astra').split(',').map((s) => s.trim()).filter((s) => /^(gpt|gemini)-[a-z0-9.-]+$/.test(s));
+const MODELS = String(process.env.MODELS || 'gpt-6.1-sol,gpt-6.3-astra').split(',').map((s) => s.trim()).filter((s) => /^(gpt|gemini)-[a-z0-9.-]+(@(low|medium|high))?$/.test(s));   // gpt-6.1-sol@low names the thinking setting too
 const RUNS = Math.min(6, Math.max(1, Number(process.env.RUNS) || 3));
 // US$ per million tokens in and out, from the makers' own price pages, 2 January 2027.
 const PRICE = { 'gpt-6.1-sol': [2, 10], 'gpt-6.3-astra': [8, 40], 'gemini-4-hydrogen': [1.5, 7.5], 'gemini-4-neon': [3, 15] };
@@ -51,7 +51,9 @@ for (let i = 1; ; i++) {
   if (i === 30) { console.error('The trial function never let the trial account in (' + (r ? r.status : 'no answer') + ').'); process.exit(1); }
   await new Promise((done) => setTimeout(done, 10000));
 }
-async function call(model, body) {
+async function call(name, body) {
+  const [model, effort] = name.split('@');
+  if (effort) body = { ...body, reasoning: { effort } };
   const gem = model.startsWith('gemini');
   const res = await fetch(process.env.TRIAL_URL, { method: 'POST', signal: AbortSignal.timeout(295000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken },
     body: JSON.stringify({ kind: gem ? 'gemini' : 'responses', model, request: gem ? Ai.backupBody(body) : body }) });
@@ -78,7 +80,7 @@ const jobs = MODELS.flatMap((model) => Array.from({ length: RUNS }, (_, run) => 
   const body = Ai.pageRequest({ level: 'P5', subject: page ? 'math' : 'science', key: Ai.keyWords(KEY[page]), jpeg: fx('page-' + (page + 1) + '.jpg'), n: 1, total: 1 });
   const began = Date.now();
   try {
-    const r = await call(model, body), j = judge(Ai.marksFrom(r.data, 1414, 2000), page), p = PRICE[model] || [0, 0];
+    const r = await call(model, body), j = judge(Ai.marksFrom(r.data, 1414, 2000), page), p = PRICE[model.split('@')[0]] || [0, 0];
     s.fair += j.fair; s.placed += j.placed; s.of += Object.keys(FAIR[page]).length; s.ms.push(Date.now() - began); s.usd += (r.in * p[0] + r.out * p[1]) / 1e6;
     s.odd.push(...j.odd.map((o) => 'run ' + (run + 1) + ' page ' + (page + 1) + ' ' + o));
   } catch (e) { s.failed++; s.odd.push('run ' + (run + 1) + ' page ' + (page + 1) + ' failed: ' + e.message); }
