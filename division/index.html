@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* HTTPS UPGRADE: a page opened over plain http:// on the custom domain moves to https://, but only after a probe proves the secure address answers. */(function(){var l=location;if(l.protocol!=='http:'||!/(^|\.)polymathlc\.com\.sg$/i.test(l.hostname))return;try{fetch('https://'+l.host+'/?https-check='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(function(){l.replace('https://'+l.host+l.pathname+l.search+l.hash)},function(){})}catch(e){}})();</script>
+<title>Division Drills | Polymath Learning Centre</title>
+<!-- Division drills for lower primary: polymathlc.com.sg/division (1 Jan 2027).
+     Zhi Kai: "code a mobile friendly app meant for lower primary students that gives drills such as
+     5 x ___ = 30, then follow by ___ x 5 = 30 and 6 x ___ = 30. then have visual aids like beads and
+     buttons and different stuff like strawberries that can help students visualise by dragging them
+     into groups."
+     One self-contained file: no sign-in, no server, nothing about a child is kept or sent.
+       #division-core  the rules (words, number families, the board, the layout), no page needed
+       #division-app   the screens
+     Checks: node --test tools/division-tests.mjs, and tools/division-browser.mjs in a real browser. -->
+<meta name="description" content="Missing-number drills for lower primary, with strawberries, buttons and beads to drag into equal groups. By Polymath Learning Centre.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="../assets/app-icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/app-icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Division">
+<style>
+/* =====================================================================
+   DIVISION DRILLS
+   The quiet look of the Polymath student apps (22 Dec 2026), in Math green.
+   Two colours carry the lesson and mean the same thing everywhere:
+     blue  = how many groups     (5 x 6: the 5)
+     amber = how many in each    (5 x 6: the 6)
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --font: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+
+  --canvas: #F7F8FA; --surface: #FFFFFF; --sunken: #F1F3F6;
+  --line: #E5E9EE; --line-strong: #CFD6DE;
+  --ink: #16212F; --ink-soft: #4A5768; --ink-faint: #637082;
+
+  --accent: #1F6B45; --accent-hover: #185638; --accent-wash: #E9F4EE;
+  --groups: #1D5B9E; --groups-wash: #EAF2FB; --groups-line: #A9C8E8;
+  --each: #A64B12; --each-wash: #FCF1E8; --each-line: #EBC19D;
+  --bad: #B3322F; --bad-wash: #FCEEED;
+
+  --radius: 12px; --radius-card: 18px; --radius-pill: 999px;
+  --shadow-soft: 0 1px 2px rgba(22, 33, 47, .05);
+  --shadow-lift: 0 2px 6px rgba(22, 33, 47, .06), 0 24px 64px rgba(22, 33, 47, .16);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --focus: 0 0 0 2px #FFFFFF, 0 0 0 5px var(--accent);
+
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font); color: var(--ink); background: var(--canvas);
+  line-height: 1.45; min-height: 100vh; min-height: 100dvh;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button:focus-visible, [tabindex]:focus-visible { outline: none; box-shadow: var(--focus); }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+.art-store { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.out-of-sight { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Buttons ---------- */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 0 22px; border-radius: var(--radius);
+  font-size: 18px; font-weight: 650; line-height: 1.15;
+  background: var(--surface); border: 1px solid var(--line-strong);
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease), opacity 140ms var(--ease);
+}
+.button:active { transform: scale(.985); background: var(--sunken); }
+.button.is-main { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+.button.is-main:active { background: var(--accent-hover); }
+.round-button {
+  display: inline-grid; place-items: center; width: 48px; height: 48px; flex: none;
+  border-radius: var(--radius); color: var(--ink-soft);
+}
+.round-button:active { background: var(--sunken); }
+@media (hover: hover) {
+  .button:hover { border-color: var(--ink-faint); }
+  .button.is-main:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .round-button:hover { background: var(--sunken); color: var(--ink); }
+}
+
+/* ---------- The bar at the top ---------- */
+.top-bar {
+  display: flex; align-items: center; gap: 6px;
+  padding: calc(6px + var(--safe-top)) calc(12px + var(--safe-right)) 6px calc(12px + var(--safe-left));
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.top-bar .logo { height: 46px; width: auto; display: block; }
+.top-bar .gap { flex: 1; }
+
+/* =====================================================================
+   HOME
+   ===================================================================== */
+.home { padding-bottom: calc(104px + var(--safe-bottom)); }
+.home-inner { max-width: 720px; margin: 0 auto; padding: 22px calc(16px + var(--safe-right)) 24px calc(16px + var(--safe-left)); }
+.home h1 { font-size: 30px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; text-align: center; }
+
+.chain { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 16px 0 24px; flex-wrap: wrap; }
+.chain span { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: 17px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chain i { display: inline-block; width: 22px; height: 22px; border-radius: 6px; background: var(--accent-wash); border: 2px dashed var(--accent); }
+.chain .icon { width: 18px; height: 18px; color: var(--ink-faint); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 18px; margin-bottom: 16px; }
+.panel h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; margin-bottom: 12px; }
+
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--sunken); border-radius: 14px; }
+.segments button { min-height: 46px; padding: 4px 6px; border-radius: 11px; font-size: 16px; font-weight: 600; color: var(--ink-soft); line-height: 1.15; }
+.segments button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(22, 33, 47, .14); font-weight: 700; }
+
+.table-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+.table-chips button { min-height: 52px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); font-size: 21px; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.table-chips button[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+
+.thing-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.thing-tiles button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 78px; padding: 8px 2px; border-radius: var(--radius); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink-soft); min-width: 0; }
+.thing-tiles svg { width: 34px; height: 34px; }
+.thing-tiles .mix { display: grid; grid-template-columns: 17px 17px; gap: 1px; height: 34px; }
+.thing-tiles .mix svg { width: 17px; height: 17px; }
+.thing-tiles button[aria-checked="true"] { background: var(--accent-wash); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+
+.panel-pair { display: grid; gap: 16px; }
+.panel-pair .panel { margin-bottom: 0; }
+.small-print { margin-top: 20px; text-align: center; font-size: 13px; color: var(--ink-faint); }
+
+.start-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; padding: 12px calc(16px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(16px + var(--safe-left)); background: rgba(247, 248, 250, .94); border-top: 1px solid var(--line); }
+.start-bar .button { width: 100%; max-width: 460px; min-height: 60px; font-size: 21px; }
+
+button:focus-visible[aria-checked="true"], button:focus-visible[aria-pressed="true"] { box-shadow: var(--focus); }
+
+@media (min-width: 680px) {
+  .home h1 { font-size: 38px; }
+  .chain span { font-size: 21px; padding: 10px 16px; }
+  .thing-tiles button { min-height: 104px; font-size: 14px; }
+  .thing-tiles svg { width: 46px; height: 46px; }
+  .thing-tiles .mix { grid-template-columns: 23px 23px; height: 46px; }
+  .thing-tiles .mix svg { width: 23px; height: 23px; }
+  .table-chips { grid-template-columns: repeat(9, 1fr); }
+  .panel-pair { grid-template-columns: 1fr 1fr; }
+}
+
+/* =====================================================================
+   PLAY: one screen, nothing scrolls
+   ===================================================================== */
+body.is-playing { position: fixed; inset: 0; height: auto; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+.play { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.play .top-bar { padding-top: calc(1px + var(--safe-top)); padding-bottom: 1px; }
+
+.progress { flex: 1; display: flex; gap: 5px; padding: 0 6px; }
+.progress span { flex: 1; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--accent); transition: width 300ms var(--ease); }
+
+.stage {
+  flex: 1; min-height: 0; display: grid;
+  grid-template: "ask" auto "board" minmax(0, 1fr) "pad" auto / minmax(0, 1fr);
+  gap: 6px; width: 100%; max-width: 860px; margin: 0 auto;
+  padding: 6px calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+}
+.ask { grid-area: ask; }
+.board { grid-area: board; }
+.pad { grid-area: pad; }
+
+/* ---------- The sum ---------- */
+.ask { display: grid; justify-items: center; align-content: center; gap: 2px; }
+.equation { display: flex; align-items: flex-start; justify-content: center; gap: clamp(5px, 1.8vw, 14px); font-size: 40px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+.equation .sign { height: 56px; display: grid; place-items: center; color: var(--ink-faint); font-weight: 600; font-size: .8em; }
+.term { display: grid; justify-items: center; gap: 4px; }
+.term b { height: 56px; min-width: 56px; padding: 0 8px; display: grid; place-items: center; border-radius: 14px; font-weight: inherit; }
+.term small { font-size: 14px; font-weight: 650; line-height: 1.2; white-space: nowrap; }
+.term.is-groups b { background: var(--groups-wash); color: var(--groups); }
+.term.is-groups small { color: var(--groups); }
+.term.is-each b { background: var(--each-wash); color: var(--each); }
+.term.is-each small { color: var(--each); }
+.term.is-total small { color: var(--ink-soft); }
+.term.is-blank b { background: var(--surface); min-width: 72px; border: 3px dashed var(--groups); }
+.term.is-each.is-blank b { border-color: var(--each); }
+.equation.is-right .is-blank b { border-style: solid; border-color: var(--accent); background: var(--accent-wash); color: var(--accent); animation: settle 320ms var(--ease); }
+.equation.is-wrong .is-blank b { border-color: var(--bad); background: var(--bad-wash); color: var(--bad); animation: shake 340ms ease; }
+@keyframes settle { from { transform: scale(.82); } to { transform: none; } }
+@keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-4px); } 100% { transform: none; } }
+
+.message { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 46px; max-width: 100%; }
+.message p { font-size: 17px; font-weight: 600; line-height: 1.25; text-align: center; color: var(--ink-soft); text-wrap: balance; }
+.message.is-good p { color: var(--accent); }
+.message.is-bad p { color: var(--bad); }
+
+/* ---------- The board: the tray and the groups ---------- */
+.board { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.mat { position: relative; flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.mat.is-locked { cursor: default; }
+.tray { position: absolute; border-radius: 14px; background: var(--sunken); transition: background-color 160ms; }
+.tray.is-over { background: #E4E9EF; }
+.tag { --high: calc(25px * var(--small, 1)); position: absolute; z-index: 3; top: calc(var(--high) / -2); min-width: var(--high); height: var(--high); padding: 0 calc(7px * var(--small, 1)); display: grid; place-items: center; border-radius: var(--radius-pill); font-size: max(10px, calc(14px * var(--small, 1))); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; color: #FFFFFF; pointer-events: none; }
+.tag.is-left { right: 10px; background: var(--ink-soft); }
+.tag.is-number { left: -4px; background: var(--groups); }
+.tag.is-count { right: -4px; background: var(--each); }
+
+.group { position: absolute; display: block; border: 2px solid var(--line-strong); background: #FFFFFF; transition: opacity 220ms var(--ease), transform 220ms var(--ease), border-color 140ms, background-color 140ms; }
+.group.is-waiting { opacity: 0; transform: scale(.9); pointer-events: none; visibility: hidden; }
+.group[data-kind="plate"] { border-radius: 26px; border-color: #C9D2DC; box-shadow: inset 0 0 0 5px #FFFFFF, inset 0 0 0 6.5px #E3E8EE; }
+.group[data-kind="box"] { border-radius: 8px; border-color: #D4B483; background: #FDF7EC; box-shadow: inset 0 5px 0 #F3E4C8; }
+.group[data-kind="bowl"] { border-radius: 12px 12px 34px 34px; border-color: #9FC0DA; background: #F0F7FC; box-shadow: inset 0 5px 0 #DCEBF6; }
+.group[data-kind="basket"] { border-radius: 10px 10px 24px 24px; border-color: #C79A5D; border-style: solid; background: repeating-linear-gradient(0deg, #FBF1E0 0 9px, #F6E6CB 9px 11px); }
+.group[data-kind="jar"] { border-radius: 10px 10px 20px 20px; border-color: #A9BBCB; background: #F7FAFC; box-shadow: inset 0 6px 0 #D5E0E9; }
+.group[data-kind="leaf"] { border-radius: 30px 8px 30px 8px; border-color: #8CBF7A; background: #F0F8EB; }
+.group[data-kind="tank"] { border-radius: 6px 6px 14px 14px; border-color: #8FC4D6; background: linear-gradient(180deg, #FFFFFF 0 9%, #E3F3F8 9%); }
+.group[data-kind="card"] { border-radius: 10px; border-color: #C3B6E3; background: #F7F4FD; }
+.group[data-kind="vase"] { border-radius: 10px 10px 30px 30px; border-color: #D9A7C0; background: #FDF3F8; box-shadow: inset 0 5px 0 #F6DDE9; }
+.group.is-over, .group.is-over[data-kind] { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(31, 107, 69, .2); }
+.group.is-full-now { animation: shake 300ms ease; }
+.group:focus-visible { box-shadow: var(--focus) !important; }
+.mat.is-complete .group[data-kind] { border-color: var(--accent); }
+.place { position: absolute; border-radius: 50%; border: 2px dashed var(--each-line); pointer-events: none; }
+
+.thing { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; transition: transform 260ms var(--ease); will-change: transform; }
+.thing.is-held { z-index: 20; transition: none; filter: drop-shadow(0 8px 10px rgba(22, 33, 47, .28)); }
+.mat:not(.is-locked) { cursor: grab; }
+.mat.is-dragging { cursor: grabbing; }
+
+.tools { display: grid; grid-template-columns: minmax(0, 1fr) 52px 52px; gap: 8px; }
+.tools .button { min-height: 48px; padding: 0 10px; font-size: 16px; }
+.tools .button:disabled { opacity: .42; }
+.tools .helper svg { width: 24px; height: 24px; flex: none; }
+
+.show-me { flex: 1; display: grid; place-items: center; align-content: center; gap: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.show-me svg { width: 68px; height: 68px; }
+
+/* ---------- The number buttons ---------- */
+.pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.55fr); gap: 6px; width: 100%; max-width: 620px; margin: 0 auto; }
+.pad button { min-height: 50px; border-radius: var(--radius); font-size: 25px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pad .digit { background: var(--surface); border: 1px solid var(--line-strong); transition: background-color 120ms; }
+.pad .digit:active { background: var(--sunken); }
+.pad .rub-out { display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink-soft); }
+.pad .check { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; background: var(--accent); color: #FFFFFF; }
+.pad .check:active { background: var(--accent-hover); }
+/* Once the sum is answered, the whole pad is one big Next. */
+.pad.is-answered .digit, .pad.is-answered .rub-out { display: none; }
+.pad.is-answered { grid-template-rows: 106px; }
+.pad.is-answered .check { grid-column: 1 / -1; font-size: 24px; }
+
+/* ---------- Bigger screens, upright (iPad) ---------- */
+@media (min-width: 600px) and (min-height: 860px) {
+  .stage { gap: 14px; padding-top: 16px; padding-bottom: calc(20px + var(--safe-bottom)); }
+  .equation { font-size: 60px; }
+  .equation .sign { height: 84px; }
+  .term b { height: 84px; min-width: 88px; border-radius: 18px; }
+  .term.is-blank b { min-width: 112px; }
+  .term small { font-size: 18px; }
+  .message { min-height: 58px; }
+  .message p { font-size: 22px; }
+  .pad { gap: 10px; }
+  .pad button { min-height: 66px; font-size: 30px; }
+  .pad .check { font-size: 24px; }
+  .pad.is-answered { grid-template-rows: 142px; }
+  .tools .button { min-height: 54px; font-size: 19px; }
+  .tools { grid-template-columns: minmax(0, 1fr) 64px 64px; }
+}
+
+/* ---------- Small phones ---------- */
+@media (max-width: 359px), (max-height: 600px) and (orientation: portrait) {
+  .stage { gap: 6px; padding-top: 4px; }
+  .equation { font-size: 33px; }
+  .equation .sign { height: 46px; }
+  .term b { height: 46px; min-width: 46px; }
+  .term.is-blank b { min-width: 60px; }
+  .term small { font-size: 12.5px; }
+  .message { min-height: 40px; }
+  .message p { font-size: 15px; }
+  .pad { gap: 5px; }
+  .pad button { min-height: 44px; font-size: 22px; }
+  .pad .check { font-size: 17px; }
+  .pad.is-answered { grid-template-rows: 93px; }
+  .tools .button { min-height: 44px; font-size: 15px; }
+}
+
+/* ---------- Wide screens: the picture on the left, the sum and numbers on the right ---------- */
+@media (min-aspect-ratio: 11/10) {
+  .stage { grid-template: "board ask" minmax(0, 1fr) "board pad" auto / minmax(0, 1fr) minmax(300px, 38%); gap: 12px 18px; max-width: 1280px; padding-top: 12px; }
+  .equation { font-size: clamp(32px, 4.1vw, 54px); gap: clamp(4px, .7vw, 12px); }
+  .equation .sign { height: 1.8em; }
+  .term b { height: 1.44em; min-width: 1.44em; padding: 0 .16em; }
+  .term.is-blank b { min-width: 1.75em; }
+  .term small { font-size: clamp(13px, 1.3vw, 17px); }
+  .message p { font-size: clamp(15px, 1.7vw, 21px); }
+  .pad { --key: clamp(44px, 9vh, 72px); }
+  .pad button { min-height: var(--key); }
+  .pad.is-answered { grid-template-rows: calc(2 * var(--key) + 6px); }
+}
+@media (min-aspect-ratio: 11/10) and (max-height: 480px) {
+  .top-bar { padding-top: calc(2px + var(--safe-top)); padding-bottom: 2px; }
+  .top-bar .round-button { height: 44px; }
+  .stage { gap: 4px 14px; padding-top: 6px; padding-bottom: calc(6px + var(--safe-bottom)); }
+  .equation { font-size: 30px; }
+  .message { min-height: 44px; }
+  .message p { font-size: 14.5px; }
+  .pad { --key: 46px; }
+  .pad button { font-size: 21px; }
+  .board { gap: 5px; }
+  .tools .button { min-height: 44px; font-size: 15px; }
+}
+
+/* =====================================================================
+   THE FAMILY: the sums of one set together
+   ===================================================================== */
+.family { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 640px; margin: 0 auto; padding: 16px calc(16px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(16px + var(--safe-left)); }
+.family h2 { font-size: 24px; font-weight: 750; letter-spacing: -.015em; text-align: center; }
+.family .rows { position: relative; flex: 1; min-height: 0; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.family .rows svg { position: absolute; left: 0; top: 0; }
+.family .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.family .facts p { padding: 11px 6px; text-align: center; font-size: 22px; font-weight: 700; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.family .facts p.is-division { background: var(--accent-wash); border-color: transparent; color: var(--accent); }
+.family .button { width: 100%; max-width: 460px; min-height: 58px; font-size: 21px; }
+@media (min-aspect-ratio: 11/10) and (max-height: 480px) {
+  .family { display: grid; grid-template: "title title" auto "rows facts" minmax(0, 1fr) "rows next" auto / 1fr 1fr; max-width: 900px; padding-top: 6px; gap: 8px 14px; }
+  .family h2 { grid-area: title; font-size: 20px; } .family .rows { grid-area: rows; height: 100%; } .family .facts { grid-area: facts; align-content: center; } .family .facts p { font-size: 19px; } .family .button { grid-area: next; min-height: 50px; }
+}
+
+/* =====================================================================
+   THE END OF A DRILL
+   ===================================================================== */
+.finish { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px calc(16px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(16px + var(--safe-left)); }
+.finish-card { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 28px 20px; display: grid; gap: 18px; justify-items: center; text-align: center; }
+.finish-card h1 { font-size: 30px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; }
+.finish-card > p { font-size: 19px; color: var(--ink-soft); }
+.stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.stars svg { width: 42px; height: 42px; }
+.stars .icon { color: var(--line-strong); stroke-width: 1.6; }
+.tricky { width: 100%; padding: 16px; border-radius: 16px; background: var(--sunken); }
+.tricky h2 { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+.tricky ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tricky li { padding: 8px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.finish-card .actions { width: 100%; display: grid; gap: 10px; }
+.finish-card .button { width: 100%; min-height: 58px; font-size: 20px; }
+
+/* ---------- "Stop now?" ---------- */
+dialog { margin: auto; border: 0; border-radius: 20px; padding: 24px; width: min(360px, calc(100vw - 32px)); box-shadow: var(--shadow-lift); color: var(--ink); text-align: center; }
+dialog::backdrop { background: rgba(16, 26, 38, .44); }
+dialog h2 { font-size: 23px; font-weight: 750; margin-bottom: 18px; }
+dialog .actions { display: grid; gap: 10px; }
+
+/* ---------- Calm for children who need it ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+}
+
+/* =====================================================================
+   THE PRINTED SHEET (A4)
+   ===================================================================== */
+.sheet { display: none; }
+@media print {
+  @page { size: A4; margin: 15mm 16mm; }
+  body, body.is-playing { position: static; background: #FFFFFF; min-height: 0; overflow: visible; }
+  body > *:not(.sheet) { display: none !important; }
+  .sheet { display: block; color: #000000; }
+  .sheet-page { break-after: page; }
+  .sheet-page:last-child { break-after: auto; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7mm; }
+  .sheet-head img { height: 15mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .sheet-head h1 { font-size: 17pt; }
+  .sheet-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm 14mm; }
+  .sheet-set { break-inside: avoid; display: grid; grid-template-columns: 9mm 1fr; font-size: 17pt; font-variant-numeric: tabular-nums; }
+  .sheet-set > b { font-size: 12pt; padding-top: 1.4mm; }
+  .sheet-set p { line-height: 1.75; white-space: nowrap; }
+  .sheet-set u { display: inline-block; min-width: 15mm; text-align: center; text-decoration: none; border-bottom: .4mm solid #000000; line-height: 1.1; }
+  .is-answers .sheet-set { font-size: 13pt; }
+  .is-answers .sheet-sets { gap: 4mm 14mm; }
+}
+</style>
+</head>
+<body>
+<!-- =====================================================================
+     THE THINGS TO MOVE. Drawn for this app, 48 x 48 each, one <symbol> per
+     thing. Beads and buttons take their colour from `color` (currentColor).
+     ===================================================================== -->
+<svg class="art-store" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="art-strawberry" viewBox="0 0 48 48">
+    <path d="M24 45.5C14.5 41 5.5 29.5 6 20.500C6.5 12.8 14.8 10.2 24 13.600C33.2 10.2 41.5 12.8 42 20.500C42.5 29.5 33.5 41 24 45.500Z" fill="#E23B45"/>
+    <path d="M24 45.500C33.5 41 42.5 29.5 42 20.500C41.8 16.6 39.5 14 36.2 12.800C38.6 25.5 31.5 37.5 18.2 41.700C20.1 43.3 22.1 44.6 24 45.500Z" fill="#BF2633" opacity=".55"/>
+    <ellipse cx="14" cy="21" rx="2.6" ry="4" fill="#FFFFFF" opacity=".28" transform="rotate(18 14 21)"/>
+    <g fill="#FFE08A">
+      <ellipse cx="17.5" cy="26" rx="1.3" ry="1.9"/><ellipse cx="25" cy="22.5" rx="1.3" ry="1.9"/><ellipse cx="33" cy="25" rx="1.3" ry="1.9"/>
+      <ellipse cx="21.5" cy="33" rx="1.3" ry="1.9"/><ellipse cx="29.5" cy="32.5" rx="1.3" ry="1.9"/><ellipse cx="25" cy="39.5" rx="1.2" ry="1.7"/>
+      <ellipse cx="12" cy="29" rx="1.1" ry="1.6"/><ellipse cx="36.5" cy="31" rx="1.1" ry="1.6"/>
+    </g>
+    <path d="M24 15.500C20.5 20.5 17.5 20 15.8 18.400C12.6 19.3 10.3 17.4 9.2 14.600C13.5 14.6 14.5 11.4 18.8 10.200C21 9.6 23 10.3 24 11.400C25 10.3 27 9.6 29.2 10.200C33.5 11.4 34.5 14.6 38.8 14.600C37.7 17.4 35.4 19.3 32.2 18.400C30.5 20 27.5 20.5 24 15.500Z" fill="#3F9B4B"/>
+    <path d="M24 12.500C23.8 8.8 24.8 5.8 27.6 3.6" fill="none" stroke="#3F9B4B" stroke-width="2.8" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="art-button" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="21" fill="currentColor"/>
+    <path d="M24 45A21 21 0 0 0 45 24H42A18 18 0 0 1 24 42Z M24 45A21 21 0 0 1 9.2 38.800L11.3 36.700A18 18 0 0 0 24 42Z" fill="#000000" opacity=".16"/>
+    <circle cx="24" cy="24" r="14.5" fill="#000000" opacity=".13"/>
+    <circle cx="24" cy="24.8" r="13.3" fill="currentColor"/>
+    <path d="M8 20.500A16.5 16.5 0 0 1 20.5 8" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity=".55"/>
+    <g fill="#16212F" opacity=".62"><circle cx="19" cy="19.8" r="2.9"/><circle cx="29" cy="19.8" r="2.9"/><circle cx="19" cy="29.8" r="2.9"/><circle cx="29" cy="29.8" r="2.9"/></g>
+  </symbol>
+
+  <symbol id="art-bead" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="21" fill="currentColor"/>
+    <path d="M45 24A21 21 0 0 1 6.5 35.600C23 40.5 38.5 28.5 37.5 8C42.2 11.9 45 17.6 45 24Z" fill="#000000" opacity=".17"/>
+    <ellipse cx="16.5" cy="14.5" rx="6.2" ry="3.9" fill="#FFFFFF" opacity=".62" transform="rotate(-36 16.5 14.5)"/>
+    <ellipse cx="26" cy="26" rx="5.6" ry="5.6" fill="#16212F" opacity=".55"/>
+    <path d="M21.3 29A5.6 5.6 0 0 0 31.3 28" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>
+  </symbol>
+
+  <symbol id="art-apple" viewBox="0 0 48 48">
+    <path d="M24 15C19.5 11.3 6 11.5 6 26C6 36.5 13.5 45.5 19.5 45.500C21.8 45.5 22.7 44.5 24 44.500C25.3 44.5 26.2 45.5 28.5 45.500C34.5 45.5 42 36.5 42 26C42 11.5 28.5 11.3 24 15Z" fill="#7CB342"/>
+    <path d="M28.5 45.500C34.5 45.5 42 36.5 42 26C42 19.3 39.1 15.6 35.4 13.900C38.5 27 32.5 38.5 20.5 45.400C22.1 45.2 22.9 44.5 24 44.500C25.3 44.5 26.2 45.5 28.5 45.500Z" fill="#558B2F" opacity=".5"/>
+    <ellipse cx="13.5" cy="23.5" rx="2.8" ry="5" fill="#FFFFFF" opacity=".42" transform="rotate(14 13.5 23.5)"/>
+    <path d="M24 16.500C23.6 11.5 24 8 25.6 4.8" fill="none" stroke="#7A4B2A" stroke-width="3" stroke-linecap="round"/>
+    <path d="M26.5 10.500C28.5 4.5 34 2.8 39 4.200C37.5 9.8 32 12.2 26.5 10.500Z" fill="#3F9B4B"/>
+  </symbol>
+
+  <symbol id="art-cookie" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="21" fill="#C98B4B"/>
+    <circle cx="23.2" cy="22.8" r="18.6" fill="#DDA663"/>
+    <g fill="#5B3420"><ellipse cx="17" cy="15" rx="3.4" ry="2.9" transform="rotate(-20 17 15)"/><ellipse cx="30" cy="16.5" rx="3" ry="2.6"/><ellipse cx="13" cy="26" rx="2.7" ry="3.1"/><ellipse cx="24" cy="25.5" rx="3.3" ry="2.8" transform="rotate(25 24 25.5)"/><ellipse cx="34.5" cy="27" rx="2.8" ry="3.2"/><ellipse cx="19.5" cy="35.5" rx="3.1" ry="2.6"/><ellipse cx="29.5" cy="36" rx="2.5" ry="2.3"/></g>
+    <g fill="#FFFFFF" opacity=".3"><circle cx="16" cy="14" r="1"/><circle cx="23" cy="24.5" r="1"/><circle cx="29.2" cy="15.7" r=".9"/></g>
+  </symbol>
+
+  <symbol id="art-ladybird" viewBox="0 0 48 48">
+    <path d="M17 8.500C15.5 5.5 13.5 4.3 11 4M31 8.500C32.5 5.5 34.5 4.3 37 4" fill="none" stroke="#2A2F38" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M12.5 17C12.5 9.5 17.5 5.5 24 5.500C30.5 5.5 35.5 9.5 35.5 17Z" fill="#2A2F38"/>
+    <ellipse cx="24" cy="28.5" rx="18.5" ry="16.5" fill="#E23B45"/>
+    <path d="M42.5 28.500C42.5 37.6 34.2 45 24 45V41C32 40 38 33.5 37.8 17.700C40.8 20.6 42.5 24.4 42.5 28.500Z" fill="#000000" opacity=".13"/>
+    <path d="M24 12V45" stroke="#2A2F38" stroke-width="2.4"/>
+    <g fill="#2A2F38"><circle cx="15" cy="22.5" r="3.5"/><circle cx="33" cy="22.5" r="3.5"/><circle cx="13.5" cy="32.5" r="3.1"/><circle cx="34.5" cy="32.5" r="3.1"/><circle cx="19.5" cy="38.5" r="2.4"/><circle cx="28.5" cy="38.5" r="2.4"/></g>
+    <g fill="#FFFFFF"><circle cx="18.8" cy="11.5" r="2"/><circle cx="29.2" cy="11.5" r="2"/></g>
+  </symbol>
+
+  <symbol id="art-fish" viewBox="0 0 48 48">
+    <path d="M33 24C37 18.5 41 15 46 13.500C44.5 20.5 44.5 27.5 46 34.500C41 33 37 29.5 33 24Z" fill="#E87B1E"/>
+    <path d="M16 13.500C19 8.5 25 7.5 30 9.500C29 12.5 27.5 14.5 25 16Z M18 34C20.5 38.5 25 40 29 39C28.3 36.3 27 34.3 25 33Z" fill="#E87B1E"/>
+    <path d="M2.5 24C7.5 15.5 14 12 21 12C29 12 34.5 17 38 24C34.5 31 29 36 21 36C14 36 7.5 32.5 2.5 24Z" fill="#FF9A3C"/>
+    <path d="M21 36C29 36 34.5 31 38 24H33C29 30 20 33.5 9 31.500C12.7 34.6 16.7 36 21 36Z" fill="#E87B1E" opacity=".55"/>
+    <path d="M17.5 15.500C20.5 20.5 20.5 27.5 17.5 32.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+    <path d="M26 15.500C28.6 20.5 28.6 27.5 26 32.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>
+    <circle cx="11" cy="21.5" r="3.2" fill="#FFFFFF"/><circle cx="10.4" cy="21.7" r="1.7" fill="#16212F"/>
+  </symbol>
+
+  <symbol id="art-star" viewBox="0 0 48 48">
+    <path d="M24 5L29.7 17.300L43.2 19L33.2 28.200L35.8 41.500L24 34.900L12.2 41.500L14.8 28.200L4.8 19L18.3 17.300Z" fill="#F7B928" stroke="#F7B928" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M24 5L29.7 17.300L43.2 19L33.2 28.200L35.8 41.500L24 34.900C31.5 30.5 32 20 24 5Z" fill="#DE9410" opacity=".42" stroke="#DE9410" stroke-width="2" stroke-linejoin="round" stroke-opacity=".0"/>
+    <path d="M13 20.500L19.7 19.600L22 14.8" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
+  </symbol>
+
+  <symbol id="art-flower" viewBox="0 0 48 48">
+    <g fill="#EC6FA4"><ellipse cx="24" cy="11" rx="7.8" ry="8.8"/><ellipse cx="24" cy="11" rx="7.8" ry="8.8" transform="rotate(72 24 24)"/><ellipse cx="24" cy="11" rx="7.8" ry="8.8" transform="rotate(144 24 24)"/><ellipse cx="24" cy="11" rx="7.8" ry="8.8" transform="rotate(216 24 24)"/><ellipse cx="24" cy="11" rx="7.8" ry="8.8" transform="rotate(288 24 24)"/></g>
+    <g fill="none" stroke="#C94883" stroke-width="1.8" stroke-linecap="round" opacity=".55"><path d="M24 15V9.5"/><path d="M24 15V9.5" transform="rotate(72 24 24)"/><path d="M24 15V9.5" transform="rotate(144 24 24)"/><path d="M24 15V9.5" transform="rotate(216 24 24)"/><path d="M24 15V9.5" transform="rotate(288 24 24)"/></g>
+    <circle cx="24" cy="24" r="7.2" fill="#F7B928"/><path d="M19.5 26.500A5.2 5.2 0 0 0 28.8 26" fill="none" stroke="#DE9410" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+
+  <!-- Line icons for the buttons, 24 x 24, in the text colour. -->
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18"/></symbol>
+  <symbol id="icon-sound" viewBox="0 0 24 24"><path d="M4 9.500V14.500H7.500L12 18.500V5.500L7.5 9.500Z"/><path d="M15.5 9C16.4 9.8 16.9 10.8 16.9 12S16.4 14.2 15.5 15M18 6.500C19.6 7.9 20.5 9.8 20.5 12S19.6 16.1 18 17.5"/></symbol>
+  <symbol id="icon-mute" viewBox="0 0 24 24"><path d="M4 9.500V14.500H7.500L12 18.500V5.500L7.5 9.500Z"/><path d="M16 9.500L21 14.500M21 9.500L16 14.5"/></symbol>
+  <symbol id="icon-print" viewBox="0 0 24 24"><path d="M7 9V4H17V9M7 17H5A1.5 1.5 0 0 1 3.5 15.500V10.500A1.5 1.5 0 0 1 5 9H19A1.5 1.5 0 0 1 20.5 10.500V15.500A1.5 1.5 0 0 1 19 17H17M7 14H17V20H7Z"/></symbol>
+  <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M8.5 5L4.5 9L8.5 13"/><path d="M4.5 9H14A5.5 5.5 0 0 1 14 20H9.5"/></symbol>
+  <symbol id="icon-again" viewBox="0 0 24 24"><path d="M19.5 12A7.5 7.5 0 1 1 17.3 6.7"/><path d="M17.8 3V7.200H13.6"/></symbol>
+  <symbol id="icon-back" viewBox="0 0 24 24"><path d="M9 6H20V18H9L3.5 12Z"/><path d="M12.5 9.500L17 14.500M17 9.500L12.5 14.5"/></symbol>
+  <symbol id="icon-tick" viewBox="0 0 24 24"><path d="M5 12.500L10 17.500L19.5 7"/></symbol>
+  <symbol id="icon-speak" viewBox="0 0 24 24"><path d="M4.5 5.500H19.500V15.500H12L7.5 19.500V15.500H4.500Z"/><path d="M8.5 10.500V10.600M12 10.500V10.600M15.5 10.500V10.6"/></symbol>
+  <symbol id="icon-next" viewBox="0 0 24 24"><path d="M5 12H19M13 6L19 12L13 18"/></symbol>
+  <symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 3.500L14.6 9.100L20.7 9.800L16.2 14L17.4 20.100L12 17.100L6.6 20.100L7.8 14L3.3 9.800L9.4 9.100Z"/></symbol>
+</svg>
+
+<!-- =====================================================================
+     HOME
+     ===================================================================== -->
+<main id="home" class="home">
+  <header class="top-bar">
+    <img id="logo" class="logo" src="../assets/branding/polymath-learning-centre-320.png" alt="Polymath Learning Centre" width="68" height="50">
+    <span class="gap"></span>
+    <button type="button" class="round-button" data-sound></button>
+    <button type="button" class="round-button" id="print" aria-label="Print a sheet" title="Print a sheet"><svg class="icon" aria-hidden="true"><use href="#icon-print"/></svg></button>
+  </header>
+
+  <div class="home-inner">
+    <h1>Find the missing number</h1>
+    <div class="chain" role="img" aria-label="5 times blank equals 30, then blank times 5 equals 30, then 6 times blank equals 30">
+      <span>5 × <i></i> = 30</span>
+      <svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg>
+      <span><i></i> × 5 = 30</span>
+      <svg class="icon" aria-hidden="true"><use href="#icon-next"/></svg>
+      <span>6 × <i></i> = 30</span>
+    </div>
+
+    <section class="panel" aria-labelledby="tables-title">
+      <h2 id="tables-title">Times tables</h2>
+      <div id="levels" class="segments" role="radiogroup" aria-label="Level">
+        <button type="button" data-value="p1">Primary 1</button>
+        <button type="button" data-value="p2">Primary 2</button>
+        <button type="button" data-value="p3">Primary 3</button>
+      </div>
+      <div id="tables" class="table-chips" role="group" aria-label="Choose the times tables"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="things-title">
+      <h2 id="things-title">Things to move</h2>
+      <div id="things" class="thing-tiles" role="radiogroup" aria-labelledby="things-title"></div>
+    </section>
+
+    <div class="panel-pair">
+      <section class="panel" aria-labelledby="sets-title">
+        <h2 id="sets-title">How many sets?</h2>
+        <div id="sets" class="segments" role="radiogroup" aria-labelledby="sets-title">
+          <button type="button" data-value="3">3</button>
+          <button type="button" data-value="5">5</button>
+          <button type="button" data-value="10">10</button>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="pictures-title">
+        <h2 id="pictures-title">Picture</h2>
+        <div id="pictures" class="segments" role="radiogroup" aria-labelledby="pictures-title">
+          <button type="button" data-value="yes">Always</button>
+          <button type="button" data-value="no">Only if stuck</button>
+        </div>
+      </section>
+    </div>
+    <p class="small-print">Polymath Learning Centre · <span id="version"></span></p>
+  </div>
+
+  <div class="start-bar"><button type="button" class="button is-main" id="start">Start</button></div>
+</main>
+
+<!-- =====================================================================
+     PLAY
+     ===================================================================== -->
+<main id="play" class="play" hidden>
+  <header class="top-bar">
+    <button type="button" class="round-button" id="close" aria-label="Stop"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    <div id="progress" class="progress" role="img"></div>
+    <button type="button" class="round-button" data-sound></button>
+  </header>
+
+  <div id="stage" class="stage">
+    <section class="ask" aria-label="The sum">
+      <div id="equation" class="equation"></div>
+      <div id="message" class="message">
+        <button type="button" class="round-button" id="speak" aria-label="Read it to me"><svg class="icon" aria-hidden="true"><use href="#icon-speak"/></svg></button>
+        <p id="message-text" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="board" aria-label="The picture">
+      <div id="mat" class="mat" role="group"></div>
+      <div id="tools" class="tools">
+        <button type="button" class="button helper" id="helper"></button>
+        <button type="button" class="button" id="undo" aria-label="Undo" title="Undo"><svg class="icon" aria-hidden="true"><use href="#icon-undo"/></svg></button>
+        <button type="button" class="button" id="again" aria-label="Start the picture again" title="Start the picture again"><svg class="icon" aria-hidden="true"><use href="#icon-again"/></svg></button>
+      </div>
+      <button type="button" class="show-me" id="show-me" hidden>
+        <span id="show-me-art"></span>
+        <span class="button" id="show-me-words"></span>
+      </button>
+    </section>
+
+    <section id="pad" class="pad" aria-label="Number buttons">
+      <button type="button" class="digit" data-digit="1">1</button>
+      <button type="button" class="digit" data-digit="2">2</button>
+      <button type="button" class="digit" data-digit="3">3</button>
+      <button type="button" class="digit" data-digit="4">4</button>
+      <button type="button" class="digit" data-digit="5">5</button>
+      <button type="button" class="rub-out" id="rub-out" aria-label="Rub out"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+      <button type="button" class="digit" data-digit="6">6</button>
+      <button type="button" class="digit" data-digit="7">7</button>
+      <button type="button" class="digit" data-digit="8">8</button>
+      <button type="button" class="digit" data-digit="9">9</button>
+      <button type="button" class="digit" data-digit="0">0</button>
+      <button type="button" class="check" id="check">Check</button>
+    </section>
+  </div>
+
+  <section id="family" class="family" hidden aria-labelledby="family-title">
+    <h2 id="family-title"></h2>
+    <div id="rows" class="rows" role="img"></div>
+    <div id="facts" class="facts"></div>
+    <button type="button" class="button is-main" id="family-next"></button>
+  </section>
+</main>
+
+<!-- =====================================================================
+     THE END OF A DRILL
+     ===================================================================== -->
+<main id="finish" class="finish" hidden>
+  <div class="finish-card">
+    <div id="stars" class="stars" role="img"></div>
+    <h1 id="finish-title"></h1>
+    <p id="finish-words"></p>
+    <div id="tricky" class="tricky" hidden>
+      <h2>Tricky ones</h2>
+      <ul id="tricky-list"></ul>
+    </div>
+    <div class="actions">
+      <button type="button" class="button is-main" id="practise"></button>
+      <button type="button" class="button" id="change">Change tables</button>
+    </div>
+  </div>
+</main>
+
+<dialog id="leaving" aria-labelledby="leaving-title">
+  <h2 id="leaving-title">Stop now?</h2>
+  <div class="actions">
+    <button type="button" class="button is-main" id="stay">Keep going</button>
+    <button type="button" class="button" id="leave">Stop</button>
+  </div>
+</dialog>
+
+<section id="sheet" class="sheet"></section>
+
+<script id="division-core">
+/* =====================================================================
+   DIVISION DRILLS: THE RULES
+   No page, no clicks and no drawing in here, so every rule can be tested
+   on its own (tools/division-tests.mjs).
+
+   1. Words      what each thing is called and what it goes into
+   2. Number families and the chain of three sums
+   3. The board  where every object is, and what a drag or a tap does
+   4. The layout how big everything can be and where it stands
+   ===================================================================== */
+(function (root) {
+  'use strict';
+
+  /* ===================================================================
+     1. WORDS
+     =================================================================== */
+  const THINGS = [
+    { id: 'strawberry', one: 'strawberry', many: 'strawberries', box: { kind: 'plate', one: 'plate', many: 'plates', place: 'on' } },
+    { id: 'button', one: 'button', many: 'buttons', box: { kind: 'box', one: 'box', many: 'boxes', place: 'in' } },
+    { id: 'bead', one: 'bead', many: 'beads', box: { kind: 'bowl', one: 'bowl', many: 'bowls', place: 'in' } },
+    { id: 'apple', one: 'apple', many: 'apples', box: { kind: 'basket', one: 'basket', many: 'baskets', place: 'in' } },
+    { id: 'cookie', one: 'cookie', many: 'cookies', box: { kind: 'jar', one: 'jar', many: 'jars', place: 'in' } },
+    { id: 'ladybird', one: 'ladybird', many: 'ladybirds', box: { kind: 'leaf', one: 'leaf', many: 'leaves', place: 'on' } },
+    { id: 'fish', one: 'fish', many: 'fish', box: { kind: 'tank', one: 'tank', many: 'tanks', place: 'in' } },
+    { id: 'star', one: 'star', many: 'stars', box: { kind: 'card', one: 'card', many: 'cards', place: 'on' } },
+    { id: 'flower', one: 'flower', many: 'flowers', box: { kind: 'vase', one: 'vase', many: 'vases', place: 'in' } },
+  ];
+
+  const thingById = id => THINGS.find(thing => thing.id === id) || THINGS[0];
+  const countOf = (number, noun) => `${number} ${number === 1 ? noun.one : noun.many}`;
+
+  /* ===================================================================
+     2. NUMBER FAMILIES
+     A family is two numbers and their product, such as 5, 6 and 30. It is
+     asked as a chain, each sum leading to the next:
+         5 x __ = 30      share 30 onto 5 plates     (how many on each?)
+         __ x 5 = 30      make plates of 5           (how many plates?)
+         6 x __ = 30      share 30 onto 6 plates     (how many on each?)
+     The first number is always the number of groups and the second is how
+     many are in each group, as in the Singapore books.
+     =================================================================== */
+  const TABLES = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  const LEVELS = [
+    { id: 'p1', name: 'Primary 1', tables: [2, 3, 4, 5, 10], most: 40, divisionSign: false },
+    { id: 'p2', name: 'Primary 2', tables: [2, 3, 4, 5, 10], most: 100, divisionSign: true },
+    { id: 'p3', name: 'Primary 3', tables: [6, 7, 8, 9], most: 100, divisionSign: true },
+  ];
+
+  const levelById = id => LEVELS.find(level => level.id === id) || LEVELS[1];
+
+  function shuffle(list, random) {
+    const copy = list.slice();
+    for (let index = copy.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(random() * (index + 1));
+      [copy[index], copy[other]] = [copy[other], copy[index]];
+    }
+    return copy;
+  }
+
+  // Every family of the chosen tables, each pair of numbers once.
+  function familiesFor(tables, most = 100) {
+    const seen = new Set();
+    const families = [];
+    for (const table of tables) {
+      for (const other of TABLES) {
+        const total = table * other;
+        const key = `${Math.min(table, other)}x${Math.max(table, other)}`;
+        if (total > most || seen.has(key)) continue;
+        seen.add(key);
+        families.push({ key, first: table, second: other, total });
+      }
+    }
+    return families;
+  }
+
+  // The chain of sums for one family. 5 x 5 = 25 has only two different sums.
+  function stepsFor(family) {
+    const { first, second, total } = family;
+    const steps = [
+      { kind: 'share', groups: first, each: second, total, answer: second },
+      { kind: 'group', groups: second, each: first, total, answer: second },
+    ];
+    if (first !== second) steps.push({ kind: 'share', groups: second, each: first, total, answer: first });
+    return steps;
+  }
+
+  // A round of families: no family twice, every chosen table gets a turn,
+  // and the smaller totals come first.
+  function makeRound(tables, howMany, { random = Math.random, most = 100 } = {}) {
+    const chosen = shuffle(tables.length ? tables : TABLES, random);
+    const used = new Set();
+    const round = [];
+    const pools = new Map(chosen.map(table => [table, shuffle(familiesFor([table], most), random)]));
+    let found = true;
+    while (round.length < howMany && found) {
+      found = false;
+      for (const table of chosen) {
+        if (round.length >= howMany) break;
+        const pool = pools.get(table);
+        while (pool.length) {
+          const family = pool.pop();
+          if (used.has(family.key)) continue;
+          used.add(family.key);
+          round.push(family);
+          found = true;
+          break;
+        }
+      }
+    }
+    return round.sort((a, b) => a.total - b.total);
+  }
+
+  const sumText = (step, blank = '___') => (step.kind === 'share'
+    ? `${step.groups} × ${blank} = ${step.total}`
+    : `${blank} × ${step.each} = ${step.total}`);
+
+  // What the child is asked to do with the objects, in as few words as possible.
+  function askText(step, thing) {
+    const { box } = thing;
+    return step.kind === 'share'
+      ? `Share ${countOf(step.total, thing)} equally. Use ${countOf(step.groups, box)}.`
+      : `Put ${countOf(step.each, thing)} ${box.place} each ${box.one}.`;
+  }
+
+  function doneText(step, thing) {
+    const { box } = thing;
+    return step.kind === 'share'
+      ? `All shared! How many ${box.place} each ${box.one}?`
+      : `All used up! How many ${box.many}?`;
+  }
+
+  function rightText(step, thing) {
+    return `Yes! ${countOf(step.groups, thing.box)} of ${step.each} make ${step.total}.`;
+  }
+
+  function spokenText(step, thing) {
+    const { box } = thing;
+    return step.kind === 'share'
+      ? `${step.groups} times what makes ${step.total}? Share ${countOf(step.total, thing)} equally. Use ${countOf(step.groups, box)}. How many ${box.place} each ${box.one}?`
+      : `What times ${step.each} makes ${step.total}? Put ${countOf(step.each, thing)} ${box.place} each ${box.one}. How many ${box.many}?`;
+  }
+
+  /* ===================================================================
+     3. THE BOARD
+     Sharing:   the number of groups is fixed, a group takes any amount.
+     Grouping:  a group is full at `each`; the next one appears when every
+                group so far is full and some objects are left.
+     =================================================================== */
+  const TRAY = -1;
+
+  class Board {
+    constructor(step) {
+      this.step = step;
+      this.places = new Array(step.total).fill(TRAY);               // object -> group, or TRAY
+      this.groups = Array.from({ length: step.groups }, () => []);  // group -> objects, in order
+      this.history = [];
+    }
+
+    get left() { return this.places.filter(place => place === TRAY).length; }
+    get counts() { return this.groups.map(group => group.length); }
+    get isShare() { return this.step.kind === 'share'; }
+
+    // How many groups are on the table now.
+    get shown() {
+      if (this.isShare) return this.step.groups;
+      const counts = this.counts;
+      let shown = 0;
+      counts.forEach((count, index) => { if (count) shown = index + 1; });
+      const allFull = counts.slice(0, shown).every(count => count === this.step.each);
+      if (allFull && this.left > 0) shown += 1;
+      return Math.max(1, Math.min(shown, this.step.groups));
+    }
+
+    hasRoom(group) {
+      if (group < 0 || group >= this.shown) return false;
+      return this.isShare || this.groups[group].length < this.step.each;
+    }
+
+    // 'working' objects are still in the tray; 'uneven' the tray is empty but
+    // the groups are not equal; 'complete' the picture shows the sum.
+    get status() {
+      if (this.left > 0) return 'working';
+      return this.counts.every(count => count === this.step.each) ? 'complete' : 'uneven';
+    }
+
+    place(object, to) {
+      const from = this.places[object];
+      if (from === to) return false;
+      if (to !== TRAY && !this.hasRoom(to)) return false;
+      if (from !== TRAY) this.groups[from] = this.groups[from].filter(other => other !== object);
+      if (to !== TRAY) this.groups[to].push(object);
+      this.places[object] = to;
+      return true;
+    }
+
+    // One thing the child did, however many objects moved. Undo takes it back whole.
+    act(moves) {
+      const done = [];
+      for (const { object, to } of moves) {
+        const from = this.places[object];
+        if (this.place(object, to)) done.push({ object, from });
+      }
+      if (done.length) this.history.push(done);
+      return done.map(move => move.object);
+    }
+
+    move(object, to) { return this.act([{ object, to }]).length === 1; }
+
+    undo() {
+      const last = this.history.pop();
+      if (!last) return [];
+      const back = last.slice().reverse();
+      // Lift them all first, so a full group never blocks the way back.
+      back.forEach(({ object }) => {
+        const at = this.places[object];
+        if (at !== TRAY) this.groups[at] = this.groups[at].filter(other => other !== object);
+        this.places[object] = TRAY;
+      });
+      back.forEach(({ object, from }) => {
+        if (from === TRAY) return;
+        this.groups[from].push(object);
+        this.places[object] = from;
+      });
+      return back.map(({ object }) => object);
+    }
+
+    clear() {
+      this.places.fill(TRAY);
+      this.groups = this.groups.map(() => []);
+      this.history = [];
+    }
+
+    // Objects leave the tray from its end, so what is left stays in tidy rows.
+    trayObjects() {
+      const objects = [];
+      this.places.forEach((place, object) => { if (place === TRAY) objects.push(object); });
+      return objects.reverse();
+    }
+
+    // The group the next tapped object goes to: the emptiest one when sharing,
+    // the one being filled when making groups.
+    nextGroup() {
+      const counts = this.counts.slice(0, this.shown);
+      if (this.isShare) return counts.indexOf(Math.min(...counts));
+      return counts.findIndex(count => count < this.step.each);
+    }
+
+    // The helper button. Sharing: one more for each group (the emptiest first,
+    // so an uneven share becomes even). Grouping: fill one group.
+    helperMoves() {
+      const tray = this.trayObjects();
+      const moves = [];
+      if (!tray.length) return moves;
+      const counts = this.counts;
+      if (this.isShare) {
+        const fewest = Math.min(...counts);
+        counts.forEach((count, group) => { if (count === fewest && tray.length) moves.push({ object: tray.shift(), to: group }); });
+      } else {
+        const group = this.nextGroup();
+        if (group < 0) return moves;
+        for (let space = this.step.each - counts[group]; space > 0 && tray.length; space -= 1) moves.push({ object: tray.shift(), to: group });
+      }
+      return moves;
+    }
+  }
+
+  /* ===================================================================
+     4. THE LAYOUT
+     Finds the biggest objects for which the tray and every group fit in
+     the space there is, on any screen. Sizes are in CSS pixels.
+     =================================================================== */
+  const FULL_SPACE = { edge: 13, tray: 8, inside: 8, tag: 13, between: 14 };
+  const cellOf = size => size * 1.14;
+
+  // A very small screen keeps less empty space between things.
+  function spaceFor(width, height) {
+    const scale = Math.max(0.55, Math.min(1, width / 330, height / 270));
+    const space = { scale };
+    Object.entries(FULL_SPACE).forEach(([name, size]) => { space[name] = size * scale; });
+    return space;
+  }
+
+  // The tidiest way to stand `count` objects in a box: few gaps, same shape as the box.
+  function bestColumns(count, size, width, height) {
+    const cell = cellOf(size);
+    const widest = Math.min(count, Math.floor((width + 0.01) / cell));
+    let best = null;
+    for (let columns = 1; columns <= widest; columns += 1) {
+      const rows = Math.ceil(count / columns);
+      if (rows * cell > height + 0.01) continue;
+      const gaps = columns * rows - count;
+      const shape = Math.abs(Math.log((columns / rows) / (width / height)));
+      const score = gaps * 0.6 + shape;
+      if (!best || score < best.score) best = { columns, rows, score };
+    }
+    return best;
+  }
+
+  function placeGroups(area, size, groups, each, SPACE) {
+    let best = null;
+    for (let across = 1; across <= groups; across += 1) {
+      const down = Math.ceil(groups / across);
+      const width = Math.min(280, (area.width - (across - 1) * SPACE.between) / across);
+      const height = Math.min(220, (area.height - (down - 1) * (SPACE.between + 4)) / down);
+      const insideWidth = width - 2 * SPACE.inside;
+      const insideHeight = height - SPACE.inside - SPACE.tag;
+      if (insideWidth <= 0 || insideHeight <= 0) continue;
+      const fit = bestColumns(each, size, insideWidth, insideHeight);
+      if (!fit) continue;
+      const empty = across * down - groups;
+      const score = empty * 0.35 + Math.abs(Math.log((width / height) / 1.3)) + fit.score * 0.3;
+      if (!best || score < best.score) best = { across, down, width, height, columns: fit.columns, score };
+    }
+    if (!best) return null;
+    const { across, down, width, height } = best;
+    const gapDown = SPACE.between + 4;
+    const allDown = down * height + (down - 1) * gapDown;
+    const top = area.y + Math.max(0, (area.height - allDown) / 2);
+    const boxes = [];
+    for (let index = 0; index < groups; index += 1) {
+      const row = Math.floor(index / across);
+      const inRow = Math.min(across, groups - row * across);
+      const rowWidth = inRow * width + (inRow - 1) * SPACE.between;
+      const left = area.x + (area.width - rowWidth) / 2;
+      boxes.push({ x: left + (index - row * across) * (width + SPACE.between), y: top + row * (height + gapDown), width, height });
+    }
+    return { ...best, boxes };
+  }
+
+  function trayColumnChoices(total, widest) {
+    const choices = new Set();
+    for (let columns = 5; columns <= Math.min(widest, 20, total); columns += 5) choices.add(columns);   // rows of 5 and 10 are easy to count
+    if (total <= widest) choices.add(total);
+    if (!choices.size || widest < 10) for (let columns = Math.min(2, widest); columns <= Math.min(widest, 6, total); columns += 1) choices.add(columns);
+    return [...choices].filter(columns => columns > 0);
+  }
+
+  function layoutBoard({ width, height, total, groups, each, largest = 54, smallest = 5 }) {
+    const SPACE = spaceFor(width, height);
+    const inner = { x: SPACE.edge, y: SPACE.edge, width: width - 2 * SPACE.edge, height: height - 2 * SPACE.edge };
+    const candidates = [];
+    let biggest = 0;
+    // The biggest size that fits, or one a little smaller that stands much better.
+    for (let size = largest; size >= smallest && size >= biggest * 0.86; size -= 0.5) {
+      const cell = cellOf(size);
+      const loss = biggest ? (1 - size / biggest) * 4 : 0;
+      const widest = Math.floor((inner.width - 2 * SPACE.tray) / cell);
+      for (const columns of trayColumnChoices(total, widest)) {
+        const rows = Math.ceil(total / columns);
+        // The tray above the groups.
+        const trayHeight = rows * cell + 2 * SPACE.tray;
+        if (trayHeight < inner.height * 0.56) {
+          const top = trayHeight + SPACE.between + SPACE.tag;
+          const placed = placeGroups({ x: inner.x, y: inner.y + top, width: inner.width, height: inner.height - top }, size, groups, each, SPACE);
+          if (placed) candidates.push({ side: 'top', columns, rows, size, groups: placed, tray: { x: inner.x, y: inner.y, width: inner.width, height: trayHeight }, score: placed.score + loss });
+        }
+        // The tray beside the groups, on a wide board.
+        const trayWidth = columns * cell + 2 * SPACE.tray;
+        if (width > height * 1.15 && trayWidth < inner.width * 0.46 && trayHeight <= inner.height) {
+          const left = trayWidth + SPACE.between + 4;
+          const placed = placeGroups({ x: inner.x + left, y: inner.y + SPACE.tag, width: inner.width - left, height: inner.height - SPACE.tag }, size, groups, each, SPACE);
+          if (placed) candidates.push({ side: 'left', columns, rows, size, groups: placed, tray: { x: inner.x, y: inner.y, width: trayWidth, height: inner.height }, score: placed.score + loss + 0.05 });
+        }
+      }
+      if (candidates.length && !biggest) biggest = size;
+    }
+    if (!candidates.length) return null;
+    const best = candidates.sort((a, b) => a.score - b.score)[0];
+    return { ...best, cell: cellOf(best.size), width, height, space: SPACE, boxes: best.groups.boxes, groupColumns: best.groups.columns };
+  }
+
+  // Centre of every object that stands in the tray.
+  function traySpots(layout, total) {
+    const { tray, columns, rows, cell } = layout;
+    const left = tray.x + (tray.width - columns * cell) / 2;
+    const top = tray.y + (tray.height - rows * cell) / 2;
+    return Array.from({ length: total }, (_, index) => ({
+      x: left + (index % columns + 0.5) * cell,
+      y: top + (Math.floor(index / columns) + 0.5) * cell,
+      size: layout.size,
+    }));
+  }
+
+  // Centres of `count` objects in a group. `slots` fixes the places (a group of 5
+  // always has 5 places); without it the objects stay centred as more arrive.
+  function groupSpots(layout, box, count, slots = 0) {
+    const standing = Math.max(slots, count);
+    if (!standing) return [];
+    const { inside, tag } = layout.space;
+    const width = box.width - 2 * inside;
+    const height = box.height - inside - tag;
+    let size = layout.size;
+    let columns = layout.groupColumns;
+    if (columns * cellOf(size) > width + 0.01 || Math.ceil(standing / columns) * cellOf(size) > height + 0.01) {
+      let fit = bestColumns(standing, size, width, height);
+      while (!fit && size > 1) { size -= 0.25; fit = bestColumns(standing, size, width, height); }
+      columns = fit ? fit.columns : standing;
+    }
+    const cell = cellOf(size);
+    const rows = Math.ceil(standing / columns);
+    const top = box.y + tag + (height - rows * cell) / 2;
+    return Array.from({ length: count }, (_, index) => {
+      const row = Math.floor(index / columns);
+      const inRow = Math.min(columns, standing - row * columns);
+      const left = box.x + (box.width - inRow * cell) / 2;
+      return { x: left + (index - row * columns + 0.5) * cell, y: top + (row + 0.5) * cell, size };
+    });
+  }
+
+  // Which group a point is over. A little outside still counts: small fingers miss.
+  function groupAt(layout, x, y, shown, slack = 10) {
+    let best = -1;
+    let nearest = Infinity;
+    layout.boxes.slice(0, shown).forEach((box, index) => {
+      const acrossBy = Math.max(box.x - x, 0, x - (box.x + box.width));
+      const downBy = Math.max(box.y - y, 0, y - (box.y + box.height));
+      const distance = Math.hypot(acrossBy, downBy);
+      if (distance <= slack && distance < nearest) { nearest = distance; best = index; }
+    });
+    return best;
+  }
+
+  root.DivisionCore = {
+    THINGS, TABLES, LEVELS, TRAY, Board,
+    thingById, levelById, countOf, shuffle, familiesFor, stepsFor, makeRound,
+    sumText, askText, doneText, rightText, spokenText,
+    layoutBoard, traySpots, groupSpots, groupAt, bestColumns, cellOf,
+  };
+})(typeof window === 'undefined' ? globalThis : window);
+</script>
+<script id="division-app">
+/* =====================================================================
+   DIVISION DRILLS: THE SCREENS
+   1. Small helpers, settings kept on this device, sounds and reading aloud
+   2. Home       which tables, which things, how many
+   3. The sum    the equation, the number buttons, right and wrong
+   4. The mat    drawing the objects and groups, dragging, tapping, helper
+   5. The family and the end of a drill
+   6. The printed sheet, and starting up
+   ===================================================================== */
+(function () {
+  'use strict';
+
+  const Core = window.DivisionCore;
+  const VERSION = '1.0.0';
+
+  /* ===================================================================
+     1. HELPERS
+     =================================================================== */
+  const byId = id => document.getElementById(id);
+  const element = (tag, className, text) => {
+    const made = document.createElement(tag);
+    if (className) made.className = className;
+    if (text !== undefined) made.textContent = text;
+    return made;
+  };
+  const SVG = 'http://www.w3.org/2000/svg';
+  const picture = (name, className) => {
+    const svg = document.createElementNS(SVG, 'svg');
+    const use = document.createElementNS(SVG, 'use');
+    use.setAttribute('href', `#${name}`);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    if (className) svg.setAttribute('class', className);
+    svg.append(use);
+    return svg;
+  };
+  const icon = name => picture(`icon-${name}`, 'icon');
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = milliseconds => new Promise(resolve => { window.setTimeout(resolve, milliseconds); });
+  const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
+
+  // Only the choices on the home page are kept, and only on this device.
+  // Nothing about a child's answers is kept or sent anywhere.
+  const STORE_KEY = 'polymath_division_choices';
+  const DEFAULTS = { level: 'p2', tables: [2, 3, 4, 5, 10], thing: 'mix', sets: 5, pictures: true, sound: true };
+
+  function loadChoices() {
+    const choices = { ...DEFAULTS, tables: DEFAULTS.tables.slice() };
+    try {
+      const kept = JSON.parse(window.localStorage.getItem(STORE_KEY) || '{}');
+      if (Core.LEVELS.some(level => level.id === kept.level)) choices.level = kept.level;
+      if (Array.isArray(kept.tables)) {
+        const tables = Core.TABLES.filter(table => kept.tables.includes(table));
+        if (tables.length) choices.tables = tables;
+      }
+      if (kept.thing === 'mix' || Core.THINGS.some(thing => thing.id === kept.thing)) choices.thing = kept.thing;
+      if ([3, 5, 10].includes(kept.sets)) choices.sets = kept.sets;
+      if (typeof kept.pictures === 'boolean') choices.pictures = kept.pictures;
+      if (typeof kept.sound === 'boolean') choices.sound = kept.sound;
+    } catch (error) { /* A private window may not keep anything: the usual choices do. */ }
+    return choices;
+  }
+
+  const choices = loadChoices();
+  function keepChoices() {
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(choices)); } catch (error) { /* The app works without it. */ }
+  }
+
+  /* ---------- Sounds: made here, no files ---------- */
+  let audio = null;
+  function tone(frequency, start, length, loudness, shape = 'sine') {
+    const oscillator = audio.createOscillator();
+    const volume = audio.createGain();
+    const from = audio.currentTime + start;
+    oscillator.type = shape;
+    oscillator.frequency.setValueAtTime(frequency, from);
+    volume.gain.setValueAtTime(0.0001, from);
+    volume.gain.exponentialRampToValueAtTime(loudness, from + 0.012);
+    volume.gain.exponentialRampToValueAtTime(0.0001, from + length);
+    oscillator.connect(volume).connect(audio.destination);
+    oscillator.start(from);
+    oscillator.stop(from + length + 0.02);
+  }
+
+  function sound(name) {
+    if (!choices.sound) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      if (name === 'drop') tone(520, 0, 0.09, 0.09);
+      if (name === 'lift') tone(390, 0, 0.07, 0.05);
+      if (name === 'full') { tone(523, 0, 0.14, 0.08); tone(784, 0.09, 0.2, 0.08); }
+      if (name === 'right') { tone(523, 0, 0.16, 0.1); tone(659, 0.11, 0.16, 0.1); tone(784, 0.22, 0.34, 0.1); }
+      if (name === 'wrong') { tone(262, 0, 0.16, 0.08, 'triangle'); tone(220, 0.14, 0.24, 0.08, 'triangle'); }
+      if (name === 'finish') [523, 659, 784, 1047].forEach((note, index) => tone(note, index * 0.13, 0.36, 0.09));
+    } catch (error) { /* No sound on this device: everything is on the screen too. */ }
+  }
+
+  const canSpeak = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+  const hush = () => { if (canSpeak) window.speechSynthesis.cancel(); };
+  function say(text) {
+    if (!canSpeak) return;
+    hush();
+    const speech = new window.SpeechSynthesisUtterance(text);
+    speech.lang = 'en-GB';
+    speech.rate = 0.88;
+    window.speechSynthesis.speak(speech);
+  }
+
+  /* ===================================================================
+     2. HOME
+     =================================================================== */
+  const screens = { home: byId('home'), play: byId('play'), finish: byId('finish') };
+  let screen = 'home';
+
+  function show(name) {
+    screen = name;
+    Object.entries(screens).forEach(([key, node]) => { node.hidden = key !== name; });
+    document.body.classList.toggle('is-playing', name === 'play');
+    hush();
+    window.scrollTo(0, 0);
+  }
+
+  // One choice out of a few: arrow keys move along, as in any radio group.
+  function radioGroup(holder, chosen, pick) {
+    const buttons = [...holder.querySelectorAll('button')];
+    const mark = value => buttons.forEach(button => {
+      const on = button.dataset.value === String(value);
+      button.setAttribute('aria-checked', String(on));
+      button.tabIndex = on ? 0 : -1;
+    });
+    buttons.forEach((button, index) => {
+      button.setAttribute('role', 'radio');
+      button.addEventListener('click', () => { mark(button.dataset.value); pick(button.dataset.value); });
+      button.addEventListener('keydown', event => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = buttons[(index + step + buttons.length) % buttons.length];
+        next.focus();
+        next.click();
+      });
+    });
+    mark(chosen);
+    return mark;
+  }
+
+  function drawTables() {
+    byId('tables').querySelectorAll('button').forEach(button => {
+      button.setAttribute('aria-pressed', String(choices.tables.includes(Number(button.dataset.table))));
+    });
+  }
+
+  function buildHome() {
+    const tables = byId('tables');
+    Core.TABLES.forEach(table => {
+      const button = element('button', '', String(table));
+      button.type = 'button';
+      button.dataset.table = String(table);
+      button.setAttribute('aria-label', `${table} times table`);
+      button.addEventListener('click', () => {
+        const on = choices.tables.includes(table);
+        if (on && choices.tables.length === 1) return;          // one table always stays chosen
+        choices.tables = Core.TABLES.filter(other => (other === table ? !on : choices.tables.includes(other)));
+        drawTables();
+        keepChoices();
+      });
+      tables.append(button);
+    });
+    drawTables();
+
+    radioGroup(byId('levels'), choices.level, value => {
+      choices.level = value;
+      choices.tables = Core.levelById(value).tables.slice();
+      drawTables();
+      keepChoices();
+    });
+
+    const things = byId('things');
+    const mix = element('button');
+    mix.type = 'button';
+    mix.dataset.value = 'mix';
+    const four = element('span', 'mix');
+    [['strawberry', ''], ['button', '#7A5BC7'], ['bead', '#1E9C93'], ['star', '']].forEach(([id, colour]) => {
+      const art = picture(`art-${id}`);
+      if (colour) art.style.color = colour;
+      four.append(art);
+    });
+    mix.append(four, element('span', '', 'Mix'));
+    things.append(mix);
+    Core.THINGS.forEach(thing => {
+      const button = element('button');
+      button.type = 'button';
+      button.dataset.value = thing.id;
+      const art = picture(`art-${thing.id}`);
+      art.style.color = colourFor(thing.id, 0);
+      button.append(art, element('span', '', capital(thing.many)));
+      things.append(button);
+    });
+    radioGroup(things, choices.thing, value => { choices.thing = value; keepChoices(); });
+    radioGroup(byId('sets'), choices.sets, value => { choices.sets = Number(value); keepChoices(); });
+    radioGroup(byId('pictures'), choices.pictures ? 'yes' : 'no', value => { choices.pictures = value === 'yes'; keepChoices(); });
+  }
+
+  const COLOURS = { button: ['#7A5BC7', '#1E9C93', '#D94F86', '#3E7FC9'], bead: ['#1E9C93', '#D94F86', '#3E7FC9', '#7A5BC7'] };
+  function colourFor(id, turn) {
+    const list = COLOURS[id];
+    return list ? list[turn % list.length] : '';
+  }
+
+  function drawSoundButtons() {
+    document.querySelectorAll('[data-sound]').forEach(button => {
+      button.replaceChildren(icon(choices.sound ? 'sound' : 'mute'));
+      button.setAttribute('aria-label', choices.sound ? 'Turn sound off' : 'Turn sound on');
+      button.setAttribute('aria-pressed', String(choices.sound));
+    });
+  }
+
+  /* ===================================================================
+     3. THE SUM
+     =================================================================== */
+  const play = {
+    round: [], things: [], familyIndex: 0, steps: [], stepIndex: 0, step: null, thing: null,
+    typed: '', fresh: false, tries: 0, answered: false, answeredAt: 0, results: [],
+    board: null, layout: null, locked: false, run: 0, pictureOpen: true,
+  };
+
+  const equation = byId('equation');
+  const message = byId('message');
+  const pad = byId('pad');
+  const checkButton = byId('check');
+
+  function setMessage(text, feeling = '') {
+    byId('message-text').textContent = text;
+    message.classList.toggle('is-good', feeling === 'good');
+    message.classList.toggle('is-bad', feeling === 'bad');
+  }
+
+  function startRound(round, thing = choices.thing) {
+    if (!round.length) return;
+    play.round = round;
+    play.results = [];
+    play.familyIndex = 0;
+    const order = Core.shuffle(Core.THINGS, Math.random);
+    play.things = round.map((_, index) => (thing === 'mix' ? order[index % order.length] : Core.thingById(thing)));
+    byId('progress').replaceChildren(...round.map(() => { const part = element('span'); part.append(element('i')); return part; }));
+    if (screen !== 'play') window.history.pushState({ division: 'play' }, '');
+    show('play');
+    startFamily();
+  }
+
+  const startDrill = () => startRound(Core.makeRound(choices.tables, choices.sets, { most: Core.levelById(choices.level).most }));
+
+  function startFamily() {
+    play.steps = Core.stepsFor(play.round[play.familyIndex]);
+    play.thing = play.things[play.familyIndex];
+    play.stepIndex = 0;
+    byId('stage').hidden = false;
+    byId('family').hidden = true;
+    startStep();
+  }
+
+  function drawProgress(done) {
+    const parts = byId('progress').querySelectorAll('i');
+    parts.forEach((part, index) => {
+      const share = index < play.familyIndex ? 1 : index > play.familyIndex ? 0 : done / play.steps.length;
+      part.style.width = `${share * 100}%`;
+    });
+    byId('progress').setAttribute('aria-label', `Set ${play.familyIndex + 1} of ${play.round.length}`);
+  }
+
+  function startStep() {
+    play.run += 1;                                          // stops any picture still moving
+    play.step = play.steps[play.stepIndex];
+    play.typed = '';
+    play.fresh = false;
+    play.tries = 0;
+    play.answered = false;
+    play.locked = false;
+    play.pictureOpen = choices.pictures;
+    play.board = new Core.Board(play.step);
+    hush();
+    pad.classList.remove('is-answered');
+    mat.classList.remove('is-locked');
+    checkButton.replaceChildren(element('span', '', 'Check'));
+    drawProgress(play.stepIndex);
+    drawEquation();
+    buildMat();
+    setMessage(play.pictureOpen ? Core.askText(play.step, play.thing) : 'What is the missing number?');
+  }
+
+  function drawEquation(feeling = '') {
+    const { step, thing } = play;
+    const term = (kind, number, label, blank) => {
+      const holder = element('div', `term is-${kind}${blank ? ' is-blank' : ''}`);
+      const shown = element('b', '', String(number));
+      if (blank) { shown.id = 'blank'; shown.setAttribute('aria-label', play.typed || 'missing number'); }
+      holder.append(shown, element('small', '', label));
+      return holder;
+    };
+    const sign = text => element('span', 'sign', text);
+    const sharing = step.kind === 'share';
+    equation.classList.toggle('is-right', feeling === 'right');
+    equation.classList.toggle('is-wrong', feeling === 'wrong');
+    equation.replaceChildren(
+      term('groups', sharing ? step.groups : play.typed, thing.box.many, !sharing),
+      sign('×'),
+      term('each', sharing ? play.typed : step.each, `${thing.box.place} each`, sharing),
+      sign('='),
+      term('total', step.total, thing.many, false),
+    );
+  }
+
+  function typeDigit(digit) {
+    if (play.answered) return;
+    if (play.fresh) { play.typed = ''; play.fresh = false; }
+    if (play.typed.length >= 2) return;
+    play.typed = (play.typed + digit).replace(/^0+(?=\d)/, '');
+    drawEquation();
+  }
+
+  function rubOut() {
+    if (play.answered) return;
+    play.typed = play.fresh ? '' : play.typed.slice(0, -1);
+    play.fresh = false;
+    drawEquation();
+  }
+
+  function check() {
+    if (play.answered) { if (Date.now() - play.answeredAt > 450) next(); return; }   // a double tap on Check never skips the answer
+    if (!play.typed || play.fresh) { setMessage('Tap a number first.'); return; }
+    if (Number(play.typed) === play.step.answer) right();
+    else wrong();
+  }
+
+  function settleAnswer() {
+    play.answered = true;
+    play.answeredAt = Date.now();
+    pad.classList.add('is-answered');
+    checkButton.replaceChildren(element('span', '', 'Next'), icon('next'));
+    drawProgress(play.stepIndex + 1);
+  }
+
+  function right() {
+    play.results.push({ family: play.round[play.familyIndex], step: play.step, firstTry: play.tries === 0 });
+    settleAnswer();
+    drawEquation('right');
+    setMessage(Core.rightText(play.step, play.thing), 'good');
+    sound('right');
+    // The picture always ends up showing the sum that was just answered.
+    if (play.pictureOpen && play.board.status !== 'complete') showOnMat(900);
+    else play.locked = true;
+  }
+
+  async function wrong() {
+    play.tries += 1;
+    play.fresh = true;
+    drawEquation('wrong');
+    sound('wrong');
+    const { step, thing } = play;
+    if (play.tries === 1) {
+      if (!play.pictureOpen) openPicture();
+      setMessage(play.board.status === 'complete' ? `Not yet. Count ${step.kind === 'share' ? `what is ${thing.box.place} one ${thing.box.one}` : `the ${thing.box.many}`}.` : `Not yet. Move the ${thing.many} to find out.`, 'bad');
+      return;
+    }
+    if (play.tries === 2) {
+      setMessage('Not yet. Watch this.', 'bad');
+      const finished = await showOnMat(3200);
+      if (finished && !play.answered) setMessage(Core.doneText(step, thing));
+      return;
+    }
+    // Three tries: show the answer and why, then carry on.
+    play.results.push({ family: play.round[play.familyIndex], step, firstTry: false });
+    play.typed = String(step.answer);
+    settleAnswer();
+    drawEquation('right');
+    setMessage(`It is ${step.answer}. ${Core.rightText(step, thing).replace('Yes! ', '')}`);
+    if (play.board.status !== 'complete') showOnMat(900);
+  }
+
+  function next() {
+    if (play.stepIndex + 1 < play.steps.length) { play.stepIndex += 1; startStep(); } else showFamily();
+  }
+
+  /* ===================================================================
+     4. THE MAT
+     =================================================================== */
+  const mat = byId('mat');
+  const helperButton = byId('helper');
+  const undoButton = byId('undo');
+  const againButton = byId('again');
+  let trayNode = null;
+  let groupNodes = [];
+  let placeNodes = [];
+  let thingNodes = [];
+  let spots = [];                 // where every object stands now: { x, y, size }
+
+  function buildMat() {
+    const open = play.pictureOpen;
+    mat.hidden = !open;
+    byId('tools').hidden = !open;
+    byId('show-me').hidden = open;
+    if (!open) {
+      const big = picture(`art-${play.thing.id}`);
+      big.style.color = colourFor(play.thing.id, play.familyIndex);
+      byId('show-me-art').replaceChildren(big);
+      byId('show-me-words').textContent = `Use ${play.thing.many}`;
+      return;
+    }
+    const { step, thing } = play;
+    trayNode = element('div', 'tray');
+    trayNode.append(element('span', 'tag is-left'));
+    groupNodes = Array.from({ length: step.groups }, (_, index) => {
+      const node = element('button', 'group is-waiting');
+      node.type = 'button';
+      node.dataset.kind = thing.box.kind;
+      node.dataset.group = String(index);
+      node.append(element('span', 'tag is-number', String(index + 1)), element('span', 'tag is-count'));
+      // Fingers and mice are followed on the mat itself; this is for a keyboard.
+      node.addEventListener('click', event => { if (event.detail === 0) tapGroup(index); });
+      return node;
+    });
+    thingNodes = Array.from({ length: step.total }, () => {
+      const node = picture(`art-${thing.id}`, 'thing');
+      node.style.color = colourFor(thing.id, play.familyIndex);
+      return node;
+    });
+    mat.replaceChildren(trayNode, ...groupNodes, ...thingNodes);
+    placeNodes = [];
+    layOut();
+  }
+
+  function layOut() {
+    if (!play.step || mat.hidden || !mat.clientWidth || !mat.clientHeight || !thingNodes.length) return;
+    const { step } = play;
+    const layout = Core.layoutBoard({ width: mat.clientWidth, height: mat.clientHeight, total: step.total, groups: step.groups, each: step.each });
+    if (!layout) return;
+    play.layout = layout;
+    mat.style.setProperty('--small', layout.space.scale.toFixed(2));
+    const stand = (node, box) => { node.style.left = `${box.x}px`; node.style.top = `${box.y}px`; node.style.width = `${box.width}px`; node.style.height = `${box.height}px`; };
+    stand(trayNode, layout.tray);
+    groupNodes.forEach((node, index) => stand(node, layout.boxes[index]));
+    thingNodes.forEach(node => { node.style.width = `${layout.size}px`; node.style.height = `${layout.size}px`; });
+    // When making groups, a group shows its places, so a child sees how many it takes.
+    placeNodes.forEach(list => list.forEach(node => node.remove()));
+    placeNodes = groupNodes.map((node, index) => {
+      if (step.kind === 'share') return [];
+      return Core.groupSpots(layout, layout.boxes[index], step.each, step.each).map(spot => {
+        const ring = element('span', 'place');
+        const size = spot.size * 0.86;
+        stand(ring, { x: spot.x - size / 2, y: spot.y - size / 2, width: size, height: size });
+        node.after(ring);
+        return ring;
+      });
+    });
+    drawMat({ still: true });
+  }
+
+  function positions() {
+    const { board, layout, step } = play;
+    const tray = Core.traySpots(layout, step.total);
+    const all = new Array(step.total);
+    board.places.forEach((place, object) => { if (place === Core.TRAY) all[object] = tray[object]; });
+    board.groups.forEach((objects, group) => {
+      const inGroup = Core.groupSpots(layout, layout.boxes[group], objects.length, step.kind === 'share' ? 0 : step.each);
+      objects.forEach((object, index) => { all[object] = inGroup[index]; });
+    });
+    return all;
+  }
+
+  function putThing(object, x, y, scale) {
+    const size = play.layout.size;
+    thingNodes[object].style.transform = `translate(${(x - size / 2).toFixed(1)}px, ${(y - size / 2).toFixed(1)}px) scale(${scale.toFixed(3)})`;
+  }
+
+  function drawMat({ still = false, delays = null, skip = -1 } = {}) {
+    const { board, thing, layout } = play;
+    if (!layout) return;
+    spots = positions();
+    spots.forEach((spot, object) => {
+      if (object === skip) return;
+      const node = thingNodes[object];
+      node.style.transitionDuration = still ? '0s' : '';
+      node.style.transitionDelay = delays && delays.has(object) ? `${delays.get(object)}ms` : '';
+      putThing(object, spot.x, spot.y, spot.size / layout.size);
+    });
+    const shown = board.shown;
+    const counts = board.counts;
+    groupNodes.forEach((node, index) => {
+      const here = index < shown;
+      node.classList.toggle('is-waiting', !here);
+      node.tabIndex = here ? 0 : -1;
+      node.querySelector('.is-count').textContent = String(counts[index]);
+      node.setAttribute('aria-label', `${capital(thing.box.one)} ${index + 1}: ${Core.countOf(counts[index], thing)}. Press to add one.`);
+      placeNodes[index].forEach((ring, place) => { ring.hidden = !here || place < counts[index]; });
+    });
+    const tag = trayNode.querySelector('.tag');
+    tag.textContent = `${board.left} left`;
+    tag.hidden = board.left === 0;
+    mat.classList.toggle('is-complete', board.status === 'complete');
+    drawTools();
+    mat.setAttribute('aria-label', `${Core.countOf(board.left, thing)} left to move.`);
+  }
+
+  function drawTools() {
+    const { board, thing, step } = play;
+    const stopped = play.locked || play.answered;
+    const words = step.kind === 'share' ? `1 ${thing.box.place} each ${thing.box.one}` : `Fill 1 ${thing.box.one}`;
+    if (helperButton.dataset.words !== words || helperButton.dataset.thing !== thing.id) {
+      const art = picture(`art-${thing.id}`);
+      art.style.color = colourFor(thing.id, play.familyIndex);
+      helperButton.replaceChildren(art, element('span', '', words));
+      helperButton.dataset.words = words;
+      helperButton.dataset.thing = thing.id;
+    }
+    helperButton.disabled = stopped || board.left === 0;
+    undoButton.disabled = stopped || board.history.length === 0;
+    againButton.disabled = stopped || board.left === step.total;
+  }
+
+  // After anything moves: what does the picture say now?
+  function tellBoard() {
+    const { board, step, thing } = play;
+    if (play.answered) return;
+    if (board.status === 'complete') { setMessage(Core.doneText(step, thing)); sound('full'); } else if (board.status === 'uneven') setMessage(`Not equal yet. Each ${thing.box.one} needs the same number.`);
+    else setMessage(Core.askText(step, thing));
+  }
+
+  function act(moves, { gap = 0 } = {}) {
+    if (play.locked || play.answered) return false;
+    const moved = play.board.act(moves);
+    if (!moved.length) return false;
+    drawMat({ delays: new Map(moved.map((object, index) => [object, calm() ? 0 : index * gap])) });
+    sound('drop');
+    tellBoard();
+    return true;
+  }
+
+  function sayFull(group) {
+    const node = groupNodes[group];
+    node.classList.remove('is-full-now');
+    void node.offsetWidth;                                  // start the little shake again
+    node.classList.add('is-full-now');
+    setMessage(`That ${play.thing.box.one} is full.`);
+  }
+
+  // Tap a group: one more goes in. With nothing left in the tray, one comes out,
+  // so an uneven share can be put right without dragging.
+  function tapGroup(group) {
+    const { board } = play;
+    if (play.locked || play.answered || board.status === 'complete') return;
+    const tray = board.trayObjects();
+    if (tray.length) {
+      if (!act([{ object: tray[0], to: group }])) sayFull(group);
+    } else {
+      const inside = board.groups[group];
+      if (inside.length) act([{ object: inside[inside.length - 1], to: Core.TRAY }]);
+    }
+  }
+
+  function tapThing(object) {
+    const { board } = play;
+    if (board.places[object] !== Core.TRAY) { tapGroup(board.places[object]); return; }
+    const group = board.nextGroup();
+    if (group >= 0) act([{ object, to: group }]);
+  }
+
+  /* ---------- Dragging with a finger, a pencil or a mouse ---------- */
+  let held = null;
+
+  function thingNear(x, y, touch) {
+    const reach = Math.max(play.layout.size * 0.62, touch ? 26 : 12);
+    let best = -1;
+    let nearest = reach;
+    spots.forEach((spot, object) => {
+      const distance = Math.hypot(spot.x - x, spot.y - y);
+      if (distance < nearest) { nearest = distance; best = object; }
+    });
+    return best;
+  }
+
+  const pointOnMat = event => {
+    const box = mat.getBoundingClientRect();
+    return { x: event.clientX - box.left - mat.clientLeft, y: event.clientY - box.top - mat.clientTop };
+  };
+
+  function markOver(x, y) {
+    const group = Core.groupAt(play.layout, x, y, play.board.shown);
+    groupNodes.forEach((node, index) => node.classList.toggle('is-over', index === group));
+    trayNode.classList.toggle('is-over', group < 0 && inTray(x, y));
+    return group;
+  }
+
+  function inTray(x, y) {
+    const { tray } = play.layout;
+    return x >= tray.x - 8 && x <= tray.x + tray.width + 8 && y >= tray.y - 20 && y <= tray.y + tray.height + 8;
+  }
+
+  function clearOver() {
+    groupNodes.forEach(node => node.classList.remove('is-over'));
+    if (trayNode) trayNode.classList.remove('is-over');
+    mat.classList.remove('is-dragging');
+  }
+
+  mat.addEventListener('pointerdown', event => {
+    if (held || play.locked || play.answered || !play.layout || event.button > 0) return;
+    if (play.board.status === 'complete') return;            // nothing left to do but count
+    const { x, y } = pointOnMat(event);
+    const touch = event.pointerType !== 'mouse';
+    held = { pointer: event.pointerId, object: thingNear(x, y, touch), startX: x, startY: y, x, y, lift: touch ? Math.max(18, play.layout.size * 0.55) : 0, moving: false };
+    try { mat.setPointerCapture(event.pointerId); } catch (error) { /* The pointer has already gone. */ }
+  });
+
+  mat.addEventListener('pointermove', event => {
+    if (!held || event.pointerId !== held.pointer) return;
+    const { x, y } = pointOnMat(event);
+    held.x = x;
+    held.y = y;
+    if (held.object < 0) return;
+    if (!held.moving) {
+      if (Math.hypot(x - held.startX, y - held.startY) < 6) return;
+      held.moving = true;
+      thingNodes[held.object].classList.add('is-held');
+      thingNodes[held.object].style.transitionDuration = '';
+      thingNodes[held.object].style.transitionDelay = '';
+      mat.classList.add('is-dragging');
+      sound('lift');
+    }
+    // Held a little above the finger, so the child can see it.
+    putThing(held.object, x, y - held.lift, 1.25);
+    markOver(x, y - held.lift);
+  });
+
+  function letGo(event, dropped) {
+    if (!held || event.pointerId !== held.pointer) return;
+    const { object, moving, x, y, lift, startX, startY } = held;
+    held = null;
+    clearOver();
+    if (object >= 0) thingNodes[object].classList.remove('is-held');
+    if (!dropped || play.locked || play.answered) { drawMat(); return; }
+    if (!moving) {
+      if (Math.hypot(x - startX, y - startY) > 24) return;   // a swipe over nothing
+      const group = Core.groupAt(play.layout, startX, startY, play.board.shown, 2);
+      if (object >= 0) tapThing(object);
+      else if (group >= 0) tapGroup(group);
+      return;
+    }
+    let group = Core.groupAt(play.layout, x, y - lift, play.board.shown);
+    if (group < 0) group = Core.groupAt(play.layout, x, y, play.board.shown);
+    const from = play.board.places[object];
+    if (group >= 0 && group !== from) {
+      if (!act([{ object, to: group }])) { drawMat(); sayFull(group); }
+    } else if (group < 0 && from !== Core.TRAY && inTray(x, y - lift)) act([{ object, to: Core.TRAY }]);
+    else drawMat();                                          // back to where it was
+  }
+  mat.addEventListener('pointerup', event => letGo(event, true));
+  mat.addEventListener('pointercancel', event => letGo(event, false));
+  mat.addEventListener('lostpointercapture', event => letGo(event, false));
+  // Keeps Safari from scrolling, zooming or showing its magnifying glass here.
+  mat.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+  mat.addEventListener('contextmenu', event => event.preventDefault());
+
+  /* ---------- The buttons under the mat ---------- */
+  helperButton.addEventListener('click', () => { act(play.board.helperMoves(), { gap: 45 }); });
+  undoButton.addEventListener('click', () => {
+    if (play.locked || play.answered || !play.board.undo().length) return;
+    sound('lift');
+    drawMat();
+    tellBoard();
+  });
+  againButton.addEventListener('click', () => {
+    if (play.locked || play.answered) return;
+    play.board.clear();
+    sound('lift');
+    drawMat();
+    tellBoard();
+  });
+
+  function openPicture() {
+    play.pictureOpen = true;
+    buildMat();
+  }
+  byId('show-me').addEventListener('click', () => { openPicture(); setMessage(Core.askText(play.step, play.thing)); });
+
+  // Acts the sum out on the mat. True when it reached the end.
+  async function showOnMat(length) {
+    play.run += 1;                                          // a newer showing takes over from an older one
+    const run = play.run;
+    const { board, step } = play;
+    play.locked = true;
+    mat.classList.add('is-locked');
+    board.clear();
+    drawMat();
+    const pause = calm() ? 0 : Math.min(160, length / step.total);
+    if (pause) await wait(320);
+    while (run === play.run && board.left > 0) {
+      // Sharing goes round and round, one each. Groups are filled one after another.
+      board.act([{ object: board.trayObjects()[0], to: board.nextGroup() }]);
+      if (pause) { drawMat(); await wait(pause); }
+    }
+    if (run !== play.run) return false;
+    mat.classList.remove('is-locked');
+    board.history = [];
+    drawMat();
+    if (!play.answered) { play.locked = false; drawTools(); }
+    return true;
+  }
+
+  /* ===================================================================
+     5. THE FAMILY, AND THE END
+     =================================================================== */
+  function familyFacts(family) {
+    const { first, second, total } = family;
+    const facts = [{ text: `${first} × ${second} = ${total}` }];
+    if (first !== second) facts.push({ text: `${second} × ${first} = ${total}` });
+    if (Core.levelById(choices.level).divisionSign) {
+      facts.push({ text: `${total} ÷ ${first} = ${second}`, division: true });
+      if (first !== second) facts.push({ text: `${total} ÷ ${second} = ${first}`, division: true });
+    }
+    return facts;
+  }
+
+  function showFamily() {
+    play.run += 1;
+    const family = play.round[play.familyIndex];
+    byId('stage').hidden = true;
+    byId('family').hidden = false;
+    byId('family-title').textContent = family.first === family.second ? `${family.first} and ${family.total} go together` : `${family.first}, ${family.second} and ${family.total} go together`;
+    byId('facts').replaceChildren(...familyFacts(family).map(fact => element('p', fact.division ? 'is-division' : '', fact.text)));
+    const last = play.familyIndex + 1 === play.round.length;
+    byId('family-next').replaceChildren(element('span', '', last ? 'See my stars' : 'Next set'), icon('next'));
+    drawRows();
+    byId('family-next').focus({ preventScroll: true });
+  }
+
+  // The objects in rows: 5 rows of 6 is also 6 columns of 5.
+  function drawRows() {
+    const holder = byId('rows');
+    if (byId('family').hidden || !holder.clientWidth) return;
+    const { first, second } = play.round[play.familyIndex];
+    const width = holder.clientWidth - 28;
+    const height = holder.clientHeight - 28;
+    const wide = width >= height;
+    const down = wide ? Math.min(first, second) : Math.max(first, second);
+    const across = wide ? Math.max(first, second) : Math.min(first, second);
+    const cell = Math.min(64, width / across, height / down);
+    const left = (holder.clientWidth - cell * across) / 2;
+    const top = (holder.clientHeight - cell * down) / 2;
+    holder.replaceChildren(...Array.from({ length: first * second }, (_, index) => {
+      const node = picture(`art-${play.thing.id}`);
+      node.style.color = colourFor(play.thing.id, play.familyIndex);
+      node.style.width = `${cell * 0.86}px`;
+      node.style.height = `${cell * 0.86}px`;
+      node.style.transform = `translate(${left + (index % across + 0.07) * cell}px, ${top + (Math.floor(index / across) + 0.07) * cell}px)`;
+      return node;
+    }));
+    holder.setAttribute('aria-label', `${down} rows of ${across} ${play.thing.many}`);
+  }
+
+  byId('family-next').addEventListener('click', () => {
+    if (play.familyIndex + 1 < play.round.length) { play.familyIndex += 1; startFamily(); } else finish();
+  });
+
+  function trickyFamilies() {
+    const keys = new Set(play.results.filter(result => !result.firstTry).map(result => result.family.key));
+    return play.round.filter(family => keys.has(family.key));
+  }
+
+  function finish() {
+    const tricky = trickyFamilies();
+    const firstTime = play.results.filter(result => result.firstTry).length;
+    const all = play.results.length;
+    byId('finish-title').textContent = `You did ${all} sums!`;
+    byId('finish-words').textContent = firstTime === all ? 'Every one right the first time.' : `${firstTime} right the first time.`;
+    const trickyKeys = new Set(tricky.map(family => family.key));
+    byId('stars').replaceChildren(...play.round.map(family => (trickyKeys.has(family.key) ? icon('star') : picture('art-star'))));
+    byId('stars').setAttribute('aria-label', `${play.round.length - tricky.length} of ${play.round.length} stars`);
+    byId('tricky').hidden = !tricky.length;
+    byId('tricky-list').replaceChildren(...tricky.map(family => element('li', '', `${family.first} × ${family.second} = ${family.total}`)));
+    const again = byId('practise');
+    again.textContent = tricky.length ? 'Practise these again' : 'Play again';
+    again.onclick = () => (tricky.length ? startRound(tricky) : startDrill());
+    show('finish');
+    sound('finish');
+  }
+
+  function goHome() {
+    play.run += 1;
+    show('home');
+  }
+
+  const leaving = byId('leaving');
+  const askToLeave = () => { if (!leaving.open) leaving.showModal(); };
+  byId('close').addEventListener('click', askToLeave);
+  byId('stay').addEventListener('click', () => leaving.close());
+  byId('leave').addEventListener('click', () => { leaving.close(); goHome(); });
+  byId('change').addEventListener('click', goHome);
+  // The phone's Back asks first too, so a swipe from the edge never loses a drill.
+  window.addEventListener('popstate', () => {
+    if (screen === 'play') { window.history.pushState({ division: 'play' }, ''); askToLeave(); } else if (screen === 'finish') goHome();
+  });
+
+  /* ===================================================================
+     6. THE PRINTED SHEET, AND STARTING UP
+     Twelve sets of the chosen tables on one A4 page, the answers on the next.
+     =================================================================== */
+  function buildSheet() {
+    const round = Core.makeRound(choices.tables, 12, { most: Core.levelById(choices.level).most });
+    const page = answers => {
+      const holder = element('section', `sheet-page${answers ? ' is-answers' : ''}`);
+      const head = element('div', 'sheet-head');
+      const logo = element('img');
+      logo.src = byId('logo').src;
+      logo.alt = 'Polymath Learning Centre';
+      head.append(element('h1', '', answers ? 'Answers' : 'Find the missing numbers'), logo);
+      const sets = element('div', 'sheet-sets');
+      round.forEach((family, index) => {
+        const set = element('div', 'sheet-set');
+        const lines = element('div');
+        Core.stepsFor(family).forEach(step => {
+          const line = element('p');
+          const [before, after] = Core.sumText(step, '|').split('|');
+          line.append(before, element('u', '', answers ? String(step.answer) : '\u00a0'), after);
+          lines.append(line);
+        });
+        set.append(element('b', '', String(index + 1)), lines);
+        sets.append(set);
+      });
+      holder.append(head, sets);
+      return holder;
+    };
+    byId('sheet').replaceChildren(page(false), page(true));
+  }
+  byId('print').addEventListener('click', () => { buildSheet(); window.print(); });
+  window.addEventListener('beforeprint', () => { if (!byId('sheet').childElementCount) buildSheet(); });
+  window.addEventListener('afterprint', () => byId('sheet').replaceChildren());
+
+  pad.querySelectorAll('[data-digit]').forEach(button => button.addEventListener('click', () => typeDigit(button.dataset.digit)));
+  byId('rub-out').addEventListener('click', rubOut);
+  checkButton.addEventListener('click', check);
+  byId('speak').hidden = !canSpeak;
+  byId('speak').addEventListener('click', () => say(play.answered ? byId('message-text').textContent : Core.spokenText(play.step, play.thing)));
+  byId('start').addEventListener('click', startDrill);
+  document.querySelectorAll('[data-sound]').forEach(button => button.addEventListener('click', () => { choices.sound = !choices.sound; keepChoices(); drawSoundButtons(); sound('drop'); }));
+
+  // A button that was clicked does not keep the focus, so Enter on a keyboard always means Check.
+  screens.play.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button && event.detail > 0) button.blur();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.repeat && event.key === 'Enter') { event.preventDefault(); return; }
+    if (screen !== 'play' || leaving.open || event.ctrlKey || event.metaKey || event.altKey || byId('stage').hidden) return;
+    if (/^[0-9]$/.test(event.key)) typeDigit(event.key);
+    else if (event.key === 'Backspace') { event.preventDefault(); rubOut(); } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement && event.target !== checkButton)) { event.preventDefault(); check(); }
+  });
+
+  new ResizeObserver(() => { if (screen === 'play') { if (!byId('stage').hidden) layOut(); drawRows(); } }).observe(mat);
+  new ResizeObserver(() => { if (screen === 'play') drawRows(); }).observe(byId('rows'));
+
+  buildHome();
+  drawSoundButtons();
+  byId('version').textContent = `v${VERSION}`;
+  show('home');
+
+  // For the checks in tools/division-browser.mjs: look, and start a known drill.
+  window.DivisionApp = {
+    version: VERSION,
+    startRound,
+    get screen() { return screen; },
+    get play() { return play; },
+    get spots() { return spots; },
+  };
+  document.documentElement.dataset.ready = 'yes';
+})();
+</script>
+</body>
+</html>

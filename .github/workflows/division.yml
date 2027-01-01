@@ -1,0 +1,38 @@
+name: Division drills (/division)
+# polymathlc.com.sg/division: missing-number drills for lower primary, with things to drag into groups.
+on:
+  pull_request:
+    paths: ['division/**', 'tools/division-*', '.github/workflows/division.yml']
+  push:
+    branches: [main]
+    paths: ['division/**', 'tools/division-*', '.github/workflows/division.yml']
+permissions:
+  contents: read
+jobs:
+  division:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The sums, the board and the layout
+        run: node --test tools/division-tests.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Used like a child, with a finger and with a mouse
+        run: node tools/division-browser.mjs
+        env:
+          BROWSERS: ${{ matrix.browser }}
+          DIVISION_SCREENSHOTS: artifacts/division
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: division-${{ matrix.browser }}
+          path: artifacts/division
+          if-no-files-found: ignore

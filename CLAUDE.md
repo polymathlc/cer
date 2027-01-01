@@ -2,6 +2,17 @@
 
 Guidance for Claude when working in this repo.
 
+## Division drills for lower primary: polymathlc.com.sg/division (v1.0.0, 1 Jan 2027)
+
+- Zhi Kai: "code a mobile friendly app meant for lower primary students that gives drills such as 5 x ___ = 30, then follow by ___ x 5 = 30 and 6 x ___ = 30. then have visual aids like beads and buttons and different stuff like strawberries that can help students visualise by dragging them into groups."
+- ONE self-contained file, `division/index.html`: no sign-in, no server, no outside request. Only the home page's choices are kept (`polymath_division_choices` on the device), never a child's answers. noindex, not in the sitemap, no tile on /student (he did not ask for one).
+- **The picture is the sum.** First number = how many groups (blue), second = how many in each (amber), in the sum and on the mat. `5 x ? = 30` and `6 x ? = 30` SHARE the objects (all groups on the table, any amount fits, unequal is pointed out); `? x 5 = 30` MAKES groups of 5 (a group is full at 5, the next appears only then, so the picture never gives the answer away). 5 x 5 = 25 has two sums, not three.
+- `#division-core` = the rules with no page: words, `stepsFor`, `makeRound`, `Board` (every change is one `act`, undo takes it back whole), `layoutBoard` (the biggest objects that fit; tray above or beside). `#division-app` = the screens. New object: a `<symbol id="art-...">`, an entry in `THINGS`, and a `.group[data-kind]` look if its container is new.
+- Everything that can be dragged can also be tapped. Play never scrolls: keep the sum, mat, tools and number buttons on one screen, buttons at least 44px.
+- Wrong once: try with the picture. Twice: the app acts it out. Three times: it gives the answer and moves on.
+- Levels follow the 2021 syllabus: P1 to 40 and no ÷ sign, P2 tables 2 3 4 5 10, P3 tables 6 7 8 9.
+- Run `node --test tools/division-tests.mjs` and `PW=... node tools/division-browser.mjs` (`BROWSERS=chromium,webkit`, `SCREENS=iPhone,laptop`, `DIVISION_SCREENSHOTS=dir`); CI: `.github/workflows/division.yml`.
+
 ## 💳 Polymath Papers is paid: 7 days free, then S$49.90 a month (access-gate v1.5.0, 31 Dec 2026)
 
 - Zhi Kai: "I want to monetize it. Use the same Stripe information for the papers. Add a pricing column and a 7-day free trial … students that are in our polymathlc.com.sg/student, if they're under the approved list, they don't have to pay". Price in his last words: "sorry change to $49.90 / mth".
