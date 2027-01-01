@@ -1,5 +1,5 @@
 /* ✅ The teacher's marking screen (online v1.40.0, submit-mark.js). Same look as submit-work.css. */
-.mk { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--ui-sunken, #F1F3F6); color: var(--ui-ink, #16212F); font-family: var(--font-family); }
+.mk { position: fixed; inset: 0; z-index: 90; overflow: hidden; display: flex; flex-direction: column; background: var(--ui-sunken, #F1F3F6); color: var(--ui-ink, #16212F); font-family: var(--font-family); }
 .mk button { font-family: inherit; }
 .mk :focus-visible { outline: 0; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ui-accent, #135E53); }
 .mk-glyph { width: 26px; height: 26px; flex: none; }
@@ -117,9 +117,9 @@
   .mk-save { order: 3; }
 }
 @media (max-width: 640px) {
-  .mk-head { flex-wrap: wrap; gap: 4px 8px; padding-right: 10px; }
+  .mk-head { position: relative; gap: 4px 8px; padding-right: 10px; padding-bottom: 20px; }
   .mk-score b { font-size: 1.25rem; }
-  .mk-save { position: absolute; left: 54px; top: calc(2px + env(safe-area-inset-top)); min-width: 0; font-size: .68rem; }
+  .mk-save { position: absolute; left: 56px; bottom: 4px; min-width: 0; font-size: .75rem; line-height: 1.2; }
   .pl-online-page .mk-return { padding-inline: 14px; }
   .mk-banner { padding: 4px 12px; font-size: .85rem; }
   .mk-tool { flex-direction: column; gap: 1px; min-width: 44px; padding: 3px 4px; font-size: .74rem; flex: 1 1 0; }

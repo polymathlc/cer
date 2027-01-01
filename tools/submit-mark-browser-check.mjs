@@ -155,7 +155,7 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
   check('"to check" goes to the one Chung GPT was not sure of, and says why', /Please check\..*may be enough/.test(await page.textContent('.mk-look')) && /3\(b\)/.test(await page.textContent('.mk-edit h3')));
   await shot(page, '81-to-check-laptop');
   await page.click('.mk-verdict [data-v="right"]');
-  check('one tap makes it correct: full marks, and the reason goes', await scoreText(page) === '9.5/16' && (await page.inputValue('#mkText')) === '' && !(await page.$(hit('a4', 'n'))) && !(await page.$('.mk-check')));
+  check('one tap makes it correct: full marks, and the reason goes', await scoreText(page) === '9.5/16' && (await page.inputValue('#mkText')) === '' && !(await page.$(on(1, hit('a4', 'n')))) && !(await page.$('.mk-check')), await scoreText(page));
   await page.click('.mk-verdict [data-v="part"]');
   check('tapped by mistake: the reason comes back', /gains heat more slowly/.test(await page.inputValue('#mkText')));
   await page.click('.mk-step [data-v="got"][data-by="0.5"]');
@@ -163,7 +163,7 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
   check('marks go up and down by halves', /1\.5|2/.test(await page.textContent('.mk-step b')), await page.textContent('.mk-marks'));
   await page.keyboard.press('Escape');
   for (let i = 0; i < 4; i++) await page.click('[data-mk="undo"]');
-  check('Undo takes each change back', await scoreText(page) === '9/16' && !!(await page.$('.mk-check')));
+  check('Undo takes each change back', await scoreText(page) === '9/16' && !!(await page.$('.mk-check')), await scoreText(page) + ' ' + await page.textContent('#mkTools') + await page.isDisabled('[data-mk="undo"]'));
 
   await page.click(on(1, hit('a3', 'n')));
   await page.fill('#mkText', 'Say that the water gained heat from the Sun and evaporated.');
@@ -248,7 +248,8 @@ for (const [label, width, height] of [['iPad upright', 820, 1180], ['iPad sidewa
   check(label + ': the list\'s buttons fit', !(await tapsOk(page, '.sub-acts .btn')), await tapsOk(page, '.sub-acts .btn'));
   if (label === 'phone') await shot(page, '90-list-phone');
   await check1(page, id); await saved(page);
-  check(label + ': nothing runs off the screen', await page.evaluate(() => document.querySelector('.mk').scrollWidth <= innerWidth + 1) && !(await tapsOk(page, '.mk-head button, .mk-tools button, .mk-banner button', 39)), await tapsOk(page, '.mk-head button, .mk-tools button, .mk-banner button', 39));
+  check(label + ': nothing runs off the screen', await page.evaluate(() => document.querySelector('.mk').scrollWidth <= innerWidth + 1) && await page.evaluate(() => innerWidth) === width && !(await tapsOk(page, '.mk-head button, .mk-tools button, .mk-banner button', 39)), await tapsOk(page, '.mk-head button, .mk-tools button, .mk-banner button', 39));
+  console.log('✓ WIDE ' + label + ' ' + JSON.stringify(await page.evaluate(() => [innerWidth, visualViewport.width, document.documentElement.clientWidth, document.documentElement.scrollWidth, document.querySelector('#mkPages').clientWidth, document.querySelector('.mk-sheet').style.width, ...[...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > screen.width + 1).slice(0, 12).map((e) => e.tagName + '.' + e.className + ':' + Math.round(e.getBoundingClientRect().right))])));
   await shot(page, '91-marking-' + label.replace(/ /g, '-'));
   check(label + ': every mark is big enough for a finger', !(await tapsOk(page, '.mk-hit')), await tapsOk(page, '.mk-hit'));
   const cdp = await context.newCDPSession(page);
@@ -290,7 +291,8 @@ for (const [label, width, height] of [['iPad upright', 820, 1180], ['iPad sidewa
   await page.tap('[data-mk="unselect"]');
   const w0 = (await page.locator('.mk-sheet').first().boundingBox()).width;
   await page.tap('[data-mk="in"]');
-  check(label + ': + makes the page larger', (await page.locator('.mk-sheet').first().boundingBox()).width > w0 * 1.2);
+  const w1 = (await page.locator('.mk-sheet').first().boundingBox()).width;
+  check(label + ': + makes the page larger', w1 > w0 * 1.2, w0 + ' ' + w1);
   check(label + ': no script errors', !errors.length, errors.join());
   await context.close();
 }
