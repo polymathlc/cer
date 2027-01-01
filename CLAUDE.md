@@ -2,6 +2,16 @@
 
 Guidance for Claude when working in this repo.
 
+## 📤 Submit for marking on /online (online v1.39.0, submissions function v1.0.0, 1 Jan 2027)
+
+- Zhi Kai: "add a submit worksheet for marking button where students can upload, either use the camera, launch the camera to take a photo of their answers, or they can upload a PDF or upload some picture in which you automatically compile for me." Spot he approved: one full-width button right under each class's print buttons (`submitBarHtml` in `stClassHead`, every tab). Do not move it or add one per worksheet.
+- **Student:** `online/submit-work.js` `openSheet` (rules `submit-core.js`, look `submit-work.css`). In-page camera page after page (`getUserMedia`; blocked → the phone's own camera through `#swShoot`), pictures, PDF pages (pdf.js), in any mix. Each page is one JPEG ≤ 560 KB, 2000 px. `test/page-fix.js` straightens photos, but only when `SC.trustSheet` is sure it found a whole A4 page; the whole photo is always kept ("Show the whole photo"). Never loosen that: a wrong cut loses a child's answer.
+- **A dropped line:** the page makes the submission id, pages go up one by one, each retried; Send again skips what arrived. Unsent pages stay in IndexedDB `polymath-online-submit` for 3 days and are cleared by Send and by signing out.
+- **Teacher:** admin tab 📤 Submitted work (`adminTabHtml`): To mark / Marked / All, class, sort, find; Open PDF, Download, Marked. The PDF is built when it is opened (`submit-function/functions/pdf.js`, no library: JPEGs go in untouched).
+- **Where it is kept:** `onlineSettings/submissions/items/{id}` with `pages/{n}`. Nested under `onlineSettings` = closed to every browser by the published polymath-online-v1 rules, so **no rules change was needed**. Never move it to Storage (readable by others) or to a new top-level collection (the catch-all is open). `onlineSubmissions` is the only way in: an account sends for its own approved child's class, and opens only what it sent; admins (= `ONLINE_ADMINS`, a test compares) open all. In a family the page must say which child (`child` key), or it is refused.
+- Deploy: `deploy-submissions.yml` on merge (codebase `submissions`), then a live check (`tools/submit-work-selftest.mjs`) with made-up work that it removes.
+- Run `node --test tools/submit-work-tests.mjs tools/online-portal-tests.mjs`; browser: `PW=… node tools/submit-work-browser-check.mjs` (real server rules on an in-memory store, stand-in camera; in online-portal.yml).
+
 ## Division drills for lower primary: polymathlc.com.sg/division (v1.0.1, 1 Jan 2027)
 
 - Zhi Kai: "code a mobile friendly app meant for lower primary students that gives drills such as 5 x ___ = 30, then follow by ___ x 5 = 30 and 6 x ___ = 30. then have visual aids like beads and buttons and different stuff like strawberries that can help students visualise by dragging them into groups."

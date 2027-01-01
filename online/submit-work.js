@@ -156,12 +156,16 @@
         };
       });
     }
+    // Writes go one after another, and `wiped` goes up at sign-out: a save that was still
+    // waiting then is dropped, so it cannot bring the pages back.
+    var wiped = 0, writes = Promise.resolve();
+    function inTurn(work) { writes = writes.then(work, work); return writes; }
     var draftStore = {
       get: function (key) { return idb('readonly', function (s) { return s.get(key); }).catch(function () { return null; }); },
-      put: function (draft) { return idb('readwrite', function (s) { return s.put(draft); }).then(function () { return true; }).catch(function () { return false; }); },
-      drop: function (key) { return idb('readwrite', function (s) { return s.delete(key); }).catch(function () {}); },
+      put: function (draft, mark) { return inTurn(function () { return mark !== wiped ? false : idb('readwrite', function (s) { return s.put(draft); }).then(function () { return true; }).catch(function () { return false; }); }); },
+      drop: function (key) { return inTurn(function () { return idb('readwrite', function (s) { return s.delete(key); }).catch(function () {}); }); },
       // A shared family computer: signing out leaves nobody's homework behind.
-      clear: function () { return idb('readwrite', function (s) { return s.clear(); }).catch(function () {}); }
+      clear: function () { wiped++; return inTurn(function () { return idb('readwrite', function (s) { return s.clear(); }).catch(function () {}); }); }
     };
 
     /* ================= The sheet ================= */
@@ -173,7 +177,7 @@
       var s = {
         job: job, worksheetId: job.worksheetId, pages: [], working: 0, workText: '', phase: 'pages', // pages | sending | sent
         error: '', note: '', sent: 0, retrying: false, sendId: '', sendSign: '', draftKey: SC.draftKey(user && user.uid, job.childKey, job.course.id),
-        closed: false, result: null, viewing: ''
+        closed: false, result: null, mark: wiped
       };
       var back = document.createElement('div');
       back.className = 'sw-back';
@@ -263,10 +267,10 @@
         clearTimeout(saveTimer);
         if (job.preview) return;
         saveTimer = setTimeout(function () {
-          if (s.phase === 'sent') return;
+          if (s.phase === 'sent' || s.mark !== wiped) return;
           if (!s.pages.length) { draftStore.drop(s.draftKey); return; }
           draftStore.put({ key: s.draftKey, at: Date.now(), worksheetId: s.worksheetId, sendId: s.sendId, sendSign: s.sendSign,
-            pages: s.pages.map(function (p) { return { key: p.key, turn: p.turn, useFlat: p.useFlat, flat: p.flat, full: p.full }; }) });
+            pages: s.pages.map(function (p) { return { key: p.key, turn: p.turn, useFlat: p.useFlat, flat: p.flat, full: p.full }; }) }, s.mark);
         }, 250);
       }
       async function restore() {

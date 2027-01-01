@@ -350,3 +350,12 @@ test('jpegSize reads the picture\'s own header', () => {
   assert.deepEqual(C.jpegSize(jpeg(1400, 2000)), { w: 1400, h: 2000, channels: 3 });
   for (const b of [Buffer.alloc(10), Buffer.alloc(500), jpeg(20, 20), jpeg(7000, 10), Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xff]), Buffer.alloc(200)])]) assert.equal(C.jpegSize(b), null);
 });
+
+/* ================= In the page ================= */
+test('the button sits under the print buttons of every class, and the files load in order', () => {
+  const js = read('online/portal.js'), html = read('online/index.html');
+  assert.match(js, /return dayBandHtml\(course\) \+ printBarHtml\(course\) \+ submitBarHtml\(course\);/);
+  const at = ['../test/page-fix.js', 'submit-core.js', 'submit-work.js', 'portal.js'].map((f) => html.indexOf('<script src="' + f));
+  assert.ok(at.every((x, i) => x > 0 && (!i || x > at[i - 1])), String(at));
+  assert.match(html, /href="submit-work\.css\?v=/);
+});
