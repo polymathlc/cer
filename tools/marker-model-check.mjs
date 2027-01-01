@@ -44,6 +44,13 @@ async function signIn() {
   return d.idToken;
 }
 const idToken = await signIn();
+// A function published a moment ago refuses everybody until its public door opens (run.mjs).
+for (let i = 1; ; i++) {
+  const r = await fetch(process.env.TRIAL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken }, body: '{}' }).catch(() => null);
+  if (r && r.status === 400) break;
+  if (i === 30) { console.error('The trial function never let the trial account in (' + (r ? r.status : 'no answer') + ').'); process.exit(1); }
+  await new Promise((done) => setTimeout(done, 10000));
+}
 async function call(model, body) {
   const gem = model.startsWith('gemini');
   const res = await fetch(process.env.TRIAL_URL, { method: 'POST', signal: AbortSignal.timeout(295000), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken },
@@ -83,3 +90,4 @@ for (const m of MODELS) {
     Math.round(s.ms.reduce((a, b) => a + b, 0) / Math.max(1, s.ms.length) / 1000) + ' s and US$' + (s.usd / Math.max(1, s.ms.length)).toFixed(3) + ' a page');
   s.odd.forEach((o) => console.log('   ' + o));
 }
+if (MODELS.every((m) => sum[m].failed === RUNS * 2)) process.exit(1);
