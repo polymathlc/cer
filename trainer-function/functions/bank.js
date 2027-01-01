@@ -19,6 +19,15 @@ export function plain(value, max = 4000) {
     .replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '$1/$2').replace(/\\text\s*\{([^{}]*)\}/g, '$1').replace(/\\%/g, '%');
   return clean(s, max);
 }
+/** A Dropbox share link opens a page about the picture; its other address is the picture (app.js does the same). */
+export function pictureUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    if (u.protocol !== 'https:') return '';
+    if (/(^|\.)dropbox\.com$/.test(u.hostname)) { u.hostname = 'dl.dropboxusercontent.com'; u.searchParams.delete('dl'); u.searchParams.delete('raw'); }
+    return /["<>\s]/.test(u.href) ? '' : u.href;
+  } catch (_) { return ''; }
+}
 const label = (b) => {
   const L = /^\(?([a-h])\)?$/i.exec(String(b.part || (b.type === 'part' ? b.label : '') || '').trim());
   const S = /^\(?(i{1,3}|iv|v|vi{0,3})\)?$/i.exec(String(b.subPart || '').trim());
@@ -80,10 +89,10 @@ export function partsOf(id, q) {
       shown.push({ t: 'text', label: lab, v: text });
       ask = { label: lab || (ask ? ask.label : ''), text, marks: marks || (ask && !ask.key.length ? ask.marks : 0), key: [], upTo: shown.length };
     } else if (b.type === 'image') {
-      const url = String(b.url || '').trim();
-      if (!url) continue;
+      if (!String(b.url || '').trim()) continue;
+      const url = pictureUrl(b.url);
       if (ask && ask.key.length) { flush(); ask = null; }
-      if (!/^https:\/\/[^\s"<>]+$/.test(url) || ++pictures > PICTURES) { unusable = true; continue; }
+      if (!url || ++pictures > PICTURES) { unusable = true; continue; }
       shown.push({ t: 'image', label: lab, url, caption: line(plain(b.caption, 200), 200) });
       if (ask) ask.upTo = shown.length;
     } else if (b.type === 'table') {

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as Core from '../trainer-function/functions/core.js';
-import { partsOf, partWords, plain, pictureType } from '../trainer-function/functions/bank.js';
+import { partsOf, partWords, plain, pictureType, pictureUrl } from '../trainer-function/functions/bank.js';
 import * as Ai from '../trainer-function/functions/ai.js';
 import { createService } from '../trainer-function/functions/service.js';
 import { SELF_TEST_BANK } from '../trainer-function/functions/selftest-bank.js';
@@ -92,6 +92,8 @@ test('the bank: open-ended parts, as the CER app shows them', () => {
 
 test('a picture is known by its bytes, whatever its label says', async () => {
   const b = (...x) => Buffer.from(x);
+  assert.equal(pictureUrl('https://www.dropbox.com/scl/fi/a/b.png?rlkey=k&dl=0'), 'https://dl.dropboxusercontent.com/scl/fi/a/b.png?rlkey=k'); assert.equal(pictureUrl('https://x.test/a%20b.png?token=1'), 'https://x.test/a%20b.png?token=1');
+  for (const x of ['', 'http://x.test/a', 'data:image/png;base64,AA', 'javascript:1', 'nothing']) assert.equal(pictureUrl(x), '');
   assert.equal(pictureType(b(0xff, 0xd8, 0xff, 0xe0)), 'image/jpeg'); assert.equal(pictureType(Buffer.from('RIFF1234WEBPVP8 ')), 'image/webp'); assert.equal(pictureType(Buffer.from('<svg xmlns=')), ''); assert.equal(pictureType(b()), '');
   const t = setup({ bank: { p: { topic: 'Water', blocks: [{ type: 'image', url: 'https://x.test/a' }, { type: 'text', content: 'Explain why the droplets were formed.' }, { type: 'plainanswer', content: 'Water vapour lost heat to the cooler surface and condensed.' }] } } });
   await t.go('next'); assert.match(t.log.find((x) => x.what === 'students').input.images[0], /^data:image\/png;base64,/);
