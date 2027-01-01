@@ -16,6 +16,8 @@ on:
     paths:
       - 'trainer-function/**'
       - 'tools/trainer-selftest.mjs'
+      - 'tools/trainer-publish.mjs'
+      - 'tools/trainer-backup.mjs'
       - '.github/workflows/deploy-trainer.yml'
   workflow_dispatch:
 
@@ -95,6 +97,9 @@ jobs:
 
       - name: Live check on made-up questions
         run: TRAINER_DEPS=trainer-function/functions node tools/trainer-selftest.mjs
+
+      - name: Put what he has taught so far in force in his apps
+        run: TRAINER_DEPS=trainer-function/functions node tools/trainer-publish.mjs
 
       - name: Remove the key file
         if: always()
