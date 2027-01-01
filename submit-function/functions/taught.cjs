@@ -62,12 +62,12 @@ function nearest(query, items, textOf, most, floor = 0.06) {
 /* ---------------- who and what is asking ---------------- */
 const plain = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const subjectOf = (s) => { const t = plain(s); return !t || /science/.test(t) ? 'science' : /^math/.test(t) ? 'maths' : t; };
-/** What a page may say about its request. Anything else in it is dropped. */
+/** What a page may say about its request. `alone`: lessons only, for a request about many questions. Anything else in it is dropped. */
 function cleanAsk(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const app = String(raw.app || ''), use = String(raw.use || '');
   if (!Object.hasOwn(APPS, app) || !USES.includes(use)) return null;
-  return { app, use, subject: subjectOf(raw.subject), topic: String(raw.topic || '').slice(0, 120), text: String(raw.text || '').slice(0, LIMITS.query) };
+  return { app, use, subject: subjectOf(raw.subject), topic: String(raw.topic || '').slice(0, 120), text: String(raw.text || '').slice(0, LIMITS.query), alone: raw.alone === true };
 }
 
 /**
@@ -114,7 +114,7 @@ ${numbered(lessons)}${seen.length ? '\n\nANSWERS HE HAS MARKED that are most lik
   }
 
   const lessons = (s.writing || []).filter(mine).slice(-LIMITS.writing);
-  const pairs = ask.use === 'answer' ? like(s.pairs || [], (p) => p.topic + ' ' + p.ask, LIMITS.pairs, 0.12) : [];
+  const pairs = ask.use === 'answer' && !ask.alone ? like(s.pairs || [], (p) => p.topic + ' ' + p.ask, LIMITS.pairs, 0.12) : [];
   if (!lessons.length && !pairs.length) return NOTHING;
   return { lessons: lessons.length, examples: pairs.length, secret: [...lessons.map((l) => l.text), ...pairs.map((p) => p.why || '')], text: HEAD + `
 

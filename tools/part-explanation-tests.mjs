@@ -58,7 +58,7 @@ const SHIM = [
   "function _nlToBrHtml(s) { return String(s || '').replace(/\\n+/g, '<br>'); }",
   "let _bid = 0; function generateBlockId() { return 'b' + (++_bid); }",
   // Grounding, level wording and the JSON reader are somebody else's tests.
-  "let _grounded = []; function aiGrounding(kind, topic) { _grounded.push(kind); return 'NOTES[' + kind + ']'; }",
+  "let _grounded = []; function groundWords(g) { return String(g); } function aiGrounding(kind, topic) { _grounded.push(kind); return 'NOTES[' + kind + ']'; }",
   "function getTopicLevel() { return 'P5'; }",
   "function schoolFor() { return 'primary-school (PSLE)'; }",
   "function audienceFor() { return 'a P6'; }",

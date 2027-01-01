@@ -2,6 +2,16 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧠 What Mr Chung taught ChungGPT, in every app (v1.506.0, 2 Jan 2027)
+
+- Zhi Kai: the trainer "should be for all apps whether generating answers, marking, live help, /tutor, /paper /cer all implement"; "not only does my feedback improve marking in /tutor and /papers it improves the answer key generation of /cer and live assistance in /tutor and /papers".
+- **One writer, one document.** `trainer-function/functions/publish.js` packs his lessons, edits and marks into `onlineSettings/trainer/private/taught` after every change. `taught.cjs` is the reader, BYTE FOR BYTE in trainer-function, submit-function, rapid-import, polymathlc/math and polymathlc/tutor: change it here, copy it to all four (`tools/taught-tests.mjs`).
+- **No browser ever holds a lesson, and cer is public**: none in code, logs or tests. A page only says what a call is for: `aiGrounding` adds `taughtMark`, `_aiAsk` lifts it out, `askOpenAi`/`askKimi` (polymathlc/math), `rapid-import` (answer keys written while a paper is read) and `submit-function` add the words. Replies are scrubbed of any eight-word run of a lesson.
+- **Writing and marking stay apart.** answer and gen get writing lessons, teach gets them as help, mark gets marking lessons, check gets nothing. A lesson he keeps as "both" goes to each. Marking is used one topic at a time, once that topic has 6 hidden answers and ChungGPT stands closer to his mark with the lessons than without (`gate`). Hidden questions are never packed.
+- His Score page has a switch for each app and topic. Keys already saved stay as they are. Nothing taught, switched off, or not read in 0.6 s = the request is byte for byte what it was.
+- `tools/trainer-backup.mjs` copies his work to `onlineSettings/trainer-backup-DATE` before each trainer deploy. Never clear, rewrite or migrate `onlineSettings/trainer`: his lessons and marks there are real.
+- Live check: run *What he taught, in the apps* by hand on main (made-up lessons, about US$0.15).
+
 ## 📱 Sign in with Google on an iPad: the window opens in the tap (student/google-window.js, 2 Jan 2027)
 
 - Zhi Kai, on Papers: "i tried to sign in on ipad but it doesnt show that it is signed in. it keeps needing me to sign in but nothing happens".
@@ -21,7 +31,7 @@ Guidance for Claude when working in this repo.
 - **Left on purpose.** DECISION jobs (the Decisions endpoint, and the three light jobs that only pick from a list) stay on `gpt-6-luna`. IMAGE, voice, live and transcription models are other kinds of model. `mindmap/` and `polymath.html` keep `gemini-4-hydrogen`: Gemini LEADS there and a pupil is waiting (timed on made-up work: Neon about 6 s to start a short hint, Hydrogen about 2 s). Never move those two to Neon without timing it again. The homework helper, Snap & Play's builder (`visualise-function/`) and Shop Guard wait for his word, because their cost rises many times over.
 - **Time it before switching a model**: Actions, *Model trial* (`tools/model-trial/`), made-up work only, a throwaway function that is deleted after the run.
 
-## 🧠 ChungGPT trainer: ChungGPT learns to mark like him (polymathlc.com.sg/trainer, v1.1.0, 2 Jan 2027)
+## 🧠 ChungGPT trainer: ChungGPT learns to mark like him (polymathlc.com.sg/trainer, v1.2.0, 2 Jan 2027)
 
 - Zhi Kai: "let them give me the open-ended questions answer first. Then I will edit the answer and then the system learns. I want it to be a real AI learning system rather than superficial", and "all student facing aspects are unchanged". On this page it is spelt **ChungGPT**.
 - **His account only.** `whoIs` (`trainer-function/functions/core.js`) checks chungzhikai@gmail.com, verified, on every request; the other admins are refused. No page links to it (a test holds this). Kept under `onlineSettings/trainer/…`, closed to every browser by the live rules; write nothing in the document `onlineSettings/trainer` itself, which online admins can read. The nightly backup leaves it out (`PRIVATE_PATHS`); Lessons has Download a copy.
@@ -31,7 +41,7 @@ Guidance for Claude when working in this repo.
 - Voice: GPT-Transcribe and Gemini side by side for the first 30 recordings, he picks where they differ, then the better one alone. The transcriber is never given the model answer. Recordings are not kept.
 - Run `node --test tools/trainer-tests.mjs`; `node tools/trainer-browser.mjs` (real page, made-up AI); each deploy runs `tools/trainer-selftest.mjs` live in a folder of its own, about US$0.10.
 
-## 🤖 Chung GPT marks each submission first, Mr Chung checks it (online v1.40.0, submissions function v1.3.2, 2 Jan 2027)
+## 🤖 Chung GPT marks each submission first, Mr Chung checks it (online v1.40.0, submissions function v1.4.0, 2 Jan 2027)
 
 - Zhi Kai: "When submitting, AI will mark through using ChatGPT, and then after that I will go through. I can edit the comments if needed, and whether it's correct or wrong, put a larger tick rather than a very small tick like Tutor Buddy … if I have any issue, I can edit any of the annotation and marking. Also annotate on the screen like why they lost marks." Then: "ChungGPT marking you know what that means": every screen says **Chung GPT**, never ChatGPT, with Study Buddy's rules: the answer key first, other sound methods still right, the MOE syllabus, Gemini as the backup.
 - **Students see nothing until he presses Return to student** (`release`); until then `viewForSender` holds no mark, score or state of it. Take back undoes it. Never loosen this.

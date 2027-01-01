@@ -14,11 +14,14 @@ import { cropDiagramEx, cropWordingOf, refinePrompt, subCrop } from './crop.js';
 import { decisionsReview, decisionsAllow, DecisionsUnavailable } from './decisions.js';
 import { figureFacts, figureHardIssues, questionFacts, questionHardIssues, decideReview, failuresToFindings, recropReasons, migrateDecisionsReviewState } from './decisions-review-core.js';
 import { FIGURE_KINDS, CLASSIFY_FIGURE_PROMPT, figureMode, imageInstruction, originalImageUrl, adoptOriginal, figureFixTargets, storageImagePath, enhancementFindings, nextImageIndex, requireImageAudits } from './image-core.js';
+import Taught from './taught.cjs';
 import { rapidAiOrder, createRapidAiRouter, createOptionalKimiKeyReader, RAPID_PLUS_OPENAI_MODEL } from './ai-routing.js';
 
 const firebaseApp = initializeApp();
 Object.assign(globalThis, {DOMMatrix, ImageData, Path2D});
 const db = getFirestore();
+// taught.cjs is the same file as in trainer-function. Read at most once a minute; nothing read in time = nothing added.
+const taught = Taught.createTaught({read:async path=>{const s=await db.doc(path).get();return s.exists?s.data():null;}});
 const bucket = () => getStorage().bucket('mathgen--app.firebasestorage.app');
 const key = defineSecret('GEMINI_API_KEY');
 const openaiKey = defineSecret('OPENAI_API_KEY');
@@ -649,8 +652,11 @@ export const rapidImportPage = onTaskDispatched({region:'us-central1',secrets:[k
     const boundary=`\nPDF BOUNDARY RULES (override single-image assumptions): image 1 is the CURRENT page ${page}. ${reference?'Image 2 is the PREVIOUS page for context only; NEVER extract it again.':''} Extract ALL and ONLY questions/parts printed on image 1. Add sourceQuestionNumber to each entry (original main number, no part suffix). The first entry may have continuation:true if it belongs to the last question on the previous page, including repeated numbers with (continued), a new diagram for an existing question, a stem split mid-sentence, or later lettered parts. A repeated number or a continuation diagram does NOT start a new question. All other entries have continuation:false. Never renumber lettered parts. Use previous-page context to answer continuation parts. A continuation-only page is NOT blank. All image rectangles refer to image 1. Last held question: ${pending?JSON.stringify({number:pending.sourceQuestionNumber,blocks:pending.blocks}).slice(0,35000):'none; do not guess a preceding question'}.`;
     const figures='\nFIGURE RULES: Keep text and image blocks in source reading order, at the exact point each figure belongs among the stem and lettered parts. Use one image block per figure or complete table, and retain every figure needed to answer the question. Give every image block figureKind:"diagram", "table", "flowchart" or "graph". Tables, graphs and every WORD diagram (boxes, circles or brackets holding only words or numbers joined by lines or arrows: flow charts, classification trees, concept maps, cycles) must be classified accurately (table, graph or flowchart) so they are redrawn in black and white; only a figure with pictured objects, apparatus or organisms is a diagram and receives colour. Each box_2d is [ymin,xmin,ymax,xmax], 0-1000 on CURRENT image 1 only, never on the previous context page or on an already cropped image. Include complete labels, units, arrows, legends, captions, table headers and borders belonging to the figure; check the last letter on every side and leave clear whitespace beyond it. Exclude surrounding question prose, question numbers, ordinary written options and answer lines; put that wording in text or mcq blocks instead. A table rectangle runs from its top border to its bottom border (plus a title printed on it): never the sentence that introduces it, the lettered parts printed under it such as "(a) State..." or "(i) Substance 1", marks such as [2], blank answer lines, or the end of the previous question. Keep picture answer choices together in one image including their option labels. Do not use a whole-page rectangle as a figure. If you cannot locate a required figure, keep its image block with box_2d:null in its original position so its source page can be retained for review.';
     // ✨ A Plus job reads the page on GPT-6.3 Astra; only this call is Plus.
-    const read=await ask(job.prompt+boundary+figures,reference?[image,reference]:[image],job.plus===true?{...job,plusRead:true}:job,parseReply);
-    const payloads=parseReply(read);
+    // 🧠 The page's prompt says it writes answer keys (taughtMark in app.js); what Mr Chung taught
+    // ChungGPT about writing them is added here, and never reaches a browser.
+    const words=Taught.take(job.prompt), his=words.ask?await taught.notes(words.ask,{prompt:' '}):Taught.NOTHING;
+    const read=await ask(words.text+boundary+figures+(his.text?'\n\n'+his.text:''),reference?[image,reference]:[image],job.plus===true?{...job,plusRead:true}:job,parseReply);
+    const payloads=parseReply(his.text?{text:Taught.scrub(read.text,his,words.text),candidates:read.candidates}:read);
     const plusStamp=plusReadStamp(job,read);
     if(payloads.length>60) throw new Error('Too many questions on one page; review this PDF.');
     const token=randomUUID(), cropWork=limitWork(REFINE_PARALLEL), storeWork=limitWork(4);

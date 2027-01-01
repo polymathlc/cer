@@ -49,7 +49,7 @@ test('teacher-voice.js loads before app.js, with the release version', () => {
 });
 
 test('aiGrounding appends the teacher\'s own answer to every kind but gen', () => {
-  const b = fnBody('aiGrounding');
+  const b = fnBody('_aiGroundingNotes');
   assert.match(b, /_tvBlock\(kind, topic, voiceQ \|\| q\)/, 'the printed question when the caller has one, else q');
   const gen = b.indexOf("if (kind === 'gen')");
   const voice = b.indexOf('_tvBlock(');
