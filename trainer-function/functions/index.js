@@ -55,8 +55,8 @@ export const chungTrainer = onRequest(
     } catch (err) {
       const known = err instanceof TrainerError;
       // Never his words, his marks or a question: only what failed.
-      if (!known || err.status >= 500) logger.error('chungTrainer failed', { action, message: known ? err.code : err && err.message });
-      res.status(known ? err.status : 500).json({ ok: false, code: known ? err.code : 'error', error: known ? err.message : 'Something went wrong. Please try again.' });
+      if (!known || err.status >= 500) logger.error('chungTrainer failed', { action, message: known ? err.code : err && err.message, detail: err && err.detail });
+      res.status(known ? err.status : 500).json({ ok: false, code: known ? err.code : 'error', error: known ? err.message : 'Something went wrong. Please try again.', detail: (known && err.detail) || undefined });
     }
   }
 );

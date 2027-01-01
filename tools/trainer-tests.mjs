@@ -235,8 +235,8 @@ test('a word he puts right joins his list for the microphone', async () => {
 
 test('what is sent to ChatGPT: the model, nothing kept, the long part first', () => {
   const part = partsOf('st-towel', SELF_TEST_BANK['st-towel'])[0], base = { part, key: part.answer, images: ['data:image/png;base64,AA'], objectives: [], lessons: [{ text: 'Say what gained heat.', topic: 'Water' }], examples: [{ ask: 'Why?', text: 'It dried', his: 0, ai: 1, max: 2, why: 'no heat' }], text: 'The water went away.' };
-  const b = Ai.markRequest({ ...base, cacheKey: 'k' });
-  assert.equal(b.model, 'gpt-6.3-astra'); assert.equal(b.store, false); assert.equal(b.text.format.strict, true); assert.equal(b.prompt_cache_key, 'k');
+  const b = Ai.markRequest(base);
+  assert.equal(b.model, 'gpt-6.3-astra'); assert.equal(b.store, false); assert.equal(b.text.format.strict, true);
   assert.match(b.instructions, /exactly as Mr Chung/); assert.match(b.instructions, /\[Water\] Say what gained heat\./); assert.match(b.instructions, /Mr Chung gave: 0\/2\nHis reason: no heat\n\(You had given 1\.\)/);
   assert.match(b.input[0].content.at(-1).text, /The water went away\./); assert.ok(!b.input[0].content[0].text.includes('went away'));
   assert.ok(!/Mr Chung/.test(Ai.markRequest({ ...base, lessons: [], examples: [] }).instructions), 'plain ChungGPT is told nothing of him');

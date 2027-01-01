@@ -62,11 +62,11 @@ try {
   ok(r.status === 200 && ['lesson', 'mark'].includes(r.round.stage), 'it thinks about his edit, in ' + r.seconds + ' s');
   if (r.round.stage === 'lesson') { console.log('   ' + r.round.proposed.understood); r.round.proposed.lessons.forEach((l) => console.log('   lesson: ' + l.text)); r = await post('lesson', { id, lessons: r.round.proposed.lessons.map((l) => ({ i: l.i, keep: true })) }); }
   ok(r.round.stage === 'mark' && (await post('lessons')).lessons.length >= 1, 'the lesson is learnt');
-  const thought = await post('think', { id }); ok(thought.status === 200 && JSON.stringify(Object.keys(thought).filter((k) => !['ok', 'status', 'seconds'].includes(k))) === '["thought"]', 'it marks three answers, in ' + thought.seconds + ' s, and says nothing of them');
+  const thought = await post('think', { id }); ok(thought.status === 200 && JSON.stringify(Object.keys(thought).filter((k) => !['ok', 'status', 'seconds'].includes(k))) === '["thought"]', 'it marks three answers, in ' + thought.seconds + ' s, and says nothing of them ' + [thought.code, thought.detail, thought.error].filter(Boolean).join(' | '));
   const wants = (await store.round(id)).students.map((s) => s.want), max = r.round.part.marks;
   // Against what each answer was written to earn, except one that he marks his own way.
   const his = wants.map((w, i) => (i === wants.indexOf(Math.max(...wants)) ? Math.max(0, max - 0.5) : w));
-  r = await post('marks', { id, marks: his }); ok(r.status === 200 && r.round.stage === 'compare', 'his marks go in, then its marks show');
+  r = await post('marks', { id, marks: his }); ok(r.status === 200 && r.round.stage === 'compare', 'his marks go in, then its marks show ' + [r.code, r.detail].filter(Boolean).join(' | ')); if (!r.round) throw new Error('no marks');
   const made = r.round.students.map((s, i) => [wants[i], s.ai]); console.log('   written to earn / ChungGPT gave, out of ' + max + ': ' + made.map((m) => m.join(' / ')).join(', '));
   ok(made.every(([w, a]) => Math.abs(w - a) <= Math.max(1, max / 2)) && made.some(([w, a]) => w === a), 'its marks are near what the answers were written to earn');
   r = await post('why', { id, whys: his.map((h, i) => (h === r.round.students[i].ai ? '' : 'It does not link the cause back to what the question observed.')) });
