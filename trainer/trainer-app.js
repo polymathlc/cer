@@ -71,6 +71,7 @@ async function startMic(button) {
       const blob = new Blob(chunks, { type: recorder.mimeType || mime || 'audio/webm' });
       const audio = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(blob); });
       const out = await call('transcribe', { audio, mime: blob.type, seconds, topic: round ? round.part.topic : '' });
+      replay(button, blob);
       if (out.choices.length) choose(field, out.choices); else if (out.text) put(field, out.text); else say('I did not catch any words. Please try again.');
     } catch (e) { say(e.message || 'That did not come through. Please try again.', 7000); }
     button.disabled = false; $('span', button).textContent = 'Speak';
@@ -86,7 +87,15 @@ function put(field, text) {
   const head = a + (a && !/\s$/.test(a) ? ' ' : '') + text;
   field.value = head + (b && !/^\s/.test(b) ? ' ' : '') + b;
   field.dispatchEvent(new Event('input', { bubbles: true })); field.focus(); field.setSelectionRange(head.length, head.length);
+  if (round) { draft.heard = [...(draft.heard || []), text].slice(-20); keep(); }
   say('Written down. Please check the words before you save.', 4000);
+}
+/** The recording stays in this page only, until he leaves the step. */
+function replay(button, blob) {
+  const old = button.parentElement.querySelector('[data-replay]'), b = old || document.createElement('button');
+  b.type = 'button'; b.className = 'btn quiet'; b.dataset.replay = '1'; b.textContent = 'Play it back';
+  b.onclick = () => { const url = URL.createObjectURL(blob), a = new Audio(url); a.onended = () => URL.revokeObjectURL(url); a.play().catch(() => say('The recording could not be played here.')); };
+  if (!old) button.after(b);
 }
 function choose(field, choices) {
   const box = document.createElement('div'); box.className = 'heard';
@@ -124,7 +133,7 @@ const stages = {
     text.oninput = why.oninput = paint; paint();
     $('#reset').onclick = () => { text.value = round.before; paint(); };
     $('#clear').onclick = () => { text.value = ''; paint(); text.focus(); };
-    save.onclick = () => step(save, 'ChungGPT is learning…', async () => show((await call('answer', { id: round.id, text: text.value, why: why.value })).round));
+    save.onclick = () => step(save, 'ChungGPT is learning…', async () => show((await call('answer', { id: round.id, text: text.value, why: why.value, heard: draft.heard || [] })).round));
     wireSkip();
   },
   lesson: agree, lesson2: agree,

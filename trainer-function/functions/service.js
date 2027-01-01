@@ -16,7 +16,7 @@
 // ChungGPT marks before his marks are in, from what it had learnt by then, and the page is
 // told nothing until his are kept. So the score can never be helped by his answer.
 import {
-  LIMITS, TrainerError, bad, clean, line, changed, cleanWords, cleanMark, isHidden, roundKind, pickPart, nearest, lessonsFor, tally, scoreboard, day, month,
+  LIMITS, TrainerError, bad, clean, line, changed, cleanWords, fixedWords, cleanMark, isHidden, roundKind, pickPart, nearest, lessonsFor, tally, scoreboard, day, month,
 } from './core.js';
 import { picturesOf } from './bank.js';
 import { AiError, targets } from './ai.js';
@@ -191,9 +191,11 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
       await store.setState({ open: '' });
       return { skipped: true };
     },
-    async answer({ id, text, why }) {
+    async answer({ id, text, why, heard }) {
       const r = await open(id, ['answer']), after = clean(text, LIMITS.answer), reason = clean(why, LIMITS.why);
       if (after.length < 2) throw bad('empty', 'Please write the answer first.');
+      const fixed = fixedWords(heard, after + ' ' + reason);
+      if (fixed.length) { const s = await store.state(); await store.setState({ words: cleanWords([...fixed, ...(s.words || [])]) }); }
       const teaches = changed(r.before, after) || reason;
       // What he changed is kept even if the next step fails.
       await store.setRound(r.id, { after, why: reason });
@@ -301,7 +303,9 @@ export function createService({ store, makeAi, objectives = [], fetchImpl = fetc
       const type = String(mime || '').split(';')[0], m = /^[A-Za-z0-9+/]+=*$/.test(String(audio || '')) ? Buffer.from(audio, 'base64') : null;
       if (!m || !m.length || !/^audio\/(webm|ogg|mp4|mpeg|wav)$/.test(type)) throw bad('audio', 'That recording could not be read. Please try again.');
       if (m.length > LIMITS.audioBytes) throw new TrainerError(413, 'audio-long', 'That recording is too long. Please keep it under five minutes.');
-      const s = await store.state(), v = voiceOf(s), input = { audio: m, mime: type, seconds: Math.min(600, Number(seconds) || 0), expect: s.words || [], topic: line(topic, 90) };
+      const s = await store.state(), v = voiceOf(s), input = { audio: m, mime: type, seconds: Math.min(600, Number(seconds) || 0), topic: line(topic, 90) };
+      // His own words first, then the syllabus words of the topic. Never the answer to this question.
+      input.expect = cleanWords([...(s.words || []), ...nearest(input.topic, objectives, (o) => o.topic + ' ' + o.title, 6).flatMap((x) => x.item.kw || [])]).slice(0, 100);
       const trying = v.heard < LIMITS.voiceTrial, two = trying || v.best === 'b';
       const [a, b] = await Promise.all([ai.transcribe(input).catch((e) => e), two ? ai.transcribeTwo(input).catch((e) => e) : '']);
       if (typeof a !== 'string' && (typeof b !== 'string' || !b)) throw a;

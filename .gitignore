@@ -47,3 +47,9 @@ submit-function/functions/.env*
 submit-function/functions/.secret*
 
 !tools/model-trial/functions/package.json
+
+!trainer-function/functions/package.json
+!trainer-function/functions/package-lock.json
+trainer-function/.firebase/
+trainer-function/functions/.env*
+trainer-function/functions/.secret*

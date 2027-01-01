@@ -74,6 +74,21 @@ export function cleanWords(list) {
   return out;
 }
 
+const apart = (a, b) => {                    // letters to change to get from one word to the other
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
+  return row[b.length];
+};
+/** Words he put right after the microphone got them wrong: "tower" became "towel". */
+export function fixedWords(heard, final) {
+  const list = (s) => [...new Set((String(s || '').toLowerCase().match(/[a-z][a-z'-]{3,}/g) || []))], now = list(final), out = new Set();
+  for (const text of Array.isArray(heard) ? heard.slice(0, 20) : []) {
+    const was = list(line(text, LIMITS.answer)), gone = was.filter((w) => !now.includes(w));
+    for (const w of now) if (!was.includes(w) && gone.some((g) => apart(g, w) <= Math.max(1, Math.floor(w.length / 3)))) out.add(w);
+  }
+  return [...out].slice(0, 8);
+}
+
 /* ================= Hidden questions ================= */
 // By QUESTION, never by answer: two answers to one question are too alike to keep apart.
 // The same question always falls on the same side, whatever is edited in the bank.

@@ -219,10 +219,18 @@ test('his voice: the better of two is found over the first recordings, then kept
   const x = await t.go('transcribe', { audio, mime: 'audio/webm;codecs=opus', seconds: 4, topic: 'Water' });
   assert.equal(x.choices.length, 2); assert.equal(x.text, '');
   const sent = t.log.filter((y) => y.what === 'transcribe')[0].input;
-  assert.deepEqual(sent.expect, ['xylem', 'b', 'photosynthesis']); assert.ok(!('answer' in sent) && !('key' in sent), 'the transcriber is never given the model answer');
+  assert.deepEqual(sent.expect.slice(0, 3), ['xylem', 'b', 'photosynthesis']); assert.ok(sent.expect.length > 10 && sent.expect.some((w) => /evaporation/i.test(w)), 'and the words of the topic'); assert.ok(!('answer' in sent) && !('key' in sent), 'the transcriber is never given the model answer');
   for (let i = 0; i < 30; i++) await t.go('heard', { which: i % 3 ? 'a' : 'b' });
   const y = await t.go('transcribe', { audio, mime: 'audio/mp4', seconds: 4 });
   assert.match(y.text, /towel/); assert.deepEqual(y.choices, []);
+});
+
+test('a word he puts right joins his list for the microphone', async () => {
+  assert.deepEqual(Core.fixedWords(['The water in the tower gained heat and evaporates'], 'The water in the towel gained heat and evaporated from the surface.'), ['towel', 'evaporated']);
+  assert.deepEqual(Core.fixedWords([], 'towel'), []); assert.deepEqual(Core.fixedWords('x', 'towel'), []);
+  const t = setup(), r = (await t.go('next')).round;
+  await t.go('answer', { id: r.id, text: 'The xylem carries water.', why: '', heard: ['The zylem carries water.'] });
+  assert.deepEqual((await t.go('state')).words, ['xylem']);
 });
 
 test('what is sent to ChatGPT: the model, nothing kept, the long part first', () => {
