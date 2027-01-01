@@ -85,7 +85,8 @@ function spread(list, n) {
   return out;
 }
 
-async function walkUnder(parentRefs, scopePath, ctx, depth, found, notes) {
+async function walkUnder(allRefs, scopePath, ctx, depth, found, notes) {
+  const parentRefs = allRefs.filter(ref => !B.isPrivatePath(ref.path));
   if (depth > MAX_DEPTH || !parentRefs.length) return;
   const sample = depth > 1 ? spread(parentRefs, NESTED_SCAN_SAMPLE) : parentRefs;
   const lists = await B.mapLimit(sample, 32, ref => ref.listCollections());
@@ -118,7 +119,7 @@ async function readGroup(query, prefix, segments, ctx) {
     const snap = await q.get();
     for (const d of snap.docs) {
       const parentPath = d.ref.parent.path;
-      if (!parentPath.startsWith(prefix) || parentPath.split('/').length !== segments) continue;
+      if (!parentPath.startsWith(prefix) || parentPath.split('/').length !== segments || B.isPrivatePath(parentPath)) continue;
       if (!groups.has(parentPath)) groups.set(parentPath, []);
       groups.get(parentPath).push({ id: d.id, data: B.encodeValue(d.data(), ctx.types) });
     }

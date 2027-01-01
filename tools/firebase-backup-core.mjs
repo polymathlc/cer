@@ -84,6 +84,10 @@ export function skipReason(collectionId) {
   const rule = SKIP_RULES.find(r => r.test(String(collectionId || '')));
   return rule ? rule.reason : '';
 }
+// 🧠 Zhi Kai's own ChungGPT trainer is for his account alone, and these emails also go to the
+// centre's shared admin inbox. He can save his own copy on polymathlc.com.sg/trainer.
+export const PRIVATE_PATHS = Object.freeze(['onlineSettings/trainer', 'onlineSettings/trainer-selftest']);
+export function isPrivatePath(path) { const p = String(path || ''); return PRIVATE_PATHS.some(x => p === x || p.startsWith(x + '/')); }
 export function isEssential(path) {
   const id = rootId(path);
   return ESSENTIAL_COLLECTIONS.includes(id) || ESSENTIAL_PATTERNS.some(p => p.test(id));

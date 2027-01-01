@@ -1,0 +1,97 @@
+name: Deploy ChungGPT trainer
+
+# Publishes ONLY the isolated "trainer" Functions codebase (chungTrainer, the server behind
+# polymathlc.com.sg/trainer, private to one account) to mathgen--app, then runs a LIVE check on
+# made-up questions in a folder of its own (tools/trainer-selftest.mjs): strangers are refused, no
+# browser can reach what is kept, one whole learning round and one hidden round go through the
+# real ChungGPT, and it is all removed. No rules are changed: everything is kept under
+# onlineSettings, which the published polymath-online-v1 rules already close to every browser.
+# The function uses the existing Firebase secrets OPENAI_API_KEY and GEMINI_API_KEY; this
+# workflow never reads them. About US$1 a deploy. No scheduled functions.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'trainer-function/**'
+      - 'tools/trainer-selftest.mjs'
+      - '.github/workflows/deploy-trainer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-trainer
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Only reviewed code on main is ever deployed, and never from a fork.
+    if: github.repository == 'polymathlc/cer' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FIREBASE_PROJECT: mathgen--app
+      FUNCTION_URL: https://us-central1-mathgen--app.cloudfunctions.net/chungTrainer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: trainer-function/functions/package-lock.json
+
+      - name: Install and check the function
+        run: |
+          npm ci --prefix trainer-function/functions --no-audit --no-fund
+          for f in trainer-function/functions/*.js; do node --check "$f"; done
+          node --test tools/trainer-tests.mjs
+
+      - name: Prepare credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is missing."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-sa.json"
+          node -e 'const k=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(k.type!=="service_account"||!k.private_key) {console.error("FIREBASE_SERVICE_ACCOUNT is not a service-account JSON key."); process.exit(1);}' "$RUNNER_TEMP/firebase-sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-sa.json" >> "$GITHUB_ENV"
+
+      - name: Install the Firebase CLI
+        run: npm install -g firebase-tools --no-audit --no-fund
+
+      - name: Deploy the trainer codebase
+        run: firebase deploy --project "$FIREBASE_PROJECT" --config trainer-function/firebase.json --only functions:trainer --non-interactive --force
+
+      - name: Wait for the live endpoint
+        run: |
+          for i in $(seq 1 18); do
+            headers=$(curl -si -X OPTIONS "$FUNCTION_URL" \
+              -H 'Origin: https://polymathlc.com.sg' \
+              -H 'Access-Control-Request-Method: POST' \
+              -H 'Access-Control-Request-Headers: content-type,authorization' --max-time 20 || true)
+            if printf '%s' "$headers" | grep -qi '^access-control-allow-origin: https://polymathlc.com.sg'; then
+              echo "chungTrainer answers CORS preflight from polymathlc.com.sg (attempt $i)."
+              exit 0
+            fi
+            echo "Attempt $i: not ready yet; retrying in 10s."
+            printf '%s\n' "$headers" | head -1
+            sleep 10
+          done
+          echo "::error::$FUNCTION_URL did not allow https://polymathlc.com.sg."
+          exit 1
+
+      - name: Live check on made-up questions
+        run: TRAINER_DEPS=trainer-function/functions node tools/trainer-selftest.mjs
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-sa.json"

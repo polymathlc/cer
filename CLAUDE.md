@@ -2,6 +2,16 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧠 ChungGPT trainer: ChungGPT learns to mark like him (polymathlc.com.sg/trainer, v1.0.0, 2 Jan 2027)
+
+- Zhi Kai: "let them give me the open-ended questions answer first. Then I will edit the answer and then the system learns. I want it to be a real AI learning system rather than superficial", and "all student facing aspects are unchanged". On this page it is spelt **ChungGPT**.
+- **His account only.** `whoIs` (`trainer-function/functions/core.js`) checks chungzhikai@gmail.com, verified, on every request; the other admins are refused. No page links to it (a test holds this). Kept under `onlineSettings/trainer/…`, closed to every browser by the live rules; write nothing in the document `onlineSettings/trainer` itself, which online admins can read. The nightly backup leaves it out (`PRIVATE_PATHS`); Lessons has Download a copy.
+- **Made-up answers only.** No student's work, name or marks may come here (not `first/`, `final/` or Submitted work) until he decides so and the parents have agreed.
+- **The round** is at the top of `service.js`. What makes it learning and not decoration: (1) lessons he accepts and his own most similar past marks (`nearest`) go into every later request; (2) ChungGPT marks before his marks are known and the page is told nothing until his are kept; (3) one question in four (`isHidden`, by question, never changes) is never learnt from, and is also marked with nothing taught, so Score shows what his teaching added; (4) his own second marking after 14 days is the bar. Never let a hidden question into lessons or examples, and never change `isHidden`: every score so far would be worthless.
+- ChatGPT only (`MODEL` in `ai.js`), no backup, so that one marker is scored. Two reads an answer, a third when they differ. Caps US$150 a month, US$20 a day (`LIMITS`). The CER bank is only read.
+- Voice: GPT-Transcribe and Gemini side by side for the first 30 recordings, he picks where they differ, then the better one alone. The transcriber is never given the model answer. Recordings are not kept.
+- Run `node --test tools/trainer-tests.mjs`; `node tools/trainer-browser.mjs` (real page, made-up AI); each deploy runs `tools/trainer-selftest.mjs` live in a folder of its own, about US$1.
+
 ## 🤖 Chung GPT marks each submission first, Mr Chung checks it (online v1.40.0, submissions function v1.3.0, 2 Jan 2027)
 
 - Zhi Kai: "When submitting, AI will mark through using ChatGPT, and then after that I will go through. I can edit the comments if needed, and whether it's correct or wrong, put a larger tick rather than a very small tick like Tutor Buddy … if I have any issue, I can edit any of the annotation and marking. Also annotate on the screen like why they lost marks." Then: "ChungGPT marking you know what that means": every screen says **Chung GPT**, never ChatGPT, with Study Buddy's rules: the answer key first, other sound methods still right, the MOE syllabus, Gemini as the backup.
