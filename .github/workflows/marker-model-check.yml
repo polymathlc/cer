@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: 'Models, with commas'
+        description: 'Models, with commas. Add the thinking setting after @, like gpt-6.1-sol@low'
         type: string
         default: 'gpt-6.1-sol,gpt-6.3-astra,gemini-4-hydrogen,gemini-4-neon'
       runs:
