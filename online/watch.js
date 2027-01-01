@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.8.0';  // ✂️ a recording edited in Polymath Online's video editor shows its edited length (the same link plays the edited file). v1.7.1: ⏳ a live class video waiting for ✓ Approve in Polymath Online is not played to students. v1.7.0: Tap a lesson date to start at its first part. v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
+  var APP_VERSION = 'v1.8.1';  // 📱 Sign in with Google opens its window in the tap, so it works on an iPad. v1.8.0: ✂️ a recording edited in Polymath Online's video editor shows its edited length (the same link plays the edited file). v1.7.1: ⏳ a live class video waiting for ✓ Approve in Polymath Online is not played to students. v1.7.0: Tap a lesson date to start at its first part. v1.6.0: 📝 the AI's lesson summary under the player, every point a jump, and "← Back to summary" when opened from the Summary tab. v1.5.0: v1.5.0: 🤖 the AI's question timestamps (onlineVideoMarks) on every video's timeline, with each question's topic
   var W = window.PolymathWatchCore;
   var Core = window.PolymathOnlineCore;
 
@@ -100,10 +100,10 @@
   function signIn() {
     var provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    auth.signInWithPopup(provider).catch(function (err) {
-      if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) return auth.signInWithRedirect(provider);
-      if (err && err.code === 'auth/popup-closed-by-user') return;
-      toast('Sign-in failed: ' + ((err && err.message) || err));
+    window.PolymathGoogleWindow.signIn(auth, provider).catch(function (err) {   // 📱 v1.8.1: works on an iPad
+      console.warn('sign-in', err);
+      var words = window.PolymathGoogleWindow.words(err);
+      if (words) toast(words);
     });
   }
   $('signInBtn').addEventListener('click', signIn);

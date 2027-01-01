@@ -2,10 +2,10 @@ name: Polymath Online portal
 
 on:
   pull_request:
-    paths: ['online/**', 'student/family-child.js', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/submit-*', 'submit-function/**', 'test/page-fix.js', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
+    paths: ['online/**', 'student/family-child.js', 'student/google-window.js', 'tools/google-window-tests.mjs', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/submit-*', 'submit-function/**', 'test/page-fix.js', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
   push:
     branches: [main]
-    paths: ['online/**', 'student/family-child.js', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/submit-*', 'submit-function/**', 'test/page-fix.js', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
+    paths: ['online/**', 'student/family-child.js', 'student/google-window.js', 'tools/google-window-tests.mjs', 'tools/online-portal-*', 'tools/video-editor-*', 'tools/submit-*', 'submit-function/**', 'test/page-fix.js', 'tools/fixtures/lesson-20s.webm', '.github/workflows/online-portal.yml']
 
 permissions:
   contents: read
@@ -24,6 +24,8 @@ jobs:
           node --check online/portal.js
           node --check online/watch-core.js
           node --check online/watch.js
+          node --check student/google-window.js
+          node --test tools/google-window-tests.mjs
           node --test tools/online-portal-tests.mjs
           node --check online/video-edit-core.js
           node --check online/video-editor.js
