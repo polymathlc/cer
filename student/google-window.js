@@ -1,5 +1,5 @@
 /*
-  THE GOOGLE WINDOW, ON AN iPAD TOO  (v1.0.0, 2 Jan 2027)
+  THE GOOGLE WINDOW, ON AN iPAD TOO  (v1.0.1, 2 Jan 2027)
   ======================================================
   PolymathGoogleWindow.signIn(auth, provider) is auth.signInWithPopup(provider) for Firebase's
   compat SDK, with one difference: on Apple's browsers the window is opened here, inside the tap.
@@ -19,12 +19,18 @@
 */
 (function (root) {
   'use strict';
-  var VERSION = '1.0.0';
+  var VERSION = '1.0.1';
   var ownOpen = null;      // the browser's own window.open while ours stands in for it
 
-  /** Safari, and every browser on an iPhone or iPad (they are all Safari inside). */
-  function needsTap(ua) {
-    return /AppleWebKit\//.test(ua || '') && !/Chrome\/|Chromium\/|Android/.test(ua || '');
+  /**
+   * Safari, and every browser on an iPhone or iPad (they are all Safari inside). Not an app opened from
+   * an iPhone's Home Screen: Firebase presses a link of its own there instead of opening a window, so an
+   * empty one of ours would only be in its way.
+   */
+  function needsTap(ua, standalone) {
+    ua = ua || '';
+    if (standalone && (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile/i.test(ua)))) return false;
+    return /AppleWebKit\//.test(ua) && !/Chrome\/|Chromium\/|Android/.test(ua);
   }
 
   function openInTap() {
@@ -52,7 +58,7 @@
 
   function signIn(auth, provider) {
     var done = null;
-    if (needsTap(root.navigator && root.navigator.userAgent)) {
+    if (needsTap(root.navigator && root.navigator.userAgent, root.navigator && root.navigator.standalone)) {
       done = openInTap();
       if (!done) return Promise.reject(Object.assign(new Error('The browser stopped the Google window.'), { code: 'auth/popup-blocked' }));
     }
