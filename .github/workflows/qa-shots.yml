@@ -1,0 +1,31 @@
+name: QA shots
+on: { push: { branches: [qa-trainer-shots] } }
+permissions: { contents: read }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-save --package-lock=false playwright@1.62.1 && npx playwright install --with-deps chromium
+      - run: TRAINER_SCREENSHOTS=s node tools/trainer-browser.mjs
+      - run: |
+          pip install -q pillow
+          python3 - <<'P'
+          from PIL import Image
+          import base64
+          def sheet(tag,names,h):
+              ims=[Image.open('s/'+n+'.png').convert('RGB') for n in names]
+              ims=[i.resize((int(i.width*min(1,h/i.height)),int(i.height*min(1,h/i.height)))) for i in ims]
+              s=Image.new('RGB',(sum(i.width+12 for i in ims),max(i.height for i in ims)),'#888');x=0
+              for i in ims: s.paste(i,(x,0));x+=i.width+12
+              s.save('o.jpg',quality=72)
+              b=base64.b64encode(open('o.jpg','rb').read()).decode()
+              for k in range(0,len(b),4000): print('SHOT',tag,b[k:k+4000])
+          sheet('a',['computer-answer','computer-mark'],1000)
+          sheet('b',['computer-lessons','computer-compare','computer-score'],900)
+          sheet('c',['phone-start','phone-answer','phone-mark','phone-compare','phone-lessons'],1400)
+          sheet('d',['phone-lessons-tab','phone-score','phone-voice','phone-done'],1400)
+          P
