@@ -18,6 +18,7 @@ const Online = (() => { const w = {}; const ctx = vm.createContext({ window: w, 
 const C = await import('../submit-function/functions/core.js');
 const { buildPdf, pdfText } = await import('../submit-function/functions/pdf.js');
 const { createService } = await import('../submit-function/functions/service.js');
+const { memoryStore } = await import('./submit-memory-store.mjs');
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 /* A JPEG header with real size fields: enough for jpegSize and for the PDF's structure. */
@@ -46,24 +47,13 @@ const COURSES = {
   closed: { level: 'P5', subject: 'science', archived: true, worksheetIds: ['ws1'] },
 };
 function world(at = 1_767_000_000_000) {
-  const items = new Map(), pages = new Map(), log = [];
   const clock = { t: at };
-  const rows = (f) => [...items].filter(([, d]) => f(d)).map(([id, d]) => ({ id, data: { ...d } }));
-  const store = {
+  const { store, items, pages, log } = memoryStore({
     async sender(t) { return { record: ACCESS[t.uid] || null, member: t.uid === 'u-member' ? { level: 'P5', subjects: ['science'], name: 'Mem Test', role: 'parent' } : null }; },
     async course(id) { return COURSES[id] || null; },
     async worksheetName(id) { return id === 'ws2' ? '' : 'Name of ' + id; },
-    async get(id) { return items.has(id) ? { ...items.get(id) } : null; },
-    async create(id, d) { assert.ok(!items.has(id)); items.set(id, { ...d }); pages.set(id, new Map()); },
-    async update(id, d) { items.set(id, { ...items.get(id), ...d }); },
-    async remove(id) { items.delete(id); pages.delete(id); log.push('removed ' + id); },
-    async byUid(uid) { return rows((d) => d.uid === uid); },
-    async unmarked() { return rows((d) => d.marked === false); },
-    async recent(before, limit) { return rows((d) => d.sentAt > 0 && (!before || d.sentAt < before)).sort((a, b) => b.data.sentAt - a.data.sentAt).slice(0, limit); },
-    async putPage(id, n, p) { pages.get(id).set(n, p); log.push('page ' + n); },
-    async pageNumbers(id) { return [...(pages.get(id) || new Map()).keys()].sort((a, b) => a - b); },
-    async pages(id) { return [...pages.get(id)].sort((a, b) => a[0] - b[0]).map(([, p]) => ({ ...p })); },
-  };
+    now: () => clock.t,
+  });
   return { run: createService({ store, now: () => clock.t }), items, pages, log, clock };
 }
 const ID = (c) => c.repeat(24);
@@ -332,7 +322,7 @@ test('the PDF holds every picture untouched, in order, and every offset in it is
   const startxref = Number(/startxref\n(\d+)\n%%EOF/.exec(text)[1]);
   assert.equal(text.slice(startxref, startxref + 4), 'xref');
   const offsets = [...text.slice(startxref).matchAll(/^(\d{10}) 00000 n $/gm)].map((m) => Number(m[1]));
-  assert.equal(offsets.length, 4 + 9);
+  assert.equal(offsets.length, 6 + 9);
   offsets.forEach((at, i) => assert.ok(text.startsWith((i + 1) + ' 0 obj\n', at), 'object ' + (i + 1)));
   let from = 0;
   for (const p of pages) { const at = pdf.indexOf(p.jpeg, from); assert.ok(at > from); from = at; }
@@ -340,7 +330,7 @@ test('the PDF holds every picture untouched, in order, and every offset in it is
   assert.equal((text.match(/\/MediaBox \[0 0 841\.89 595\.28\]/g) || []).length, 1, 'a wide page stays wide');
   assert.equal((text.match(/\/DeviceGray/g) || []).length, 1);
   assert.ok(text.includes('(Ada \\(P5\\) \\\\  | caf\\351 - "x") Tj'), text.match(/\(Ada.*Tj/)?.[0]);
-  assert.equal(pdfText('a\n\u0007b'), 'ab');
+  assert.equal(pdfText('a\n\u0007b'), 'a b');
 });
 test('the line on each page says whose it is, in Singapore time', () => {
   const line = C.pageLine({ childName: 'Ada', level: 'P5', subject: 'math', worksheetName: 'Ratio', sentAt: Date.UTC(2026, 11, 31, 17, 0) }, 2, 6);

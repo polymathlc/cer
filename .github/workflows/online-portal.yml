@@ -31,7 +31,7 @@ jobs:
           node --check online/submit-core.js
           node --check online/submit-work.js
           node --check tools/submit-work-selftest.mjs
-          node --test tools/submit-work-tests.mjs
+          node --test tools/submit-work-tests.mjs tools/submit-mark-tests.mjs
       - name: Install isolated browser runtime
         run: |
           npm install --prefix "$RUNNER_TEMP/online-browser" playwright@1.62.1

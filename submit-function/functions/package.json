@@ -5,7 +5,7 @@
   "main": "index.js",
   "engines": { "node": "22" },
   "scripts": {
-    "check": "node --check index.js && node --check core.js && node --check pdf.js && node --check service.js",
+    "check": "node --check index.js && node --check core.js && node --check pdf.js && node --check service.js && node --check store.js && node --check ai.js && node --check marker.js && node --check marks.cjs",
     "deploy": "firebase deploy --project mathgen--app --config ../firebase.json --only functions:submissions"
   },
   "dependencies": {
