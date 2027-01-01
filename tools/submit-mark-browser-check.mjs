@@ -41,9 +41,9 @@ const ANSWERS = [
     say('science', '4(a)', 'correct', 1, 1), say('science', '4(b)', 'wrong', 0, 1, 'The droplets come from water vapour in the surrounding air, not from inside the can.'), say('science', '5', 'blank', 0, 1)],
   [say('maths', '1', 'partial', 1, 3, '60 / 5 = 12, not 14. So Ben gets 3 x 12 = 36.'), say('maths', '2', 'correct', 2, 2), say('maths', '3', 'partial', 1.5, 2, 'The unit is missing: 30 000 cm3.'), say('maths', '4', 'wrong', 0, 1, '9 : 12 can still be divided by 3. The simplest form is 3 : 4.')],
 ];
-const gpt = { wait: 0, fail: '', calls: 0 };
+const gpt = { hold: null, fail: '', calls: 0 };
 const ai = { async readKey() { return [{ page: 1, number: '1', question: 'Q', answer: 'evaporation', marks: 1 }]; },
-  async markPage(p) { gpt.calls++; await new Promise((r) => setTimeout(r, gpt.wait * p.n)); if (gpt.fail) throw new AiError(gpt.fail); return { marks: marksFrom({ answers: ANSWERS[(p.n - 1) % 2] }, p.w, p.h), note: '', kind: 'work' }; } };
+  async markPage(p) { gpt.calls++; if (p.n === 2) await gpt.hold; if (gpt.fail) throw new AiError(gpt.fail); return { marks: marksFrom({ answers: ANSWERS[(p.n - 1) % 2] }, p.w, p.h), note: '', kind: 'work' }; } };
 const { store, items, marking } = memoryStore({
   async sender(t) { return { record: docs['studentAccess/' + t.uid] || null, member: null }; },
   async course(id) { return docs['onlineCourses/' + id] || null; }, async worksheetName(id) { return (docs['pdfAnnotator/' + id] || {}).name || ''; },
@@ -123,7 +123,7 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
 
 /* ================= Laptop: from being marked to returned ================= */
 {
-  gpt.wait = 700;
+  let letGo; gpt.hold = new Promise((r) => { letGo = r; });
   await send(ID('a'));
   const { page, context, errors, asks } = await open('teacher');
   await desk(page);
@@ -131,8 +131,8 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
   await page.click('[data-action="sub-check"]');
   await page.waitForSelector('.mk-banner.is-wait');
   check('while it is being marked the screen says how far it is, and nothing can be changed', /of 2 pages done/.test(await page.textContent('#mkBanner')) && await page.isDisabled('#mkReturn') && await page.isDisabled('.mk-tool[data-v="right"]'));
+  letGo(); gpt.hold = null;
   await page.waitForFunction(() => /answer key/.test(document.querySelector('#mkBanner').textContent), null, { timeout: 15000 });
-  gpt.wait = 0;
   await page.waitForFunction(() => document.querySelectorAll('.mk-hit').length > 14);
   await saved(page);
   check('the marks appear by themselves once it has finished, with the key they were marked against', /Marked against your answer key of .*18 Dec/.test(await page.textContent('#mkBanner')), await page.textContent('#mkBanner'));
