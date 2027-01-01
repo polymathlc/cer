@@ -39,3 +39,9 @@ test-results/
 
 !password-reset-function/functions/package.json
 !password-reset-function/functions/package-lock.json
+
+!submit-function/functions/package.json
+!submit-function/functions/package-lock.json
+submit-function/.firebase/
+submit-function/functions/.env*
+submit-function/functions/.secret*
