@@ -44,6 +44,8 @@ const { store, items, pages } = memoryStore({
   async sender(t) { return { record: ACCESS[t.uid] || null, member: null }; },
   async course(id) { return docs['onlineCourses/' + id] || null; },
   async worksheetName(id) { return (docs['pdfAnnotator/' + id] || {}).name || ''; },
+  // Chung GPT is left out here: tools/submit-mark-browser-check.mjs is about the marking.
+  async onQueued(id) { const d = await store.claimMarking(id, Date.now()); if (d) await store.endMarking(id, d.ai.run, { state: 'failed', code: 'day-limit' }); },
 });
 const run = createService({ store });
 const line = { drop: 0, refuse: false, slow: 0, pageCalls: 0 };   // how bad the connection is

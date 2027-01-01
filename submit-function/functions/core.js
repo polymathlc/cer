@@ -1,4 +1,4 @@
-// 📤 Submit for marking — the pure rules of the onlineSubmissions function (v1.1.0).
+// 📤 Submit for marking — the pure rules of the onlineSubmissions function (v1.2.0).
 //
 // No Firebase and no network here, so tools/submit-work-tests.mjs tests it directly:
 //   • who may send work, for which child and which class
@@ -11,7 +11,7 @@
 // student/family-child.js familyChildren). They are written out again because the
 // function is deployed on its own; the tests run both side by side.
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 
 // Keep equal to ONLINE_ADMINS in online/portal.js (a test compares them).
 export const ADMINS = Object.freeze(['chungzhikai@gmail.com', 'elsielcr@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']);
@@ -243,7 +243,7 @@ export function viewForSender(id, d) {
 }
 export function viewForAdmin(id, d) {
   const ai = d.ai || {};
-  return { ...baseView(id, d), ai: { state: ai.state || 'none', code: ai.code || '', keyFrom: ai.keyFrom || '', keyDay: ai.keyDay || '', missed: ai.missed || [] },
+  return { ...baseView(id, d), ai: { state: ai.state || 'none', code: ai.code || '', keyFrom: ai.keyFrom || '', keyDay: ai.keyDay || '', missed: ai.missed || [], backup: ai.backup === true },
     score: scoreView(d.score), check: (d.score && d.score.check) || 0, edited: d.edited === true, returned: d.released === true, returnedAt: d.releasedAt || 0, email: d.email || '', level: d.level || '', subject: d.subject || '', courseTitle: d.courseTitle || '',
     worksheetSeq: Number.isInteger(d.worksheetSeq) ? d.worksheetSeq : -1, marked: d.marked === true, markedAt: d.markedAt || 0 };
 }

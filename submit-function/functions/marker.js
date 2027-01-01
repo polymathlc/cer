@@ -1,4 +1,4 @@
-// 🤖 Submit for marking — ChatGPT goes through a submission before the teacher does.
+// 🤖 Submit for marking — Chung GPT goes through a submission before the teacher does.
 //
 // A submission is sent with ai.state 'queued'. The Firestore trigger (index.js
 // onlineSubmissionMark) calls mark(id), which claims it, reads the centre's answer key once
@@ -7,7 +7,7 @@
 //   queued → marking → ready | failed
 // The submission itself is never touched by a failure: it is in the teacher's list either way.
 import Marks from './marks.cjs';
-import { AiError, MODEL, costOf, keyWords } from './ai.js';
+import { AiError, MODEL, BACKUP, costOf, keyWords } from './ai.js';
 
 export const MARKING = Object.freeze({
   atOnce: 5,                                 // pages
@@ -66,7 +66,7 @@ export function createMarker({ store, ai, now = Date.now, clock = Date.now, log 
           try {
             const [page, before] = await Promise.all([store.page(id, n), n > 1 ? store.page(id, n - 1) : null]);
             const out = await ai.markPage({ level: d.level, subject: d.subject, key: words, jpeg: page.jpeg, w: page.w, h: page.h, before: before && before.jpeg, n, total: d.pages }, opts);
-            await store.putMarking(id, n, { run, n, marks: out.marks, note: out.note, placed: false });
+            await store.putMarking(id, n, { run, n, marks: out.marks, note: out.note, placed: false, ...(out.backup ? { backup: true } : {}) });
           } catch (e) {
             last = e; failed.push(n);
             log('page', { code: e.code || e.message });
@@ -80,7 +80,7 @@ export function createMarker({ store, ai, now = Date.now, clock = Date.now, log 
       const all = (await store.marking(id)).filter((p) => p.run === run);
       if (!all.length) throw last || new AiError('nothing');
       const s = Marks.score(all.map((p) => p.marks));
-      return await end('ready', { code: '', model: MODEL, usd: (d.ai.usd || 0) + usd, keyFrom: key.from, keyDay: key.day || '', missed: failed.sort((a, b) => a - b), score: s });
+      return await end('ready', { code: '', model: all.some((p) => p.backup) ? BACKUP : MODEL, backup: all.some((p) => p.backup), usd: (d.ai.usd || 0) + usd, keyFrom: key.from, keyDay: key.day || '', missed: failed.sort((a, b) => a - b), score: s });
     } catch (e) {
       log('failed', { code: e.code || e.message });
       return end('failed', { code: e instanceof AiError ? e.code : 'error', usd: (d.ai.usd || 0) + usd });

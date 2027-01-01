@@ -1,4 +1,4 @@
-// Firebase Cloud Function: onlineSubmissions  (📤 Submit for marking, v1.1.0)
+// Firebase Cloud Function: onlineSubmissions  (📤 Submit for marking, v1.2.0)
 //
 // Students of Polymath Online (polymathlc.com.sg/online) photograph or upload a finished
 // worksheet; the pages are kept privately and the teacher opens each submission as one PDF.
@@ -11,15 +11,15 @@
 //   POST { action: 'pdf',    id }                                       → application/pdf     sender or admin
 //   POST { action: 'list',   before? }                                  → { items, more }     admins
 //   POST { action: 'mark',   id, marked }                               → { submission }      admins
-//   ChatGPT's marking and the teacher's changes (admins only):
+//   Chung GPT's marking and the teacher's changes (admins only):
 //   POST { action: 'marking', id }                                      → { submission, rev, pages: [{ n, w, h, marks }] }
 //   POST { action: 'picture', id, n }                                   → image/jpeg
 //   POST { action: 'save',    id, rev, pages: [{ n, marks }] }          → { rev, submission }
-//   POST { action: 'remark',  id }                                      → { submission }      ChatGPT marks it afresh
+//   POST { action: 'remark',  id }                                      → { submission }      Chung GPT marks it afresh
 //   POST { action: 'release', id, released }                            → { submission }      the family sees the marks, or no longer does
 //
 // onlineSubmissionMark is the other half: writing ai.state 'queued' on a submission starts
-// it, and ChatGPT marks the pages in the background (marker.js, ai.js).
+// it, and Chung GPT marks the pages in the background (marker.js, ai.js).
 //
 // `id` is made by the page, so a send that broke off is simply sent again: pages that
 // already arrived are skipped, and a second Finish changes nothing.
@@ -40,13 +40,13 @@ import { createMarker } from './marker.js';
 initializeApp();
 const store = createStore(getFirestore());
 const run = createService({ store });
-// The project's own OpenAI key (the one Homework Helper uses). Only the marking trigger can read it.
-const openaiKey = defineSecret('OPENAI_API_KEY');
+// Chung GPT's two keys, the ones /test and Homework Helper already use. Only the marking trigger can read them.
+const openaiKey = defineSecret('OPENAI_API_KEY'), geminiKey = defineSecret('GEMINI_API_KEY');
 // Never the child, the worksheet or the answers: only what failed.
-const marker = createMarker({ store, ai: createAi({ apiKey: () => openaiKey.value() }), log: (what, more) => logger.warn('onlineSubmissionMark ' + what, more) });
+const marker = createMarker({ store, ai: createAi({ apiKey: () => openaiKey.value(), backupKey: () => geminiKey.value() }), log: (what, more) => logger.warn('onlineSubmissionMark ' + what, more) });
 
 export const onlineSubmissionMark = onDocumentWritten(
-  { document: 'onlineSettings/submissions/items/{id}', region: 'us-central1', secrets: [openaiKey], timeoutSeconds: 540, memory: '1GiB', maxInstances: 5, concurrency: 1, retry: false },
+  { document: 'onlineSettings/submissions/items/{id}', region: 'us-central1', secrets: [openaiKey, geminiKey], timeoutSeconds: 540, memory: '1GiB', maxInstances: 5, concurrency: 1, retry: false },
   async (event) => {
     const ai = (snap) => (snap && snap.exists && snap.data().ai) || {};
     const before = ai(event.data && event.data.before), after = ai(event.data && event.data.after);

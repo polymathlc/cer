@@ -1,4 +1,4 @@
-/* 📤 Submit for marking (online v1.39.0) — Zhi Kai, 1 Jan 2027: "I want you to add a submit
+/* 📤 Submit for marking (online v1.40.0) — Zhi Kai, 1 Jan 2027: "I want you to add a submit
    worksheet for marking button where students can upload, either use the camera, launch the
    camera to take a photo of their answers, or they can upload a PDF or upload some picture in
    which you automatically compile for me." He chose the spot: under each class's print buttons.
@@ -10,7 +10,8 @@
               by one and carries on after a dropped line. Unsent pages are kept on the device
               (IndexedDB) for three days, so a closed tab loses nothing.
      SENT     mine() / lastSentHtml(): what this account has sent.
-     TEACHER  adminTabHtml(): every submission as one PDF, to open, download and tick off.
+     TEACHER  adminTabHtml(): every submission, marked by Chung GPT first. Check marking opens
+              the marking screen (submit-mark.js); the PDF has the marks as they stand.
 
    Nothing is written from the browser: the onlineSubmissions function (submit-function/) checks
    who is asking and keeps the pages where no browser can read them. Rules: submit-core.js. */
@@ -37,7 +38,7 @@
         window.addEventListener('online', go);
       });
     }
-    async function once(body, wantPdf) {
+    async function once(body, blobType) {
       var user = env.getUser();
       if (!user || typeof user.getIdToken !== 'function') throw Object.assign(new Error('Please sign in again.'), { status: 401 });
       var token = await user.getIdToken();
@@ -46,7 +47,7 @@
         var res;
         try {
           res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body), signal: stop.signal });
-          if (res.ok && wantPdf) return new Blob([await res.arrayBuffer()], { type: 'application/pdf' });
+          if (res.ok && blobType) return new Blob([await res.arrayBuffer()], { type: blobType });
         } catch (e) { throw Object.assign(new Error('The connection dropped.'), { status: 0 }); }
         var data = await res.json().catch(function () { return null; });
         if (!res.ok || !data || !data.ok) throw Object.assign(new Error((data && data.error) || 'Something went wrong. Please try again.'), { status: res.ok ? 500 : res.status, code: data && data.code, missing: data && data.missing });
@@ -56,7 +57,7 @@
     async function call(body, opts) {
       var tries = (opts && opts.tries) || 1;
       for (var attempt = 0; ; attempt++) {
-        try { return await once(body, opts && opts.pdf); } catch (e) {
+        try { return await once(body, opts && (opts.pdf ? 'application/pdf' : opts.blob)); } catch (e) {
           if (attempt + 1 >= tries || !SC.retryable(e) || (opts && opts.stopped && opts.stopped())) throw e;
           if (opts && opts.onRetry) opts.onRetry();
           await wait(SC.backoff(attempt) * (window.POLYMATH_SUBMIT_FAST ? 0.05 : 1));
@@ -580,22 +581,24 @@
     }
 
     /* ================= What this account has sent ================= */
-    var box = { items: [], uid: '' };
+    var box = { items: [], uid: '', at: 0 };
     function loadMine() {
       var user = env.getUser();
-      if (!user || box.uid === user.uid) return;
-      box.uid = user.uid; box.items = [];
+      if (!user || (box.uid === user.uid && Date.now() - box.at < 5 * 60000)) return;
+      if (box.uid !== user.uid) box.items = [];
+      box.uid = user.uid; box.at = Date.now();
       call({ action: 'mine' }, { tries: 2 }).then(function (r) { if (box.uid === user.uid) { box.items = r.items || []; if (box.items.length) env.repaint(); } })
         .catch(function (e) { console.warn('What was sent could not be read', e && e.message); });
     }
     // The button under a class's print buttons, and the newest thing sent from there.
     function barHtml(course, title, childKey, preview) {
-      var sent = preview ? [] : SC.sentFor(box.items, course.id, childKey);
+      var sent = preview ? [] : SC.sentFor(box.items, course.id, childKey), back = SC.newestReturned(sent);
       return '<div class="submit-bar"><button type="button" class="btn submit-btn" data-action="submit-work" data-id="' + h(course.id) + '" aria-label="' + h('Submit for marking · ' + title) + '">' +
         icon('camera') + '<span class="submit-text"><b>Submit for marking</b><small>Take photos, or upload pictures or a PDF</small></span></button>' +
+        (back ? '<div class="submit-back"><span><b>' + h(back.worksheetName) + '</b> is marked' + (back.score && back.score.of ? ': <b>' + SC.scoreWords(back.score) + '</b>' : '') + '</span><button type="button" class="btn" data-action="submit-open" data-id="' + h(back.id) + '" aria-label="' + h('See the marked worksheet: ' + back.worksheetName) + '">See it</button></div>' : '') +
         (sent.length ? '<details class="submit-sent" id="submit-sent-' + h(course.id) + '"><summary>' + icon('check') + '<span>Last sent: <b>' + h(sent[0].worksheetName) + '</b>, ' + h(when(sent[0].sentAt)) + '</span></summary><ul>' +
           sent.slice(0, 20).map(function (x) {
-            return '<li><span><b>' + h(x.worksheetName) + '</b><small>' + SC.pagesWord(x.pages) + ' · ' + h(when(x.sentAt)) + '</small></span><button type="button" class="btn btn-sm" data-action="submit-open" data-id="' + h(x.id) + '" aria-label="' + h('Open what was sent: ' + x.worksheetName) + '">Open</button></li>';
+            return '<li><span><b>' + h(x.worksheetName) + '</b><small>' + SC.pagesWord(x.pages) + ' · ' + h(when(x.sentAt)) + (x.returned ? ' · marked' + (x.score && x.score.of ? ' ' + SC.scoreWords(x.score) : '') : '') + '</small></span><button type="button" class="btn btn-sm" data-action="submit-open" data-id="' + h(x.id) + '" aria-label="' + h('Open what was sent: ' + x.worksheetName) + '">Open</button></li>';
           }).join('') + '</ul></details>' : '') + '</div>';
     }
 
@@ -618,15 +621,27 @@
       }).catch(function (e) { desk.error = e.message; }).then(function () { desk.loading = false; env.repaint(); });
     }
     // Called on every admin render: reads the list on arrival, then at most every two minutes.
+    // While Chung GPT is marking something, more often: its row says when it is ready.
     var deskTimer = 0;
+    function beingMarked() { return desk.items.some(function (x) { return x.ai && (x.ai.state === 'queued' || x.ai.state === 'marking'); }); }
     function watchDesk() {
-      if (!deskTimer) deskTimer = setInterval(function () { if (document.visibilityState === 'visible' && desk.at) watchDesk(); }, 60000);
-      if (!desk.loading && Date.now() - desk.at > 120000) { desk.at = Date.now(); loadDesk(); }
+      if (!deskTimer) deskTimer = setInterval(function () { if (document.visibilityState === 'visible' && desk.at) watchDesk(); }, 15000);
+      if (!desk.loading && Date.now() - desk.at > (beingMarked() ? 14000 : 120000)) { desk.at = Date.now(); loadDesk(); }
+    }
+    var Mark = window.PolymathSubmitMark.create({
+      h: h, toast: env.toast, fail: env.fail, call: call, formatDay: env.formatDay, formatClock: env.formatClock,
+      changed: function (x) { desk.items = desk.items.map(function (y) { return y.id === x.id ? x : y; }); env.repaint(); },
+      next: function (id) { return SC.nextToMark(SC.teacherRows(desk.items, Object.assign({}, desk.view, { show: 'todo' })), id); }
+    });
+    function aiChip(x) {
+      var c = SC.aiState(x);
+      return '<div><span class="sub-ai' + (c.kind ? ' is-' + c.kind : '') + '">' + (c.kind === 'wait' ? '<span class="sw-spin" aria-hidden="true"></span>' : '') + h(c.text) + '</span></div>';
     }
     function rowHtml(x) {
       return '<li class="sub-row' + (x.marked ? ' is-marked' : '') + '"><div class="sub-main"><div class="sub-name">' + h(x.childName) + '<span class="chip chip-' + (x.subject === 'math' ? 'math' : 'science') + '">' + h(SC.classWord(x)) + '</span></div>' +
-        '<div class="sub-sheet">' + h(x.worksheetName) + '</div><div class="sub-when">' + SC.pagesWord(x.pages) + ' · sent ' + h(when(x.sentAt)) + (x.marked && x.markedAt ? ' · marked ' + h(env.formatDay(x.markedAt)) : '') + '</div></div>' +
-        '<div class="sub-acts"><button type="button" class="btn btn-primary" data-action="sub-open" data-id="' + h(x.id) + '" aria-label="' + h('Open ' + x.childName + ', ' + x.worksheetName) + '">' + icon('open') + ' Open PDF</button>' +
+        '<div class="sub-sheet">' + h(x.worksheetName) + '</div><div class="sub-when">' + SC.pagesWord(x.pages) + ' · sent ' + h(when(x.sentAt)) + (x.marked && x.markedAt && !x.returned ? ' · marked ' + h(env.formatDay(x.markedAt)) : '') + '</div>' + aiChip(x) + '</div>' +
+        '<div class="sub-acts"><button type="button" class="btn' + (x.marked ? '' : ' btn-primary') + '" data-action="sub-check" data-id="' + h(x.id) + '" aria-label="' + h('Check marking: ' + x.childName + ', ' + x.worksheetName) + '">' + icon('pencil') + ' Check marking</button>' +
+        '<button type="button" class="btn" data-action="sub-open" data-id="' + h(x.id) + '" aria-label="' + h('Open ' + x.childName + ', ' + x.worksheetName) + '">' + icon('open') + ' Open PDF</button>' +
         '<button type="button" class="btn" data-action="sub-download" data-id="' + h(x.id) + '" aria-label="' + h('Download ' + x.childName + ', ' + x.worksheetName) + '">' + icon('download') + ' Download</button>' +
         '<button type="button" class="btn sub-mark" data-action="sub-mark" data-id="' + h(x.id) + '" aria-pressed="' + !!x.marked + '" aria-label="' + h((x.marked ? 'Put back in To mark: ' : 'Marked: ') + x.childName + ', ' + x.worksheetName) + '"><span class="sub-box" aria-hidden="true">' + (x.marked ? icon('check') : '') + '</span> Marked</button></div></li>';
     }
@@ -646,7 +661,7 @@
       var groups = [['', 'All classes']].concat(SC.groups(desk.items).map(function (g) { return [g.value, g.value + (g.todo ? ' (' + g.todo + ' to mark)' : '')]; }));
       if (v.group && !groups.some(function (g) { return g[0] === v.group; })) groups.push([v.group, v.group]);
       return '<div class="section reveal" id="submittedTab"><div class="section-head"><div><h2 class="section-heading">Submitted work</h2>' +
-        '<div class="section-note">Each worksheet a student sends is one PDF, pages in order, with the child and the worksheet printed at the top.</div></div>' +
+        '<div class="section-note">Chung GPT marks each worksheet first. Check it, change what you like, then return it. Students see nothing until you do.</div></div>' +
         '<button type="button" class="btn btn-sm" data-action="sub-refresh">' + icon('refresh') + ' Refresh</button></div>' +
         '<div class="sub-tools"><div class="sub-show" role="group" aria-label="Show">' + SC.SHOW.map(function (x) {
           return '<button type="button" data-action="sub-show" data-value="' + x[0] + '" aria-pressed="' + (v.show === x[0]) + '">' + x[1] + '<span>' + counts[x[0]] + '</span></button>';
@@ -673,6 +688,7 @@
       var x;
       switch (action) {
         case 'submit-open': x = byId(box.items, id); if (x) openPdf(x, el); return true;
+        case 'sub-check': x = byId(desk.items, id); if (x) Mark.open(x); return true;
         case 'sub-open': x = byId(desk.items, id); if (x) openPdf(x, el); return true;
         case 'sub-download': x = byId(desk.items, id); if (x) downloadPdf(x, el); return true;
         case 'sub-mark': x = byId(desk.items, id); if (x) mark(x, el); return true;
@@ -696,7 +712,8 @@
 
     function signedOut() {
       if (live) { live.phase = 'pages'; live.close(); }
-      box = { items: [], uid: '' };
+      Mark.close();
+      box = { items: [], uid: '', at: 0 };
       desk.items = []; desk.loaded = false; desk.at = 0; desk.more = 0;
     }
     return { open: openSheet, barHtml: barHtml, loadMine: loadMine, adminTabHtml: adminTabHtml, watchDesk: watchDesk, toMark: function () { return SC.toMark(desk.items); },
