@@ -63,6 +63,20 @@ test('pressed twice: two windows, each try its own, and window.open comes back',
   assert.equal(x.win.open, x.open);
 });
 
+test('from the Home Screen: Firebase asks for a window too, and the page knows where it is again afterwards', async () => {
+  const x = lab(IPAD); class Nav { get standalone() { return true; } } x.win.navigator = Object.assign(new Nav(), { userAgent: IPAD });
+  const p = x.G.signIn(x.auth, {});
+  assert.equal(x.win.navigator.standalone, false, 'while Firebase decides how to open Google');
+  x.win.open(HANDLER, 'sdk');
+  assert.equal(x.win.navigator.standalone, true);
+  const q = x.G.signIn(x.auth, {}), no = x.auth.no;
+  assert.equal(x.win.navigator.standalone, false);
+  no(Object.assign(new Error('x'), { code: 'auth/network-request-failed' }));
+  await assert.rejects(q);
+  assert.equal(x.win.navigator.standalone, true, 'also when it never asked');
+  p.catch(() => {});
+});
+
 test('windows not allowed at all: refused at once as popup-blocked, and Firebase is not asked', async () => {
   const x = lab(IPAD, { blocked: true });
   await assert.rejects(x.G.signIn(x.auth, {}), { code: 'auth/popup-blocked' });
@@ -76,8 +90,6 @@ test('Chrome on a laptop or an Android phone goes the way it always did', () => 
   assert.equal(x.auth.asked, 1);
   const phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
   assert.equal(x.G.needsTap(phone), true);
-  assert.equal(x.G.needsTap(phone, true), false, 'from the Home Screen Firebase presses a link of its own');
-  assert.equal(x.G.needsTap(IPAD, true), true, 'an iPad app from the Home Screen opens a window like Safari');
   assert.equal(x.G.needsTap('Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/141.0 Mobile/15E148 Safari/604.1'), true, 'Chrome on an iPad is Safari inside');
 });
 
@@ -92,7 +104,7 @@ test('every ending has words but the one a newer press caused', () => {
 
 test('My Polymath and Polymath Online load it before the script that uses it, and never redirect', () => {
   for (const [page, script, src] of [['student/index.html', 'student-account.js', 'google-window.js'], ['online/index.html', 'portal.js', '../student/google-window.js'], ['online/watch.html', 'watch.js', '../student/google-window.js']]) {
-    const html = read(page), at = html.indexOf('<script src="' + src + '?v=1.0.1"></script>');
+    const html = read(page), at = html.indexOf('<script src="' + src + '?v=1.0.2"></script>');
     assert.ok(at > 0 && at < html.indexOf('<script src="' + script + '?v='), page);
   }
   for (const file of ['student/student-account.js', 'online/portal.js', 'online/watch.js']) {
