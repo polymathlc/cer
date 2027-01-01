@@ -74,6 +74,10 @@ test('Chrome on a laptop or an Android phone goes the way it always did', () => 
   const x = lab(CHROME); x.G.signIn(x.auth, {}).catch(() => {});
   assert.equal(x.opened.length, 0);
   assert.equal(x.auth.asked, 1);
+  const phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  assert.equal(x.G.needsTap(phone), true);
+  assert.equal(x.G.needsTap(phone, true), false, 'from the Home Screen Firebase presses a link of its own');
+  assert.equal(x.G.needsTap(IPAD, true), true, 'an iPad app from the Home Screen opens a window like Safari');
   assert.equal(x.G.needsTap('Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/141.0 Mobile/15E148 Safari/604.1'), true, 'Chrome on an iPad is Safari inside');
 });
 
@@ -88,7 +92,7 @@ test('every ending has words but the one a newer press caused', () => {
 
 test('My Polymath and Polymath Online load it before the script that uses it, and never redirect', () => {
   for (const [page, script, src] of [['student/index.html', 'student-account.js', 'google-window.js'], ['online/index.html', 'portal.js', '../student/google-window.js'], ['online/watch.html', 'watch.js', '../student/google-window.js']]) {
-    const html = read(page), at = html.indexOf('<script src="' + src + '?v=1.0.0"></script>');
+    const html = read(page), at = html.indexOf('<script src="' + src + '?v=1.0.1"></script>');
     assert.ok(at > 0 && at < html.indexOf('<script src="' + script + '?v='), page);
   }
   for (const file of ['student/student-account.js', 'online/portal.js', 'online/watch.js']) {
