@@ -8,7 +8,7 @@ name: Deploy submit for marking
 # polymath-online-v1 rules already close to every browser (the live check proves it).
 # onlineSubmissionMark (Chung GPT marks each submission first) uses the existing Firebase secrets
 # OPENAI_API_KEY and GEMINI_API_KEY (the backup); this workflow never reads them. The live check has two drawn pages marked for
-# real, about US$0.15 a deploy.
+# real, about US$0.25 a deploy.
 # Needs the repository secret FIREBASE_SERVICE_ACCOUNT. No scheduled functions.
 
 on:
