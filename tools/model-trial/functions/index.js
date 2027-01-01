@@ -32,7 +32,7 @@ function readEvent(kind, item) {
   if (kind === 'chat') {
     const c = item.choices?.[0];
     return { text: c?.delta?.content || '', finish: c?.finish_reason || '', error: item.error?.message,
-      usage: item.usage && { in: item.usage.prompt_tokens, out: item.usage.completion_tokens, think: item.usage.completion_tokens_details?.reasoning_tokens || 0 } };
+      usage: item.usage && { in: item.usage.prompt_tokens, out: item.usage.completion_tokens, think: item.usage.completion_tokens_details?.reasoning_tokens || 0, cached: item.usage.prompt_tokens_details?.cached_tokens || 0 } };
   }
   if (kind === 'responses') {
     const u = item.response?.usage;
