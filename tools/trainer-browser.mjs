@@ -63,7 +63,8 @@ async function open(who, device = { viewport: { width: 1180, height: 900 } }) {
 const pic = async (page, name) => {
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), name + ': nothing runs off the side');
   ok(await page.evaluate(() => [...document.querySelectorAll('button, textarea')].filter((b) => b.offsetParent).every((b) => b.getBoundingClientRect().height >= 43.5)), name + ': everything is big enough to tap');
-  if (shots) await page.screenshot({ path: path.join(shots, name + '.png'), fullPage: true });
+  // A preview for people to look at, not a check: the browser sometimes cannot draw a very tall page.
+  if (shots) await page.screenshot({ path: path.join(shots, name + '.png'), fullPage: true }).catch((e) => console.log('no preview of ' + name + ': ' + e.message.split('\n')[0]));
 };
 const heading = (page, text) => page.getByRole('heading', { name: text }).waitFor({ timeout: 15000 });
 const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
