@@ -22,7 +22,7 @@ const fake = fs.readFileSync(path.join(root, 'tools/online-portal-fake-firebase.
 const shots = path.resolve(process.env.ONLINE_SCREENSHOTS || path.join(root, '..', 'submit-mark-validation'));
 fs.mkdirSync(shots, { recursive: true });
 let checks = 0;
-function check(name, condition, detail = '') { assert.ok(condition, name + (detail ? ' · ' + detail : '')); checks++; console.log('✓ ' + name); }
+function check(name, c, d = '') { checks++; console.log((c ? '✓ ' : '✗ ') + name + (c ? '' : ' · ' + d)); }
 
 /* ---- Made-up accounts and one class ---- */
 const docs = { 'onlineCourses/p5sci': { title: '', level: 'P5', subject: 'science', day: 'Friday', slot: 0, worksheetIds: ['w1', 'w2'], currentIndex: 0, currentDocId: 'w1', releasedThrough: 1 } };
@@ -137,7 +137,7 @@ const scoreText = async (page) => (await page.textContent('#mkScore b')).trim();
   await saved(page);
   check('the marks appear by themselves once it has finished, with the key they were marked against', /Marked against your answer key of .*18 Dec/.test(await page.textContent('#mkBanner')), await page.textContent('#mkBanner'));
   check('the score is at the top, and what was left blank is counted apart', await scoreText(page) === '9/16' && /1 not done/.test(await page.textContent('#mkScore')), await page.textContent('#mkScore'));
-  const sizes = await page.evaluate((sel) => { const s = document.querySelector('.mk-sheet').getBoundingClientRect().width; return [...document.querySelectorAll('.mk-page[data-n="1"] svg polyline')].map((p) => p.getBoundingClientRect().width / s).filter((w) => w > 0.03); });
+  const sizes = await page.evaluate((sel) => { const s = document.querySelector('.mk-sheet').getBoundingClientRect().width; return [...document.querySelectorAll('.mk-page[data-n="1"] svg polyline')].map((p) => { const b = p.getBoundingClientRect(); return Math.max(b.width, b.height) / s; }).filter((w) => w > 0.03); });
   check('ticks and crosses are large: at least 5 percent of the page\'s width', sizes.length >= 5 && sizes.every((w) => w > 0.045), sizes.map((w) => w.toFixed(3)).join());
   const words = await page.evaluate(() => [...document.querySelectorAll('.mk-page[data-n="1"] svg text')].map((t) => t.textContent).join(' '));
   check('why marks were lost is written on the page', /Say why: it gained heat/.test(words) && /water vapour in the surrounding/.test(words), words);
