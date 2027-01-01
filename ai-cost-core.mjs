@@ -22,7 +22,7 @@
 //  • PRICES ARE DATA. Every number below is a default the admin can change in
 //    the price dialog; the overrides are merged over these, never replace them.
 
-export const AI_PRICES_AS_OF = '2026-11-26';
+export const AI_PRICES_AS_OF = '2027-01-02';
 
 // USD per million tokens. `perImage` is the fallback for a picture whose
 // tokens were not reported. Image models price input text, input images and
@@ -31,12 +31,14 @@ export const AI_DEFAULT_PRICES = {
   'gpt-6.1-sol':        { label: 'GPT-6.1 Sol',            in: 2.00, out: 10.00 },
   'gpt-6-luna':         { label: 'GPT-6 Luna',             in: 0.10, out: 0.50 },
   'gpt-6-astra':        { label: 'GPT-6 Astra',            in: 2.00, out: 10.00, assumed: true },
-  // ✨ Rapid add Plus reads pages on GPT-6.3 Astra (OpenAI's model page, Dec 2026).
+  // The app's main ChatGPT model from v1.504.0 (OpenAI's model page, Jan 2027).
   'gpt-6.3-astra':      { label: 'GPT-6.3 Astra',          in: 8.00, out: 40.00 },
-  // Gemini 4 Hydrogen (12 Nov 2026) is the app's Gemini model from v1.465.0.
+  // Gemini 4 Neon (18 Nov 2026) is the app's Gemini model from v1.504.0.
+  'gemini-4-neon':      { label: 'Gemini 4 Neon',          in: 3.00, out: 15.00 },
+  // The model before it, still used by the live helpers a student waits on.
   'gemini-4-hydrogen':  { label: 'Gemini 4 Hydrogen',      in: 1.50, out: 7.50 },
-  // The model before it, kept for the fallback and for totals that still hold its calls.
-  'gemini-3.8-flash':   { label: 'Gemini 3.8 Flash',       in: 0.75, out: 3.75 },
+  // Kept for the fallback and for totals that still hold its calls. Its launch price ended 31 Dec 2026.
+  'gemini-3.8-flash':   { label: 'Gemini 3.8 Flash',       in: 1.50, out: 7.50 },
   'kimi-k3':            { label: 'Kimi K3',                in: 3.00, out: 15.00 },
   // ChatGPT Images 2.6 (gpt-image-2.6-flare / -sunburst, November 2026): the
   // published rates are the same for both models. OpenAI sets no per-picture
@@ -66,13 +68,14 @@ const FAMILY_RULES = [
   [/^gpt-6-luna/i, 'gpt-6-luna'],
   [/^gpt-6\.3-astra/i, 'gpt-6.3-astra'],
   [/^gpt-6-astra/i, 'gpt-6-astra'],
+  [/^gemini-4-neon/i, 'gemini-4-neon'],
   [/^gemini-4-hydrogen/i, 'gemini-4-hydrogen'],
   [/^gemini-3\.8-flash/i, 'gemini-3.8-flash'],
   [/^kimi-k3/i, 'kimi-k3'],
 ];
 // The family default for an id the table has never seen.
 const ROUTE_DEFAULT = {
-  gemini: 'gemini-4-hydrogen', openai: 'gpt-6.1-sol', openaiKey: 'gpt-6.1-sol',
+  gemini: 'gemini-4-neon', openai: 'gpt-6.3-astra', openaiKey: 'gpt-6.3-astra',
   kimi: 'kimi-k3', kimiKey: 'kimi-k3',
   imgServer: 'gpt-image-2.6', imgKey: 'gpt-image-2.6', imgGemini: 'gemini-image',
 };
@@ -100,7 +103,7 @@ function num(v) { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 
 export function priceKeyFor(model, route) {
   const id = String(model || '').trim();
   for (const [re, key] of FAMILY_RULES) if (re.test(id)) return { key, known: true };
-  const fallback = ROUTE_DEFAULT[route] || (/image/i.test(id) ? 'gpt-image-2.6' : /gemini/i.test(id) ? 'gemini-4-hydrogen' : /kimi|moonshot/i.test(id) ? 'kimi-k3' : 'gpt-6.1-sol');
+  const fallback = ROUTE_DEFAULT[route] || (/image/i.test(id) ? 'gpt-image-2.6' : /gemini/i.test(id) ? 'gemini-4-neon' : /kimi|moonshot/i.test(id) ? 'kimi-k3' : 'gpt-6.3-astra');
   return { key: fallback, known: false };
 }
 

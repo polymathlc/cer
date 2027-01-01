@@ -28,11 +28,13 @@
 //     printed under the child's message says what actually happened.
 //
 // It never logs a prompt or an answer: the repository and its Actions logs are public.
-const DEFAULT_MODEL = 'gpt-6.1-sol';
+const DEFAULT_MODEL = 'gpt-6.3-astra';
 const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 const REASONING = /^(gpt-[5-9]|o[1-9])/;
 // The Gemini backup: Rapid add's model on the same GEMINI_API_KEY (rapid-import/functions).
-const GEMINI_DEFAULT_MODEL = 'gemini-4-hydrogen';
+const GEMINI_DEFAULT_MODEL = 'gemini-4-neon';
+// Neon's thinking is counted inside maxOutputTokens, so its budget gets this much more.
+const GEMINI_THINK_ROOM = 4096;
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 // A fault that will not clear by itself rests the OpenAI route this long.
 const OPENAI_REST_MS = 10 * 60 * 1000;
@@ -211,8 +213,13 @@ function createChungGpt({ apiKey, model = DEFAULT_MODEL, geminiKey, geminiModel 
     let sys = String(o.system || '');
     if (o.json && !/json/i.test(sys + ' ' + prompt)) sys += (sys ? '\n' : '') + 'Reply with JSON only.';
     // A thinking model spends output tokens thinking, so it gets the same room the
-    // OpenAI route gives its reasoning and then some.
-    const body = { contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: Math.max(2048, Math.round(o.maxTokens * 2)) } };
+    // OpenAI route gives its reasoning and then some. Neon thinks hard unless told
+    // otherwise, which would run past the caller's own time limit, so the effort asked
+    // for is passed on.
+    const body = { contents: [{ role: 'user', parts }], generationConfig: {
+      maxOutputTokens: Math.max(2048, Math.round(o.maxTokens * 2)) + GEMINI_THINK_ROOM,
+      thinkingConfig: { thinkingLevel: ['high', 'xhigh', 'max'].includes(o.effort) ? 'high' : o.effort === 'medium' ? 'medium' : 'low' }
+    } };
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
     if (o.json) body.generationConfig.responseMimeType = 'application/json';
     let res;

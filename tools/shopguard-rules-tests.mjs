@@ -275,8 +275,9 @@ test('page: same project, App Check key and fallback model as the CER app', () =
   const app = read('app.js');
   const key = app.match(/const RECAPTCHA_SITE_KEY = "([^"]+)"/)[1];
   assert.ok(page.includes(`const RECAPTCHA_SITE_KEY = "${key}"`));
-  const model = app.match(/const AI_MODEL = "([^"]+)"/)[1];
-  assert.ok(page.includes(`const FALLBACK_MODEL = "${model}"`), 'falls back to the CER model');
+  // Shop Guard looks at the cameras all day, so its models move only on the owner's word:
+  // it stayed on Hydrogen when the portal's backup became Gemini 4 Neon (2 Jan 2027).
+  assert.ok(page.includes('const FALLBACK_MODEL = "gemini-4-hydrogen"'), 'the fallback model is the one chosen for Shop Guard');
   assert.ok(page.includes('projectId: "mathgen--app"'));
   assert.ok(page.includes(`const SHOP_ID = "cc-collectibles"`));
 });

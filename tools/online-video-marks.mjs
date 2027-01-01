@@ -97,10 +97,10 @@ async function openAiKey(admin, db) {
       try { uid = (await admin.auth().getUserByEmail(email)).uid; } catch { continue; }
       const s = await db.collection('adminSettings').doc(uid).get();
       const d = s.exists ? s.data() : null;
-      if (d && d.openAiKey) { apiKey = String(d.openAiKey).trim(); from = 'admin settings'; if (!model && /^gpt-6/.test(String(d.model || ''))) model = String(d.model); break; }
+      if (d && d.openAiKey) { apiKey = String(d.openAiKey).trim(); from = 'admin settings'; if (!model && /^gpt-6/.test(String(d.model || '')) && !/^gpt-6(\.1-sol|-astra)$/.test(String(d.model))) model = String(d.model); break; }
     }
   }
-  return { apiKey, model: model || 'gpt-6.1-sol', from };
+  return { apiKey, model: model || 'gpt-6.3-astra', from };
 }
 
 /* ═════════ Every lesson video on an /online worksheet ═════════ */

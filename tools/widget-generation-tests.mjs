@@ -15,7 +15,7 @@ function section(start, end) {
 }
 const complete = '<!DOCTYPE html><html><head></head><body><button>Try me</button></body></html>';
 const api = new Function('complete', 'helpers', `
-  const AI_THINK_MIN = 'low';
+  const AI_THINK_MIN = 'low', AI_THINK_ROOM = 4096;
   const AI_ENGINES = ['openai', 'gemini', 'kimi'];
   const AI_ROUTE_LABEL = { openai: 'OpenAI', gemini: 'Gemini', kimi: 'Kimi' };
   let aiLastCall = {}, _aiWhy = {};

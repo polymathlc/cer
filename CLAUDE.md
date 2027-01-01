@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧠 Newest models everywhere: GPT-6.3 Astra and Gemini 4 Neon (v1.504.0, 2 Jan 2027)
+
+- Zhi Kai: "update all chatgpt models to astra 6.3 except decision and image models. gemini update to latest neon models. auto push and merge" and "edit in a way that all student facing aspects are unchanged".
+- **ChatGPT = `gpt-6.3-astra`** ($8 / $40 per 1M, four times Sol; cached input $0.40; efforts low to max; no temperature) in `app.js` (`OPENAI_DEFAULT_MODEL`), `bar-model.html`, `portal-model-router.mjs`, `pagewise/`, the rapid-import worker, the daily question, trial tests and PSLE portal (`shop-function/functions/daily-question-ai.js`), `tools/daily-question-prepare.mjs` and `tools/online-video-marks.mjs`. One migration per device (`astra63`); a model picked by hand is kept, except the gpt-4 ones OpenAI switches off on 14 Jan 2027.
+- **Gemini = `gemini-4-neon`** ($3 / $15 per 1M, billed project only, always thinks, default effort high) wherever it is a BACKUP behind ChatGPT. Its thinking is counted inside `maxOutputTokens`, so each Gemini door adds `AI_THINK_ROOM` (4096), except a widget build, which keeps the exact ceiling the teacher picked. `gemini-3.8-flash` stays behind it in `app.js`.
+- **Left on purpose.** DECISION jobs (the Decisions endpoint, and the three light jobs that only pick from a list) stay on `gpt-6-luna`. IMAGE, voice, live and transcription models are other kinds of model. `mindmap/` and `polymath.html` keep `gemini-4-hydrogen`: Gemini LEADS there and a pupil is waiting (timed on made-up work: Neon about 6 s to start a short hint, Hydrogen about 2 s). Never move those two to Neon without timing it again. The homework helper, Snap & Play's builder (`visualise-function/`) and Shop Guard wait for his word, because their cost rises many times over.
+- **Time it before switching a model**: Actions, *Model trial* (`tools/model-trial/`), made-up work only, a throwaway function that is deleted after the run.
+
 ## 🧠 ChungGPT trainer: ChungGPT learns to mark like him (polymathlc.com.sg/trainer, v1.0.0, 2 Jan 2027)
 
 - Zhi Kai: "let them give me the open-ended questions answer first. Then I will edit the answer and then the system learns. I want it to be a real AI learning system rather than superficial", and "all student facing aspects are unchanged". On this page it is spelt **ChungGPT**.
@@ -320,8 +328,8 @@ Tests: `tools/duplicate-keep-tests.mjs` (runs the real cut code, both directions
 ## ✨ Rapid add Plus — GPT-6.3 Astra reads the page (v1.497.0)
 
 Owner (2026-12-15): "i want all rapid add to stay with original but have a rapid add plus button that uses 6.3 astra.
-auto push and merge". Every ⚡ Rapid add stays exactly as it was (GPT-6.1 Sol first, then Gemini, then Kimi). Never
-move normal Rapid add onto Astra. `✨ Rapid add Plus` (`#rapidAddPlusBtn`, violet `.btn-plus`, beside `#rapidAddBtn`)
+auto push and merge". **Since v1.504.0 (2 Jan 2027, "update all chatgpt models to astra 6.3") normal Rapid add reads on
+Astra too**, so the two doors differ only when an admin has picked another model in the AI Engine dialog. `✨ Rapid add Plus` (`#rapidAddPlusBtn`, violet `.btn-plus`, beside `#rapidAddBtn`)
 opens the same pad through `openRapidAddPlus()`; the pad's `.rapid-mode` switch (`setRapidPlus(true|false)`) flips
 between the two. `rapidAddFiles` captures `plus` at queue time with level/release/key, so a later switch never changes
 queued work. Plus changes ONLY the main page read (`OPENAI_PLUS_MODEL = 'gpt-6.3-astra'`, $8/$40 per 1M in
@@ -370,7 +378,7 @@ v1.3.0 /psle fix (key rows per page) cured TIMEOUTS, a different cause, which is
   sheetAsk) and diagnosticTest. `openAiFault(status, error)` reads a refusal: 429 + `insufficient_quota` / billing
   words = `quota` (out of credit, only a top-up fixes it), other 429 = `busy` (waited out once when Retry-After ≤
   4 s), 401/403 = `bad-key`, 5xx = `down`.
-- **Gemini backup** on the existing `GEMINI_API_KEY` secret (Rapid add's, model `gemini-4-hydrogen`), the SAME request
+- **Gemini backup** on the existing `GEMINI_API_KEY` secret (Rapid add's, model `gemini-4-neon`), the SAME request
   (system, pictures inline — an https bank picture is fetched and inlined, a failed fetch is left out — JSON mode).
   Any route fault in `FALL_BACK_ON` goes to it; a timeout never does (the budget is spent). `quota` / `bad-key`
   rest OpenAI for `OPENAI_REST_MS` (10 min). Both failing throws `<openai>+gemini-<gemini>` with `codes`.
@@ -908,7 +916,7 @@ buttons on each field (answer, shorten, auto complete), and for every Gemini mod
   opening. The result goes through `pkcSetP` / `pkcSetBankText` (never straight onto the question), runs on the checker's
   💲 meter, and each box keeps a one-step ↩ Undo (`d.aiUndo`). These are the checker's own, NOT the block editor's
   `.shorten-btn` / `.complete-btn` handlers, which only see the text in the box.
-- **Gemini models (line-up checked 2026-11-26 against Firebase AI Logic's supported-models page):** `AI_MODEL` is
+- **Gemini models (as of v1.465.0; the text model is `gemini-4-neon` since v1.504.0, see the top of this file):** `AI_MODEL` was
   **`gemini-4-hydrogen`** (the Flash-tier Gemini 4, 12 Nov 2026; US$1.50 in / $7.50 out per 1M, the price 3.8 Flash moves
   to after 31 Dec 2026) in `app.js`, `mindmap/`, `fractions.html`, `math.html`, `video-review.html`, `bar-model.html`,
   `polymath.html`, Shop Guard (`FALLBACK_MODEL`, default `confirmModel`) and the rapid-import worker
@@ -1862,8 +1870,8 @@ here**. `APP_VERSION` near the top shows under the logo; bump it on every change
 - **AI.** Firebase AI Logic + App Check with the CER app's `RECAPTCHA_SITE_KEY` (a test holds them equal). Only
   when the 64×36 motion check sees movement (or every `idleCheckSec`) are 1–4 480p JPEGs sent, with the owner's
   zones and a timestamp burned in. `screenModel` (gemini-3.5-flash-lite) scores; at or above `watchThreshold` a
-  `confirmModel` (gemini-3.8-flash) second look decides. A missing model falls back to `FALLBACK_MODEL`, which a
-  test keeps equal to `app.js`'s `AI_MODEL`; thinking levels are LOW/MEDIUM (3.7+ reject MINIMAL) and a 400 on
+  `confirmModel` (gemini-3.8-flash) second look decides. A missing model falls back to `FALLBACK_MODEL`
+  (`gemini-4-hydrogen`; it no longer follows `app.js`'s `AI_MODEL`, v1.504.0); thinking levels are LOW/MEDIUM (3.7+ reject MINIMAL) and a 400 on
   thinking retries without it. House rules the AI can't talk round: anyone inside after hours scores ≥ 85.
 - **Data (`mathgen--app`).** Firestore `shopguard/{SHOP_ID}` (settings incl. the Telegram bot token) with
   `cameras`, `alerts`, `segments`, `activity`, `daily`, `diagnostics` beneath; Storage `shopguard/{SHOP_ID}/video/…`
@@ -5455,12 +5463,12 @@ option on `askGemini`, the `model` override on `askOpenAiServer` / `askOpenAI`,
 `lightOrder` in `aiRouteReport`, and the light census in
 `tools/ai-routes-tests.mjs`.
 
-Six call sites ask ChatGPT for `gpt-6-luna` (the cheapest GPT-6 tier) instead
-of the dialog's model: `aiSuggestTags`, `aiPickTopic`, `loSuggestLos`, and the
-✨ Improve / ✂️ Shorten / ✍️ AI complete click handlers. Each is classification
-or a short rewrite that the code already guards (an off-list topic is snapped
-back and flagged low; a suggestion is written only when the author saves; a
-rewrite is one undo away).
+Three call sites ask ChatGPT for `gpt-6-luna` (the cheapest GPT-6 tier) instead
+of the dialog's model: `aiSuggestTags`, `aiPickTopic`, `loSuggestLos`. Each only
+picks from a list the code already guards (an off-list topic is snapped back and
+flagged low; a suggestion is written only when the author saves). The ✨ Improve /
+✂️ Shorten / ✍️ AI complete handlers write, so they moved to the main model in
+v1.504.0.
 
 - **THE CENSUS FAILS BOTH WAYS.** A light job that stops passing `light: true`
   goes quietly back to the full model; a flag that SPREADS to marking, page
@@ -5478,7 +5486,7 @@ rewrite is one undo away).
 - **The server decides.** `askOpenAi` in `polymathlc/math/functions` allows
   `gpt-6-luna` for every signed-in user (it is cheaper than the default, so a
   student naming it cannot raise the bill); any other model stays admin-only.
-  An older server ignores the name and answers on GPT-6.1 Sol.
+  An older server ignores the name and answers on its default.
 - Run **`node tools/ai-routes-tests.mjs`** after touching any of it.
 
 ### ⚡ …and QUESTION ADDING leads with ChatGPT (v1.358.0)
@@ -11226,9 +11234,9 @@ The portal imports three bounded modules from app.js: ainstein-live.js for live 
 
 ## Model policy (v1.423.0)
 
-GPT `gpt-6.1-sol` is the default for text, vision and thinking. Gemini and Kimi
+GPT `gpt-6.3-astra` is the default for text, vision and thinking (Sol before v1.504.0). Gemini and Kimi
 are the automatic backups; dated teacher provider choices remain explicit.
-Migrate former automatic model defaults once with `sol61`; record deliberate
+Migrate former automatic model defaults once with `astra63`; record deliberate
 picker changes separately. Shared callables live in the Maths Functions repo.
 Reasoning requests omit unsupported sampling parameters and use supported
 effort values. Widget ceilings use `exactOutputBudget`. Kimi K3 uses

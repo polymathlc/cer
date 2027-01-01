@@ -23,11 +23,11 @@ const bucket = () => getStorage().bucket('mathgen--app.firebasestorage.app');
 const key = defineSecret('GEMINI_API_KEY');
 const openaiKey = defineSecret('OPENAI_API_KEY');
 // Review decisions use the shared server-side OpenAI secret.
-const openaiModel = defineString('RAPID_IMPORT_OPENAI_MODEL', {default:'gpt-6.1-sol'});
-// ✨ Rapid add Plus reads each page on this model; everything else stays on openaiModel.
+const openaiModel = defineString('RAPID_IMPORT_OPENAI_MODEL', {default:'gpt-6.3-astra'});
+// ✨ Rapid add Plus reads each page on this model; everything else is on openaiModel (the same model since 2 Jan 2027).
 const openaiPlusModel = defineString('RAPID_IMPORT_PLUS_OPENAI_MODEL', {default:RAPID_PLUS_OPENAI_MODEL});
 const kimiModel = defineString('RAPID_IMPORT_KIMI_MODEL', {default:'kimi-k3'});
-const model = defineString('RAPID_IMPORT_MODEL', {default:'gemini-4-hydrogen'});
+const model = defineString('RAPID_IMPORT_MODEL', {default:'gemini-4-neon'});
 const imageModel = defineString('RAPID_IMPORT_IMAGE_MODEL', {default:'gemini-nano-banana-2.1'});
 const JOBS = 'cerRapidImports';
 const callOpts = {region:'us-central1', timeoutSeconds:120, memory:'512MiB', maxInstances:4};
@@ -167,7 +167,7 @@ const ask = createRapidAiRouter({openaiKey:() => openaiKey.value(), openaiModel:
   getKimiKey, kimiModel:() => kimiModel.value(), generateGemini:(prompt, images, timeout) =>
     new GoogleGenAI({apiKey:key.value()}).models.generateContent({model:model.value(),
       contents:[{role:'user',parts:[{text:prompt},...images.map(data=>({inlineData:{mimeType:'image/jpeg',data}}))]}],
-      config:{responseMimeType:'application/json',maxOutputTokens:16000,httpOptions:{timeout}}})
+      config:{responseMimeType:'application/json',maxOutputTokens:20096,thinkingConfig:{thinkingLevel:'medium'},httpOptions:{timeout}}})
 });
 
 // What a Plus question carries: the model asked for and the engine that really

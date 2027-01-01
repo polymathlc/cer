@@ -253,8 +253,9 @@ function firebase() {
     catch (e) { console.warn('App Check could not start', e); }
     const db = fs.getFirestore(app);
     const auth = au.getAuth(app);
-    // The portal's own tutor engine, under The Polymath's name. Keep the model and its
-    // thinking floor in step with AI_MODEL / AI_THINK_MIN in app.js.
+    // The portal's own tutor engine, under The Polymath's name. A pupil is waiting on every
+    // reply, so this page keeps Gemini 4 Hydrogen: on 2 Jan 2027 Gemini 4 Neon (AI_MODEL in
+    // app.js) took about 6 seconds to start a short hint against Hydrogen's 2.
     const model = ai.getGenerativeModel(ai.getAI(app, { backend: new ai.GoogleAIBackend() }), { model: 'gemini-4-hydrogen' });
     return { app, db, fs, model, auth, au, ac, appCheck };
   })();

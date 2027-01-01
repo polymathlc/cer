@@ -29,7 +29,7 @@ const functions = [
   cut('function saveBlockField(', '// Working-space "annotation area" toggle')
 ].join('\n');
 const fixtureCode = `
-  const AI_THINK_MIN = 'low';
+  const AI_THINK_MIN = 'low', AI_THINK_ROOM = 4096;
   let blocks = [{id:'app-one',type:'widget',title:'Explore respiration',html:'',engine:'gemini',effort:'standard',height:560}];
   const currentUser = {uid:'fixture-author'};
   const _canAuthor = () => true;
