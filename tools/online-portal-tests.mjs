@@ -1220,8 +1220,8 @@ test('📅 v1.16.0: the day band names the class day in big letters, in its own 
   for (const key of [...keys, 'none']) assert.match(page, new RegExp('--day-' + key + ':'), 'a colour for ' + key);
   assert.match(page, /\.day-band \{[^}]*position: sticky/, 'the band sticks while its segment scrolls');
   const portal = fs.readFileSync(new URL('../online/portal.js', import.meta.url), 'utf8');
-  assert.match(portal, /function stClassHead\(course\) \{\s*return dayBandHtml\(course\)( \+ printBarHtml\(course\))?;/, 'every tab opens a class with the band, even with one class');
-  assert.match(portal, /class="card class-card[^\n]*\n\s*dayBandHtml\(course\)/, 'the Timeline card opens with the band too');
+  assert.match(portal, /function stClassHead\(course\) \{\s*return dayBandHtml\(course\)( \+ printBarHtml\(course\))?( \+ submitBarHtml\(course\))?;/, 'every tab opens a class with the band, even with one class');
+  assert.match(portal, /class="card class-card[^\n]*\n\s*stClassHead\(course\)/, 'the Timeline card opens with the band too');
 });
 
 test('🧮🧪 v1.18.0: the day band shows the subject as pictures, so same-day classes tell apart', () => {

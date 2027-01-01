@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = 'v1.38.0';  // The sign-in screen no longer says families join by invitation (31 Dec 2026). v1.37.0: ⬅ Back to Dashboard on every screen, and a sign-in named after a child opens on that child (28 Dec 2026). v1.36.0: the premium look (22 Dec 2026). v1.35.0: 👨‍👩‍👧 One parent login with two or more children: a "Viewing: Louis · Miya" switcher on the student view shows one child's classes, worksheets, answer keys, videos and summaries at a time (family-child.js, shared with My Polymath and Ans Key; remembered on this device; ?child= from the My Polymath tile). v1.34.0: ✂️ 🎥 Video recordings (admin tab, and a section in each class): every lesson recording with ✂️ Edit video, a built-in editor (cut, keep only, trim, split, mute, hide the picture, volume, fades, preview, undo) whose Save puts the edited video in place of the recording for every student (Ans Key's ansKeyLessonEdit), with Restore original. v1.33.0: 🧩 A live class whose recording split (bad connection) is one video: Ans Key v1.265.0 joins the parts, and Recordings waiting for approval says "2 parts joined into one video". v1.32.0: 🖨 Every class has Print current worksheet, Print next worksheet and Print current worksheet with answers so far buttons under its day band, on every student tab. v1.31.0: ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
+  var APP_VERSION = 'v1.39.0';  // 📤 Submit for marking: students photograph or upload a finished worksheet under each class's print buttons, and it reaches the admin's Submitted work tab as one PDF (submit-work.js, 1 Jan 2027). v1.38.0: The sign-in screen no longer says families join by invitation (31 Dec 2026). v1.37.0: ⬅ Back to Dashboard on every screen, and a sign-in named after a child opens on that child (28 Dec 2026). v1.36.0: the premium look (22 Dec 2026). v1.35.0: 👨‍👩‍👧 One parent login with two or more children: a "Viewing: Louis · Miya" switcher on the student view shows one child's classes, worksheets, answer keys, videos and summaries at a time (family-child.js, shared with My Polymath and Ans Key; remembered on this device; ?child= from the My Polymath tile). v1.34.0: ✂️ 🎥 Video recordings (admin tab, and a section in each class): every lesson recording with ✂️ Edit video, a built-in editor (cut, keep only, trim, split, mute, hide the picture, volume, fades, preview, undo) whose Save puts the edited video in place of the recording for every student (Ans Key's ansKeyLessonEdit), with Restore original. v1.33.0: 🧩 A live class whose recording split (bad connection) is one video: Ans Key v1.265.0 joins the parts, and Recordings waiting for approval says "2 parts joined into one video". v1.32.0: 🖨 Every class has Print current worksheet, Print next worksheet and Print current worksheet with answers so far buttons under its day band, on every student tab. v1.31.0: ⏳ Admin home lists live class videos of 30 min to 1 h waiting for ✓ Approve; students see one only once it is approved (Ans Key v1.256.0 holds them; under 30 min is never sent). v1.30.0: Find a video by week or lesson date. v1.29.0: 📚 one set of worksheets per level and subject: a PDF uploaded to one class goes to every class of the same level and subject (each its own clean worksheet, so progress, answer keys, videos and summaries stay each class's own), and the worksheet set section copies whatever a class of the set is missing. v1.28.0: 🔴 a red Live lesson button and a Zoom (backup) button in the header and at the top of the student view, so students can find how to join class. v1.27.0: 📝 Summary tab: the AI's summary of each lesson, every point with a timestamp that plays the video there (and the video page leads back).  v1.26.0: 🤖 the Videos tab lists the AI's question timestamps (Q3 · p2 · 12:04) under each worksheet; each opens the video at that question. v1.25.0: a duplicated class starts with clean worksheets of its own (its own answer key, recordings and live class); 📂 Browse copies a worksheet taught in another lesson time. v1.24.0: live class videos are listed and played; a class moves on only once its worksheet is finished (lesson-clock.js)
   //   v1.22.0: the yellow Tutorial button (index.html, ../student/tour.js)
   var Core = window.PolymathOnlineCore;
 
@@ -77,6 +77,11 @@
     teacherUid: null
   };
   var unsubscribers = [];
+  // 📤 v1.39.0: Submit for marking and the admin's Submitted work (submit-work.js).
+  var Work = window.PolymathSubmitWork.create({
+    h: Core.escapeHtml, toast: toast, fail: fail, busy: busy, done: done, loadPdfJs: loadPdfJs,
+    formatDay: Core.formatDay, formatClock: Core.formatClock, getUser: function () { return state.user; }, repaint: queueRender
+  });
   var pdfUrlCache = {};
   var pdfBlobCache = {};
   var renderQueued = false;
@@ -339,6 +344,7 @@
   function signOut() {
     stopListening();
     state.member = null; state.isAdmin = false; state.preview = null; state.courseId = null;
+    Work.clearDrafts();   // unsent homework never waits for the next person on this device
     auth.signOut();
   }
   function stopListening() {
@@ -350,6 +356,7 @@
 
   auth.onAuthStateChanged(function (user) {
     stopListening();
+    if (!user || !state.user || user.uid !== state.user.uid) Work.signedOut();
     state.user = user && !user.isAnonymous ? user : null;
     state.videoWeeks = Object.create(null);
     state.isAdmin = !!(state.user && isAdminEmail(state.user.email));
@@ -370,7 +377,7 @@
     resolveMembership(state.user).then(function (member) {
       if (state.user !== user) return;
       state.member = member;
-      if (member) { listenCourses(); loadMyClasses(user); }
+      if (member) { listenCourses(); loadMyClasses(user); Work.loadMine(); }
       render();
     }).catch(function (err) {
       if (state.user !== user) return;
@@ -622,7 +629,7 @@
   function render() {
     var active = document.activeElement;
     var weekFocus = active && active.closest && active.closest('.video-weeks') ? active.id : '';
-    var openWeeks = Array.from(document.querySelectorAll('.video-older[open]')).map(function (node) { return node.id; });
+    var openWeeks = Array.from(document.querySelectorAll('.video-older[open], .submit-sent[open]')).map(function (node) { return node.id; });
     // Only what someone is typing is carried across a re-render. A file
     // picker's value can never be set back (the browser throws), and doing so
     // used to stop an upload at "waiting" before its first file was read.
@@ -1105,7 +1112,31 @@
   }
   // The class's day band over its rows (v1.16.0: always, not only with two classes).
   function stClassHead(course) {
-    return dayBandHtml(course) + printBarHtml(course);
+    return dayBandHtml(course) + printBarHtml(course) + submitBarHtml(course);
+  }
+  /* 📤 v1.39.0 — Zhi Kai, 1 Jan 2027: "add a submit worksheet for marking button". He chose
+     this spot: right under the print buttons, on every tab, so students print there and hand
+     in there. The sheet opens on the worksheet the class is on; any other one that is out can
+     be picked. In a family it files the work under the child being viewed. */
+  function submitChild() { var fam = state.isAdmin ? null : familyNow(); return fam ? fam.active : null; }
+  function submitBarHtml(course) {
+    if (!Core.releasedWorksheets(course).length) return '';
+    var child = submitChild();
+    return Work.barHtml(course, Core.courseTitle(course), child ? child.key : '', state.isAdmin);
+  }
+  function submitWork(courseId) {
+    var course = state.courses[courseId];
+    if (!course) return;
+    var items = Core.timelineItems(course, state.docs, state.recordings, shareCtx());
+    var groups = Core.worksheetRows(course, items), picks = Core.printPicks(course, items);
+    if (!items.length) return;
+    var child = submitChild(), member = state.isAdmin ? null : viewedMember();
+    Work.open({
+      course: course, title: Core.courseTitle(course), preview: state.isAdmin,
+      childKey: child ? child.key : '', childName: child ? child.name : member && member.name || '',
+      worksheetId: picks.current ? picks.current.id : items[0].id,
+      worksheets: groups.now.concat(groups.earlier).map(function (it) { return { id: it.id, name: it.name, tag: it.when === 'current' ? 'this lesson' : it.when === 'next' ? 'next lesson' : '' }; })
+    });
   }
   /* 🖨 v1.32.0: three big print buttons under every class's day band, on
      every tab, so a student prints what they need in one tap:
@@ -1385,7 +1416,7 @@
       ? 'Class is on worksheet ' + (cur + 1) + ' of ' + total + ' · ' + released.length + ' released'
       : released.length ? released.length + ' worksheet' + (released.length === 1 ? '' : 's') + ' ready before the first lesson' : 'Worksheets are released as lessons begin';
     var html = '<article class="card class-card' + myCardClass(course) + '" aria-label="' + h(Core.courseTitle(course)) + '">' +
-      dayBandHtml(course) + printBarHtml(course) +
+      stClassHead(course) +
       '<div class="class-top">' +
         '<div class="ring" role="img" aria-label="' + pct + '% through the class list">' +
           '<svg viewBox="0 0 74 74"><circle class="track" cx="37" cy="37" r="30" fill="none" stroke-width="7"/>' +
@@ -1917,7 +1948,7 @@
   function adminHtml() {
     if (state.courseId && state.courses[state.courseId]) return courseDetailHtml(state.courses[state.courseId]);
     var pending = state.invites.filter(function (i) { return i.status !== 'joined' && i.status !== 'revoked'; }).length;
-    var tabs = [['overview', 'Overview', ''], ['classes', 'Classes', courseList().length], ['videos', '🎥 Video recordings', ''], ['people', 'Students & parents', state.members.length + (pending ? ' · ' + pending + ' invited' : '')]];
+    var tabs = [['overview', 'Overview', ''], ['classes', 'Classes', courseList().length], ['submitted', '📤 Submitted work', Work.toMark() ? Work.toMark() + ' to mark' : ''], ['videos', '🎥 Video recordings', ''], ['people', 'Students & parents', state.members.length + (pending ? ' · ' + pending + ' invited' : '')]];
     var html = '<div class="reveal"><section class="welcome"><div><div class="eyebrow">Admin</div>' +
       '<h1 class="page-title" style="margin-top:8px">Polymath Online</h1>' +
       '<p class="page-subtitle">Upload each class\'s worksheets once. The Ans Key app releases them as you teach.</p></div>' +
@@ -1929,6 +1960,7 @@
     html += approvalsHtml();
     if (state.adminTab === 'classes') html += classesTabHtml();
     else if (state.adminTab === 'videos') html += videoRecordingsTabHtml();
+    else if (state.adminTab === 'submitted') html += Work.adminTabHtml();
     else if (state.adminTab === 'people') html += peopleTabHtml();
     else html += overviewHtml();
     return html;
@@ -2461,6 +2493,7 @@
     if (total) total.style.width = Core.uploadSummary(state.uploads).pct + '%';
   }
   function afterAdminRender() {
+    Work.watchDesk();   // 📤 v1.39.0: the number still to mark, on the tab
     // ✂️ v1.34.0: the 🎥 Video recordings tab reads every class's recordings.
     if (!state.courseId && state.adminTab === 'videos') {
       var all = [];
@@ -3924,7 +3957,9 @@
     var el = e.target.closest('[data-action]');
     if (!el || el.closest('.modal-back')) return;
     var action = el.dataset.action, id = el.dataset.id;
+    if (Work.onAction(action, id, el)) return;
     switch (action) {
+      case 'submit-work': submitWork(id); break;   // 📤 v1.39.0
       case 'sign-in': signIn(el); break;
       case 'sign-out': signOut(); break;
       case 'reload': location.reload(); break;
