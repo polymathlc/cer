@@ -45,3 +45,5 @@ test-results/
 submit-function/.firebase/
 submit-function/functions/.env*
 submit-function/functions/.secret*
+
+!tools/model-trial/functions/package.json
