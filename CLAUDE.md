@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## 📱 Sign in with Google on an iPad: the window opens in the tap (student/google-window.js, 2 Jan 2027)
+
+- Zhi Kai, on Papers: "i tried to sign in on ipad but it doesnt show that it is signed in. it keeps needing me to sign in but nothing happens".
+- **Never `signInWithRedirect` on these pages.** The sign-in site (firebaseapp.com) is not this site, so Safari keeps its storage apart and the page comes back signed out, saying nothing. It was the fallback for a refused window, and Safari refuses a window asked for after the tap, which is when Firebase asks.
+- **My Polymath, Online and the lesson videos** call `PolymathGoogleWindow.signIn(auth, provider)` straight from the click, nothing awaited before it, and show `.words(error)`. The same logic is `signInWindow` in polymathlc/tutor index.html: change both together.
+- Still on the old fallback, for staff or not linked from the student apps: office, trainer, homework, mindmap, question, notebook, cs, cc, shopguard, polymath.html, mistakes.html.
+- Tests: `tools/google-window-tests.mjs`.
+
 ## 🧠 Newest models everywhere: GPT-6.3 Astra and Gemini 4 Neon (v1.504.0, 2 Jan 2027)
 
 - Zhi Kai: "update all chatgpt models to astra 6.3 except decision and image models. gemini update to latest neon models. auto push and merge" and "edit in a way that all student facing aspects are unchanged".

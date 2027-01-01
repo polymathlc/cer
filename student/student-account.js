@@ -76,7 +76,7 @@
 (function () {
   'use strict';
 
-  var VERSION = 'v1.15.0';
+  var VERSION = 'v1.15.1';
   // 🎁 Free trial links (v1.13.0): the centre's account service (same as Forgot password).
   var ACCOUNT_SERVICE = 'https://us-central1-mathgen--app.cloudfunctions.net/polymathPasswordReset';
   var TRIAL_KEY = 'polymath-trial-link-v1';   // shared with access-gate.js
@@ -1022,11 +1022,9 @@
     loginBusy = true; loginError = ''; renderAccount();
     var provider = new fb.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    auth.signInWithPopup(provider).catch(function (error) {
-      if (error && (error.code === 'auth/popup-blocked' || error.code === 'auth/operation-not-supported-in-this-environment')) {
-        return auth.signInWithRedirect(provider);
-      }
-      loginError = friendlyError(error);
+    // 📱 v1.15.1: the window opens in the tap, as an iPad needs, and a sign-in that did not finish says so.
+    window.PolymathGoogleWindow.signIn(auth, provider).catch(function (error) {
+      loginError = window.PolymathGoogleWindow.words(error);
     }).then(function () { loginBusy = false; renderAccount(); });
   }
 
