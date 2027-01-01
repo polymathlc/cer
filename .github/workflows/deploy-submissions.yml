@@ -6,6 +6,9 @@ name: Deploy submit for marking
 # browser can reach the kept pages, two pages come back as one PDF, and it is all removed.
 # No rules are changed: the work is kept under onlineSettings, which the published
 # polymath-online-v1 rules already close to every browser (the live check proves it).
+# onlineSubmissionMark (ChatGPT marks each submission first) uses the existing Firebase secret
+# OPENAI_API_KEY; this workflow never reads it. The live check has two drawn pages marked for
+# real, about US$0.15 a deploy.
 # Needs the repository secret FIREBASE_SERVICE_ACCOUNT. No scheduled functions.
 
 on:
@@ -14,6 +17,7 @@ on:
     paths:
       - 'submit-function/**'
       - 'tools/submit-work-selftest.mjs'
+      - 'tools/submit-fixtures/**'
       - '.github/workflows/deploy-submissions.yml'
   workflow_dispatch:
 
@@ -52,7 +56,9 @@ jobs:
           node --check submit-function/functions/service.js
           node --check submit-function/functions/store.js
           node --check submit-function/functions/pdf.js
-          node --test tools/submit-work-tests.mjs
+          node --check submit-function/functions/ai.js
+          node --check submit-function/functions/marker.js
+          node --test tools/submit-work-tests.mjs tools/submit-mark-tests.mjs
 
       - name: Prepare credentials
         env:

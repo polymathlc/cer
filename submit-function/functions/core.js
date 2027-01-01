@@ -1,4 +1,4 @@
-// 📤 Submit for marking — the pure rules of the onlineSubmissions function (v1.0.0).
+// 📤 Submit for marking — the pure rules of the onlineSubmissions function (v1.1.0).
 //
 // No Firebase and no network here, so tools/submit-work-tests.mjs tests it directly:
 //   • who may send work, for which child and which class
@@ -11,7 +11,7 @@
 // student/family-child.js familyChildren). They are written out again because the
 // function is deployed on its own; the tests run both side by side.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 // Keep equal to ONLINE_ADMINS in online/portal.js (a test compares them).
 export const ADMINS = Object.freeze(['chungzhikai@gmail.com', 'elsielcr@gmail.com', 'admin@polymathlc.com.sg', 'support@polymathlc.com.sg']);
@@ -194,6 +194,18 @@ export function parseRequest(body) {
     case 'list': return { action, before: Number(body.before) > 0 ? Number(body.before) : 0 };
     case 'clean': return { action };                                // the deploy check tidies up after itself
     case 'mark': return { action, id: needId(), marked: body.marked === true };
+    // The teacher's marking screen.
+    case 'marking': return { action, id: needId() };
+    case 'picture': return { action, id: needId(), n: count(body.n) };
+    case 'save': {
+      const id = needId(), rev = Number(body.rev);
+      if (!Number.isInteger(rev) || rev < 0 || !Array.isArray(body.pages) || !body.pages.length || body.pages.length > LIMITS.pages) throw new SubmitError(400, 'bad-request', 'That change could not be read.');
+      const pages = body.pages.map((p) => ({ n: count(p && p.n), marks: Array.isArray(p.marks) ? p.marks : [] }));
+      if (new Set(pages.map((p) => p.n)).size !== pages.length) throw new SubmitError(400, 'bad-request', 'That change could not be read.');
+      return { action, id, rev, pages, quiet: body.quiet === true };
+    }
+    case 'remark': return { action, id: needId() };
+    case 'release': return { action, id: needId(), released: body.released === true };
     default: throw new SubmitError(400, 'bad-action', 'That request could not be read.');
   }
 }
@@ -221,16 +233,48 @@ export function jpegSize(buf) {
 }
 
 /* ---------------- what a browser is told ---------------- */
-// The sender's own list: what was sent and when. Never the account ids or who marked it.
+const baseView = (id, d) => ({ id, childKey: d.childKey || '', childName: d.childName || '', courseId: d.courseId, worksheetId: d.worksheetId,
+  worksheetName: d.worksheetName || 'Worksheet', pages: d.pages || 0, sentAt: d.sentAt || 0 });
+const scoreView = (s) => (s ? { got: s.got || 0, of: s.of || 0, blank: s.blank || 0 } : null);
+// The sender's own list: what was sent and when. Never the account ids, who marked it, or that
+// any marking exists, until the teacher gives it back: then the marks too.
 export function viewForSender(id, d) {
-  return { id, childKey: d.childKey || '', childName: d.childName || '', courseId: d.courseId, worksheetId: d.worksheetId,
-    worksheetName: d.worksheetName || 'Worksheet', pages: d.pages || 0, sentAt: d.sentAt || 0 };
+  return d.released === true ? { ...baseView(id, d), returned: true, returnedAt: d.releasedAt || 0, score: scoreView(d.score) } : baseView(id, d);
 }
 export function viewForAdmin(id, d) {
-  return { ...viewForSender(id, d), email: d.email || '', level: d.level || '', subject: d.subject || '', courseTitle: d.courseTitle || '',
+  const ai = d.ai || {};
+  return { ...baseView(id, d), ai: { state: ai.state || 'none', code: ai.code || '', keyFrom: ai.keyFrom || '', keyDay: ai.keyDay || '', missed: ai.missed || [] },
+    score: scoreView(d.score), check: (d.score && d.score.check) || 0, edited: d.edited === true, returned: d.released === true, returnedAt: d.releasedAt || 0, email: d.email || '', level: d.level || '', subject: d.subject || '', courseTitle: d.courseTitle || '',
     worksheetSeq: Number.isInteger(d.worksheetSeq) ? d.worksheetSeq : -1, marked: d.marked === true, markedAt: d.markedAt || 0 };
 }
 export function mayOpen(token, d) { return !!d && d.state === 'sent' && (isAdmin(token) || (!isGuest(token) && d.uid === token.uid)); }
+
+/* ---------------- the centre's answer key ---------------- */
+// A link is used only when it is Firebase Storage's own, for a key file Ans Key filed (online/portal-core.js answerKeyUrlOk).
+export function keyUrlOk(url) {
+  const m = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[A-Za-z0-9._-]+\/o\/([^?#]+)\?([A-Za-z0-9=&._-]+)$/.exec(String(url || ''));
+  if (!m) return false;
+  let name = '';
+  try { name = decodeURIComponent(m[1]); } catch (_) { return false; }
+  return /^pdf-annotator\/lesson-key-[A-Za-z0-9_-]{1,80}-\d{4}-\d{2}-\d{2}\.pdf$/.test(name) && /(^|&)alt=media(&|$)/.test(m[2]) && /(^|&)token=[0-9a-f-]{36}(&|$)/i.test(m[2]);
+}
+/** The newest answer key filed on a worksheet: { day, url, pages, at }, or null. */
+export function newestKey(doc) {
+  const map = doc && doc.answerKeys;
+  if (!map || typeof map !== 'object' || Array.isArray(map)) return null;
+  const day = Object.keys(map).filter((k) => /^20\d\d-\d\d-\d\d$/.test(k) && map[k] && keyUrlOk(map[k].url)).sort().pop();
+  return day ? { day, url: String(map[day].url), pages: Math.max(0, Math.floor(Number(map[day].pages) || 0)), at: millis(map[day].at) || 0 } : null;
+}
+const nameKey = (name) => String(name || '').toLowerCase().replace(/\.pdf$/, '').replace(/\bworksheets?\b/g, 'ws').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** The same worksheet in the class this one takes its answer keys from, or '' (portal-core.js shareMatch, without its tie-breaks). */
+export function sameSheet(ws, mine, ids, docs) {
+  if (ids.includes(ws)) return ws;
+  const root = (id) => { const seen = []; let at = id; while (at && !seen.includes(at)) { seen.push(at); const d = at === ws ? mine : docs[at]; if (!d || !d.onlineCopiedFrom) return at; at = d.onlineCopiedFrom; } return seen.sort()[0]; };
+  const family = ids.find((id) => root(id) === root(ws));
+  if (family) return family;
+  const key = nameKey(mine && mine.name);
+  return (key && ids.find((id) => docs[id] && nameKey(docs[id].name) === key)) || '';
+}
 
 const SUBJECT_WORDS = { math: 'Maths', science: 'Science' };
 /** The small line printed at the top of every page of the PDF. */

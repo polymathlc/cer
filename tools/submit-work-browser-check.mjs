@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { createService } from '../submit-function/functions/service.js';
 import { SubmitError, LIMITS, jpegSize } from '../submit-function/functions/core.js';
 import { buildPdf } from '../submit-function/functions/pdf.js';
+import { memoryStore } from './submit-memory-store.mjs';
 
 const runtime = process.env.PW || '/opt/node22/lib/node_modules/playwright/index.mjs';
 const { chromium } = await import(runtime.startsWith('file:') ? runtime : pathToFileURL(runtime).href);
@@ -39,23 +40,12 @@ Object.keys(ACCESS).forEach((k) => { docs['studentAccess/' + k] = ACCESS[k]; });
 const USERS = { ada: { uid: 'ada', email: 'ada@example.com', displayName: 'Ada Test' }, fam: { uid: 'fam', email: 'fam@example.com', displayName: 'Test Parent' }, teacher: { uid: 'teacher', email: 'chungzhikai@gmail.com', displayName: 'Zhi Kai Chung' } };
 
 /* ---- The function, on an in-memory store ---- */
-const items = new Map(), pages = new Map();
-const rows = (f) => [...items].filter(([, d]) => f(d)).map(([id, d]) => ({ id, data: { ...d } }));
-const run = createService({ store: {
+const { store, items, pages } = memoryStore({
   async sender(t) { return { record: ACCESS[t.uid] || null, member: null }; },
   async course(id) { return docs['onlineCourses/' + id] || null; },
   async worksheetName(id) { return (docs['pdfAnnotator/' + id] || {}).name || ''; },
-  async get(id) { return items.has(id) ? { ...items.get(id) } : null; },
-  async create(id, d) { items.set(id, d); pages.set(id, new Map()); },
-  async update(id, d) { items.set(id, { ...items.get(id), ...d }); },
-  async remove(id) { items.delete(id); pages.delete(id); },
-  async byUid(uid) { return rows((d) => d.uid === uid); },
-  async unmarked() { return rows((d) => !d.marked); },
-  async recent(before, limit) { return rows((d) => d.sentAt > 0 && (!before || d.sentAt < before)).sort((a, b) => b.data.sentAt - a.data.sentAt).slice(0, limit); },
-  async putPage(id, n, p) { pages.get(id).set(n, p); },
-  async pageNumbers(id) { return [...pages.get(id).keys()].sort((a, b) => a - b); },
-  async pages(id) { return [...pages.get(id)].sort((a, b) => a[0] - b[0]).map(([, p]) => ({ ...p })); },
-} });
+});
+const run = createService({ store });
 const line = { drop: 0, refuse: false, slow: 0, pageCalls: 0 };   // how bad the connection is
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/json', '.svg': 'image/svg+xml' };
 const server = http.createServer(async (req, res) => {

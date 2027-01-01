@@ -5,6 +5,8 @@ import {
   viewForSender, viewForAdmin, mayOpen, pageLine,
 } from './core.js';
 import { buildPdf } from './pdf.js';
+import Marks from './marks.cjs';
+import { MARKING, queued, isStale } from './marker.js';
 
 const HOUR = 3600 * 1000;
 const MISSING = () => new SubmitError(404, 'not-found', 'That submission could not be found.');
@@ -69,7 +71,11 @@ export function createService({ store, now = Date.now }) {
       e.missing = missing;
       throw e;
     }
-    const sent = { state: 'sent', pages: d.expected, sentAt: now(), marked: false };
+    const at = now(), sent = { state: 'sent', pages: d.expected, sentAt: at, marked: false };
+    // ChatGPT marks it first. Writing 'queued' is what starts it (index.js onlineSubmissionMark).
+    // A flood from one account still arrives; only the marking waits for the teacher to ask.
+    const lately = (await store.byUid(token.uid)).filter((x) => x.data.ai && x.data.ai.run && x.data.sentAt > at - 24 * HOUR).reduce((n, x) => n + (x.data.pages || 0), 0);
+    sent.ai = lately + d.expected > MARKING.accountPages ? { state: 'failed', code: 'account-limit', run: 0, turn: 0, at } : queued(null, at);
     await store.update(r.id, sent);
     return { submission: viewForSender(r.id, { ...d, ...sent }) };
   }
@@ -80,6 +86,17 @@ export function createService({ store, now = Date.now }) {
     const pages = await store.pages(r.id);
     if (pages.length !== d.pages) throw new SubmitError(500, 'pages-lost', 'This file could not be put together. Please try again.');
     pages.forEach((p, i) => { p.line = pageLine(d, i + 1, pages.length); });
+    // The marks are on it for the centre as soon as there are any; for the family only once it is given back.
+    if (isAdmin(token) || d.released === true) {
+      const marking = await store.marking(r.id);
+      for (const m of marking) {
+        const p = pages[m.n - 1];
+        if (!p) continue;
+        const { W, H } = Marks.sizeOf(p.w, p.h), marks = Marks.cleanMarks(m.marks, W, H);
+        p.marks = Marks.placed(marks) ? marks : Marks.place(marks, W, H, null);
+      }
+      if (marking.length) pages[0].line.score = Marks.scoreWords(Marks.score(marking.map((m) => m.marks)));
+    }
     return { pdf: buildPdf(pages, { title: [d.childName, d.worksheetName].filter(Boolean).join(' - ') }) };
   }
 
@@ -94,6 +111,9 @@ export function createService({ store, now = Date.now }) {
     needAdmin(token);
     const recent = await store.recent(r.before, LIMITS.list);
     const waiting = r.before ? [] : await store.unmarked();
+    // A marking that died (the machine was taken away) starts again when the list is next read.
+    const at = now();
+    for (const x of waiting.concat(recent)) if (isStale(x.data.ai, at)) { x.data.ai = { ...x.data.ai, state: 'queued', at }; await store.requeue(x.id, x.data.ai.run); }
     const seen = new Map();
     for (const x of waiting.concat(recent)) if (x.data.state === 'sent' && !x.data.selfTest) seen.set(x.id, viewForAdmin(x.id, x.data));
     return { items: [...seen.values()].sort((a, b) => b.sentAt - a.sentAt), more: recent.length >= LIMITS.list ? recent[recent.length - 1].data.sentAt : 0 };
@@ -108,14 +128,77 @@ export function createService({ store, now = Date.now }) {
     return { submission: viewForAdmin(r.id, { ...d, ...change }) };
   }
 
+  /* ---- The teacher's marking screen ---- */
+  async function sentWork(token, id) {
+    needAdmin(token);
+    const d = await store.get(id);
+    if (!d || d.state !== 'sent') throw MISSING();
+    return d;
+  }
+  async function marking(token, r) {
+    const d = await sentWork(token, r.id);
+    if (isStale(d.ai, now())) { await store.requeue(r.id, d.ai.run); d.ai = { ...d.ai, state: 'queued' }; }
+    const busy = !!d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking');
+    const [sizes, kept] = await Promise.all([store.pageSizes(r.id), store.marking(r.id)]);
+    const of = new Map(kept.filter((p) => !busy || p.run === d.ai.run).map((p) => [p.n, p]));
+    return { submission: viewForAdmin(r.id, d), rev: d.rev || 0, pages: sizes.map(({ n, w, h }) => {
+      const p = of.get(n), { W, H } = Marks.sizeOf(w, h);
+      return { n, w, h, done: !!p, note: (p && p.note) || '', marks: p ? Marks.cleanMarks(p.marks, W, H) : [] };
+    }) };
+  }
+  async function picture(token, r) {
+    await sentWork(token, r.id);
+    const p = await store.page(r.id, r.n);
+    if (!p) throw MISSING();
+    return { jpeg: p.jpeg };
+  }
+  async function save(token, r) {
+    const d = await sentWork(token, r.id);
+    if (d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking')) throw new SubmitError(409, 'still-marking', 'ChatGPT is still marking this. Please wait a moment.');
+    const [sizes, kept] = await Promise.all([store.pageSizes(r.id), store.marking(r.id)]);
+    const size = new Map(sizes.map((p) => [p.n, p])), before = new Map(kept.map((p) => [p.n, p]));
+    const run = (d.ai && d.ai.run) || 0;
+    const pages = r.pages.map((p) => {
+      const s = size.get(p.n);
+      if (!s) throw new SubmitError(400, 'bad-request', 'That change could not be read.');
+      const { W, H } = Marks.sizeOf(s.w, s.h), was = before.get(p.n);
+      return { run, n: p.n, marks: Marks.cleanMarks(p.marks, W, H), note: (was && was.note) || '', placed: true };
+    });
+    for (const p of pages) before.set(p.n, p);
+    const score = Marks.score([...before.values()].map((p) => p.marks));
+    const change = { score, ...(r.quiet ? {} : { edited: true, editedAt: now() }) };
+    if (!await store.saveMarking(r.id, r.rev, pages, change)) throw new SubmitError(409, 'changed', 'This worksheet was changed on another screen.');
+    return { rev: r.rev + 1, submission: viewForAdmin(r.id, { ...d, ...change }) };
+  }
+  async function remark(token, r) {
+    const d = await sentWork(token, r.id), at = now();
+    if (d.released) throw new SubmitError(409, 'returned', 'Take it back from the student first, then mark it again.');
+    if (d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking') && !isStale(d.ai, at)) return { submission: viewForAdmin(r.id, d) };
+    const ai = queued(d.ai, at);
+    await store.update(r.id, { ai });
+    return { submission: viewForAdmin(r.id, { ...d, ai }) };
+  }
+  async function release(token, r) {
+    const d = await sentWork(token, r.id), at = now();
+    if (r.released) {
+      if (d.ai && (d.ai.state === 'queued' || d.ai.state === 'marking')) throw new SubmitError(409, 'still-marking', 'ChatGPT is still marking this. Please wait a moment.');
+      if (!(await store.marking(r.id)).some((p) => p.marks.length)) throw new SubmitError(409, 'nothing-marked', 'There are no marks on this worksheet yet.');
+    }
+    const change = r.released ? { released: true, releasedAt: d.released ? d.releasedAt : at, marked: true, markedAt: d.marked ? d.markedAt : at, markedBy: String(token.email || '') }
+      : { released: false, releasedAt: 0, marked: false, markedAt: 0, markedBy: '' };
+    await store.update(r.id, change);
+    return { submission: viewForAdmin(r.id, { ...d, ...change }) };
+  }
+
   async function clean(token) {
     if (!isSelfTest(token)) throw new SubmitError(400, 'bad-action', 'That request could not be read.');
     const all = await store.byUid(token.uid);
     for (const x of all) await store.remove(x.id);
+    await store.removeSelfTestKey();
     return { removed: all.length };
   }
 
-  const actions = { start, page, finish, mine, pdf, list, mark, clean };
+  const actions = { start, page, finish, mine, pdf, list, mark, marking, picture, save, remark, release, clean };
   return async function run(token, body) {
     if (isGuest(token)) throw new SubmitError(401, 'signed-out', REFUSALS['signed-out']);
     const request = parseRequest(body);
