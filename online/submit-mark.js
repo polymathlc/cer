@@ -74,7 +74,7 @@
         s.sub = r.submission; s.rev = r.rev;
         s.pages = r.pages.map(function (p, i) {
           var size = M.sizeOf(p.w, p.h), was = s.pages[i] || {};
-          return { n: p.n, W: size.W, H: size.H, note: p.note, done: p.done, marks: p.marks, url: was.url || '', ink: was.ink || null, asked: was.asked || false };
+          return { n: p.n, W: size.W, H: size.H, note: p.note, done: p.done, marks: p.marks, url: was.url || '', ink: was.ink || null, seen: was.seen || false };
         });
         env.changed(s.sub);
       }
