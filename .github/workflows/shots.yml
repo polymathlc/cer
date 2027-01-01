@@ -1,0 +1,26 @@
+name: QA submit shots
+on:
+  push:
+    branches: ['qa/submit-shots']
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/b" playwright@1.62.1
+          "$RUNNER_TEMP/b/node_modules/.bin/playwright" install --with-deps chromium
+      - env:
+          PW: ${{ runner.temp }}/b/node_modules/playwright/index.mjs
+          ONLINE_SCREENSHOTS: ${{ runner.temp }}/shots
+        run: node tools/submit-work-browser-check.mjs
+      - if: always()
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null 2>&1 || true
+          cd "$RUNNER_TEMP/shots" && for f in *.png; do convert "$f" -resize '900x900>' -quality 62 "${f%.png}.jpg" 2>/dev/null || true; echo "SHOT ${f%.png} $(base64 -w0 "${f%.png}.jpg")"; done
