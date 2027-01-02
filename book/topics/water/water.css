@@ -1,0 +1,85 @@
+/* What only the water chapter needs. Sizes in em, so they grow with the page. */
+
+/* Changes inside the pictures glide rather than jump. */
+#jar .ice, #jar .water, #jar .bubbles, #jar .vapour { transition: opacity .35s ease, transform .5s cubic-bezier(.2, .8, .2, 1); }
+
+.page .facts { display: grid; gap: .25em; font-size: .88em; line-height: 1.4; }
+.page .facts > div { display: grid; grid-template-columns: 4em 1fr; gap: .5em; min-height: 2.8em; }
+.page .facts dt { color: var(--ink-soft); }
+
+.two-ways { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; }
+.way { padding: .8em .9em .9em; border-radius: var(--round); display: grid; gap: .5em; align-content: start; }
+.way.gains { background: var(--warm-wash); }
+.way.gains h3 { color: var(--warm); }
+.way.loses { background: var(--cool-wash); }
+.way.loses h3 { color: var(--cool); }
+.page .way p { font-size: .88em; line-height: 1.42; }
+
+#changes .name { opacity: 0; transition: opacity .3s; }
+#changes .ask { fill: #5F6C79; transition: opacity .3s; }
+#changes .name.is-known { opacity: 1; }
+#changes .ask.is-known { opacity: 0; }
+#changes .arc { stroke-opacity: .38; transition: stroke-opacity .3s; }
+#changes .arc.is-now { stroke-opacity: 1; }
+
+.degrees > div, .page .degrees { display: block; }
+.page div.degrees { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6em; }
+.page div.degrees strong { display: block; font-size: 1.5em; line-height: 1.15; letter-spacing: -.02em; }
+.page div.degrees span { display: block; font-size: .78em; line-height: 1.35; color: var(--ink-soft); }
+.page div.degrees span b { display: block; color: var(--ink); }
+
+#graph .scene { cursor: ew-resize; touch-action: none; }
+#graph .says { min-height: 4.5em; }
+
+.kettle { display: grid; gap: .8em; }
+.kettle .picture { aspect-ratio: 1200 / 587; }
+.kettle .picture button { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #FFFFFF; color: var(--ink); font-weight: 700; font-size: 1em; box-shadow: 0 2px 10px rgba(0, 0, 0, .45); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.kettle .picture svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kettle .picture svg path { stroke: #FFFFFF; stroke-width: 1.5px; vector-effect: non-scaling-stroke; opacity: .8; }
+.kettle .picture i { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #FFFFFF; }
+.kettle .picture button[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; transform: scale(1.12); }
+.kettle .answer { min-height: 4.5em; }
+
+.factor-rows { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; }
+.factor-rows button { min-height: 44px; padding: .3em .5em; border-radius: .6em; background: #FFFFFF; border: 1px solid var(--line-strong); font-size: .84em; line-height: 1.2; font-weight: 700; color: var(--ink-soft); }
+.factor-rows button[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-dark); box-shadow: inset 0 0 0 1px var(--accent); }
+#towels .button.main { flex: none; }
+#towels .says { min-height: 4.5em; }
+#towels svg g { transition: opacity .3s; }
+
+#glass .says { min-height: 4.5em; }
+
+.page ol.numbered { counter-reset: step; gap: .5em; }
+.page ol.numbered li { counter-increment: step; position: relative; padding-left: 1.75em; }
+.page ol.numbered li::before { content: counter(step); position: absolute; left: 0; top: .1em; font-weight: 700; color: var(--accent); }
+.page ol.roomy { gap: .95em; }
+
+.trip { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; margin: 0 -1.5em; cursor: default; touch-action: none; }
+.trip .scene { flex: 1 1 0; min-height: 0; width: 100%; display: block; background: var(--night); cursor: grab; touch-action: none; }
+.trip .scene:focus-visible { border-radius: 0; box-shadow: inset 0 0 0 4px #FFFFFF; }
+.trip-words { padding: .8em 1.5em 0; display: grid; gap: .25em; }
+.trip-words .says { min-height: 4.5em; }
+
+.explain { display: flex; flex-direction: column; gap: .7em; }
+.page .explain .parts { gap: .5em; }
+.page .explain .parts li { display: flex; align-items: center; padding: .4em .8em; border-radius: var(--round); background: var(--panel); min-height: 3.9em; }
+.page .explain .parts li.is-open { background: var(--accent-wash); }
+.explain .button.main { flex: none; margin-top: auto; }
+
+.words-page { display: flex; flex-direction: column; gap: .8em; }
+.word-list { display: grid; grid-template-columns: 1fr 1fr; gap: .45em; }
+.word-list button { min-height: 44px; padding: .35em .6em; border-radius: .6em; background: var(--panel); font-size: .88em; line-height: 1.2; font-weight: 700; text-align: left; }
+.word-list button[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; }
+.words-page .meaning { min-height: 6.2em; }
+
+.recap { display: grid; }
+.recap > div { padding: .48em 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 7.2em 1fr; gap: .7em; font-size: .88em; line-height: 1.42; }
+.recap > div:last-child { border-bottom: 0; }
+.recap dt { font-weight: 700; }
+.more { color: var(--accent); font-weight: 700; text-underline-offset: .2em; display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (hover: hover) {
+  .word-list button[aria-pressed="false"]:hover, .factor-rows button[aria-pressed="false"]:hover { color: var(--accent); border-color: var(--accent); }
+}
+
+.one-line { white-space: nowrap; }
