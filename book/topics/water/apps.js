@@ -571,8 +571,9 @@ export function trip(element, picture) {
   });
   scene.addEventListener('pointermove', event => {
     if (held !== event.pointerId) return;
-    const best = nearest(event, 0.1);
-    if (best && best.far < 260) { share = best.along; draw(); }
+    // A quick finger gets ahead of the drop, so let it catch up along the path, a short stretch at a time.
+    for (let i = 0; i < 4; i += 1) { const best = nearest(event, 0.08); if (best.along === share) break; share = best.along; }
+    draw();
   });
   for (const name of ['pointerup', 'pointercancel']) scene.addEventListener(name, () => { held = null; });
   scene.addEventListener('keydown', event => {
