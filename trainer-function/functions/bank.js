@@ -5,8 +5,9 @@
 // everything that stands before it (words, pictures, tables), what is asked, the marks and
 // the bank's own answer. Left out: multiple choice, blanks, one-word answers, anything
 // drawn or labelled (a typed answer cannot show a drawing), and questions ticked as not in
-// the syllabus. Nothing is ever written to the bank.
+// the syllabus, and every Secondary 1 question (sec1.cjs). Nothing is ever written to the bank.
 import { line, clean } from './core.js';
+import Sec1 from './sec1.cjs';
 
 const PARTS = 8, SHOWN = 24, PICTURES = 6;
 // The bank's rich text (HTML, markdown stars, simple LaTeX) as plain words: shop-function psle.js plain().
@@ -60,9 +61,9 @@ const marksIn = (b, text) => {
   return m ? Number(m[1]) : 0;
 };
 
-/** One bank question → its open-ended parts. */
-export function partsOf(id, q) {
-  if (!q || !Array.isArray(q.blocks) || q.notInSyllabus) return [];
+/** One bank question → its open-ended parts. custom: his own topics and their levels. */
+export function partsOf(id, q, custom = {}) {
+  if (!q || !Array.isArray(q.blocks) || q.notInSyllabus || Sec1.hide(q, custom)) return [];
   const shown = [], out = [];
   let ask = null, pictures = 0, unusable = false;
   const flush = () => {

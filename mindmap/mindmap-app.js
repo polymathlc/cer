@@ -28,10 +28,10 @@ import {
   allowedBankLevels, BANK_LEVELS, voiceSystemPrompt, voiceUserPrompt, expandPrompt, mapFromTopicPrompt,
   APP_SYSTEM, appBuildPrompt, appUpdatePrompt, imagePrompt, applyOps, buildFromOutline, importOutlineText,
   questionPracticeItems, openMarkingPrompt, blankMarkingPrompt, hintPrompt, normBlank, SNAPSHOT_VERSION
-} from './mindmap-core.mjs?v=1.3.0';
+} from './mindmap-core.mjs?v=1.3.1';
 import {
   renderQuestionHtml, renderQuestionPractice, questionHasAnswer, mountPicker, loadBank, findQuestions, snapshotOf, bankTopics, pickableQuestions, bankState
-} from './mindmap-questions.js?v=1.3.0';
+} from './mindmap-questions.js?v=1.3.1';
 
 /* =====================================================================
    1. STATE AND HELPERS

@@ -21,11 +21,11 @@
    ===================================================================== */
 import { db, fb, BANK_ADMIN_EMAILS } from './mindmap-services.js';
 import {
-  TOPIC_LEVELS, BANK_LEVELS, questionServable, questionLevel, filterQuestions, questionHeadline, questionFirstImage,
+  TOPIC_LEVELS, BANK_LEVELS, questionServable, questionIsSec1, questionLevel, filterQuestions, questionHeadline, questionFirstImage,
   questionIsMcq, questionSnapshot, questionSearchText, tableRows, escapeHtml, levelRank,
   questionHasParts, questionPartKeys, blockOpensLabel, partBodyHtml, mcqLabelStyle, mcqLabelOf, mcqOptionText,
   fillBlankSegments, questionPracticeItems, practiceScore
-} from './mindmap-core.mjs?v=1.3.0';
+} from './mindmap-core.mjs?v=1.3.1';
 
 /* ------------------------------------------------------------------ */
 /*  Sanitising                                                          */
@@ -397,7 +397,7 @@ export function loadBank({ force = false, onProgress } = {}) {
 export function pickableQuestions({ staff = false, levels = BANK_LEVELS } = {}) {
   const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   return bank.list.filter(q => {
-    if (staff) return !/cell\s*systems?/i.test(String(q.topic || '') + String(q.topic2 || '')) && questionLevel(q, bank.topicLevels) !== 'S1';
+    if (staff) return !/cell\s*systems?/i.test(String(q.topic || '') + String(q.topic2 || '')) && !questionIsSec1(q, bank.topicLevels);
     if (!questionServable(q, { today, topicLevels: bank.topicLevels })) return false;
     const lv = questionLevel(q, bank.topicLevels);
     return !!lv && levels.includes(lv);

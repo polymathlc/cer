@@ -1,4 +1,4 @@
-// Firebase Cloud Function: chungTrainer  (🧠 the ChungGPT trainer, v1.2.0)
+// Firebase Cloud Function: chungTrainer  (🧠 the ChungGPT trainer, v1.2.1)
 //
 // polymathlc.com.sg/trainer, for ONE account: chungzhikai@gmail.com. ChungGPT answers
 // open-ended questions from the CER bank, he corrects it (typed or spoken), it marks

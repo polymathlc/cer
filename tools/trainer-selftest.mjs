@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { SELF_TEST_UID, isHidden } from '../trainer-function/functions/core.js';
 import { partsOf, picturesOf, pictureType } from '../trainer-function/functions/bank.js';
 import { createStore } from '../trainer-function/functions/store.js';
+import Sec1 from '../trainer-function/functions/sec1.cjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(path.resolve(process.env.TRAINER_DEPS || path.join(root, 'trainer-function', 'functions')), 'package.json'));
@@ -90,9 +91,10 @@ try {
 ok(!Object.keys(await store.state()).length && !(await store.marks()).length, 'the made-up work is removed again');
 
 // The real bank, read only: how much of it can be used. Never a word of it.
-const own = await store.ownerUid(); let questions = 0, broken = 0; const parts = [];
-for await (const d of db.collection('users').doc(own || 'none').collection('questions').select('blocks', 'topic', 'level', 'notInSyllabus').stream()) { questions++; try { parts.push(...partsOf(d.id, d.data())); } catch (_) { broken++; } }
+const own = await store.ownerUid(), custom = await store.customTopics(own); let questions = 0, broken = 0; const parts = [];
+for await (const d of db.collection('users').doc(own || 'none').collection('questions').select('blocks', 'notInSyllabus', 'level', 'levels', 'topic', 'topic2', 'topics', 'los').stream()) { questions++; try { parts.push(...partsOf(d.id, d.data(), custom)); } catch (_) { broken++; } }
 ok(parts.length > 50 && !broken, 'the CER bank: ' + questions + ' questions, ' + parts.length + ' open-ended parts, ' + parts.filter((p) => isHidden(p.qid)).length + ' of them hidden, ' + new Set(parts.map((p) => p.topic)).size + ' topics, ' + broken + ' unreadable');
+ok(!parts.some((p) => Sec1.levelIsSec1(p.level) || Sec1.topicIsSec1(p.topic, custom)), 'no Secondary 1 question is among them');
 const urls = parts.flatMap(picturesOf), some = urls.filter((_, i) => i % Math.max(1, Math.floor(urls.length / 100)) === 0).slice(0, 100);
 const tried = await Promise.all(some.map(async (u) => { try { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); return r.ok ? pictureType(Buffer.from(await r.arrayBuffer())) || 'another kind, labelled ' + (r.headers.get('content-type') || 'nothing') : 'refused with ' + r.status; } catch (_) { return 'no answer'; } }));
 const kinds = tried.reduce((m, k) => ({ ...m, [k]: (m[k] || 0) + 1 }), {});

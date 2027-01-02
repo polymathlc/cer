@@ -18,8 +18,13 @@
 // The CER bank (users/{owner}/questions) is only ever read.
 import { FieldValue } from 'firebase-admin/firestore';
 import { partsOf } from './bank.js';
+import Sec1 from './sec1.cjs';
 
 const CHUNK = 250000;                      // characters of the question list kept in one document
+// Which questions the kept list leaves out. A list made under another rule is read again at once, not tomorrow.
+const RULE = Sec1.HIDDEN ? 'no-sec1' : 'all';
+// Everything on a question that can say what level it is.
+const LEVELS = ['level', 'levels', 'topic', 'topic2', 'topics', 'los'];
 
 export function createStore(db, { root = 'trainer', bank = null } = {}) {
   const home = db.collection('onlineSettings').doc(root);
@@ -78,35 +83,43 @@ export function createStore(db, { root = 'trainer', bank = null } = {}) {
     async bankList() {
       const s = await col('bank').doc('list').get();
       if (!s.exists) return null;
-      const { at, chunks, questions } = s.data();
+      const { at, chunks, questions, rule } = s.data();
       const got = await Promise.all(Array.from({ length: chunks }, (_, i) => col('bank').doc('part-' + i).get()));
       if (got.some((x) => !x.exists || x.data().at !== at)) return null;
-      return { at, questions, parts: JSON.parse(got.map((x) => x.data().v).join('')) };
+      return { at: (rule || 'all') === RULE ? at : 0, questions, parts: JSON.parse(got.map((x) => x.data().v).join('')) };
     },
     async readBank(at) {
-      let questions = 0;
+      let questions = 0, custom = {};
       const parts = [];
-      const take = (id, q) => { questions++; parts.push(...partsOf(id, q).map((p) => ({ key: p.key, qid: p.qid, topic: p.topic, marks: p.marks }))); };
+      const take = (id, q) => { questions++; parts.push(...partsOf(id, q, custom).map((p) => ({ key: p.key, qid: p.qid, topic: p.topic, marks: p.marks }))); };
       if (bank) for (const [id, q] of Object.entries(bank)) take(id, q);
       else {
         const own = await this.ownerUid();
         if (!own) return null;
-        const src = db.collection('users').doc(own).collection('questions').select('blocks', 'topic', 'level', 'notInSyllabus');
+        custom = await this.customTopics(own);
+        const src = db.collection('users').doc(own).collection('questions').select('blocks', 'notInSyllabus', ...LEVELS);
         // One at a time as they arrive: some questions are large.
         for await (const d of src.stream()) take(d.id, d.data());
       }
       const text = JSON.stringify(parts), chunks = Math.max(1, Math.ceil(text.length / CHUNK));
       for (let i = 0; i < chunks; i++) await col('bank').doc('part-' + i).set({ at, v: text.slice(i * CHUNK, (i + 1) * CHUNK) });
-      await col('bank').doc('list').set({ at, chunks, questions, parts: parts.length });
+      await col('bank').doc('list').set({ at, chunks, questions, parts: parts.length, rule: RULE });
       return { at, questions, parts };
     },
     async ownerUid() { const s = await db.collection('config').doc('admin').get(); return s.exists ? String(s.data().uid || '') : ''; },
-    /** One part, fresh from the bank. */
-    async part(qid, key) {
-      let q = bank ? bank[qid] : null;
-      if (!bank) { const own = await this.ownerUid(); const s = own ? await db.collection('users').doc(own).collection('questions').doc(qid).get() : null; q = s && s.exists ? s.data() : null; }
-      return partsOf(qid, q).find((p) => p.key === key) || null;
+    /** The topics he added himself, and the level he put each one at: { name: 'P5' }. */
+    async customTopics(own) { const s = bank || !own ? null : await db.collection('users').doc(own).collection('settings').doc('topics').get(); return (s && s.exists && s.data().custom) || {}; },
+    async question(qid) {
+      if (bank) return { q: bank[qid] || null, custom: {} };
+      const own = await this.ownerUid();
+      if (!own || !qid) return { q: null, custom: {} };
+      const [s, custom] = await Promise.all([db.collection('users').doc(own).collection('questions').doc(qid).get(), this.customTopics(own)]);
+      return { q: s.exists ? s.data() : null, custom };
     },
+    /** One part, fresh from the bank. */
+    async part(qid, key) { const { q, custom } = await this.question(qid); return partsOf(qid, q, custom).find((p) => p.key === key) || null; },
+    /** Is this question hidden now (Secondary 1)? One that has left the bank is not: his work on it stays as it is. */
+    async hides(qid) { const { q, custom } = await this.question(qid); return Sec1.hide(q, custom); },
     /** The live check clears its own folder. Never used on his. */
     async clear() { if (root === 'trainer') throw new Error('never'); await db.recursiveDelete(home); },
   };
