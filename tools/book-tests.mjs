@@ -207,3 +207,11 @@ test('the glass: droplets outside when cold, inside when hot, none between', () 
 test('one drop goes sea, evaporation, condensation, rain, sea', () => {
   assert.deepEqual([0, 0.2, 0.5, 0.64, 0.85, 1].map(share => apps.tripAt(share).name), ['In the sea', 'Evaporation', 'Condensation', 'Rain', 'Back to the sea', 'In the sea']);
 });
+
+test('the whole path of the drop is in the picture, whatever its shape', () => {
+  for (const [width, height] of [[381, 282], [403, 400], [620, 240], [440, 240], [764, 540], [300, 345]]) {
+    const [x, y, wide, tall] = apps.tripView(width, height);
+    assert.ok(near(wide / tall, width / height), 'the same shape as its frame');
+    assert.ok(x <= 142 && x + wide >= 958 && y <= 76 && y + tall >= 506, `${width}x${height}: ${[x, y, wide, tall].map(Math.round)}`);
+  }
+});

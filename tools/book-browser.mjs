@@ -48,6 +48,13 @@ const SCREENS = [
   { name: 'iPad-on-its-side', width: 1180, height: 746, touch: true },
   { name: 'laptop', width: 1366, height: 660 }
 ];
+/** From a picture's own units to the screen (not getScreenCTM, which Safari gets wrong inside something scrolled). */
+const toScreen = (svg, points) => {
+  const box = svg.getBoundingClientRect();
+  const view = svg.viewBox.baseVal;
+  const scale = Math.min(box.width / view.width, box.height / view.height);
+  return points.map(([x, y]) => [box.left + box.width / 2 + (x - view.x - view.width / 2) * scale, box.top + box.height / 2 + (y - view.y - view.height / 2) * scale]);
+};
 const only = (process.env.SCREENS || '').split(',').filter(Boolean);
 let failures = 0;
 
@@ -203,7 +210,7 @@ async function run(engine, screen, browser) {
     await open('water/graph');
     const graphAt = (await state()).place;
     box = await boxOf('#graph .scene');
-    const ends = await on('#graph .scene').evaluate(svg => [118, 308].map(x => { const p = new DOMPoint(x, 80).matrixTransform(svg.getScreenCTM()); return [p.x, p.y]; }));
+    const ends = await on('#graph .scene').evaluate(toScreen, [[118, 80], [308, 80]]);
     await drag(ends[0], [ends[0][0] + (ends[1][0] - ends[0][0]) * 0.27, ends[0][1]]);
     assert.match(await on('#graph .says').innerText(), /stays constant at 0°C/);
     await shot('03-graph');
@@ -214,13 +221,15 @@ async function run(engine, screen, browser) {
     await open('water/round-trip');
     const tripPlace = (await state()).place;
     await show('#trip .scene');
-    const route = await on('#trip .done').evaluate(path => Array.from({ length: 41 }, (_, i) => { const p = path.getPointAtLength(path.getTotalLength() * i / 40); const q = new DOMPoint(p.x, p.y).matrixTransform(path.getScreenCTM()); return [q.x, q.y]; }));
+    const path = await on('#trip .done').evaluate(path => Array.from({ length: 41 }, (_, i) => { const p = path.getPointAtLength(path.getTotalLength() * i / 40); return [p.x, p.y]; }));
+    const route = await on('#trip .scene').evaluate(toScreen, path);
     const scene = await on('#trip .scene').boundingBox();
     for (const [x, y] of route) assert.ok(x > scene.x + 4 && x < scene.x + scene.width - 4 && y > scene.y + 4 && y < scene.y + scene.height - 4, 'the whole path can be seen');
     await finger.down(...route[0]);
     const names = new Set();
     for (const spot of route) { await finger.move(...spot); await page.waitForTimeout(18); names.add(await on('#trip .name').innerText()); }
     await finger.up();
+    if (names.size < 5) console.log('     ', JSON.stringify({ scene, first: route[0], last: route.at(-1), now: await on('#trip .scene').boundingBox() }));
     assert.deepEqual([...names], ['In the sea', 'Evaporation', 'Condensation', 'Rain', 'Back to the sea'], 'once round, in order');
     assert.equal((await state()).place, tripPlace);
     await shot('04-round-trip');

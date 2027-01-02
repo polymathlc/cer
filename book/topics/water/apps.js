@@ -106,6 +106,27 @@ const slider = ({ label, value, min = 0, max = 100, step = 1, left, right, plain
 const setHtml = (node, html) => { if (node.dataset.now === html) return; node.dataset.now = html; node.innerHTML = html; };
 const drop = (x, y, size, more = '') => `<path d="M${x} ${y - size * 1.25}c${size * 0.62} ${size * 0.86} ${size * 0.95} ${size * 1.25} ${size * 0.95} ${size * 1.72}a${size * 0.95} ${size * 0.95} 0 0 1 ${-size * 1.9} 0c0 ${-size * 0.47} ${size * 0.33} ${-size * 0.86} ${size * 0.95} ${-size * 1.72}z" ${more}/>`;
 
+/** Where a finger is, in the picture's own units. Worked out from its box on the screen, because Safari's
+    getScreenCTM cannot be trusted inside something that is turned or scrolled. */
+function pointIn(svg, event) {
+  const box = svg.getBoundingClientRect();
+  const view = svg.viewBox.baseVal;
+  const scale = Math.min(box.width / view.width, box.height / view.height);
+  return {
+    x: view.x + view.width / 2 + (event.clientX - box.left - box.width / 2) / scale,
+    y: view.y + view.height / 2 + (event.clientY - box.top - box.height / 2) / scale
+  };
+}
+
+/** The part of the 1280 x 720 picture to show in a frame of this shape: always the whole path, then as much more as fits. */
+export function tripView(width, height) {
+  const shape = width / height;
+  const tall = Math.max(440, 820 / shape);
+  const wide = tall * shape;
+  const place = (middle, size, all) => (size >= all ? (all - size) / 2 : clamp(middle - size / 2, 0, all - size));
+  return [place(550, wide, 1280), place(290, tall, 720), wide, tall];
+}
+
 /** A block of ice: a rounded cube with two soft faces. */
 const iceBlock = (x, y, w, h, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${turn} ${w / 2} ${h / 2})">
   <rect width="${w}" height="${h}" rx="${Math.min(w, h) * 0.16}" fill="#DCEFFA" stroke="#8DBEDC" stroke-width="1.6"/>
@@ -331,7 +352,7 @@ export function graph(element) {
     scene.setAttribute('aria-valuetext', `${Math.round(now.temperature)} degrees Celsius, ${now.name}`);
   };
   const point = event => {
-    const spot = new DOMPoint(event.clientX, event.clientY).matrixTransform(scene.getScreenCTM().inverse());
+    const spot = pointIn(scene, event);
     share = between(spot.x, box.left, box.right);
     draw();
   };
@@ -495,7 +516,7 @@ export function trip(element, picture) {
   const PATH = 'M236 452C150 400 150 250 250 190C360 122 560 96 700 120C800 132 880 130 930 150C960 200 930 300 880 392C840 404 800 410 752 422C690 434 650 424 606 434C560 452 520 478 470 480C430 480 410 470 394 468C340 470 290 474 236 452';
   const tip = fresh('tip');
   element.innerHTML = `
-    <svg class="scene" viewBox="110 0 860 620" preserveAspectRatio="xMidYMid slice" role="slider" tabindex="0" data-arrows aria-label="The drop, along the water cycle" aria-valuemin="0" aria-valuemax="100">
+    <svg class="scene" viewBox="110 0 860 620" role="slider" tabindex="0" data-arrows aria-label="The drop, along the water cycle" aria-valuemin="0" aria-valuemax="100">
       <defs><marker id="${tip}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0l10 5-10 5z" fill="#FFFFFF"/></marker></defs>
       <image href="${picture}" x="0" y="0" width="1280" height="720"/>
       <path class="route" d="${PATH}" fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="5" stroke-dasharray="2 15" stroke-linecap="round"/>
@@ -551,7 +572,7 @@ export function trip(element, picture) {
 
   /* The drop keeps to the path. It looks only a little ahead and behind, so it can never jump across the picture. */
   const nearest = (event, reach) => {
-    const spot = new DOMPoint(event.clientX, event.clientY).matrixTransform(scene.getScreenCTM().inverse());
+    const spot = pointIn(scene, event);
     let best = null;
     samples.forEach(([x, y], i) => {
       const along = i / 240;
@@ -585,7 +606,11 @@ export function trip(element, picture) {
     draw();
   });
   draw();
-  return { destroy() { cancelAnimationFrame(frame); } };
+  const fit = () => { if (scene.clientWidth && scene.clientHeight) scene.setAttribute('viewBox', tripView(scene.clientWidth, scene.clientHeight).map(value => value.toFixed(1)).join(' ')); };
+  fit();
+  const watcher = new ResizeObserver(fit);
+  watcher.observe(scene);
+  return { destroy() { cancelAnimationFrame(frame); watcher.disconnect(); } };
 }
 
 /* ---------- 9. An answer, one part at a time ---------- */
