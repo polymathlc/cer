@@ -219,10 +219,16 @@ function randomizeGameRows(rows, context, options) {
 export const SCIENCE_SEC1_RETIRED = true;
 const SECONDARY_STAGE = 7;
 // Is this question Secondary 1 work? Its HIGHEST filed level decides (a P6
-// question with a Sec 1 second topic teaches Sec 1 material too).
+// question with a Sec 1 second topic teaches Sec 1 material too). ONE sign of it
+// is enough: a topic nobody filed, or a label that only half reads ("P6 / Sec"),
+// leaves the level unknown, and an unknown level is what the games fall back on.
+const saysSecondary = value => list(value).some(v => parsePracticeLevel(String(v)).max >= SECONDARY_STAGE || /\bsec(?:ondary)?\b/i.test(String(v)));
 export function scienceQuestionIsSec1(question, options = {}) {
-  const level = scienceQuestionLevel(question, options);
-  return !!level && level.known && !level.invalid && level.max >= SECONDARY_STAGE;
+  const meta = options.context?.meta || metadata(options);
+  const q = options.context?.normalizedById?.get(str(question?.id)) || normalizeQuestion(question, meta);
+  if (saysSecondary(q.level) || saysSecondary(q.levels)) return true;
+  const level = practiceQuestionLevel(q, { syllabusById: meta.objectives });
+  return level.known && level.max >= SECONDARY_STAGE;
 }
 
 export function planScienceQuestions(candidates, options = {}) {
@@ -234,9 +240,7 @@ export function planScienceQuestions(candidates, options = {}) {
     const id = str(q.id), fit = evaluateScienceFit(q, { context, manual: options.manual });
     const quality = context.qualityById.get(id) || evaluateQuestionQuality(q, context.options.qualityOptions?.(q) || {});
     const retired = retiredQuestion(q);
-    const qLevel = fit.diagnostic?.level;
-    const sec1 = sec1Retired && !!qLevel && qLevel.known && !qLevel.invalid && qLevel.max >= SECONDARY_STAGE;
-    if (sec1) { blocked.push({ id, reason: 'sec1-retired' }); return; }
+    if (sec1Retired && scienceQuestionIsSec1(q, { context })) { blocked.push({ id, reason: 'sec1-retired' }); return; }
     // 🎮 Games-only safety net: a question turned away ONLY for its grade fit
     // (above/below the learner, outside the mastery window, unknown level…)
     // is still a usable question. options.fallback serves these, nearest

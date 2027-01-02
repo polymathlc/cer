@@ -393,3 +393,49 @@ test('his work is copied before a deploy, once a day, and only ever to a backup'
   const got = await backup(db, { to: 'onlineSettings/trainer-backup-2027-01-02' }); assert.deepEqual([got.lessons, got.marks], [1, 1]); assert.ok(wrote.every((p) => p.startsWith('onlineSettings/trainer-backup-2027-01-02'))); assert.equal(await backup(db, { to: 'onlineSettings/trainer-backup-2027-01-02' }), null);
   await assert.rejects(backup(db, { to: 'onlineSettings/trainer' }));
 });
+
+/* ---- 🚫 Secondary 1 questions are hidden (Zhi Kai, 2 Jan 2027: "do not show [Sec 1] questions") ---- */
+const open1 = (topic, more = {}) => ({ topic, blocks: [{ type: 'text', content: 'Explain why this happened to the object in the picture.' }, { type: 'plainanswer', content: 'It gained heat from the surroundings, so it became warmer over time.' }], ...more });
+const MIXED = Object.fromEntries([
+  ...Array.from({ length: 40 }, (_, i) => ['pri' + i, open1(['Heat', 'Forces', 'Light', 'Materials'][i % 4], { level: ['P4', 'P6', undefined, ''][i % 4] })]),
+  ...Array.from({ length: 40 }, (_, i) => ['sec' + i, [open1('Cells — The Basic Unit of Life'), open1('Separation Techniques'), open1('Heat', { level: 'S1' }), open1('Heat', { topic2: 'Atoms and Molecules' }), open1('Pressure at school')][i % 5]]),
+]), CUSTOM = { 'Pressure at school': 'S1', 'Fungi and bacteria': 'P5' };
+
+test('no Secondary 1 question ever comes up, by its level or by its topic, and the primary ones still do', async () => {
+  const t = setup({ store: memoryStore(MIXED, CUSTOM), random: Math.random }), seen = [];
+  // Learning rounds, then test rounds, each until there is nothing left: it runs out rather than reach for a hidden one.
+  for (const rounds of [0, 3]) {
+    if (rounds) for (let i = 0; i < 3; i++) await t.store.addRound({ stage: 'done', kind: 'learn', partKey: 'x' + i, part: { topic: 'Heat', ask: 'x' }, before: 'a', after: '' });
+    for (;;) { let r; try { r = (await t.go('next')).round; } catch (e) { assert.equal(e.code, 'no-questions'); break; } seen.push(t.store.box.rounds.get(r.id).part); await t.go('skip', { id: r.id }); }
+  }
+  assert.ok(seen.every((p) => p.qid.startsWith('pri')), 'only primary'); assert.equal(new Set(seen.map((p) => p.qid)).size, 40, 'every primary one'); assert.deepEqual([...new Set(seen.map((p) => p.topic))].sort(), ['Forces', 'Heat', 'Light', 'Materials']);
+  assert.equal(partsOf('a', open1('Fungi and bacteria'), CUSTOM).length, 1, 'a primary topic of his own stays');
+  assert.equal(partsOf('a', open1('Ray Model of Light'), { 'Ray Model of Light': 'P4' }).length, 1, 'his own level for a topic wins');
+});
+test('a Sec 1 question made ready earlier is set aside, kept, and never shown; one he has begun stays his', async () => {
+  const bank = { ...MIXED }, t = setup({ store: memoryStore(bank) });
+  for (let i = 0; i < 40; i++) delete bank['sec' + i];
+  const first = (await t.go('next')).round; await t.go('prepare');
+  const s = await t.store.state(), openQ = t.store.box.rounds.get(s.open).part.qid, nextQ = t.store.box.rounds.get(s.next).part.qid;
+  bank[openQ] = { ...bank[openQ], level: 'Sec 1' }; bank[nextQ] = { ...bank[nextQ], topic2: 'Separation Techniques' };
+  await t.store.readBank(t.clock.at);
+  assert.equal((await t.go('state')).open, null);
+  const r = (await t.go('next')).round;
+  assert.ok(![first.id, s.next].includes(r.id)); assert.ok(!['sec', openQ, nextQ].includes(t.store.box.rounds.get(r.id).part.qid));
+  assert.equal(t.store.box.rounds.size, 3, 'nothing is removed'); assert.deepEqual([first.id, s.next].map((id) => t.store.box.rounds.get(id).hidden), ['sec1', 'sec1']);
+  // One he has already written on is his work: he can finish it.
+  const on = (await t.go('answer', { id: r.id, text: 'The object gained heat from the air and became warmer.', why: 'name the heat' })).round, q = t.store.box.rounds.get(on.id).part.qid;
+  bank[q] = { ...bank[q], level: 'S1' };
+  assert.equal((await t.go('state')).open.id, on.id); assert.equal((await t.go('next')).round.id, on.id);
+});
+test('marking his older answers again leaves hidden Sec 1 questions out, and his marks as they are', async () => {
+  const bank = { ...SELF_TEST_BANK }, t = setup({ bank, store: memoryStore(bank) }); await round(t, [2, 1, 0]);
+  const m = [...t.store.box.marks.values()]; t.clock.at += 15 * DAY;
+  assert.ok((await t.go('old')).old); bank[m[0].qid] = { ...bank[m[0].qid], level: 'S1' };
+  assert.deepEqual(await t.go('old'), { old: null, left: 0 }); assert.deepEqual([...t.store.box.marks.values()], m);
+});
+test('a question list kept from before the rule is read again at once', () => {
+  const src = read('trainer-function/functions/store.js');
+  assert.match(src, /at: \(rule \|\| 'all'\) === RULE \? at : 0/); assert.match(src, /rule: RULE \}/);
+  for (const f of ['level', 'topic', 'topic2', 'topics', 'los']) assert.match(src, new RegExp("LEVELS = \\[[^\\]]*'" + f + "'"));
+});

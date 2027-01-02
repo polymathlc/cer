@@ -1,10 +1,10 @@
 name: Student question feeding checks
 on:
   pull_request:
-    paths: ['app.js', 'index.html', 'science-feed*.js', 'student-question-history.js', 'tools/student-question-history-tests.mjs', 'science-*.html', 'fps.html', 'tools/science-feed*.mjs', 'tools/subject-level-tests.mjs', '.github/workflows/student-feeding.yml']
+    paths: ['app.js', 'index.html', 'science-feed*.js', 'student-question-history.js', 'tools/student-question-history-tests.mjs', 'science-*.html', 'fps.html', 'tools/science-feed*.mjs', 'tools/subject-level-tests.mjs', '**/sec1.cjs', 'tools/sec1-tests.mjs', 'mindmap/mindmap-core.mjs', 'shop-function/functions/diagnostic-test.js', '.github/workflows/student-feeding.yml']
   push:
     branches: [main]
-    paths: ['app.js', 'index.html', 'science-feed*.js', 'student-question-history.js', 'tools/student-question-history-tests.mjs', 'science-*.html', 'fps.html', 'tools/science-feed*.mjs', 'tools/subject-level-tests.mjs', '.github/workflows/student-feeding.yml']
+    paths: ['app.js', 'index.html', 'science-feed*.js', 'student-question-history.js', 'tools/student-question-history-tests.mjs', 'science-*.html', 'fps.html', 'tools/science-feed*.mjs', 'tools/subject-level-tests.mjs', '**/sec1.cjs', 'tools/sec1-tests.mjs', 'mindmap/mindmap-core.mjs', 'shop-function/functions/diagnostic-test.js', '.github/workflows/student-feeding.yml']
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: '22'
       - name: Check grade, skill mastery, quality, spacing and every game boundary
-        run: node --test tools/student-question-history-tests.mjs tools/science-feed-core-tests.mjs tools/science-feed-mastery-tests.mjs tools/science-feed-quality-tests.mjs tools/science-feeding-integration-tests.mjs tools/science-feed-standalone-tests.mjs
+        run: node --test tools/student-question-history-tests.mjs tools/science-feed-core-tests.mjs tools/science-feed-mastery-tests.mjs tools/science-feed-quality-tests.mjs tools/science-feeding-integration-tests.mjs tools/science-feed-standalone-tests.mjs tools/sec1-tests.mjs
       - name: Check existing level, syllabus, release and history behavior
         run: |
           node tools/mistake-bank-tests.mjs

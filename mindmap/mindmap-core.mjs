@@ -793,6 +793,11 @@ export function questionLevel(q, topicLevels = TOPIC_LEVELS) {
   return levels.sort((a, b) => levelRank(b) - levelRank(a))[0];
 }
 
+/** Secondary 1 work: hidden everywhere (cer v1.453.0, v1.507.0). Its topic or its own label says so; one is enough. */
+export function questionIsSec1(q, topicLevels = TOPIC_LEVELS) {
+  return !!q && (levelRank(questionLevel(q, topicLevels)) >= 7 || /\b(?:s\s*[1-5]|sec(?:ondary)?\s*[1-5]?)\b/i.test(str(q.level)));
+}
+
 /** Singapore's calendar day, 'YYYY-MM-DD' (what q.releaseOn is written in). */
 export function singaporeDay(date = new Date()) {
   const t = new Date(date.getTime() + 8 * 3600000);
@@ -810,7 +815,7 @@ export function questionServable(q, { today = singaporeDay(), topicLevels = TOPI
   if (typeof q.releaseOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.releaseOn) && q.releaseOn > today) return false;
   if (q.notInSyllabus === true) return false;
   if (/cell\s*systems?/i.test(str(q.topic) + ' ' + str(q.topic2))) return false;
-  if (questionLevel(q, topicLevels) === 'S1' || str(q.level).toUpperCase() === 'S1') return false;
+  if (questionIsSec1(q, topicLevels)) return false;
   if (q.status && /^(draft|vetting|rejected|deleted)$/i.test(str(q.status))) return false;
   return true;
 }

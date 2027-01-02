@@ -1,4 +1,4 @@
-// 🧠 ChungGPT trainer — the pure rules of the chungTrainer function (v1.2.0).
+// 🧠 ChungGPT trainer — the pure rules of the chungTrainer function (v1.2.1).
 //
 // Zhi Kai, 2 Jan 2027: a real learning system that takes questions from the CER bank,
 // answers them, is corrected by him (typed or spoken), marks answers, is scored against
@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import Taught from './taught.cjs';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 export const OWNER = 'chungzhikai@gmail.com';
 // The deploy workflow's live check signs in with a custom token only the service account
 // can mint. It has its own made-up questions and its own store, and never sees his.

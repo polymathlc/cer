@@ -52,6 +52,7 @@ const { bankView, plain } = require('./psle');
 // Study Buddy's syllabus list (polymathlc/tutor lo-marks.js, the same file Ans Key
 // keeps): the maths app's MOE_SYLLABUS ids, P1 to P6, and their wording.
 const LoMarks = require('./lo-marks');
+const Sec1 = require('./sec1.cjs');
 const { scanReview } = require('./diagnostic-rapid');
 // The CER app's seed list of science objectives (tools/test-site-seed.mjs).
 const SCIENCE_SEED = require('./science-objectives.json');
@@ -315,6 +316,8 @@ function cerServable(q, at, topicLevels) {
   if (typeof q.releaseOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.releaseOn) && q.releaseOn > todayKey(at)) return false;
   if (/cell\s*systems?/i.test(String(q.topic || '') + ' ' + String(q.topic2 || ''))) return false;
   if (q.status && /^(draft|vetting|rejected|deleted)$/i.test(String(q.status))) return false;
+  // 🚫 Secondary 1 is hidden (sec1.cjs): by its topic, or by its own label on a primary topic.
+  if (Sec1.hide(q, topicLevels)) return false;
   const lv = cerLevel(q, topicLevels);
   return !!lv && lv !== 'S1';
 }

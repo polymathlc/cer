@@ -2,6 +2,17 @@
 
 Guidance for Claude when working in this repo.
 
+## 🚫 Sec 1 questions are hidden in every app (v1.507.0, trainer v1.2.1, mind map v1.6.2, 2 Jan 2027)
+
+- Zhi Kai: "For the /trainer, do not show [Sec 1] questions. And in CER and Tutor, whatever app that involves [Sec 1] question, do not show [Sec 1] questions anymore. Hide them." (He typed "set 1", then corrected it.) **Hidden, never deleted**: no bank, worksheet, lesson or mark is changed.
+- **One rule for everything that is not the Science page**: `trainer-function/functions/sec1.cjs` (`hide(question, hisOwnTopics)`), byte for byte also in `shop-function/functions/`, polymathlc/tutor `functions/` and polymathlc/anskey `sec1.js`. One sign is enough: the level label ("S1", "Sec 1", "Secondary 1"), any topic, a topic he filed at S1 himself (`users/{owner}/settings/topics`), or an S1 objective. Most bank questions carry NO level: a check of `q.level` alone hides almost nothing.
+- **Anything new that reads `users/{owner}/questions` by its own route must ask that rule** (or `questionServable` / `scienceQuestionIsSec1`). The trainer did not, and that is how he met them.
+- **Trainer**: `partsOf` leaves them out. The kept question list carries `rule`, so a list made before is read again at once, not a day later. A Sec 1 round made ready earlier is set aside (`hidden: 'sec1'`, kept) unless he has begun on it; then it is his to finish. His marks, lessons and scores on them stay.
+- **Science page** (section below for the first half): `scienceQuestionIsSec1` now needs one sign of Sec 1 instead of a wholly readable level, because a game falls back on questions whose level is unknown; his own S1 topics are read from the cloud too (`_sec1LoadTopics`), since a second laptop or iPad has no copy; the vetting list's live update and a scheduled release can't put one back; the AI is no longer offered a Sec 1 topic to file a new question under (`currentTopics`).
+- **/test**: a question under a Sec 1 topic with a primary second topic, or labelled Sec 1 under a primary topic, used to slip into a paper. A paper already given out is untouched.
+- **To bring Sec 1 back**: `HIDDEN = false` in each `sec1` file, `SEC1_RETIRED` in `app.js` and `fps.html`, `SCIENCE_SEC1_RETIRED` in `science-feed-core.js`.
+- Tests: `node --test tools/sec1-tests.mjs` (every door, the same answers), `tools/trainer-tests.mjs`, `tools/science-feed-core-tests.mjs`, `node tools/subject-level-tests.mjs`.
+
 ## 🧠 What Mr Chung taught ChungGPT, in every app (v1.506.0, 2 Jan 2027)
 
 - Zhi Kai: the trainer "should be for all apps whether generating answers, marking, live help, /tutor, /paper /cer all implement"; "not only does my feedback improve marking in /tutor and /papers it improves the answer key generation of /cer and live assistance in /tutor and /papers".

@@ -22,6 +22,7 @@ import { picturesOf, pictureType } from './bank.js';
 import { AiError, MODEL, targets } from './ai.js';
 import { GATE, gate, pack, shown } from './publish.js';
 import Taught from './taught.cjs';
+import Sec1 from './sec1.cjs';
 
 const SAID = {
   'no-credit': 'ChatGPT is out of credit. Top up the OpenAI account, then try again.',
@@ -112,9 +113,25 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
     }
     throw new TrainerError(409, 'no-questions', 'No usable question came up this time. Please try again.');
   }
+  /* ---- a Secondary 1 question made ready before they were hidden (sec1.cjs) ---- */
+  // Set aside if he has not begun on it. Once he has written or marked anything it is his work: it
+  // stays, and he can finish it. Nothing is removed either way.
+  const begun = (r) => !['answer', 'mark'].includes(r.stage) || !!r.after || !!r.his;
+  async function setAside(r) {
+    if (!r || r.stage === 'done' || r.stage === 'skipped' || begun(r) || !await store.hides(r.part.qid)) return false;
+    await store.setRound(r.id, { stage: 'skipped', hidden: 'sec1', doneAt: now() });
+    return true;
+  }
+  /** The round that is open, or null. */
+  async function opened(s) {
+    const r = s.open ? await store.round(s.open) : null;
+    if (!r || r.stage === 'done' || r.stage === 'skipped') return null;
+    if (await setAside(r)) { await store.setState({ open: '' }); return null; }
+    return r;
+  }
   async function ready() {
     const s = await store.state();
-    if (s.next) return s.next;
+    if (s.next && !await setAside(await store.round(s.next))) return s.next;
     if (!await store.claim(now(), LIMITS.makingMs)) {
       // Somebody (the page, a moment ago) is already making it.
       for (let i = 0; i < 60; i++) {
@@ -125,7 +142,7 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
       }
       throw new TrainerError(409, 'making', 'The next question is still being prepared. Please try again in a moment.');
     }
-    try { const id = await make(); await store.setState({ next: id, making: 0 }); return id; } catch (e) { await store.setState({ making: 0 }); throw e; }
+    try { if (s.next) await store.setState({ next: '' }); const id = await make(); await store.setState({ next: id, making: 0 }); return id; } catch (e) { await store.setState({ making: 0 }); throw e; }
   }
 
   /* ---- what the page is told ---- */
@@ -187,14 +204,15 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
     /** Everything the front page shows. */
     async state() {
       const [s, marks, lessons, spend] = await Promise.all([store.state(), store.marks(), store.lessons(), store.spend(keys())]);
-      const due = marks.filter((m) => Number.isFinite(m.his) && !Number.isFinite(m.again) && now() - m.at >= LIMITS.remarkAfterMs).length;
-      const last = s.open ? await store.round(s.open) : null;
-      return { open: last && last.stage !== 'done' && last.stage !== 'skipped' ? view(last) : null, rounds: s.rounds || 0, marked: marks.length, lessons: lessons.filter((l) => l.on !== false).length,
+      const due = marks.filter((m) => Number.isFinite(m.his) && !Number.isFinite(m.again) && now() - m.at >= LIMITS.remarkAfterMs && !Sec1.hide({ topic: m.topic })).length;
+      const last = await opened(s);
+      return { open: last ? view(last) : null, rounds: s.rounds || 0, marked: marks.length, lessons: lessons.filter((l) => l.on !== false).length,
         due: Math.min(due, LIMITS.remark), score: tally(marksBy(marks, model).slice(-30)), spend: { month: spend[1], limit: LIMITS.monthUsd }, words: s.words || [], voice: voiceOf(s), ready: !!s.next };
     },
     async next() {
       const s = await store.state();
-      if (s.open) { const r = await store.round(s.open); if (r && r.stage !== 'done' && r.stage !== 'skipped') return { round: view(r) }; }
+      const last = await opened(s);
+      if (last) return { round: view(last) };
       const id = await ready();
       await store.setState({ open: id, next: '' });
       return { round: view(await store.round(id)) };
@@ -321,8 +339,11 @@ export function createService({ store, makeAi, model = MODEL, objectives = [], f
     /* ---- himself against himself ---- */
     async old() {
       const m = (await store.marks()).filter((x) => Number.isFinite(x.his) && !Number.isFinite(x.again) && now() - x.at >= LIMITS.remarkAfterMs);
-      if (!m.length) return { old: null, left: 0 };
-      const pick = m[Math.floor(random() * m.length)], r = await store.round(pick.round);
+      let pick = null;
+      // Never an answer to a hidden Secondary 1 question: that mark stays as he gave it.
+      for (let tries = 0; m.length && !pick && tries < 25; tries++) { const [x] = m.splice(Math.floor(random() * m.length), 1); if (!await store.hides(x.qid)) { pick = x; m.push(x); } }
+      if (!pick) return { old: null, left: 0 };
+      const r = await store.round(pick.round);
       if (!r) return { old: null, left: 0 };
       return { old: { id: pick.id, text: pick.text, part: view(r).part, key: r.after || r.part.answer }, left: Math.min(m.length, LIMITS.remark) };
     },

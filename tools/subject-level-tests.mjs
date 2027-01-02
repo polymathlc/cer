@@ -104,6 +104,8 @@ const section = [
   // the harness sailed past the S1 bucket that did not exist.
   cut('// EVERY rung gets a bucket', '\nfunction currentTopics()', 'real topics by level')
     .replace('function currentTopicsByLevel()', 'function realTopicsByLevel()'),
+  cut('\nfunction currentTopics() {', '\nfunction getTopicLevel(', 'real topic list')
+    .replace('function currentTopics()', 'function realTopics()').replace('currentTopicsByLevel()', 'realTopicsByLevel()'),
   cut('function _rapidApplyLevel(q, level)', '\n// ✨ RAPID ADD PLUS — the pad', 'level snap'),
   cut('function _aiBuildQuestionPrompt(isPdf, imageCount, levelHint, opts)', '\n// The lettered-parts rules', 'build prompt'),
   FIXTURE
@@ -116,7 +118,7 @@ const section = [
 if (!section.includes('const SEC1_RETIRED = true;')) throw new Error('SEC1_RETIRED flag not found in the ladder');
 const build = retired => new Function('scienceQuestionLevel', 'scienceQuestionIsSec1',
   section.replace('const SEC1_RETIRED = true;', 'const SEC1_RETIRED = ' + retired + ';') +
-  '\nreturn { SUBJECT_KEY, SUBJECT_APPS, subjectCurrent, _rapidApplyLevel, _aiBuildQuestionPrompt, currentTopicsByLevel,\n  TOPIC_LEVELS, LEVEL_ORDER, LEVEL_MAX, LEVEL_MIN, isLevelCode, isSecondaryLevel, getLevelNumber, levelFromNumber, audienceFor, schoolFor, levelOptionsHtml,\n  topicLevelMap, topicsByLevel, levelColors, topicEmojis,\n  LEVEL_DEFAULT_CAP, LEVEL_SECONDARY_MIN, levelBandMin, qInLevelBand, levelsInBand, studentBandMinNum,\n  _emptyLevelBuckets, levelGroupLabel, realTopicsByLevel, studentCapLevel, studentCapNum, qLevelNum, qWithinStudentLevel, clampToStudentLevel, rosterEffectiveCap,\n  LIVE_LEVELS, liveLevel, _isSec1Question, _sec1Strip, _scienceFeedLevel, _scienceFeedGameLevel,\n  setUser: u => { currentUser = u; } };')(scienceQuestionLevel, scienceQuestionIsSec1);
+  '\nreturn { SUBJECT_KEY, SUBJECT_APPS, subjectCurrent, _rapidApplyLevel, _aiBuildQuestionPrompt, currentTopicsByLevel,\n  TOPIC_LEVELS, LEVEL_ORDER, LEVEL_MAX, LEVEL_MIN, isLevelCode, isSecondaryLevel, getLevelNumber, levelFromNumber, audienceFor, schoolFor, levelOptionsHtml,\n  topicLevelMap, topicsByLevel, levelColors, topicEmojis,\n  LEVEL_DEFAULT_CAP, LEVEL_SECONDARY_MIN, levelBandMin, qInLevelBand, levelsInBand, studentBandMinNum,\n  _emptyLevelBuckets, levelGroupLabel, realTopicsByLevel, studentCapLevel, studentCapNum, qLevelNum, qWithinStudentLevel, clampToStudentLevel, rosterEffectiveCap,\n  LIVE_LEVELS, liveLevel, _isSec1Question, _sec1Strip, _scienceFeedLevel, _scienceFeedGameLevel,\n  realTopics, hideWith: (topics, list) => { _sec1Topics = topics; try { return _sec1Strip(list); } finally { _sec1Topics = {}; } },\n  setUser: u => { currentUser = u; } };')(scienceQuestionLevel, scienceQuestionIsSec1);
 const M = build(false);
 const R = build(true);
 
@@ -673,6 +675,14 @@ test('retired: Sec 1 questions are stripped from a loaded bank and parked', () =
     { id: 'd', topic: 'Heat', topic2: 'Separation Techniques' }, { id: 'e', topic: 'Forces' }];
   eq(R._sec1Strip(bank).map(q => q.id), ['a', 'e'], 'kept');
   eq(M._sec1Strip(bank).map(q => q.id), ['a', 'b', 'c', 'd', 'e'], 'undoing the flag brings them all back');
+});
+
+test('retired: the AI is never offered a Sec 1 topic to file a new question under', () => {
+  ok(!R.realTopics().some(t => /Atoms and Molecules|Separation Techniques/.test(t)), 'a new question would vanish on the next load');
+  ok(R.realTopics().includes('Heat') && M.realTopics().includes('Atoms and Molecules'), 'primary topics stay, and the flag brings the rest back');
+});
+test('retired: a Sec 1 topic he filed himself is known on a device that has never seen it', () => {
+  eq(R.hideWith({ 'Pressure at school': 'S1', 'Fungi': 'P5' }, [{ id: 'a', topic: 'Pressure at school' }, { id: 'b', topic: 'Fungi' }]).map(q => q.id), ['b'], 'kept');
 });
 
 // ── runner ───────────────────────────────────────────────────────────────────

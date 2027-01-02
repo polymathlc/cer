@@ -162,6 +162,16 @@ test('🚫 Sec 1 is retired: no planner serves a Sec 1 question, even manually o
   assert.equal(scienceQuestionIsSec1(bank[0],{topicLevels:{Cells:'S1'}}),false);
 });
 
+test('🚫 Sec 1 hides on one sign of it: a half-read label, or beside a topic nobody filed', () => {
+  const meta={topicLevels:{Cells:'S1',Heat:'P4'}},row=(id,extra)=>({...q(id),level:undefined,topic:'Heat',topic2:'',los:undefined,...extra});
+  const bank=[row('half',{level:'P6 / Sec'}),row('words',{level:'Secondary 1'}),row('beside',{topic:'Cells',topic2:'Nobody filed this'}),row('ok')];
+  assert.deepEqual(bank.map(x=>scienceQuestionIsSec1(x,meta)),[true,true,true,false]);
+  for(const extra of [{},{recycle:true,fallback:true,limit:4},{manual:true}]){
+    const plan=planScienceQuestions(bank,opts(bank,{...meta,studentLevel:'P6',...extra}));
+    assert.ok(!ids(plan).some(id=>id!=='ok'),JSON.stringify(ids(plan)));
+  }
+});
+
 test('🎮 game fallback: an empty strict window serves the nearest usable level instead of nothing', () => {
   // A P6 learner whose bank holds only P3 and P4 work: strictly none fits
   // (P5 would — one level below is ordinary revision).

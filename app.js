@@ -84,7 +84,7 @@ import { SCIENCE_COACH_INSTRUCTIONS } from "./science-coach-core.js";
 // marking call, same motion preference, one card after the coach.
 import { mountMistakeAnalysis, resetMistakeAnalysis } from "./science-mistakes.js";
 import { renderMistakeAnimalAvatar } from "./science-mistake-art.js";
-import { buildScienceFeedContext, planScienceQuestions, evaluateScienceFit, scienceQuestionLevel, scienceQuestionContentKey, scienceQuestionIsSec1 } from "./science-feed-core.js?v=sec1-retired-1";
+import { buildScienceFeedContext, planScienceQuestions, evaluateScienceFit, scienceQuestionLevel, scienceQuestionContentKey, scienceQuestionIsSec1 } from "./science-feed-core.js?v=sec1-hidden-2";
 import { createStudentQuestionHistory } from "./student-question-history.js?v=1";
 import { evaluateQuestionQuality, questionQualitySignature, buildQuestionQualitySummary, questionHasUnresolvedStudentFlag } from "./science-feed-quality.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -4908,7 +4908,7 @@ async function enterApp(user) {
 
 // App version shown to admins in the sidebar. BUMP THIS on every change you
 // deploy (see CLAUDE.md) so the admin can confirm the latest build is live.
-const APP_VERSION = 'v1.506.0';
+const APP_VERSION = 'v1.507.0';
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v2.6.0)
@@ -6370,7 +6370,7 @@ async function selectPortal(user, epoch) {
   const theme = document.createElement('link');
   theme.rel = 'stylesheet';
   theme.media = 'not all';
-  theme.href = 'portal-ui.css?v=1.506.0';
+  theme.href = 'portal-ui.css?v=1.507.0';
   try {
     const loaded = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('Theme timed out')), 8000);
@@ -6378,7 +6378,7 @@ async function selectPortal(user, epoch) {
       theme.onerror = () => { clearTimeout(timer); reject(Error('Theme unavailable')); };
       document.head.appendChild(theme);
     });
-    const [ui] = await Promise.all([import('./portal-ui.js?v=1.506.0'), loaded]);
+    const [ui] = await Promise.all([import('./portal-ui.js?v=1.507.0'), loaded]);
     if (!active() || (mode === 'owner' && acting())) { theme.remove(); return active(); }
     const canPublish = () => active() && !acting() && !_practiceAs &&
       currentUser?.role === 'admin' && currentUser.uid === user.uid && user.email === SUPER_ADMIN_EMAIL;
@@ -20936,11 +20936,11 @@ const RAPID_LEVEL_KEY = 'sqRapidLevel';
 function rapidLevel() {
   try {
     const v = sessionStorage.getItem(RAPID_LEVEL_KEY) || '';
-    return TOPIC_LEVELS.indexOf(v) >= 0 ? v : '';
+    return LIVE_LEVELS.indexOf(v) >= 0 ? v : '';
   } catch (e) { return ''; }
 }
 function setRapidLevel(v) {
-  const lv = TOPIC_LEVELS.indexOf(v) >= 0 ? v : '';
+  const lv = LIVE_LEVELS.indexOf(v) >= 0 ? v : '';
   try { sessionStorage.setItem(RAPID_LEVEL_KEY, lv); } catch (e) { /* private mode — the picker still works for this pad */ }
   _rapidLevelPaint();
 }
@@ -21986,6 +21986,9 @@ function _rapidCloudWatchVetting() {
       if (change.type === 'removed') {
         if (i >= 0) { vettingList.splice(i, 1); changed = true; }
       } else if (i < 0) {
+        // 🚫 The first snapshot is the whole vetting list: without this it puts back
+        // every imported Sec 1 question that loadFromStorage has just left out.
+        if (SEC1_RETIRED && _isSec1Question(q)) return;
         vettingList.unshift(normalizeLoadedQuestion(q)); _rapidJustAdded.add(q.id); changed = true;
         _autoFixSweepRan = false; autoFixSweepSoon();
       } else if (!_pvsBefore.has('vetting|' + q.id) && !_pvsSaving.has('vetting|' + q.id) && JSON.stringify(vettingList[i]) !== JSON.stringify(normalizeLoadedQuestion(q))) {
@@ -36606,6 +36609,7 @@ async function loadFromStorage() {
     console.error('loadFromStorage failed:', err);
     showToast('⚠ Could not load questions — working with local data', 'error');
   }
+  await _sec1LoadTopics();
   _sec1StripLoaded();   // 🚫 Sec 1 is retired — not in the bank, vetting or any game
   updateCounts();
   populateTopicFilter();
@@ -36976,10 +36980,25 @@ const LIVE_LEVELS = TOPIC_LEVELS.filter(lv => !(SEC1_RETIRED && lv === 'S1'));
 // The level a person is actually SERVED at: a Sec 1 account plays P6 work.
 function liveLevel(lv) { return SEC1_RETIRED && lv === 'S1' ? SEC1_FALLBACK_LEVEL : lv; }
 let _sec1Hidden = [];
+// The teacher's own topics as published for students. His device keeps its own copy
+// (loadCustomTopics), and a second laptop or iPad has none: every topic he filed at
+// Sec 1 himself would read as P6 there, and its questions would be back in the bank.
+let _sec1Topics = {};
+async function _sec1LoadTopics() {
+  if (!SEC1_RETIRED || !db) return;
+  try {
+    const snap = await getDoc(doc(db, 'users', _bankOwnerUid(), 'settings', 'topics'));
+    const t = snap.exists() ? snap.data() : null;
+    _sec1Topics = (t && typeof t.custom === 'object' && t.custom) || {};
+  } catch (e) { console.warn('sec1 topics', e); }
+}
 function _isSec1Question(q) {
   if (!q) return false;
   if (String(q.level || '').trim().toUpperCase() === 'S1') return true;
-  try { return scienceQuestionIsSec1(q, _scienceFeedMeta()); } catch (_) { return false; }
+  try {
+    const meta = _scienceFeedMeta();
+    return scienceQuestionIsSec1(q, { ...meta, topicLevels: { ...meta.topicLevels, ..._sec1Topics, ...customTopics } });
+  } catch (_) { return false; }
 }
 // Take every Sec 1 question out of a loaded list (returns the kept ones).
 function _sec1Strip(list) {
@@ -37135,7 +37154,9 @@ function currentTopicsByLevel() {
 }
 function currentTopics() {
   const byLevel = currentTopicsByLevel();
-  return TOPIC_LEVELS.reduce((a, lv) => a.concat(byLevel[lv]), []);
+  // LIVE_LEVELS: the AI files new questions from this list, and one filed under a
+  // Sec 1 topic would vanish from the bank on the next load.
+  return LIVE_LEVELS.reduce((a, lv) => a.concat(byLevel[lv]), []);
 }
 function getTopicLevel(topic) {
   return customTopics[topic] || topicLevelMap[topic] || 'P6'; // default to P6 for unknown/custom topics
@@ -53205,7 +53226,7 @@ async function checkAndReleaseScheduledQuestions() {
         const q = JSON.parse(JSON.stringify(sq.questionData));
         // Check if already in bank
         if (!questionBank.find(existing => existing.id === q.id)) {
-          questionBank.push(normalizeLoadedQuestion(q));
+          if (!(SEC1_RETIRED && _isSec1Question(q))) questionBank.push(normalizeLoadedQuestion(q));   // 🚫 Sec 1: kept, not shown
           await saveQuestion(q);
         }
       }
@@ -68876,7 +68897,7 @@ function openFpsGame() {
     showToast(`🎮 No game credits left today — answer ${need} more question${need === 1 ? '' : 's'} in practice to earn one`, 'error');
     return;
   }
-  window.location.href = 'fps.html?v=1.501.0';
+  window.location.href = 'fps.html?v=1.507.0';
 }
 // ---- Release announcement banner (top of screen, dismissible per device) ----
 const FPS_ANNOUNCE_KEY = 'fpsAnnounceDismissed_v1';
@@ -95581,7 +95602,7 @@ let _loPickSel = new Set();   // question ids ticked in the picker
 // written and filed. Nothing is seeded for S1 — SYLLABUS_LO_TOPICS is the
 // Primary syllabus's own outcomes — so the level starts empty and is filled
 // in by hand, which is what the ＋ New objective button is for.
-const LO_LEVELS = TOPIC_LEVELS;
+const LO_LEVELS = LIVE_LEVELS;   // Sec 1 is hidden (SEC1_RETIRED)
 const LO_THEMES = ['Diversity', 'Cycles', 'Systems', 'Interactions', 'Energy'];
 
 function loIsAdmin() { return !!(currentUser && currentUser.role === 'admin'); }
@@ -95701,7 +95722,7 @@ function loOpenEdit(o) {
   set('loEdObj', o.obj || '');
   set('loEdKw', (o.kw || []).join(', '));
   const lv = document.getElementById('loEdLevel');
-  if (lv) lv.innerHTML = LO_LEVELS.map(l => `<option ${l === o.level ? 'selected' : ''}>${l}</option>`).join('');
+  if (lv) lv.innerHTML = (o.level && !LO_LEVELS.includes(o.level) ? LO_LEVELS.concat(o.level) : LO_LEVELS).map(l => `<option ${l === o.level ? 'selected' : ''}>${l}</option>`).join('');
   const th = document.getElementById('loEdTheme');
   if (th) th.innerHTML = LO_THEMES.map(l => `<option ${l === o.theme ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
   const del = document.getElementById('loEdDeleteBtn'); if (del) del.style.display = o.id ? '' : 'none';

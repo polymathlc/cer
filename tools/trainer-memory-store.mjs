@@ -1,13 +1,14 @@
 // An in-memory stand-in for trainer-function/functions/store.js, and a made-up ChungGPT, for
 // the tests and the browser check: the same calls, nothing kept, nothing sent.
 import { partsOf } from '../trainer-function/functions/bank.js';
+import Sec1 from '../trainer-function/functions/sec1.cjs';
 
 /** What Firestore refuses: undefined anywhere, and a list straight inside a list. */
 export function firestoreSafe(v, inList = false) {
   if (v === undefined) throw new Error('Firestore refuses undefined');
   if (Array.isArray(v)) { if (inList) throw new Error('Firestore refuses a list in a list'); v.forEach((x) => firestoreSafe(x, true)); } else if (v && typeof v === 'object') Object.values(v).forEach((x) => firestoreSafe(x));
 }
-export function memoryStore(bank) {
+export function memoryStore(bank, custom = {}) {
   const box = { state: {}, rounds: new Map(), lessons: new Map(), marks: new Map(), tests: new Map(), spend: new Map(), list: null };
   let n = 0;
   const copy = (v) => structuredClone(v), rows = (m) => [...m].map(([id, d]) => ({ id, ...copy(d) })), one = (m, id) => (m.has(id) ? { id, ...copy(m.get(id)) } : null);
@@ -28,8 +29,9 @@ export function memoryStore(bank) {
     async tests() { return rows(box.tests).sort(byAt); }, async test(id) { return one(box.tests, id); }, async addTest(d) { return add(box.tests, d); }, async setTest(id, more) { set(box.tests, id, more); },
     async spend(keys) { return keys.map((k) => box.spend.get(k) || 0); }, async addSpend(keys, usd) { keys.forEach((k) => box.spend.set(k, (box.spend.get(k) || 0) + usd)); },
     async bankList() { return box.list; },
-    async readBank(at) { const parts = Object.entries(bank).flatMap(([id, q]) => partsOf(id, q)).map((p) => ({ key: p.key, qid: p.qid, topic: p.topic, marks: p.marks })); box.list = { at, questions: Object.keys(bank).length, parts }; return box.list; },
-    async part(qid, key) { return partsOf(qid, bank[qid]).find((p) => p.key === key) || null; },
+    async readBank(at) { const parts = Object.entries(bank).flatMap(([id, q]) => partsOf(id, q, custom)).map((p) => ({ key: p.key, qid: p.qid, topic: p.topic, marks: p.marks })); box.list = { at, questions: Object.keys(bank).length, parts }; return box.list; },
+    async part(qid, key) { return partsOf(qid, bank[qid], custom).find((p) => p.key === key) || null; },
+    async hides(qid) { return Sec1.hide(bank[qid], custom); },
   };
 }
 /** Remembers what it was asked. Marks by a silly rule that his lessons can change. */
