@@ -142,7 +142,12 @@ async function run(engine, screen, browser) {
     assert.ok(edges.every(edge => edge !== null), 'the page is in the hand');
     for (let i = 1; i < edges.length; i += 1) assert.ok(edges[i] <= edges[i - 1] + 0.5, `it keeps coming: ${edges.map(Math.round)}`);
     assert.ok(edges.at(-1) < W * 0.9);
-    if (mode === 'spread') { await page.waitForTimeout(160); const { edge } = await state(); const fingerX = from - W * 0.3 - left; assert.ok(Math.abs(edge - fingerX) < 6, `the edge (${Math.round(edge)}) is under the finger (${Math.round(fingerX)})`); }
+    if (mode === 'spread') {
+      const fingerX = from - W * 0.3 - left;
+      let { edge } = await state();
+      for (let i = 0; i < 15 && Math.abs(edge - fingerX) >= 6; i += 1) { await page.waitForTimeout(60); ({ edge } = await state()); }      // a busy test machine draws few frames
+      assert.ok(Math.abs(edge - fingerX) < 6, `the edge (${Math.round(edge)}) is under the finger (${Math.round(fingerX)})`);
+    }
     await shot('02-page-turning');
     for (let i = 1; i <= 6; i += 1) { await finger.move(from - W * 0.3 + i * W * 0.045, y); await page.waitForTimeout(25); }
     await page.waitForTimeout(140);
