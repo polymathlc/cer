@@ -64,6 +64,17 @@ Guidance for Claude when working in this repo.
 - Deploy: `deploy-submissions.yml` on merge (codebase `submissions`), then a live check (`tools/submit-work-selftest.mjs`) with made-up work that it removes.
 - Run `node --test tools/submit-work-tests.mjs tools/online-portal-tests.mjs`; browser: `PW=… node tools/submit-work-browser-check.mjs` (real server rules on an in-memory store, stand-in camera; in online-portal.yml).
 
+## The interactive book: polymathlc.com.sg/book (v1.0.0, 2 Jan 2027)
+
+- Zhi Kai: "I want you to make an app that is like an interactive book. You can drag on the mobile to flip the pages, and then the pages will have our polymath notes on it, and you can embed … you can even embed the video that I've made for the water into it. So it's notes, interactive apps and videos."
+- **`book/README.md` says how to add a topic**: a folder in `book/topics/` and a line in `book/topics.js`. Never touch `flip.js` for a topic; it knows nothing about what is printed (a test holds this). No sign-in, no server, nothing collected; only `polymath_book_page` is kept on the device. noindex, not in the sitemap, no tile on /student (he has not asked for one).
+- **The turn** (`book/flip.js`): one page at a time on a phone, two facing pages on an iPad on its side and a laptop. The paper folds half-way between its free edge and where that edge was, and only transforms and opacity change during a turn, so keep it that way. Covers are boards and swing.
+- **A page never turns by accident**: nothing under `data-hold`, and no button, link, slider or video, starts a turn. Moving up or down does not either. Put `data-hold` on anything new that a finger drags.
+- **Pages never scroll** and must fit 375 x 553 in every state of their app; the browser check presses every button to see. Only a phone on its side (under 400px) scrolls down a page.
+- **Words**: Polymath's own notes (`concepts/p5/water-cycle/notes.json`) in the words of his water video: definite / indefinite shape and volume; "steam, or water vapour"; gains heat / loses heat; the temperature stays constant. Never text from `interactive-textbook/` (a published book; a test compares). Warm red = gains heat, blue = loses heat.
+- **The water film** is the first video kept in this repo (18 MB, 720p, `book/topics/water/media/`). Replace it only with a finished version: every copy stays in the history for good. It is fetched only when play is pressed.
+- Run `node --test tools/book-tests.mjs` and `PW=... node tools/book-browser.mjs` (`BROWSERS=chromium,webkit`, `SCREENS=iPhone,laptop`, `BOOK_SCREENSHOTS=dir`); CI: `.github/workflows/book.yml`. A release changes `?v=` everywhere at once (README).
+
 ## Division drills for lower primary: polymathlc.com.sg/division (v1.0.1, 1 Jan 2027)
 
 - Zhi Kai: "code a mobile friendly app meant for lower primary students that gives drills such as 5 x ___ = 30, then follow by ___ x 5 = 30 and 6 x ___ = 30. then have visual aids like beads and buttons and different stuff like strawberries that can help students visualise by dragging them into groups."

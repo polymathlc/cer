@@ -1,0 +1,43 @@
+name: Interactive book (/book)
+# polymathlc.com.sg/book: notes, small apps and videos on pages that turn under a finger.
+on:
+  pull_request:
+    paths: ['book/**', 'tools/book-*', '.github/workflows/book.yml']
+  push:
+    branches: [main]
+    paths: ['book/**', 'tools/book-*', '.github/workflows/book.yml']
+permissions:
+  contents: read
+concurrency:
+  group: book-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  book:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        screens: ['small-iPhone,iPhone', 'Android-phone', 'phone-on-its-side', 'iPad-upright,iPad-on-its-side', 'laptop']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The turning page, the binding and the science
+        run: node --test tools/book-tests.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Read like a child, with a finger and with a mouse
+        run: node tools/book-browser.mjs
+        env:
+          BROWSERS: ${{ matrix.browser }}
+          SCREENS: ${{ matrix.screens }}
+          BOOK_SCREENSHOTS: artifacts/book
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: book-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: artifacts/book
+          if-no-files-found: ignore

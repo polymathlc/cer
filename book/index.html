@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* HTTPS UPGRADE: a page opened over plain http:// on the custom domain moves to https://, but only after a probe proves the secure address answers. */(function(){var l=location;if(l.protocol!=='http:'||!/(^|\.)polymathlc\.com\.sg$/i.test(l.hostname))return;try{fetch('https://'+l.host+'/?https-check='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(function(){l.replace('https://'+l.host+l.pathname+l.search+l.hash)},function(){})}catch(e){}})();</script>
+<title>The Polymath Science Book | Polymath Learning Centre</title>
+<!-- The interactive book: polymathlc.com.sg/book (2 Jan 2027).
+     Zhi Kai: "I want you to make an app that is like an interactive book. You can drag on the mobile
+     to flip the pages, and then the pages will have our polymath notes on it, and you can embed.
+     Let's start with water and [its three] states, and you can even embed the video that I've made
+     for the water into it. So it's notes, interactive apps and videos."
+     No sign-in, no server, nothing collected. How it is put together, and how to add a topic: README.md.
+       flip.js     turns the pages, knows nothing about what is on them
+       reader.js   binds the topics into one book; the bar, the contents, your place
+       topics/     one folder a topic: its notes, its small apps, its pictures and film -->
+<meta name="description" content="An interactive Science book for primary school: notes, things to try and videos on pages you can turn. By Polymath Learning Centre.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#DDE3E9">
+<link rel="icon" href="../assets/app-icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/app-icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Science Book">
+<link rel="stylesheet" href="book.css?v=1.0.0">
+<link rel="stylesheet" href="topics/water/water.css?v=1.0.0">
+<link rel="preload" href="fonts/adventor-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="reader.js?v=1.0.0">
+<link rel="modulepreload" href="flip.js?v=1.0.0">
+<link rel="modulepreload" href="topics/water/water.js?v=1.0.0">
+</head>
+<body>
+<main class="flip-stage" id="stage" aria-label="The book">
+  <noscript><div class="no-script">This book needs JavaScript to turn its pages.</div></noscript>
+</main>
+<nav class="bar" aria-label="Turn the pages">
+  <div class="through" id="through"></div>
+  <button type="button" id="openContents" aria-label="Contents"></button>
+  <div class="where"><span class="title" id="whereTitle"></span><span id="whereNumber"></span></div>
+  <button type="button" id="goBack" aria-label="Page before"></button>
+  <button type="button" id="goOn" aria-label="Next page"></button>
+</nav>
+<dialog class="sheet" id="contentsSheet" aria-labelledby="sheetTitle">
+  <header><h2 id="sheetTitle">Contents</h2><span><button type="button" id="printBook" aria-label="Print the pages"></button><button type="button" id="closeContents" aria-label="Close"></button></span></header>
+  <div class="inside" id="contentsInside"></div>
+</dialog>
+<div id="spoken" class="spoken" aria-live="polite"></div>
+<script type="module" src="reader.js?v=1.0.0"></script>
+</body>
+</html>
