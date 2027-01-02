@@ -8,6 +8,9 @@ on:
     paths: ['book/**', 'tools/book-*', '.github/workflows/book.yml']
 permissions:
   contents: read
+concurrency:
+  group: book-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   book:
     runs-on: ubuntu-latest
@@ -16,6 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, webkit]
+        screens: ['small-iPhone,iPhone', 'Android-phone,phone-on-its-side', 'iPad-upright,iPad-on-its-side', 'laptop']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,10 +33,11 @@ jobs:
         run: node tools/book-browser.mjs
         env:
           BROWSERS: ${{ matrix.browser }}
+          SCREENS: ${{ matrix.screens }}
           BOOK_SCREENSHOTS: artifacts/book
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: book-${{ matrix.browser }}
+          name: book-${{ matrix.browser }}-${{ strategy.job-index }}
           path: artifacts/book
           if-no-files-found: ignore

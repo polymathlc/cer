@@ -131,7 +131,7 @@ export function jar(element) {
       <path d="M104 20h124M111 22v122q0 12 12 12h86q12 0 12-12V22" fill="none" stroke="#7D8FA0" stroke-width="3" stroke-linecap="round"/>
       <g class="thermometer"><rect x="262" y="18" width="13" height="120" rx="6.5" fill="#FFFFFF" stroke="#7D8FA0" stroke-width="2"/><circle cx="268.5" cy="146" r="12" fill="#B8401F" stroke="#7D8FA0" stroke-width="2"/><rect class="mercury" x="265.5" y="30" width="6" height="112" fill="#B8401F"/>
         <path d="M279 120h7M279 36h7" stroke="#7D8FA0" stroke-width="2"/><text x="290" y="124.500" font-size="12">0</text><text x="290" y="40.500" font-size="12">100</text></g>
-      <text class="degrees" x="10" y="42" font-size="30" font-weight="700"></text><text class="state" x="10" y="64" font-size="14"></text>
+      <text class="degrees" x="8" y="42" font-size="26" font-weight="700"></text><text class="state" x="10" y="64" font-size="14"></text>
     </svg>
     <p class="says" aria-live="polite"></p>
     ${slider({ label: 'Temperature of the water', value: 50, left: 'Loses heat', right: 'Gains heat' })}`;
