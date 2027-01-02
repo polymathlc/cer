@@ -64,7 +64,7 @@ Guidance for Claude when working in this repo.
 - Deploy: `deploy-submissions.yml` on merge (codebase `submissions`), then a live check (`tools/submit-work-selftest.mjs`) with made-up work that it removes.
 - Run `node --test tools/submit-work-tests.mjs tools/online-portal-tests.mjs`; browser: `PW=… node tools/submit-work-browser-check.mjs` (real server rules on an in-memory store, stand-in camera; in online-portal.yml).
 
-## The interactive book: polymathlc.com.sg/book (v1.0.0, 2 Jan 2027)
+## The interactive book: polymathlc.com.sg/book (v1.0.1, 2 Jan 2027)
 
 - Zhi Kai: "I want you to make an app that is like an interactive book. You can drag on the mobile to flip the pages, and then the pages will have our polymath notes on it, and you can embed … you can even embed the video that I've made for the water into it. So it's notes, interactive apps and videos."
 - **`book/README.md` says how to add a topic**: a folder in `book/topics/` and a line in `book/topics.js`. Never touch `flip.js` for a topic; it knows nothing about what is printed (a test holds this). No sign-in, no server, nothing collected; only `polymath_book_page` is kept on the device. noindex, not in the sitemap, no tile on /student (he has not asked for one).

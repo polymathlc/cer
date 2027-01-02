@@ -322,6 +322,17 @@ async function run(engine, screen, browser) {
     assert.deepEqual([...new Set(wrong)], []);
   });
 
+  await step('a picture that did not arrive is asked for again', async () => {
+    let refused = 0;
+    await page.route(/droplets\.jpg/, route => { if (refused < 2) { refused += 1; return route.abort(); } return route.continue(); });
+    await open('cover');
+    await page.evaluate(() => { for (const index of [...window.PolymathBook.flip.slots.keys()]) if (index > 2) window.PolymathBook.flip.drop(index); });
+    await open('water/condensation');
+    await page.waitForFunction(() => { const image = document.querySelector('.is-seen img[src*="droplets"]'); return image?.naturalWidth > 0 && getComputedStyle(image).visibility === 'visible'; });
+    assert.ok(refused > 0, 'it was refused at first');
+    await page.unroute(/droplets\.jpg/);
+  });
+
   await step('no page, and no bar, scrolls the window', async () => {
     assert.deepEqual(await page.evaluate(() => [document.scrollingElement.scrollHeight <= innerHeight, document.scrollingElement.scrollWidth <= innerWidth, scrollX, scrollY]), [true, true, 0, 0]);
   });

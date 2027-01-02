@@ -14,8 +14,8 @@
    Pages are bound in this order. Keep an even number, so that the next
    topic also starts on a left-hand page.
    ===================================================================== */
-import * as apps from './apps.js?v=1.0.0';
-import { film } from '../../film.js?v=1.0.0';
+import * as apps from './apps.js?v=1.0.1';
+import { film } from '../../film.js?v=1.0.1';
 
 const media = name => new URL(`media/${name}`, import.meta.url).href;
 

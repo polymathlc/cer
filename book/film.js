@@ -4,7 +4,7 @@
    It plays inside the page on a phone (playsInline), and stops when the
    page is turned. Turned back to, it waits at the same place.
    ===================================================================== */
-import { ICONS } from './icons.js?v=1.0.0';
+import { ICONS } from './icons.js?v=1.0.1';
 
 const places = new Map();                                 // film address -> seconds, until the book is closed
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
