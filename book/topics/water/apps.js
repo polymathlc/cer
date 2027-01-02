@@ -495,7 +495,7 @@ export function trip(element, picture) {
   const PATH = 'M236 452C150 400 150 250 250 190C360 122 560 96 700 120C800 132 880 130 930 150C960 200 930 300 880 392C840 404 800 410 752 422C690 434 650 424 606 434C560 452 520 478 470 480C430 480 410 470 394 468C340 470 290 474 236 452';
   const tip = fresh('tip');
   element.innerHTML = `
-    <svg class="scene" viewBox="110 24 860 620" preserveAspectRatio="xMidYMid slice" role="slider" tabindex="0" data-arrows aria-label="The drop, along the water cycle" aria-valuemin="0" aria-valuemax="100">
+    <svg class="scene" viewBox="110 0 860 620" preserveAspectRatio="xMidYMid slice" role="slider" tabindex="0" data-arrows aria-label="The drop, along the water cycle" aria-valuemin="0" aria-valuemax="100">
       <defs><marker id="${tip}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0l10 5-10 5z" fill="#FFFFFF"/></marker></defs>
       <image href="${picture}" x="0" y="0" width="1280" height="720"/>
       <path class="route" d="${PATH}" fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="5" stroke-dasharray="2 15" stroke-linecap="round"/>

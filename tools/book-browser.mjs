@@ -215,6 +215,8 @@ async function run(engine, screen, browser) {
     const tripPlace = (await state()).place;
     await show('#trip .scene');
     const route = await on('#trip .done').evaluate(path => Array.from({ length: 41 }, (_, i) => { const p = path.getPointAtLength(path.getTotalLength() * i / 40); const q = new DOMPoint(p.x, p.y).matrixTransform(path.getScreenCTM()); return [q.x, q.y]; }));
+    const scene = await on('#trip .scene').boundingBox();
+    for (const [x, y] of route) assert.ok(x > scene.x + 4 && x < scene.x + scene.width - 4 && y > scene.y + 4 && y < scene.y + scene.height - 4, 'the whole path can be seen');
     await finger.down(...route[0]);
     const names = new Set();
     for (const spot of route) { await finger.move(...spot); await page.waitForTimeout(18); names.add(await on('#trip .name').innerText()); }
