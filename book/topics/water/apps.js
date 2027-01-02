@@ -357,6 +357,7 @@ export function graph(element) {
     draw();
   };
   let held = null;
+  scene.addEventListener('mousedown', event => event.preventDefault());        // a mouse near the edge must not scroll the page along
   scene.addEventListener('pointerdown', event => { held = event.pointerId; scene.setPointerCapture(event.pointerId); point(event); });
   scene.addEventListener('pointermove', event => { if (held === event.pointerId) point(event); });
   for (const name of ['pointerup', 'pointercancel']) scene.addEventListener(name, () => { held = null; });
@@ -583,6 +584,7 @@ export function trip(element, picture) {
     return best;
   };
   let held = null;
+  scene.addEventListener('mousedown', event => event.preventDefault());        // a mouse near the edge must not scroll the page along
   scene.addEventListener('pointerdown', event => {
     cancelAnimationFrame(frame);
     if (share > 0.985) share = 0;

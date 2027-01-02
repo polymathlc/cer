@@ -93,7 +93,8 @@ async function run(engine, screen, browser) {
   const still = () => page.waitForFunction(() => !window.PolymathBook.flip.turn);
   const open = async key => { await page.evaluate(key => { const { flip, book } = window.PolymathBook; flip.goToPage(book.findIndex(page => page.key === key)); }, key); await still(); await page.waitForTimeout(90); };
   const on = selector => page.locator(`.flip-clip.is-seen ${selector}`).first();
-  const show = selector => on(selector).evaluate(node => node.scrollIntoView({ block: 'center' }));        // only a phone on its side scrolls
+  /* Only a phone on its side scrolls, and only inside the page. */
+  const show = selector => on(selector).evaluate(node => { const sheet = node.closest('.flip-content'); const box = node.getBoundingClientRect(); const frame = sheet.getBoundingClientRect(); sheet.scrollTop += box.top + box.height / 2 - frame.top - frame.height / 2; });
   const boxOf = async selector => { await show(selector); return on(selector).boundingBox(); };
 
   await page.goto(`${origin}/book/`);
