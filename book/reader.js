@@ -10,11 +10,11 @@
 
    Kept on the device: the page you were on, and nothing else.
    ===================================================================== */
-import { FlipBook } from './flip.js?v=1.0.0';
-import { ICONS } from './icons.js?v=1.0.0';
-import { TOPICS } from './topics.js?v=1.0.0';
+import { FlipBook } from './flip.js?v=1.0.1';
+import { ICONS } from './icons.js?v=1.0.1';
+import { TOPICS } from './topics.js?v=1.0.1';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 const PLACE_KEY = 'polymath_book_page';
 const LOGO = '../assets/branding/polymath-learning-centre-320.png';
 const KINDS = { notes: 'Notes', app: 'Try it', video: 'Video' };
@@ -63,6 +63,16 @@ const lastNumber = Math.max(...book.map((_, index) => numberOf(index) || 0));
 
 /* ---------- Printing a page onto its leaf ---------- */
 
+/** A picture that did not arrive is asked for again, three times in all. After that the dark frame stays, never a broken picture. */
+function askAgain(image) {
+  const tries = Number(image.dataset.tries || 0) + 1;
+  image.dataset.tries = String(tries);
+  image.style.visibility = 'hidden';
+  if (tries > 3) return;
+  image.addEventListener('load', () => { image.style.visibility = ''; }, { once: true });
+  setTimeout(() => { const address = new URL(image.src); address.searchParams.set('again', tries); image.src = address.href; }, 400 * tries ** 2);
+}
+
 function render(page, index, element) {
   const html = typeof page.html === 'function' ? page.html() : page.html;
   if (page.hard || page.spreadOnly || page.bare) element.innerHTML = html;
@@ -73,7 +83,10 @@ function render(page, index, element) {
       <div class="page-foot">${numberOf(index)}</div>
     </article>`;
   }
-  element.querySelectorAll('img').forEach(image => { image.draggable = false; });
+  element.querySelectorAll('img').forEach(image => {
+    image.draggable = false;
+    image.addEventListener('error', () => askAgain(image));
+  });
   return page.mount ? page.mount(element) : null;
 }
 

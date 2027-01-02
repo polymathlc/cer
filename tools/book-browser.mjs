@@ -142,7 +142,7 @@ async function run(engine, screen, browser) {
     for (let i = 1; i <= 10; i += 1) { await finger.move(from - i * W * 0.03, y - i * 2); await page.waitForTimeout(40); edges.push((await state()).edge); }
     assert.ok(edges.every(edge => edge !== null), 'the page is in the hand');
     for (let i = 1; i < edges.length; i += 1) assert.ok(edges[i] <= edges[i - 1] + 0.5, `it keeps coming: ${edges.map(Math.round)}`);
-    assert.ok(edges.at(-1) < W * 0.9);
+    await page.waitForFunction(edge => window.PolymathBook.flip.turn?.edge < edge, W * 0.9);
     if (mode === 'spread') {
       const fingerX = from - W * 0.3 - left;
       let { edge } = await state();
@@ -320,6 +320,17 @@ async function run(engine, screen, browser) {
     }
     await shot('08-back');
     assert.deepEqual([...new Set(wrong)], []);
+  });
+
+  await step('a picture that did not arrive is asked for again', async () => {
+    const fresh = await browser.newContext({ viewport: { width: screen.width, height: screen.height } });        // with nothing kept from before
+    const other = await fresh.newPage();
+    let refused = 0;
+    await other.route(/droplets\.jpg/, route => { if (refused < 2) { refused += 1; return route.abort(); } return route.continue(); });
+    await other.goto(`${origin}/book/#p14`);
+    await other.waitForFunction(() => { const image = document.querySelector('.is-seen img[src*="droplets"]'); return image?.naturalWidth > 0 && getComputedStyle(image).visibility === 'visible'; }, null, { timeout: 15000 });
+    assert.equal(refused, 2);
+    await fresh.close();
   });
 
   await step('no page, and no bar, scrolls the window', async () => {
